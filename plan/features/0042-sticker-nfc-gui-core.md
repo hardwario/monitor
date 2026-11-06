@@ -1,0 +1,116 @@
+# 0042 — STICKER over NFC: GUI core (NFC transport, STICKER tab, Info, Commands, Configuration)
+
+- **Status:** Approved (2026-11-06 by Matej Strnad)
+- **Milestone:** STICKER NFC (plan 2 of 3, ADR-0291)
+- **Author:** Matej Strnad (with Claude), 2026-11-06
+- **Related ADRs:** ADR-0282–ADR-0293; ADR-0003, ADR-0027, ADR-0043, ADR-0049, ADR-0059, ADR-0061, ADR-0081,
+  ADR-0172, ADR-0228
+- **Depends on:** [0041](0041-sticker-nfc-backend-cli.md) (all backend operations, `StickerSession`, `KeyStore`)
+
+## Context
+
+0041 delivers STICKER over NFC for the CLI and MCP. This plan brings the everyday GUI flows of the HARDWARIO Manager
+app (`~/src/manager`, `lib/hardwario/sticker/screens/sticker_section_screen.dart`, `sticker_commands_screen.dart`,
+`sticker_config_screen.dart`, `widgets/config_sections.dart`, `docs/app-features-en.md`) to Monitor. The rest of the
+Manager features (templates, batch, history, 1-Wire, LoRaWAN keys, vendor changes, debug tools) are plan 0043.
+
+## Goals / Non-goals
+
+**Goals**
+1. "Connect via J-Link | Bluetooth | NFC" with a reader list and live tag state (ADR-0290).
+2. A STICKER device tab per serial with pages **Info**, **Commands**, **Configuration** (Tools page shell for 0043).
+3. Settings → STICKER: key file (path, status: N devices, warnings), "Advanced tools" toggle (ADR-0293, used by 0043).
+4. Unknown-device view (serial not in the key file): explains, offers "Choose key file", shows plain basic info and
+   claim info.
+5. All texts translated (en, cs, de, pl, sk); qmllint clean; Qt Quick tests.
+
+**Non-goals:** everything in 0043; ATELOS claim; QR.
+
+## User experience
+
+### Choose device → NFC
+- Reader list (name, "tag present" / "no tag"); none → empty state with "No NFC reader. Connect one; on Linux install
+  pcscd and libccid, then re-plug it." + "Run checks" (Doctor). Single reader is pre-selected.
+- Status line: "Place the STICKER on the reader." → "Reading STICKER…" → opens the tab. A second STICKER placed later
+  opens another tab; a tab whose tag left the reader shows "Not on the reader — place it back to continue" and keeps
+  its last read data (read-only) until closed.
+
+### STICKER tab — Info (Manager "Device info")
+- Header card: name (from key file), serial, firmware, config version, claim state, device status flags as chips,
+  battery, last fault; "Read again".
+- Radio state card (`get_radio_state`): kind LoRaWAN/P2P, join state, link check, counters.
+- Sensors card (`sample` result on demand: "Measure now").
+
+### Commands page
+List grouped as in Manager: *Tools* (Sync time, Sample data, LoRaWAN join, Buzzer), *Maintenance* (Save settings,
+Reboot, Reset counters, Calibration mode), *Reset* (Device reset, LoRaWAN reset, Factory reset). Destructive ones use
+`ConfirmDialog` with the consequence spelled out ("The device restarts and loses its LoRaWAN session."). Progress:
+"Waiting for the STICKER to restart (up to 2 min)…" during the reboot window, with Cancel. Result shown inline with the
+Manager's per-command result rendering (`widgets/sticker_command_views.dart`).
+
+### Configuration page (Manager `sticker_config_screen.dart`)
+- "Read from device" (paged `get_config`) fills the form; sections: **LoRaWAN**, **Measurement & reporting**,
+  **Sensors**, **History**, **Alarms** (list + add/edit/delete dialog with the Manager alarm-wizard steps),
+  **Keys** (LoRaWAN keys, masked with reveal).
+- Changed fields are highlighted; pinned action bar: "Save to device" (writes only changed fields, `save` on the last
+  frame; the device restarts), "Revert to read values", payload-size meter (frames needed).
+- Validation from the settings schema (ranges, enums, hex lengths) before anything is sent; invalid fields block save.
+- Unsaved changes guard on tab close / page switch / tag change (`ConfirmDialog`: Discard / Stay).
+- History section shows the coverage estimate (Manager `history_coverage.dart`).
+
+## CLI
+
+None (0041 covers it).
+
+## Design
+
+- `app/gui/src/workers/nfc_service.*`: lazily owns the `ReaderMonitor` (0041) — like `ble_service`; exposes reader
+  list to QML through `NfcReaderListModel`.
+- ViewModels (`app/gui/src/viewmodels/`): `nfc_picker_view_model`, `sticker_tab_view_model` (owns the
+  `StickerSession`, state, basic info, key lookup), `sticker_info_view_model`, `sticker_commands_view_model`,
+  `sticker_config_view_model` (form model built from `ConfigModel` schema: one `QAbstractListModel` per section with
+  role `value`, `readValue`, `changed`, `valid`, `error`; alarm list model). No protocol logic in QML.
+- `DeviceTabViewModel::transport` gains `"nfc"`; `PageRegistry` filters pages by transport/profile; built-in STICKER
+  pages registered in `pages/builtin_pages.*`.
+- QML: `qml/shell/NfcReaderList.qml`, `qml/sticker/InfoPage.qml`, `CommandsPage.qml`, `ConfigPage.qml`,
+  `config/*Section.qml`, `AlarmDialog.qml`, `UnknownStickerView.qml`; Settings `qml/settings/StickerSection.qml`.
+  Components reused: `SettingsRow`, `HButton`, `ConfirmDialog`, `WarningBanner`, `ErrorPanel`, `StepSpinBox`, flash
+  "card" layout (ADR-0049).
+- Settings keys: `sticker/keysFile` (path), `sticker/advancedTools` (bool), `ui/lastTransport` value `nfc`.
+- Errors shown with `ErrorPanel` (`hwio::Error` from 0041); `nfc.no_reader` and `dependency.pcsc_not_found` link to
+  the Troubleshooting wizard / Doctor.
+
+## Decisions requiring user confirmation
+
+| Question | Options | Decision (by user) | ADR |
+|---|---|---|---|
+| GUI entry | third transport / separate page | Third transport | ADR-0290 |
+| Tag lifted off the reader | keep tab read-only / close tab | Keep tab read-only (unsaved edits kept) | — |
+| "Write without saving" | offer / only "Save to device" | Only "Save to device" | — |
+| Commands grouping | as listed / Manager order | As listed (Tools, Maintenance, Reset) | — |
+
+## Implementation steps
+
+- [ ] 1. `NfcService`, `NfcReaderListModel`, picker ViewModel; NFC segment in `ChooseDevicePage.qml`.
+- [ ] 2. STICKER tab ViewModel + page filtering in `PageRegistry`; unknown-device view; Settings → STICKER section.
+- [ ] 3. Info page.
+- [ ] 4. Commands page with confirmations and reboot-window progress.
+- [ ] 5. Configuration form model + sections + alarm dialog + action bar + unsaved guard.
+- [ ] 6. Translations (en/cs/de/pl/sk), glossary update.
+- [ ] 7. Qt Quick tests (fake NFC scenarios), ViewModel unit tests; screenshots for docs (LFS).
+- [ ] 8. User docs: GUI part of "STICKER over NFC".
+
+## Tests and verification
+
+- ViewModel unit tests on the fake PC/SC scenarios from 0041; Qt Quick tests for picker, commands confirm, config
+  validation and unsaved guard.
+- `all_qmllint`, clang-tidy, ASan/TSan, `check_translations`.
+- Manual on Linux with the ACR1552: read config, change interval, save, reboot window, tag removed mid-read; Windows and
+  macOS smoke test.
+
+## Risks and open points
+
+- The configuration form is the largest UI piece (75 settings); keep it schema-driven so firmware changes do not need
+  QML changes beyond labels.
+- Field-on-continuously behaviour (0041 risk 2) shows up as UX: the tab must say clearly when to lift and re-place the
+  STICKER if field cycling does not recover it.
