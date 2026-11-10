@@ -36,7 +36,10 @@ set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS_PRIVATE_DIRS "opt/hardwario-monitor/lib")
 # bluez explicitly (D-Bus service, not a linked library). libstdc++6 comes from dpkg-shlibdeps
 # (">= 13.1" for the libstdc++ 13 build, ADR-0121 / ADR-0177); listing it twice is a lintian
 # error (package-depends-on-multiple-libstdc-versions).
-set(CPACK_DEBIAN_PACKAGE_DEPENDS "bluez")
+# Plan 0041 (ADR-0341, ADR-0342): STICKER over NFC loads libpcsclite.so.1 and libcrypto.so.3 at
+# runtime (not linked, so dpkg-shlibdeps does not see them) and needs the smart-card service with
+# the CCID driver.
+set(CPACK_DEBIAN_PACKAGE_DEPENDS "bluez, libssl3 | libssl3t64, libpcsclite1, pcscd, libccid")
 set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA
     "${PROJECT_SOURCE_DIR}/packaging/linux/deb/postinst"
     "${PROJECT_SOURCE_DIR}/packaging/linux/deb/postrm")

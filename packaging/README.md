@@ -120,6 +120,26 @@ the installed tree, builds the MSI from it, signs the MSI, extracts it (`msiexec
 executables and the MSI have a valid HARDWARIO a.s. signature with a timestamp. Qt DLLs and the MSVC runtime keep
 their vendors' signatures.
 
+## OpenSSL libcrypto (Windows, macOS; plan 0041, ADR-0342)
+
+STICKER over NFC encrypts with AES-128-CCM from OpenSSL 3's libcrypto, loaded at runtime
+(`libs/crypto`). Linux packages use the system library (deb `Depends: libssl3 | libssl3t64`, AppImage: the
+system's `libcrypto.so.3`). The Windows and macOS packages ship it:
+
+| Package | File | Where |
+|---|---|---|
+| MSI | `libcrypto-3-x64.dll` | next to `hwio-monitor.exe` / `hwio.exe` |
+| DMG | `libcrypto.3.dylib` | `HARDWARIO Monitor.app/Contents/Frameworks` (signed with the app) |
+
+Configure the packaging build with `-DHWIO_LIBCRYPTO=<file> -DHWIO_LIBCRYPTO_SHA256=<sha256>
+-DHWIO_OPENSSL_VERSION=<x.y.z>`; the SHA-256 is checked at configure time, the version goes into the third-party
+notices (licence: Apache-2.0, `OpenSSL-Apache-2.0.txt`). Without `HWIO_LIBCRYPTO` the package builds with a warning
+and the encrypted STICKER commands report `dependency.crypto_not_found`. The binary is never committed (CLAUDE.md).
+
+**Open (plan 0041, step 15):** the source of the pinned build (an OpenSSL release tarball built in CI, or a
+third-party binary distribution) and its version + SHA-256 are still to be decided; until then CI packages are built
+without libcrypto.
+
 ## CI (ADR-0125)
 
 - `ci.yml` (pull requests, `main`): `package-linux`, `package-macos`, `package-windows` build unsigned packages
