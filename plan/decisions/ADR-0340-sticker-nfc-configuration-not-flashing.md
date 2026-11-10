@@ -1,4 +1,4 @@
-# ADR-0282 — STICKER is configured over NFC (FW 2.0 mailbox), never flashed over NFC
+# ADR-0340 — STICKER is configured over NFC (FW 2.0 mailbox), never flashed over NFC
 
 - **Status:** Accepted
 - **Date:** 2026-11-06
@@ -24,7 +24,7 @@ protocol of the HARDWARIO Manager mobile app through the ST25DV04K Fast-Transfer
   history, 1-Wire slots, LoRaWAN keys, vendor changes (change key, vendor reset) and debug tools.
 - Only the FW 2.0 mailbox protocol (`config_version` 4) is supported. FW 1.4 (NDEF records, Android-only and marked
   temporary in the Manager app) is detected and reported, not served.
-- Not in scope: ATELOS cloud claiming (keys come from a CSV file, ADR-0286), offline configuration of a powered-off
+- Not in scope: ATELOS cloud claiming (keys come from a CSV file, ADR-0344), offline configuration of a powered-off
   unit, QR codes, and any NFC firmware update.
 
 ## Consequences

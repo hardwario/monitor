@@ -1,9 +1,9 @@
 # 0042 — STICKER over NFC: GUI core (NFC transport, STICKER tab, Info, Commands, Configuration)
 
 - **Status:** Approved (2026-11-06 by Matej Strnad)
-- **Milestone:** STICKER NFC (plan 2 of 3, ADR-0291)
+- **Milestone:** STICKER NFC (plan 2 of 3, ADR-0349)
 - **Author:** Matej Strnad (with Claude), 2026-11-06
-- **Related ADRs:** ADR-0282–ADR-0293; ADR-0003, ADR-0027, ADR-0043, ADR-0049, ADR-0059, ADR-0061, ADR-0081,
+- **Related ADRs:** ADR-0340–ADR-0351; ADR-0003, ADR-0027, ADR-0043, ADR-0049, ADR-0059, ADR-0061, ADR-0081,
   ADR-0172, ADR-0228
 - **Depends on:** [0041](0041-sticker-nfc-backend-cli.md) (all backend operations, `StickerSession`, `KeyStore`)
 
@@ -17,9 +17,9 @@ Manager features (templates, batch, history, 1-Wire, LoRaWAN keys, vendor change
 ## Goals / Non-goals
 
 **Goals**
-1. "Connect via J-Link | Bluetooth | NFC" with a reader list and live tag state (ADR-0290).
+1. "Connect via J-Link | Bluetooth | NFC" with a reader list and live tag state (ADR-0348).
 2. A STICKER device tab per serial with pages **Info**, **Commands**, **Configuration** (Tools page shell for 0043).
-3. Settings → STICKER: key file (path, status: N devices, warnings), "Advanced tools" toggle (ADR-0293, used by 0043).
+3. Settings → STICKER: key file (path, status: N devices, warnings), "Advanced tools" toggle (ADR-0351, used by 0043).
 4. Unknown-device view (serial not in the key file): explains, offers "Choose key file", shows plain basic info and
    claim info.
 5. All texts translated (en, cs, de, pl, sk); qmllint clean; Qt Quick tests.
@@ -84,7 +84,7 @@ None (0041 covers it).
 
 | Question | Options | Decision (by user) | ADR |
 |---|---|---|---|
-| GUI entry | third transport / separate page | Third transport | ADR-0290 |
+| GUI entry | third transport / separate page | Third transport | ADR-0348 |
 | Tag lifted off the reader | keep tab read-only / close tab | Keep tab read-only (unsaved edits kept) | — |
 | "Write without saving" | offer / only "Save to device" | Only "Save to device" | — |
 | Commands grouping | as listed / Manager order | As listed (Tools, Maintenance, Reset) | — |

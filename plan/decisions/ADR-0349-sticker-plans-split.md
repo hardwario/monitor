@@ -1,4 +1,4 @@
-# ADR-0291 — STICKER NFC is delivered by three plans
+# ADR-0349 — STICKER NFC is delivered by three plans
 
 - **Status:** Accepted
 - **Date:** 2026-11-06
@@ -12,6 +12,6 @@
   Configuration editor, key CSV setting).
 - [0043](../features/0043-sticker-nfc-gui-tools.md): GUI tools (templates and batch, history, 1-Wire slots, LoRaWAN
   keys, vendor changes, debug tools).
-- One ADR set (ADR-0282–ADR-0293). Each plan is approved separately; 0042 and 0043 depend on 0041.
+- One ADR set (ADR-0340–ADR-0351). Each plan is approved separately; 0042 and 0043 depend on 0041.
 - Platforms: Linux, Windows and macOS from the first release; hardware-in-the-loop tests on Linux with the ACR1552,
   Windows and macOS checked by hand.

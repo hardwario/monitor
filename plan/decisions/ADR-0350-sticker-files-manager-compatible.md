@@ -1,4 +1,4 @@
-# ADR-0292 — Templates, batch exports and config files are Manager-app compatible files (no QR)
+# ADR-0350 — Templates, batch exports and config files are Manager-app compatible files (no QR)
 
 - **Status:** Accepted
 - **Date:** 2026-11-06

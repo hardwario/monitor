@@ -1,10 +1,10 @@
 # 0041 — STICKER over NFC: backend, CLI and MCP (`libs/hw/pcsc`, `libs/crypto`, `libs/sticker`, `hwio sticker …`)
 
-- **Status:** Approved (2026-11-06 by Matej Strnad)
-- **Milestone:** STICKER NFC (plan 1 of 3, ADR-0291; followed by [0042](0042-sticker-nfc-gui-core.md) and
+- **Status:** In progress (implementation started 2026-11-06; approved 2026-11-06 by Matej Strnad)
+- **Milestone:** STICKER NFC (plan 1 of 3, ADR-0349; followed by [0042](0042-sticker-nfc-gui-core.md) and
   [0043](0043-sticker-nfc-gui-tools.md))
 - **Author:** Matej Strnad (with Claude), 2026-11-06
-- **Related ADRs:** ADR-0282–ADR-0293 (new); ADR-0004, ADR-0006, ADR-0007, ADR-0010, ADR-0022, ADR-0024, ADR-0026,
+- **Related ADRs:** ADR-0340–ADR-0351 (new); ADR-0004, ADR-0006, ADR-0007, ADR-0010, ADR-0022, ADR-0024, ADR-0026,
   ADR-0027, ADR-0028, ADR-0031, ADR-0032, ADR-0038, ADR-0053, ADR-0087, ADR-0098, ADR-0101, ADR-0127, ADR-0153
 - **Depends on:** `main` @ 1f65fbc. Numbering continues after plans 0039/0040 and ADR-0274–0281 on branch
   `strnad/plan-stm32-flashing`.
@@ -12,7 +12,7 @@
 ## Context
 
 The user asked to flash a HARDWARIO STICKER over NFC with an ACS ACR1552 reader. STICKER firmware has no bootloader and
-no NFC update path (ADR-0282), so the feature is **NFC configuration**, with the functions of the HARDWARIO Manager
+no NFC update path (ADR-0340), so the feature is **NFC configuration**, with the functions of the HARDWARIO Manager
 mobile app (`~/src/manager`, Flutter).
 
 References (protocol truth, in this order):
@@ -33,20 +33,20 @@ There is no STICKER, NFC or PC/SC code in Monitor today.
 
 **Goals**
 1. `libs/hw/pcsc`: runtime-loaded PC/SC, reader enumeration and tag presence, ISO 15693 transparent exchange, RF-field
-   cycle, per-reader worker thread, fake backend for tests (ADR-0283).
-2. `libs/crypto`: AES-128-CCM over runtime-loaded OpenSSL 3 libcrypto (ADR-0284).
+   cycle, per-reader worker thread, fake backend for tests (ADR-0341).
+2. `libs/crypto`: AES-128-CCM over runtime-loaded OpenSSL 3 libcrypto (ADR-0342).
 3. `libs/sticker`: ST25DV mailbox driver, channel framing, CCM envelope with counter bookkeeping, protobuf codec
-   (ADR-0285), mailbox session state machine (bootstrap, exchange, retries, paging, reboot window), all 25 commands,
-   key CSV store (ADR-0286), config/template/batch/history file formats (ADR-0292), FW 1.4 detection.
-4. `libs/device`: STICKER profile with `NfcProfile`, `NfcKey`, `StickerSession` (ADR-0287).
-5. CLI `hwio nfc …` and `hwio sticker …` (ADR-0288); MCP read-only tools (ADR-0289); Doctor / setup check for PC/SC
+   (ADR-0343), mailbox session state machine (bootstrap, exchange, retries, paging, reboot window), all 25 commands,
+   key CSV store (ADR-0344), config/template/batch/history file formats (ADR-0350), FW 1.4 detection.
+4. `libs/device`: STICKER profile with `NfcProfile`, `NfcKey`, `StickerSession` (ADR-0345).
+5. CLI `hwio nfc …` and `hwio sticker …` (ADR-0346); MCP read-only tools (ADR-0347); Doctor / setup check for PC/SC
    and libcrypto.
-6. Packaging: OpenSSL 3 libcrypto bundled on Windows and macOS (ADR-0284).
+6. Packaging: OpenSSL 3 libcrypto bundled on Windows and macOS (ADR-0342).
 7. Every error an `hwio::Error` with texts in en, cs, de, pl, sk; every buffer and queue bounded.
 
 **Non-goals**
 - Flashing STICKER (over NFC or J-Link), FW 1.4 NDEF protocol, ATELOS claiming / vault, offline configuration of a
-  powered-off unit, QR codes (ADR-0282, ADR-0292).
+  powered-off unit, QR codes (ADR-0340, ADR-0350).
 - GUI (plans 0042, 0043).
 - Readers other than PC/SC (e.g. PN532 over UART, libnfc).
 
@@ -90,13 +90,13 @@ Key error texts (English source, translated in the backend; CLI English):
 
 ## CLI
 
-New groups (ADR-0288), registered in `app/cli/src/cli_app.cpp` via `registerNfcCommands` and
+New groups (ADR-0346), registered in `app/cli/src/cli_app.cpp` via `registerNfcCommands` and
 `registerStickerCommands` (`app/cli/src/nfc_commands.{h,cpp}`, `sticker_commands.{h,cpp}`).
 
 | Command | Does | Destructive |
 |---|---|---|
 | `hwio nfc readers` | List readers, tag presence, quirk profile | |
-| `hwio nfc console` | Raw frames (hex) to the tag; lock commands refused (ADR-0293) | (writes possible) |
+| `hwio nfc console` | Raw frames (hex) to the tag; lock commands refused (ADR-0351) | (writes possible) |
 | `hwio sticker basic-info` | Plain channel `get_basic_info` (no key needed) | |
 | `hwio sticker claim-info` | Plain channel `get_claim_info` | |
 | `hwio sticker info` | Paged `get_info` | |
@@ -110,8 +110,8 @@ New groups (ADR-0288), registered in `app/cli/src/cli_app.cpp` via `registerNfcC
 | `hwio sticker command NAME` | `sample`, `clock-sync`, `join`, `buzzer`, `save`, `reboot`, `reset-counters`, `calibration`, `device-reset`, `lrw-reset`, `factory-reset` | the last seven |
 | `hwio sticker set-key` | New random key → CSV → `set_secret_key` (owner channel) | yes |
 | `hwio sticker vendor-reset` | New random key → CSV → `vendor_reset` (vendor channel) | yes |
-| `hwio sticker claim-active [--token HEX]` | Re-arm claim window / write claim code (ADR-0293) | yes |
-| `hwio sticker template list|show|save|apply|import|export|delete` | Templates as files (ADR-0292) | apply |
+| `hwio sticker claim-active [--token HEX]` | Re-arm claim window / write claim code (ADR-0351) | yes |
+| `hwio sticker template list|show|save|apply|import|export|delete` | Templates as files (ADR-0350) | apply |
 | `hwio sticker batch scan [--out FILE] [--format json|csv]` | Read config of many tags in turn until Ctrl+C | |
 
 Common options: `--reader NAME`, `--keys FILE` (or `$HWIO_STICKER_KEYS`), `--serial N`, `--wait SECONDS` (default 25),
@@ -138,7 +138,7 @@ app/cli           nfc_commands, sticker_commands
 Dependency direction: `sticker` → `hw/pcsc`, `crypto`, `core`; `device` → `sticker`; CLI/MCP → `device`.
 `libs/sticker` never includes PC/SC types; it talks to an `ITagLink` (below), so it is testable with a pure fake.
 
-### PC/SC adapter (`libs/hw/pcsc`, ADR-0283)
+### PC/SC adapter (`libs/hw/pcsc`, ADR-0341)
 
 ```cpp
 namespace hwio::hw::pcsc {
@@ -219,7 +219,7 @@ Throwaway Python/ctypes probe against `libpcsclite.so.1` (not committed). STICKE
   ADR-0130 warning timeout.
 - Frame limits: request ≤ 260 B, response ≤ 260 B; anything larger is `internal.unexpected`.
 
-### Crypto (`libs/crypto`, ADR-0284)
+### Crypto (`libs/crypto`, ADR-0342)
 
 ```cpp
 namespace hwio::crypto {
@@ -274,7 +274,7 @@ HOST_MISS `0x10`, RF_MISS `0x20`). Response: empty or `resp[0] & 0x01` → tag e
   `sticker.outcome_unknown`.
 - Separate plain-channel `seq` 1..65535 wrapping; encrypted `seq` per session, wrapping.
 
-### Protobuf codec (ADR-0285)
+### Protobuf codec (ADR-0343)
 
 Hand codec for `Command` (fields 1 seq, 2..32 oneof body), `Response` (1 seq; 2 ack, 3 info, 4 config_dump,
 5 history_frame, 6 error, 7 w1_scan, 8 sample, 9 claim_info, 10 basic_info, 14 radio_state; 12 page_index,
@@ -310,7 +310,7 @@ States: `Idle → Bootstrapping → Ready ⇄ Exchanging → (RebootWait) → Re
 - `StickerClient` exposes one typed `[[nodiscard]] std::expected<T, Error>` method per command (25 commands of
   `app_config.yml` 229–356; ids 19, 20, 22 reserved) and runs on the reader worker thread.
 
-### Key CSV (`KeyStore`, ADR-0286)
+### Key CSV (`KeyStore`, ADR-0344)
 
 ```cpp
 class KeyStore {
@@ -328,14 +328,14 @@ public:
 encrypted `get_basic_info`-equivalent `get_info` page 0 under the new key). When opening a device whose row has
 `previous_secret_key`, the session tries the current key, then the previous one, and tells the user which worked.
 
-### Profile, session, registry (ADR-0287)
+### Profile, session, registry (ADR-0345)
 
 `NfcProfile{ tagFamily ST25DV04K, configVersions {4}, timeouts, sessionMax 120 s, idle 3 s, rebootWait 130 s,
 fieldCycleOff 300 ms, docsUrl }`; `profiles/sticker.cpp` with no targets. `NfcKey{reader, serial}`. `StickerSession`
 (QObject facade in `libs/device`) owns a `ReaderWorker` + `MailboxSession`; `open()` non-blocking; signals
 `stateChanged`, `basicInfoChanged`, `operationFinished`. One session per reader at a time (exclusive PC/SC share).
 
-### MCP (ADR-0289)
+### MCP (ADR-0347)
 
 `libs/mcp_tools/src/tools/sticker_tools.cpp`: `nfc_list_readers`, `sticker_basic_info`, `sticker_info`,
 `sticker_config`, `sticker_radio_state`, `sticker_history` (≤ 50 pages per call). Device id `nfc:<reader>/<serial>`.
@@ -348,7 +348,7 @@ LoRaWAN key fields (`lrw_nwkkey`, `radio_appkey`, `lrw_nwkskey`, `lrw_appskey`) 
   re-plug hint (the `LIBUSB_ERROR_ACCESS` case seen on 2026-11-06).
 - `crypto_library`: libcrypto 3 loads.
 
-### Packaging (ADR-0284)
+### Packaging (ADR-0342)
 
 `packaging/windows` and `packaging/macos` fetch a pinned OpenSSL 3.x build (version + SHA-256 in the script), copy only
 libcrypto next to the executable / into `Contents/Frameworks`, sign it with the app; licence text into the
@@ -370,20 +370,20 @@ history 1000 lines, template ≤ 64 KiB, ≤ 1000 templates.
 
 | Question | Options | Decision (by user) | ADR |
 |---|---|---|---|
-| Flash over NFC? | J-Link profile / NFC configuration / firmware MCUboot first | NFC configuration, Manager-app functions | ADR-0282 |
-| Reader support | Generic PC/SC + quirks / ACR1552 only | Generic PC/SC, runtime-loaded | ADR-0283 |
-| Crypto | mbedTLS / OpenSSL / nanopb… | OpenSSL 3, shipped on Windows/macOS | ADR-0284 |
-| Protobuf | hand codec / nanopb | Hand codec | ADR-0285 |
-| Keys | typed / CSV read-only / CSV write-back / keychain | CSV, written back on new key | ADR-0286 |
-| MCP | read-only / all with consent / none | Read-only | ADR-0289 |
-| GUI entry | third transport / separate page | Third transport "NFC" | ADR-0290 |
-| CLI name | `hwio sticker` / `hwio nfc sticker` | `hwio sticker` (+ `hwio nfc`) | ADR-0288 |
-| Plans and platforms | 3 plans / 1 / 2; all OS / Linux first | 3 plans; all three OS | ADR-0291 |
-| Features | templates+batch, history/W1/LRW keys, vendor changes, debug tools | All four | ADR-0282 |
-| Profile and identity | `NfcProfile` block + `NfcKey{reader, serial}` / tag UID | As proposed | ADR-0287 |
-| Files | Manager-compatible files, templates in a folder, no QR / templates in settings / add QR | As proposed | ADR-0292 |
-| Debug tools | behind "Advanced tools" / always visible / CLI only | As proposed (GUI toggle, CLI `--yes`) | ADR-0293 |
-| Old key during a key change | `previous_secret_key` column until confirmed / overwrite only | Keep previous key | ADR-0286 |
+| Flash over NFC? | J-Link profile / NFC configuration / firmware MCUboot first | NFC configuration, Manager-app functions | ADR-0340 |
+| Reader support | Generic PC/SC + quirks / ACR1552 only | Generic PC/SC, runtime-loaded | ADR-0341 |
+| Crypto | mbedTLS / OpenSSL / nanopb… | OpenSSL 3, shipped on Windows/macOS | ADR-0342 |
+| Protobuf | hand codec / nanopb | Hand codec | ADR-0343 |
+| Keys | typed / CSV read-only / CSV write-back / keychain | CSV, written back on new key | ADR-0344 |
+| MCP | read-only / all with consent / none | Read-only | ADR-0347 |
+| GUI entry | third transport / separate page | Third transport "NFC" | ADR-0348 |
+| CLI name | `hwio sticker` / `hwio nfc sticker` | `hwio sticker` (+ `hwio nfc`) | ADR-0346 |
+| Plans and platforms | 3 plans / 1 / 2; all OS / Linux first | 3 plans; all three OS | ADR-0349 |
+| Features | templates+batch, history/W1/LRW keys, vendor changes, debug tools | All four | ADR-0340 |
+| Profile and identity | `NfcProfile` block + `NfcKey{reader, serial}` / tag UID | As proposed | ADR-0345 |
+| Files | Manager-compatible files, templates in a folder, no QR / templates in settings / add QR | As proposed | ADR-0350 |
+| Debug tools | behind "Advanced tools" / always visible / CLI only | As proposed (GUI toggle, CLI `--yes`) | ADR-0351 |
+| Old key during a key change | `previous_secret_key` column until confirmed / overwrite only | Keep previous key | ADR-0344 |
 | deb dependency on the smart-card stack | Recommends / Depends | `Depends: pcscd, libccid` | — |
 
 ## Implementation steps
@@ -394,15 +394,15 @@ history 1000 lines, template ≤ 64 KiB, ≤ 1000 templates.
       `IPcscApi`: connect to the ACR1552 with a STICKER FW 2.0 on it, run the transparent session, `AD 02`, `AE 0D 01`,
       plain `get_basic_info`. Record the exact APDU bytes, response codes and the RF-off/on method in this plan
       (Design → PC/SC adapter). If transparent exchange is not supported, document the ACR1552 escape path and amend
-      ADR-0283. Stop and ask the user if neither works.
-- [ ] 2. `libs/hw/pcsc`: `pcsc_abi.h`, `PcscLibrary`, `IPcscApi`, RAII `Context`/`Card`, `ReaderMonitor`,
+      ADR-0341. Stop and ask the user if neither works.
+- [x] 2. `libs/hw/pcsc`: `pcsc_abi.h`, `PcscLibrary`, `IPcscApi`, RAII `Context`/`Card`, `ReaderMonitor`,
       `ReaderWorker`, `Iso15693Link`, `ReaderQuirks`; GMock `tests/mock_pcsc_api.h`; unit tests.
-- [ ] 3. `libs/crypto`: `CryptoLibrary`, `SecretKey`, `aesCcmSeal/Open`; tests with firmware `tests/nfc_crypto` and
+- [x] 3. `libs/crypto`: `CryptoLibrary`, `SecretKey`, `aesCcmSeal/Open`; tests with firmware `tests/nfc_crypto` and
       Manager §4.4 vectors, tamper and wrong-key cases.
-- [ ] 4. `libs/sticker` proto codec + vendored schema + field-number check test + `config_schema.cpp`.
-- [ ] 5. `St25dvMailbox`, `ChannelFrame`, `WireCodec`; fake ST25DV (`libs/sticker/src/fake/fake_st25dv.*`, port of
+- [x] 4. `libs/sticker` proto codec + vendored schema + field-number check test + `config_schema.cpp`.
+- [x] 5. `St25dvMailbox`, `ChannelFrame`, `WireCodec`; fake ST25DV (`libs/sticker/src/fake/fake_st25dv.*`, port of
       the Manager `FakeSt25dv`) and the 18 Manager behaviour tests ported.
-- [ ] 6. `MailboxSession` + `StickerClient` (all commands, paging, set_param splitting, retries, reboot window, field
+- [x] 6. `MailboxSession` + `StickerClient` (all commands, paging, set_param splitting, retries, reboot window, field
       cycling); tests on the fake incl. lost reply, stream busy, wrong key, stale HOST_PUT, reboot, field loss.
 - [ ] 7. `KeyStore` (CSV parse/write, staging, previous key); port of the 22 Manager CSV tests + atomic-write tests.
 - [ ] 8. `formats/`: config export/import, templates, batch JSON/CSV, history CSV, LoRaWAN keys, v2 migration notes;
@@ -452,3 +452,39 @@ history 1000 lines, template ≤ 64 KiB, ≤ 1000 templates.
 7. **Plaintext key CSV** on disk is the user's responsibility; documented.
 8. **OpenSSL shipping** adds a security-update obligation on Windows/macOS.
 9. Readers other than the ACR1552 are untested; the quirk table is the extension point.
+
+## Implementation notes (implementation agent, 2026-11-06)
+
+- **2026-11-10:** the STICKER ADRs were renumbered from ADR-0282..0293 to ADR-0340..0351 (same order, +58)
+  because ADR-0282 (STM32, `strnad/impl-0039-stm32-ccb9fd`) and ADR-0283 (nRF Util, `strnad/impl-0038-a1`)
+  were already taken on other branches; texts unchanged otherwise.
+
+- **Step 2** (`libs/hw/pcsc`): `IPcscApi` gained `releaseContext()` (ADR-0341 lists SCardReleaseContext; the
+  RAII `Context` needs it) and returns `StatusChange` from `waitStatusChange`. `Iso15693Link` owns its `Card`
+  (it needs the context and reader name for the "unpower + reconnect" fallback of `cycleField`) and uses a
+  short APDU up to 255 B of data objects, an extended-length APDU above (a full 256 B mailbox write is a
+  264 B data field). Whether the ACR1552 accepts extended APDUs is checked in HIL (step 17). Connect uses
+  T=0|T=1 as in the feasibility record (the plan sketch said T=1|RAW). `ITagLinkProvider` (acquire/release
+  of the link, in `tag_link.h`) is how `libs/sticker` re-acquires a lost tag without knowing PC/SC.
+  `ReaderMonitor` publishes full snapshots (`MonitorEvent`) through a `BoundedQueue` (64, drop oldest); it
+  uses the PnP reader with a 1 s timeout and drops PnP when it is not supported. Error codes added beyond the
+  plan's table (stable ids): `nfc.reader_in_use` (sharing violation), `nfc.reader_failed` (other PC/SC
+  failures), `crypto.auth_failed`; categories: `nfc.*` reader errors Probe, tag errors Target, `sticker.*`
+  Target except `sticker.unknown_device` (Usage) and the key-file errors (Io), `dependency.*` Dependency.
+  The fake PC/SC backend is a separate test-only target `hwio_hw_pcsc_fake` (built with tests or
+  `HWIO_TEST_OVERRIDES`).
+- **Step 3** (`libs/crypto`): firmware and Manager §4.4 vectors pass against the system libcrypto 3.5.5.
+  `$HWIO_CRYPTO_LIBRARY` overrides the lookup in test builds (like `$HWIO_PCSC_LIBRARY`).
+- **Step 4**: configuration groups are held as `ConfigValues` keyed by field number; the type of each field
+  comes from the settings table (`config_schema.cpp`, 75 entries written once from the YAML), so the codec
+  follows the schema exactly without 70 hand-typed struct members. Telemetry and RadioState scalars are kept
+  by number with a name table. `claim_active` is answered with `claim_info` (firmware `app_cmd.c`), which the
+  reply check accepts. `schema_check_test.cpp` checks every codec field number and every setting against
+  `schema/app_config.proto` and `schema/app_config.parameters.json` (the reviewed JSON conversion).
+- **Steps 5-6**: `Clock` is the time seam (virtual time in tests). A side-effecting, non-restarting
+  command whose reply was lost after it ran (device nonce moved) is reported as `sticker.outcome_unknown`
+  (the result of the command is not known); a restarting one without an Ack as well. Restarting commands
+  put the session into RebootWait; `StickerClient` waits for the device by default
+  (`setWaitForRestart(false)` to skip) and returns `RestartResult`. The fake firmware (`hwio_sticker_fake`)
+  also implements config staging and paging, history cursor, 1-Wire, restarts and key changes; it doubles
+  as the scenario backend of step 10 (`loadFakeNfcScenario`).

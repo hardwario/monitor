@@ -1,4 +1,4 @@
-# ADR-0290 — GUI: NFC as the third transport; STICKER device tab with its own pages
+# ADR-0348 — GUI: NFC as the third transport; STICKER device tab with its own pages
 
 - **Status:** Accepted
 - **Date:** 2026-11-06

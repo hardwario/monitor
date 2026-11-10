@@ -1,4 +1,4 @@
-# ADR-0287 — STICKER device profile with an NFC block; `NfcKey` session identity; `StickerSession`
+# ADR-0345 — STICKER device profile with an NFC block; `NfcKey` session identity; `StickerSession`
 
 - **Status:** Accepted
 - **Date:** 2026-11-06
@@ -17,7 +17,7 @@ J-Link use in Monitor (for now) and talks only over NFC. Sessions are keyed by `
 - `SessionKey` gains `NfcKey{readerName, serial}`; a tag is identified by the serial from `get_basic_info`
   (the tag UID is logged, not used as identity). NFC sessions count toward `SessionRegistry::maxSessions`.
 - `libs/device` gets `StickerSession` (QObject facade, non-blocking open, ADR-0053) on top of the reader worker of
-  ADR-0283; it is not a `ConsoleSession` (no text console). All STICKER logic (mailbox exchange, counters, paging,
+  ADR-0341; it is not a `ConsoleSession` (no text console). All STICKER logic (mailbox exchange, counters, paging,
   retries, reboot window) is in `libs/sticker`, UI-independent and headless-testable.
 
 ## Consequences

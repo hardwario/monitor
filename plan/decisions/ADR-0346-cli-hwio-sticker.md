@@ -1,4 +1,4 @@
-# ADR-0288 — CLI: `hwio sticker …` and `hwio nfc …`
+# ADR-0346 — CLI: `hwio sticker …` and `hwio nfc …`
 
 - **Status:** Accepted
 - **Date:** 2026-11-06
@@ -7,7 +7,7 @@
 ## Decision
 
 - `hwio nfc readers` (list, `--json`), `hwio nfc console` (raw ISO 15693 / ST25DV frames, lock commands 0x22,
-  0x28, 0x2A refused, ADR-0293).
+  0x28, 0x2A refused, ADR-0351).
 - `hwio sticker …` for the device: `info`, `basic-info`, `claim-info`, `config get|set|export|import`,
   `param get`, `radio-state`, `history`, `w1 scan|slots`, `lrw-keys`, `command <name>` (sample, clock-sync,
   join, save, reboot, reset-counters, calibration, device-reset, lrw-reset, factory-reset, buzzer, claim-active),

@@ -1,4 +1,4 @@
-# ADR-0286 — STICKER secret keys and vendor tokens come from a CSV file; new keys are written back atomically
+# ADR-0344 — STICKER secret keys and vendor tokens come from a CSV file; new keys are written back atomically
 
 - **Status:** Accepted
 - **Date:** 2026-11-06

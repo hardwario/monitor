@@ -1,4 +1,4 @@
-# ADR-0284 — AES-128-CCM through OpenSSL 3 libcrypto, runtime-loaded; shipped on Windows and macOS
+# ADR-0342 — AES-128-CCM through OpenSSL 3 libcrypto, runtime-loaded; shipped on Windows and macOS
 
 - **Status:** Accepted
 - **Date:** 2026-11-06
@@ -26,7 +26,7 @@ usually absent there. Linux always has `libcrypto.so.3`.
   the executable, shipped in the installer / app bundle. Minimum OpenSSL 3.0, checked at load.
 - The shipped OpenSSL build is pinned (version + hash) in the packaging scripts; its Apache-2.0 licence goes into the
   third-party notices. It is a binary, so it is fetched at packaging time, never committed (CLAUDE.md, ADR-0006 spirit).
-- Key material lives in zeroised buffers (`SecretKey` type, ADR-0286).
+- Key material lives in zeroised buffers (`SecretKey` type, ADR-0344).
 
 ## Consequences
 

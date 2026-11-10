@@ -1,4 +1,4 @@
-# ADR-0285 — Hand-written protobuf codec for the STICKER `app_config.proto` (config_version 4)
+# ADR-0343 — Hand-written protobuf codec for the STICKER `app_config.proto` (config_version 4)
 
 - **Status:** Accepted
 - **Date:** 2026-11-06

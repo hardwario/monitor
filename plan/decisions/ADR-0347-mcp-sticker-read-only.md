@@ -1,4 +1,4 @@
-# ADR-0289 — MCP: read-only STICKER tools
+# ADR-0347 — MCP: read-only STICKER tools
 
 - **Status:** Accepted
 - **Date:** 2026-11-06

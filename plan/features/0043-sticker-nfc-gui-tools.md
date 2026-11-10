@@ -1,9 +1,9 @@
 # 0043 — STICKER over NFC: GUI tools (templates and batch, history, 1-Wire, LoRaWAN keys, vendor changes, debug)
 
 - **Status:** Approved (2026-11-06 by Matej Strnad)
-- **Milestone:** STICKER NFC (plan 3 of 3, ADR-0291)
+- **Milestone:** STICKER NFC (plan 3 of 3, ADR-0349)
 - **Author:** Matej Strnad (with Claude), 2026-11-06
-- **Related ADRs:** ADR-0282–ADR-0293
+- **Related ADRs:** ADR-0340–ADR-0351
 - **Depends on:** [0041](0041-sticker-nfc-backend-cli.md), [0042](0042-sticker-nfc-gui-core.md)
 
 ## Context
@@ -21,7 +21,7 @@ history, 1-Wire slots, LoRaWAN keys, vendor changes, debug tools. All backend op
 **Goals** — a **Tools** page in the STICKER tab and a global **STICKER templates** area:
 1. **Templates**: list (folder from settings), new from device / from current form / manual / from hex; edit values;
    rename; delete; export as file or hex (copy); apply to the tag on the reader (read → review diff → write);
-   migration notice for pre-2.0 templates (ADR-0292).
+   migration notice for pre-2.0 templates (ADR-0350).
 2. **Batch**: "Scan many" mode — every STICKER placed on the reader is read (config + info), listed once per serial
    (re-scan refreshes), optional "apply template to each" with per-device result; "Export all" to JSON or CSV. Session
    only, bounded to 1000 devices.
@@ -32,7 +32,7 @@ history, 1-Wire slots, LoRaWAN keys, vendor changes, debug tools. All backend op
 6. **LoRaWAN keys**: read the keys of the tag (masked, reveal per field), collect several devices in a session list,
    export JSON / CSV / text, copy to clipboard; "Clear list".
 7. **Vendor changes**: "Change secret key" (owner channel) and "Vendor reset" (vendor token): explain, confirm,
-   progress; the key-file write happens first (ADR-0286) and the result says which key is now valid.
+   progress; the key-file write happens first (ADR-0344) and the result says which key is now valid.
 8. **Debug tools** (visible only with Settings → STICKER → Advanced tools): raw NFC console (hex frames, lock commands
    refused with an explanation, history 1000 lines); "Re-arm claim" and "Write claim code" (`claim_active`).
 
@@ -63,10 +63,10 @@ Settings: `sticker/templatesDir`. Charts drawn with QtQuick `Shapes` (no new mod
 
 | Question | Options | Decision (by user) | ADR |
 |---|---|---|---|
-| Features in scope | — | Templates + batch, history/W1/LRW keys, vendor changes, debug tools | ADR-0282 |
+| Features in scope | — | Templates + batch, history/W1/LRW keys, vendor changes, debug tools | ADR-0340 |
 | Charts | QtQuick Shapes / Qt Graphs | QtQuick Shapes | — |
 | Batch list | session only, ≤ 1000 / persisted | Session only, ≤ 1000 | — |
-| Templates area | global / per tab | Global | ADR-0292 |
+| Templates area | global / per tab | Global | ADR-0350 |
 
 ## Implementation steps
 
@@ -92,5 +92,5 @@ Settings: `sticker/templatesDir`. Charts drawn with QtQuick `Shapes` (no new mod
 ## Risks and open points
 
 - Vendor reset without a reply leaves the outcome unknown; the UI must guide "read device info" and rely on the CSV
-  keeping both keys (ADR-0286).
+  keeping both keys (ADR-0344).
 - History of 4000 records at ~4 s per page worst case: show progress and allow Cancel.

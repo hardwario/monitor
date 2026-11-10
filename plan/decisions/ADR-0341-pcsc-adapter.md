@@ -1,4 +1,4 @@
-# ADR-0283 — NFC readers through PC/SC: `libs/hw/pcsc`, runtime-loaded, ISO 15693 transparent exchange
+# ADR-0341 — NFC readers through PC/SC: `libs/hw/pcsc`, runtime-loaded, ISO 15693 transparent exchange
 
 - **Status:** Accepted
 - **Date:** 2026-11-06
