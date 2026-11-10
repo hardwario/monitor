@@ -23,7 +23,7 @@ add_executable(hwio_cli_tests
     update_e2e_test.cpp)
 # `hwio ble` end-to-end tests need the fake BLE backend (ADR-0127).
 if(HWIO_TEST_OVERRIDES)
-    target_sources(hwio_cli_tests PRIVATE ble_e2e_test.cpp)
+    target_sources(hwio_cli_tests PRIVATE ble_e2e_test.cpp sticker_e2e_test.cpp)
 endif()
 hwio_apply_target_defaults(hwio_cli_tests)
 target_link_libraries(hwio_cli_tests PRIVATE hwio_cli_impl hwio::miniz Qt6::Network GTest::gmock)
@@ -35,7 +35,8 @@ target_compile_definitions(hwio_cli_tests PRIVATE
     "HWIO_FAKE_JLINK_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink>\""
     "HWIO_FAKE_JLINK_BASIC_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink_basic>\""
     "HWIO_FAKE_NRFUTIL=\"$<TARGET_FILE:hwio_fake_nrfutil>\""
-    "HWIO_BLE_SCENARIOS_DIR=\"${PROJECT_SOURCE_DIR}/tests/ble_scenarios\"")
+    "HWIO_BLE_SCENARIOS_DIR=\"${PROJECT_SOURCE_DIR}/tests/ble_scenarios\""
+    "HWIO_NFC_SCENARIOS_DIR=\"${PROJECT_SOURCE_DIR}/tests/nfc_scenarios\"")
 add_dependencies(hwio_cli_tests hwio hwio_fake_jlink hwio_fake_jlink_basic hwio_fake_nrfutil)
 target_compile_definitions(hwio_cli_tests PRIVATE ${HWIO_TEST_OVERRIDES_DEFINE})
 

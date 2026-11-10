@@ -1,0 +1,284 @@
+// End-to-end tests of `hwio nfc …` and `hwio sticker …` (plan 0041 step 11) with the simulated
+// PC/SC service and STICKER (ADR-0127: $HWIO_FAKE_NFC_SCENARIO, builds with HWIO_TEST_OVERRIDES
+// only) and the scenarios in tests/nfc_scenarios. Human and --json output.
+
+#include "cli_process.h"
+
+#include <QByteArray>
+#include <QDir>
+#include <QFile>
+#include <QIODevice>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QProcessEnvironment>
+#include <QString>
+#include <QStringList>
+#include <QTemporaryDir>
+
+#include <gtest/gtest.h>
+
+#include <qcontainerfwd.h>
+#include <qnamespace.h>
+#include <string>
+
+namespace {
+
+using hwio::cli::test::CliProcess;
+using hwio::cli::test::RunResult;
+
+const QString keys = QStringLiteral(HWIO_NFC_SCENARIOS_DIR "/keys.csv");
+
+QJsonObject lastEnvelope(const std::string& out) {
+    QJsonObject last;
+    for (const QByteArray& line : QByteArray::fromStdString(out).split('\n')) {
+        if (!line.isEmpty()) {
+            last = QJsonDocument::fromJson(line).object();
+        }
+    }
+    return last;
+}
+
+QString errorCode(const RunResult& result) {
+    return lastEnvelope(result.out)
+        .value(QStringLiteral("error"))
+        .toObject()
+        .value(QStringLiteral("code"))
+        .toString();
+}
+
+QJsonObject data(const RunResult& result) {
+    return lastEnvelope(result.out).value(QStringLiteral("data")).toObject();
+}
+
+class FakeNfcCli : public CliProcess {
+protected:
+    [[nodiscard]] RunResult hwio(const char* scenario, const QStringList& args,
+                                 const QByteArray& input = {}) const {
+        QProcessEnvironment env = environment();
+        env.insert(QStringLiteral("HWIO_FAKE_NFC_SCENARIO"),
+                   QStringLiteral(HWIO_NFC_SCENARIOS_DIR "/") + QString::fromLatin1(scenario));
+        env.remove(QStringLiteral("HWIO_STICKER_KEYS"));
+        return run(args, env, input);
+    }
+};
+
+TEST_F(FakeNfcCli, ReadersHumanAndJson) {
+    const RunResult human =
+        hwio("sticker.json", {QStringLiteral("nfc"), QStringLiteral("readers")});
+    ASSERT_EQ(human.exitCode, 0) << human.err;
+    EXPECT_NE(human.out.find("tag present"), std::string::npos);
+    EXPECT_NE(human.out.find("ACR1552 1S CL Reader PICC"), std::string::npos);
+    const RunResult json = hwio("sticker.json", {QStringLiteral("--json"), QStringLiteral("nfc"),
+                                                 QStringLiteral("readers")});
+    ASSERT_EQ(json.exitCode, 0) << json.err;
+    const QJsonArray readers = data(json).value(QStringLiteral("readers")).toArray();
+    ASSERT_EQ(readers.size(), 2);
+    EXPECT_TRUE(readers.at(0).toObject().value(QStringLiteral("tagPresent")).toBool());
+    EXPECT_EQ(readers.at(0).toObject().value(QStringLiteral("quirks")).toString(),
+              QStringLiteral("standard"));
+}
+
+TEST_F(FakeNfcCli, NoServiceIsADependencyError) {
+    const RunResult result =
+        hwio("no_service.json",
+             {QStringLiteral("--json"), QStringLiteral("nfc"), QStringLiteral("readers")});
+    EXPECT_NE(result.exitCode, 0);
+    EXPECT_EQ(errorCode(result), QStringLiteral("dependency.pcsc_not_found"));
+}
+
+TEST_F(FakeNfcCli, BasicInfoNeedsNoKey) {
+    const RunResult result =
+        hwio("sticker.json",
+             {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("basic-info")});
+    ASSERT_EQ(result.exitCode, 0) << result.err << result.out;
+    EXPECT_EQ(data(result).value(QStringLiteral("serial")).toInteger(), 2162190413);
+    EXPECT_EQ(data(result).value(QStringLiteral("firmware")).toString(), QStringLiteral("2.0.0"));
+}
+
+TEST_F(FakeNfcCli, InfoWithTheKeyFile) {
+    const RunResult human = hwio("sticker.json", {QStringLiteral("sticker"), QStringLiteral("info"),
+                                                  QStringLiteral("--keys"), keys});
+    ASSERT_EQ(human.exitCode, 0) << human.err;
+    EXPECT_NE(human.out.find("2162190413  (Front door)"), std::string::npos) << human.out;
+    EXPECT_NE(human.out.find("claim-active"), std::string::npos);
+    const RunResult json =
+        hwio("sticker.json", {QStringLiteral("--json"), QStringLiteral("sticker"),
+                              QStringLiteral("info"), QStringLiteral("--keys"), keys});
+    ASSERT_EQ(json.exitCode, 0) << json.err;
+    EXPECT_EQ(data(json).value(QStringLiteral("batteryMv")).toInt(), 3012);
+    // Keys never appear in the output.
+    EXPECT_EQ(json.out.find("000102030405060708090a0b0c0d0e0f"), std::string::npos);
+}
+
+TEST_F(FakeNfcCli, EncryptedCommandsNeedAKeyFile) {
+    const RunResult result =
+        hwio("sticker.json",
+             {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("info")});
+    EXPECT_NE(result.exitCode, 0);
+    EXPECT_EQ(errorCode(result), QStringLiteral("usage.invalid_argument"));
+}
+
+TEST_F(FakeNfcCli, ErrorsOfTheScenarios) {
+    const auto code = [this](const char* scenario) {
+        return errorCode(hwio(scenario, {QStringLiteral("--json"), QStringLiteral("sticker"),
+                                         QStringLiteral("info"), QStringLiteral("--keys"), keys,
+                                         QStringLiteral("--wait"), QStringLiteral("1")}));
+    };
+    EXPECT_EQ(code("wrong_key.json"), QStringLiteral("sticker.rejected"));
+    EXPECT_EQ(code("legacy.json"), QStringLiteral("sticker.legacy_firmware"));
+    EXPECT_EQ(code("no_power.json"), QStringLiteral("sticker.no_power"));
+    EXPECT_EQ(code("no_tag.json"), QStringLiteral("nfc.no_tag"));
+    EXPECT_EQ(code("no_reader.json"), QStringLiteral("nfc.no_reader"));
+    EXPECT_EQ(code("tag_lost.json"), QStringLiteral("nfc.tag_lost"));
+    EXPECT_EQ(code("unsupported_reader.json"), QStringLiteral("nfc.reader_unsupported"));
+}
+
+TEST_F(FakeNfcCli, ConfigGetAndSet) {
+    const RunResult get = hwio("sticker.json", {QStringLiteral("--json"), QStringLiteral("sticker"),
+                                                QStringLiteral("config"), QStringLiteral("get"),
+                                                QStringLiteral("--keys"), keys});
+    ASSERT_EQ(get.exitCode, 0) << get.err;
+    EXPECT_EQ(data(get)
+                  .value(QStringLiteral("application"))
+                  .toObject()
+                  .value(QStringLiteral("interval_report"))
+                  .toString(),
+              QStringLiteral("900"));
+    // --save without --yes in a non-interactive run is refused before anything is sent.
+    const RunResult refused =
+        hwio("sticker.json",
+             {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("config"),
+              QStringLiteral("set"), QStringLiteral("application.interval_report=600"),
+              QStringLiteral("--save"), QStringLiteral("--keys"), keys});
+    EXPECT_EQ(errorCode(refused), QStringLiteral("usage.confirmation_required"));
+    const RunResult set = hwio(
+        "reboot.json", {QStringLiteral("sticker"), QStringLiteral("config"), QStringLiteral("set"),
+                        QStringLiteral("application.interval_report=600"), QStringLiteral("--save"),
+                        QStringLiteral("--yes"), QStringLiteral("--keys"), keys});
+    ASSERT_EQ(set.exitCode, 0) << set.err;
+    EXPECT_NE(set.out.find("Changed 1 setting. Saved."), std::string::npos) << set.out;
+    EXPECT_NE(set.out.find("restarted and answers again"), std::string::npos) << set.out;
+    const RunResult bad = hwio("sticker.json", {QStringLiteral("--json"), QStringLiteral("sticker"),
+                                                QStringLiteral("config"), QStringLiteral("set"),
+                                                QStringLiteral("application.interval_report=5"),
+                                                QStringLiteral("--keys"), keys});
+    EXPECT_EQ(errorCode(bad), QStringLiteral("usage.invalid_argument"));
+}
+
+TEST_F(FakeNfcCli, SetKeyWritesTheKeyFileFirst) {
+    QTemporaryDir dir;
+    const QString copy = dir.filePath(QStringLiteral("keys.csv"));
+    ASSERT_TRUE(QFile::copy(keys, copy));
+    QFile::setPermissions(copy, QFile::ReadOwner | QFile::WriteOwner);
+    const RunResult result =
+        hwio("sticker.json",
+             {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("set-key"),
+              QStringLiteral("--yes"), QStringLiteral("--keys"), copy});
+    ASSERT_EQ(result.exitCode, 0) << result.err << result.out;
+    EXPECT_TRUE(data(result).value(QStringLiteral("confirmed")).toBool());
+    QFile file(copy);
+    ASSERT_TRUE(file.open(QIODevice::ReadOnly));
+    const QString text = QString::fromUtf8(file.readAll());
+    EXPECT_FALSE(
+        text.contains(QStringLiteral("000102030405060708090a0b0c0d0e0f"))); // old key replaced
+    EXPECT_TRUE(
+        text.contains(QStringLiteral("101112131415161718191a1b1c1d1e1f"))); // vendor key kept
+    EXPECT_TRUE(QFile::exists(copy + QStringLiteral(".bak")));
+    const QStringList lines = text.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+    ASSERT_GE(lines.size(), 2);
+    const QString newKey = lines.at(1).split(QLatin1Char(',')).value(2);
+    EXPECT_EQ(newKey.size(), 32);
+    EXPECT_EQ(result.out.find(newKey.toStdString()), std::string::npos); // never printed
+}
+
+TEST_F(FakeNfcCli, DestructiveCommandsNeedYes) {
+    const RunResult result =
+        hwio("sticker.json",
+             {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("command"),
+              QStringLiteral("factory-reset"), QStringLiteral("--keys"), keys});
+    EXPECT_EQ(errorCode(result), QStringLiteral("usage.confirmation_required"));
+    const RunResult sample =
+        hwio("sticker.json",
+             {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("command"),
+              QStringLiteral("sample"), QStringLiteral("--keys"), keys});
+    ASSERT_EQ(sample.exitCode, 0) << sample.err;
+    EXPECT_EQ(data(sample).value(QStringLiteral("temperature")).toInt(), 2215);
+}
+
+TEST_F(FakeNfcCli, HistoryAndW1) {
+    const RunResult history =
+        hwio("sticker.json", {QStringLiteral("--json"), QStringLiteral("sticker"),
+                              QStringLiteral("history"), QStringLiteral("--keys"), keys});
+    ASSERT_EQ(history.exitCode, 0) << history.err;
+    EXPECT_EQ(data(history).value(QStringLiteral("pages")).toArray().size(), 3);
+    const RunResult w1 = hwio("sticker.json", {QStringLiteral("--json"), QStringLiteral("sticker"),
+                                               QStringLiteral("w1"), QStringLiteral("scan"),
+                                               QStringLiteral("--keys"), keys});
+    ASSERT_EQ(w1.exitCode, 0) << w1.err;
+    EXPECT_EQ(data(w1).value(QStringLiteral("roms")).toArray().at(0).toString(),
+              QStringLiteral("28ff641e8516036c"));
+}
+
+TEST_F(FakeNfcCli, ConsoleSendsFramesAndRefusesLocks) {
+    const RunResult result =
+        hwio("sticker.json",
+             {QStringLiteral("--json"), QStringLiteral("nfc"), QStringLiteral("console")},
+             QByteArray("02 AD 02 02\n02 22 00 00\n"));
+    ASSERT_EQ(result.exitCode, 0) << result.err;
+    EXPECT_NE(result.out.find("\"response\":\"00 0C\""), std::string::npos) << result.out;
+    EXPECT_NE(result.err.find("Refused: 0x22"), std::string::npos) << result.err;
+}
+
+TEST_F(FakeNfcCli, ConfigExportAndImportFiles) {
+    QTemporaryDir dir;
+    const QString json = dir.filePath(QStringLiteral("config.json"));
+    const RunResult out = hwio("sticker.json", {QStringLiteral("sticker"), QStringLiteral("config"),
+                                                QStringLiteral("get"), QStringLiteral("--out"),
+                                                json, QStringLiteral("--keys"), keys});
+    ASSERT_EQ(out.exitCode, 0) << out.err;
+    QFile file(json);
+    ASSERT_TRUE(file.open(QIODevice::ReadOnly));
+    const QByteArray exported = file.readAll();
+    EXPECT_TRUE(exported.contains("com.hardwario.sticker.config-export"));
+    EXPECT_FALSE(exported.contains("2B7E151628AED2A6")); // LoRaWAN keys are never exported
+    const RunResult in =
+        hwio("sticker.json",
+             {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("config"),
+              QStringLiteral("set"), QStringLiteral("--from"), json,
+              QStringLiteral("application.interval_report=1200"), QStringLiteral("--keys"), keys});
+    ASSERT_EQ(in.exitCode, 0) << in.err << in.out;
+    EXPECT_GT(data(in).value(QStringLiteral("changed")).toInt(), 5);
+}
+
+TEST_F(FakeNfcCli, TemplatesAndBatch) {
+    QTemporaryDir dir;
+    const QString folder = dir.filePath(QStringLiteral("templates"));
+    const RunResult save =
+        hwio("sticker.json", {QStringLiteral("sticker"), QStringLiteral("template"),
+                              QStringLiteral("save"), QStringLiteral("field"),
+                              QStringLiteral("--dir"), folder, QStringLiteral("--keys"), keys});
+    ASSERT_EQ(save.exitCode, 0) << save.err;
+    const RunResult list =
+        hwio("sticker.json",
+             {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("template"),
+              QStringLiteral("list"), QStringLiteral("--dir"), folder});
+    ASSERT_EQ(list.exitCode, 0) << list.err;
+    EXPECT_EQ(data(list).value(QStringLiteral("templates")).toArray().at(0).toString(),
+              QStringLiteral("field"));
+    const RunResult apply =
+        hwio("sticker.json", {QStringLiteral("sticker"), QStringLiteral("template"),
+                              QStringLiteral("apply"), QStringLiteral("field"),
+                              QStringLiteral("--dir"), folder, QStringLiteral("--keys"), keys});
+    ASSERT_EQ(apply.exitCode, 0) << apply.err;
+    const QString batchFile = dir.filePath(QStringLiteral("batch.csv"));
+    const RunResult batch = hwio(
+        "sticker.json", {QStringLiteral("sticker"), QStringLiteral("batch"), QStringLiteral("scan"),
+                         QStringLiteral("--count"), QStringLiteral("1"), QStringLiteral("--format"),
+                         QStringLiteral("csv"), QStringLiteral("--out"), batchFile,
+                         QStringLiteral("--keys"), keys});
+    ASSERT_EQ(batch.exitCode, 0) << batch.err;
+    EXPECT_TRUE(QFile::exists(batchFile));
+}
+
+} // namespace

@@ -11,7 +11,9 @@
 #include "hwio/core/version.h"
 #include "jlink_commands.h"
 #include "mcp_command.h"
+#include "nfc_commands.h"
 #include "selftest.h"
+#include "sticker_commands.h"
 #include "update_commands.h"
 
 #include <QJsonObject>
@@ -89,6 +91,8 @@ CliApp::CliApp()
     registerJLinkCommands(app, m_slot, m_options);
     registerChesterCommands(app, m_slot, m_options);
     registerBleCommands(app, m_slot, m_options);
+    registerNfcCommands(app, m_slot, m_options);
+    registerStickerCommands(app, m_slot, m_options);
     registerConsoleCommands(app, m_slot);
     registerDiagCommands(app, m_slot, m_options);
     registerMcpCommand(app, m_slot, m_options);

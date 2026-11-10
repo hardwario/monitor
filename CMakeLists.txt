@@ -145,6 +145,7 @@ if(HWIO_BUILD_TESTS)
     add_subdirectory(tests/fake_jlink)
     add_subdirectory(tests/fake_nrfutil)
     add_subdirectory(tests/integration)
+    add_subdirectory(tools/nfc-probe)
 endif()
 
 # The backend link rule (ADR-0004) is checked automatically at the end of this file

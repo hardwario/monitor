@@ -8,10 +8,13 @@
 #   M2 flashing (hil_flash_test.cpp, plan/features/0003 G1): HWIO_HIL_APP_HEX, HWIO_HIL_FIRMWARE_ID,
 #   HWIO_HIL_LTE_SN, HWIO_HIL_LTE_BUNDLE, HWIO_HIL_DESTRUCTIVE=1 (erase --all / recover erase the PIB)
 #   Plan 0021 phase 2 (hil_test.cpp): Hil.InfoShowAndCommandTreeThroughSilentQueries (HWIO_HIL_SN)
+#   Plan 0041 (hil_sticker_test.cpp): an NFC reader with a STICKER on FW 2.0; HWIO_HIL_NFC_READER,
+#   HWIO_HIL_STICKER_KEYS (key CSV), HWIO_HIL_DESTRUCTIVE=1 (save + restart, set-key round trip)
 # Run: ctest --preset linux-debug -L hil --output-on-failure   (with HWIO_HIL=1 exported)
 
 add_executable(hwio_hil_tests
     hil_flash_test.cpp
+    hil_sticker_test.cpp
     hil_test.cpp
     main.cpp)
 hwio_apply_target_defaults(hwio_hil_tests)
