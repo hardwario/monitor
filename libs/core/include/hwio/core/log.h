@@ -41,6 +41,9 @@ Q_DECLARE_LOGGING_CATEGORY(lcDiag)  // "hwio.diag" (libs/diag: checks, report; p
 Q_DECLARE_LOGGING_CATEGORY(lcBle)   // "hwio.ble" (libs/hw/ble, BLE sessions; plan 0011)
 Q_DECLARE_LOGGING_CATEGORY(lcMcp)   // "hwio.mcp" (libs/mcp, libs/mcp_tools, `hwio mcp`; plan 0013)
 Q_DECLARE_LOGGING_CATEGORY(lcUpdate) // "hwio.update" (libs/update, the update check; plan 0016)
+Q_DECLARE_LOGGING_CATEGORY(lcNfc)    // "hwio.nfc" (libs/hw/pcsc, NFC readers; plan 0041)
+Q_DECLARE_LOGGING_CATEGORY(
+    lcSticker) // "hwio.sticker" (libs/crypto, libs/sticker, STICKER sessions; plan 0041)
 
 enum class AppKind : std::uint8_t {
     Gui,
