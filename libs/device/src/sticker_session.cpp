@@ -1,0 +1,194 @@
+#include "hwio/device/sticker_session.h"
+
+#include "hwio/core/error.h"
+#include "hwio/core/log.h"
+#include "hwio/core/result.h"
+#include "hwio/device/profile.h"
+#include "hwio/device/session_key.h"
+#include "hwio/device/session_registry.h"
+#include "hwio/hw/pcsc/reader_worker.h"
+#include "hwio/sticker/clock.h"
+#include "hwio/sticker/mailbox_session.h"
+#include "hwio/sticker/proto/messages.h"
+#include "hwio/sticker/sticker_client.h"
+
+#include <QLoggingCategory>
+#include <QMetaObject>
+#include <QPointer>
+#include <QString>
+#include <QtCore/qnamespace.h>
+#include <QtLogging>
+
+#include <chrono>
+#include <expected>
+#include <format>
+#include <future>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <qtmetamacros.h>
+#include <qtypes.h>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace hwio::device {
+
+sticker::SessionTimings nfcSessionTimings(const NfcProfile& profile) {
+    sticker::SessionTimings timings;
+    timings.replyTimeout = profile.replyTimeout;
+    timings.sampleTimeout = profile.sampleTimeout;
+    timings.historyTimeout = profile.historyTimeout;
+    // Cycle the field 10 s before the firmware releases the tag (plan 0041: 110 s of 120 s).
+    timings.proactiveCycleAfter = profile.sessionMax - std::chrono::milliseconds(10000);
+    timings.rebootWait = profile.rebootWait;
+    timings.fieldCycleOff = profile.fieldCycleOff;
+    timings.configVersions.assign(profile.configVersions.begin(), profile.configVersions.end());
+    return timings;
+}
+
+Result<std::unique_ptr<StickerSession>> StickerSession::create(SessionRegistry& registry,
+                                                               Options options) {
+    if (options.profile == nullptr) {
+        options.profile = ProfileRegistry::nfcProfile();
+    }
+    if (options.profile == nullptr || !options.profile->nfc || !options.api) {
+        return std::unexpected(makeError(ErrorCode::UsageInvalidArgument, "no NFC device profile"));
+    }
+    if (auto available = registry.checkAvailable(
+            std::optional<SessionKey>(NfcKey{.reader = options.reader, .serial = 0}));
+        !available) {
+        return std::unexpected(std::move(available).error());
+    }
+    return std::make_unique<StickerSession>(Passkey{}, registry, std::move(options));
+}
+
+StickerSession::StickerSession(Passkey /*key*/, SessionRegistry& registry, Options options)
+    : m_registry(&registry), m_options(std::move(options)) {
+    m_worker = std::make_unique<hw::pcsc::ReaderWorker>(m_options.api, m_options.reader);
+    m_registry->addSticker(this);
+}
+
+StickerSession::~StickerSession() { close(); }
+
+NfcKey StickerSession::key() const {
+    const std::scoped_lock lock(m_basicMutex);
+    return NfcKey{.reader = m_options.reader, .serial = m_basic ? m_basic->serialNumber : 0U};
+}
+
+std::optional<sticker::proto::BasicInfo> StickerSession::basicInfo() const {
+    const std::scoped_lock lock(m_basicMutex);
+    return m_basic;
+}
+
+Error StickerSession::notOpenError() {
+    return makeError(ErrorCode::NfcTagLost, "the STICKER session is not open");
+}
+
+void StickerSession::publishState(sticker::SessionState state) {
+    m_state.store(state);
+    QMetaObject::invokeMethod(
+        this, [this, state] { emit stateChanged(static_cast<int>(state)); }, Qt::QueuedConnection);
+}
+
+Status StickerSession::post(std::string name, Job job) {
+    if (m_closed) {
+        return std::unexpected(makeError(ErrorCode::Cancelled, "the STICKER session is closed"));
+    }
+    return m_worker->post([this, name = std::move(name),
+                           job = std::move(job)](hw::pcsc::ReaderWorker::Session& /*session*/) {
+        const Status status = job(m_client.get());
+        const QString errorId =
+            status ? QString()
+                   : QString::fromUtf8(idOf(status.error().code).data(),
+                                       static_cast<qsizetype>(idOf(status.error().code).size()));
+        QMetaObject::invokeMethod(
+            this,
+            [this, n = QString::fromStdString(name), ok = status.has_value(), errorId] {
+                emit operationFinished(n, ok, errorId);
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+std::future<Result<sticker::proto::BasicInfo>> StickerSession::open() {
+    auto promise = std::make_shared<std::promise<Result<sticker::proto::BasicInfo>>>();
+    auto future = promise->get_future();
+    if (m_closed) {
+        promise->set_value(std::unexpected(makeError(ErrorCode::Cancelled, "closed")));
+        return future;
+    }
+    const Status posted = m_worker->post([this, promise](hw::pcsc::ReaderWorker::Session& session) {
+        if (!m_mailbox) {
+            m_clock = std::make_unique<sticker::SystemClock>(session.stopToken());
+            m_mailbox = std::make_unique<sticker::MailboxSession>(
+                session, *m_clock, nfcSessionTimings(*m_options.profile->nfc));
+            m_mailbox->setStateChangedHandler(
+                [this](sticker::SessionState state) { publishState(state); });
+            m_client = std::make_unique<sticker::StickerClient>(*m_mailbox);
+        }
+        auto basic = m_mailbox->open(m_options.tagWait);
+        if (basic && m_options.expectedSerial && basic->serialNumber != *m_options.expectedSerial) {
+            m_mailbox->finish();
+            basic = std::unexpected(
+                makeError(ErrorCode::NfcTagLost,
+                          std::format("STICKER {} is on the reader, not {}", basic->serialNumber,
+                                      *m_options.expectedSerial)));
+        }
+        if (basic) {
+            {
+                const std::scoped_lock lock(m_basicMutex);
+                m_basic = *basic;
+            }
+            QMetaObject::invokeMethod(
+                this, [this] { emit basicInfoChanged(); }, Qt::QueuedConnection);
+        }
+        const bool ok = basic.has_value();
+        const QString errorId =
+            ok ? QString()
+               : QString::fromUtf8(idOf(basic.error().code).data(),
+                                   static_cast<qsizetype>(idOf(basic.error().code).size()));
+        promise->set_value(std::move(basic));
+        QMetaObject::invokeMethod(
+            this,
+            [this, ok, errorId] { emit operationFinished(QStringLiteral("open"), ok, errorId); },
+            Qt::QueuedConnection);
+    });
+    if (!posted) {
+        promise->set_value(std::unexpected(posted.error()));
+    }
+    return future;
+}
+
+void StickerSession::close() {
+    if (m_closed) {
+        return;
+    }
+    m_closed = true;
+    // Finish on the worker (MB_EN cleared, the tag released), then stop and join it.
+    std::promise<void> finished;
+    std::future<void> done = finished.get_future();
+    const Status posted = m_worker->post([this, &finished](hw::pcsc::ReaderWorker::Session&) {
+        if (m_mailbox) {
+            m_mailbox->setStateChangedHandler({});
+            m_mailbox->finish();
+        }
+        m_client.reset();
+        m_mailbox.reset();
+        m_clock.reset();
+        finished.set_value();
+    });
+    // A long operation (a restart wait) is cancelled by stop() below after this grace time.
+    if (posted && done.wait_for(std::chrono::seconds(5)) != std::future_status::ready) {
+        qCWarning(log::lcSticker) << "STICKER operation still running at close; cancelling it";
+    }
+    m_worker->stop();
+    // A job that never ran (queue full) leaves the objects to be destroyed here, after the join.
+    m_client.reset();
+    m_mailbox.reset();
+    m_clock.reset();
+    m_state.store(sticker::SessionState::Ended);
+    m_registry->removeSticker(this);
+}
+
+} // namespace hwio::device

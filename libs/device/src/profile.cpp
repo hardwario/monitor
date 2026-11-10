@@ -27,8 +27,9 @@ namespace hwio::device {
 namespace {
 
 // Registration: one line per device profile (ADR-0032).
-constexpr std::array<const DeviceProfile*, 1> registeredProfiles{
+constexpr std::array<const DeviceProfile*, 2> registeredProfiles{
     &profiles::chester,
+    &profiles::sticker,
 };
 
 } // namespace
@@ -43,6 +44,12 @@ const DeviceProfile* ProfileRegistry::find(std::string_view id) noexcept {
 }
 
 std::span<const DeviceProfile* const> ProfileRegistry::all() noexcept { return registeredProfiles; }
+
+const DeviceProfile* ProfileRegistry::nfcProfile() noexcept {
+    const auto* const it = std::ranges::find_if(
+        registeredProfiles, [](const DeviceProfile* profile) { return profile->nfc.has_value(); });
+    return it == registeredProfiles.end() ? nullptr : *it;
+}
 
 const DeviceProfile* ProfileRegistry::findByAdvertisement(
     std::string_view name, [[maybe_unused]] std::span<const std::string> serviceUuids) noexcept {

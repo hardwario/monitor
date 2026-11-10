@@ -236,7 +236,10 @@ std::string keyText(const SessionKey& key) {
     if (const auto* probe = std::get_if<ProbeKey>(&key)) {
         return "p" + std::to_string(probe->sn);
     }
-    return "b" + std::get<BleKey>(key).id;
+    if (const auto* ble = std::get_if<BleKey>(&key)) {
+        return "b" + ble->id;
+    }
+    return "n" + std::get<NfcKey>(key).reader; // no console files for NFC sessions
 }
 
 // Coarse file-system timestamps (FAT: 2 s): a file written within this time before its probe's
@@ -269,9 +272,12 @@ ConsoleFileSink::open(const ConsoleFileConfig& config, const SessionKey& key,
     std::string keySuffix;
     if (const auto* probe = std::get_if<ProbeKey>(&key)) {
         keySuffix = std::to_string(probe->sn);
-    } else {
+    } else if (const auto* ble = std::get_if<BleKey>(&key)) {
         nameTarget = "ble";
-        keySuffix = sanitisedBleId(std::get<BleKey>(key).id);
+        keySuffix = sanitisedBleId(ble->id);
+    } else {
+        return std::unexpected(
+            makeError(ErrorCode::InternalUnexpected, "NFC sessions have no console file"));
     }
     const std::string stamp = utcStamp(now);
     if (config.explicitFile) {

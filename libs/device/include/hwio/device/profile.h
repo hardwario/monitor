@@ -14,6 +14,7 @@
 
 #include <QString>
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -144,6 +145,21 @@ struct BleProfile {
     std::span<const ConnectionGuideStep> pairingGuide; // ADR-0077 step type; slots ble-*
 };
 
+// NFC facts of a device configured over its NFC mailbox (plan 0041, ADR-0345): the STICKER. The
+// timings feed sticker::SessionTimings (nfcSessionTimings() in sticker_session.h). The user docs
+// link comes from the central docs table (DocsTopic::StickerNfc, ADR-0138), not from the profile.
+struct NfcProfile {
+    std::string_view tagFamily;                    // "ST25DV04K"
+    std::span<const std::uint32_t> configVersions; // accepted BasicInfo.config_version values
+    std::chrono::milliseconds replyTimeout{2000};
+    std::chrono::milliseconds sampleTimeout{3000};  // sample, w1_scan
+    std::chrono::milliseconds historyTimeout{4000}; // req_history_page
+    std::chrono::milliseconds sessionMax{120000};   // the firmware releases the tag after this
+    std::chrono::milliseconds idle{3000};           // the firmware ends a session after this
+    std::chrono::milliseconds rebootWait{130000};   // after a restarting command
+    std::chrono::milliseconds fieldCycleOff{300};
+};
+
 struct DeviceProfile {
     std::string_view id;          // "chester"
     std::string_view displayName; // product name, not translated ("CHESTER")
@@ -158,6 +174,9 @@ struct DeviceProfile {
     // language; English first (the fallback). Empty = no link. firmwareCatalogUrl stays the
     // download base (ADR-0037).
     std::span<const LocalizedUrl> firmwareDocsUrl;
+    // Plan 0041 (ADR-0345): devices configured over NFC (STICKER). Such a profile may have no
+    // targets: code that iterates `targets` handles an empty span.
+    std::optional<NfcProfile> nfc = std::nullopt;
 };
 
 // Plan 0033 (ADR-0233): the target a J-Link console tab of `profile` always uses - the first
@@ -172,6 +191,8 @@ public:
     // nullptr when no profile has this id.
     [[nodiscard]] static const DeviceProfile* find(std::string_view id) noexcept;
     [[nodiscard]] static std::span<const DeviceProfile* const> all() noexcept;
+    // The profile of an NFC device (STICKER); nullptr when none is registered.
+    [[nodiscard]] static const DeviceProfile* nfcProfile() noexcept;
     // The profile a BLE advertisement belongs to, by the name pattern only (ADR-0142); nullptr for
     // none. `serviceUuids` is not used for matching (kept from ADR-0089's signature).
     [[nodiscard]] static const DeviceProfile*

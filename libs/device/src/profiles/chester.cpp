@@ -246,6 +246,7 @@ constinit const DeviceProfile chester{
                 "The passkey is 123456 unless it was changed when the device was configured."),
             .pairingGuide = blePairingGuide,
         },
-    .firmwareDocsUrl = firmwareDocs};
+    .firmwareDocsUrl = firmwareDocs,
+    .nfc = std::nullopt};
 
 } // namespace hwio::device::profiles

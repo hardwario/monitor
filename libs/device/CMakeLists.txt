@@ -24,6 +24,7 @@ hwio_add_backend_library(hwio_device
     include/hwio/device/device_info_watcher.h
     include/hwio/device/firmware_identity.h
     include/hwio/device/line_assembler.h
+    include/hwio/device/nfc_backend.h
     include/hwio/device/operation.h
     include/hwio/device/pib.h
     include/hwio/device/probe_lock.h
@@ -33,6 +34,7 @@ hwio_add_backend_library(hwio_device
     include/hwio/device/session_key.h
     include/hwio/device/session_registry.h
     include/hwio/device/shell_query.h
+    include/hwio/device/sticker_session.h
     src/application_backup.cpp
     src/ble_lock.cpp
     src/lte_update_procedure.cpp
@@ -56,6 +58,7 @@ hwio_add_backend_library(hwio_device
     src/flash_workflows.cpp
     src/flash_workflows.h
     src/line_assembler.cpp
+    src/nfc_backend.cpp
     src/operation.cpp
     src/operation_reporter.cpp
     src/operation_reporter.h
@@ -66,18 +69,20 @@ hwio_add_backend_library(hwio_device
     src/probe_tools.cpp
     src/profile.cpp
     src/profiles/chester.cpp
+    src/profiles/sticker.cpp
     src/profiles/profiles.h
     src/owner_only.h
     src/session_internal.h
     src/session_registry.cpp
     src/session_worker.cpp
     src/shell_query.cpp
+    src/sticker_session.cpp
     src/session_worker_target.cpp
     src/session_worker_target.h)
 add_library(hwio::device ALIAS hwio_device)
 
 target_include_directories(hwio_device PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
-target_link_libraries(hwio_device PUBLIC hwio::core hwio::firmware hwio::hw_jlink hwio::hw_nrfutil hwio::hw_ble Qt6::Core
+target_link_libraries(hwio_device PUBLIC hwio::core hwio::firmware hwio::hw_jlink hwio::hw_nrfutil hwio::hw_ble hwio::hw_pcsc hwio::sticker Qt6::Core
     # M4 (plan/features/0007): CheckStatus of DiagnoseStep; usb.access_denied after a failed open.
     hwio::diag_types hwio::diag_usb)
 # ADR-0039: the nRF91 disable-AP-protect image (copied verbatim from py-hardwario, see
@@ -90,6 +95,11 @@ qt_add_resources(hwio_device "hwio_device_resources"
 hwio_skip_linting(${_hwio_device_resource_targets})
 # DeviceSession is a QObject (signals).
 set_target_properties(hwio_device PROPERTIES AUTOMOC ON)
+# Plan 0041 step 10 (ADR-0127): the NFC scenario backend only in builds with HWIO_TEST_OVERRIDES.
+if(HWIO_TEST_OVERRIDES)
+    target_link_libraries(hwio_device PRIVATE hwio::sticker_fake)
+endif()
+target_compile_definitions(hwio_device PRIVATE ${HWIO_TEST_OVERRIDES_DEFINE})
 if(WIN32)
     target_compile_definitions(hwio_device PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
     # GetModuleFileNameExW (ProbeLock::owner mirrors QLockFile's process-name rule, review R41).

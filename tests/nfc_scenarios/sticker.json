@@ -1,0 +1,8 @@
+{
+  "description": "One ACR1552 (PICC + SAM slot) with a STICKER on FW 2.0.0 whose keys are in keys.csv",
+  "readers": [
+    { "name": "ACS ACR1552 1S CL Reader [ACR1552 1S CL Reader PICC] (RR673-000211) 00 00", "tag": { "serial": 2162190413, "nonce": 41, "rebootReads": 20,
+      "w1Roms": ["28ff641e8516036c"], "historyRecords": 3 } },
+    { "name": "ACS ACR1552 1S CL Reader [ACR1552 1S CL Reader SAM] (RR673-000211) 01 00" }
+  ]
+}

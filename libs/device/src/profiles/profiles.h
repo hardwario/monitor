@@ -8,5 +8,6 @@
 namespace hwio::device::profiles {
 
 extern const DeviceProfile chester;
+extern const DeviceProfile sticker;
 
 } // namespace hwio::device::profiles
