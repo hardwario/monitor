@@ -1,0 +1,17 @@
+[
+  {
+    "serial": 2162165139,
+    "name": "Front door",
+    "secret_key": "00112233445566778899aabbccddeeff"
+  },
+  {
+    "serial": 2162165140,
+    "name": "Loading bay",
+    "secret_key": "0123456789abcdef0123456789abcdef",
+    "vendor_key": "fedcba9876543210fedcba9876543210"
+  },
+  {
+    "serial": 2162165147,
+    "name": "Spare (no key)"
+  }
+]

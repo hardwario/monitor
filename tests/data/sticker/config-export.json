@@ -1,0 +1,47 @@
+{
+  "format": "com.hardwario.sticker.config-export",
+  "schema": 1,
+  "exported_at": "2026-07-01T10:00:00.000Z",
+  "devices": [
+    {
+      "serial": 12345,
+      "name": "Kitchen",
+      "firmware": "2.0.0",
+      "build": "main",
+      "config_version": 4,
+      "config": {
+        "lorawan": {
+          "region": "US915",
+          "subBand": 2,
+          "adr": true,
+          "activation": "OTAA",
+          "deveui": "AIDhFQASNFY="
+        },
+        "application": {
+          "intervalSample": 30,
+          "intervalReport": 900,
+          "historyEnable": true,
+          "historyChannels": "AAH/////////////////////////////"
+        },
+        "sensors": {
+          "capW1Sensors": true,
+          "capGpioMode": "INPUTS",
+          "capGpioInputA": "PULSE"
+        },
+        "alarms": {
+          "alarmLimit": 5,
+          "alarm0": "AQEBAQEBAQEBAQEBAQEBAQEB",
+          "alarmBuzzerMode": "SLOW"
+        }
+      }
+    },
+    {
+      "serial": 999,
+      "config": {
+        "application": {
+          "intervalReport": 600
+        }
+      }
+    }
+  ]
+}

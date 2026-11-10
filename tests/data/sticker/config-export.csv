@@ -1,0 +1,3 @@
+serial,name,firmware,build,config_version,lorawan.region,lorawan.subBand,lorawan.deveui,application.intervalReport,sensors.capW1Sensors,alarms
+111,A,2.0.0,main,4,US915,2,0080E11500123456,900,true,"{""alarmLimit"":5,""alarmBuzzerMode"":""FAST""}"
+222,,,,,,,,600,,
