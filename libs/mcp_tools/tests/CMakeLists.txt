@@ -7,6 +7,7 @@
 add_executable(hwio_mcp_tools_tests
     console_tools_test.cpp
     discovery_tools_test.cpp
+    sticker_tools_test.cpp
     main.cpp
     resources_test.cpp
     tools_test_support.h)
@@ -29,7 +30,7 @@ hwio_apply_target_defaults(hwio_mcp_tools_tests)
 target_include_directories(hwio_mcp_tools_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${PROJECT_SOURCE_DIR}/libs/mcp/tests")
-target_link_libraries(hwio_mcp_tools_tests PRIVATE hwio::mcp_tools GTest::gmock Qt6::Network)
+target_link_libraries(hwio_mcp_tools_tests PRIVATE hwio::mcp_tools hwio::sticker_fake GTest::gmock Qt6::Network)
 target_compile_definitions(hwio_mcp_tools_tests PRIVATE
     "HWIO_MCP_TOOLS_GOLDEN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/golden\"")
 

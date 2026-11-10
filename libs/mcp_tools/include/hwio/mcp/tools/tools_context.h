@@ -15,7 +15,9 @@
 //
 // Thread safety: owner thread only.
 
+#include "hwio/core/result.h"
 #include "hwio/device/console_line.h"
+#include "hwio/hw/pcsc/pcsc_api.h"
 #include "hwio/mcp/tools/device_provider.h"
 
 #include <QList>
@@ -23,12 +25,18 @@
 #include <QPointer>
 
 #include <filesystem>
+#include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace hwio::firmware {
 class FirmwareCatalog;
 } // namespace hwio::firmware
+
+namespace hwio::device {
+class SessionRegistry;
+} // namespace hwio::device
 
 namespace hwio::mcp {
 class McpServer;
@@ -46,6 +54,14 @@ struct ToolsOptions {
     // CLI's `hwio mcp --dump-dir`, which must exist and is never created); empty =
     // QStandardPaths::CacheLocation + "/mcp" (created on first use).
     std::filesystem::path memoryDumpDirectory;
+
+    // Plan 0041 (ADR-0347): the read-only STICKER tools. `pcscApi` creates the PC/SC backend
+    // (empty = hwio::device::createPcscApi()); `stickerKeys` returns the key file the CLI / GUI
+    // configured (nullopt = none: only sticker_basic_info works); `registry` counts the short-lived
+    // NFC sessions of the tools (nullptr = a registry of the context).
+    std::function<hwio::Result<std::shared_ptr<hwio::hw::pcsc::IPcscApi>>()> pcscApi;
+    std::function<std::optional<std::filesystem::path>()> stickerKeys;
+    hwio::device::SessionRegistry* registry = nullptr;
 };
 
 class ToolsContext final : public QObject {
@@ -67,6 +83,8 @@ public:
     [[nodiscard]] const ToolsOptions& options() const noexcept { return m_options; }
     // ToolsOptions::memoryDumpDirectory or its default.
     [[nodiscard]] std::filesystem::path memoryDumpDirectory() const;
+    // ToolsOptions::registry or the context's own registry.
+    [[nodiscard]] hwio::device::SessionRegistry& stickerRegistry();
 
     // Forwards device changes to `server` (ADR-0107): resources/list_changed when a device opens
     // or closes, resources/updated for hwio://devices and hwio://device/{id}/status on connection
@@ -90,6 +108,8 @@ private:
     std::unique_ptr<detail::ScanScheduler> m_scheduler;
     QPointer<hwio::mcp::McpServer> m_server;
     std::unique_ptr<detail::ResourceWatch> m_watch;
+    std::unique_ptr<hwio::device::SessionRegistry>
+        m_stickerRegistry; // when options.registry is null
 };
 
 } // namespace hwio::mcp::tools

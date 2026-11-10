@@ -26,6 +26,10 @@ namespace hwio::mcp::tools::detail {
 // flash, flash_lte, erase, recover
 [[nodiscard]] hwio::Status registerFirmwareTools(hwio::mcp::Registry& registry,
                                                  ToolsContext& context);
+// Plan 0041 (ADR-0347): nfc_list_readers, sticker_basic_info, sticker_info, sticker_config,
+// sticker_radio_state, sticker_history (read-only; no write, key or raw-console tools)
+[[nodiscard]] hwio::Status registerStickerTools(hwio::mcp::Registry& registry,
+                                                ToolsContext& context);
 // debug_device
 [[nodiscard]] hwio::Status registerPrompts(hwio::mcp::Registry& registry);
 [[nodiscard]] QString debugDevicePromptText();
