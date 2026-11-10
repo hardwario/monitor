@@ -61,7 +61,7 @@ Then ask, for example: *"Connect to the CHESTER, show its firmware version and t
 
 ```sh
 hwio mcp [--http] [--port N] [--token-file PATH] [--allow LIST] [--jlink-speed K] [--auto-reconnect]
-         [--console-file-dir DIR] [--dump-dir DIR]
+         [--console-file-dir DIR] [--dump-dir DIR] [--sticker-keys FILE]
 ```
 
 | Option | Meaning |
@@ -74,6 +74,7 @@ hwio mcp [--http] [--port N] [--token-file PATH] [--allow LIST] [--jlink-speed K
 | `--auto-reconnect` | `connect` keeps attaching again after the link drops |
 | `--console-file-dir DIR` | Folder for the console files of the sessions (it must exist; default: the [console folder](console.md#console-files)) |
 | `--dump-dir DIR` | Folder where `read_memory` writes files (it must exist; default: the `mcp` folder in the cache) |
+| `--sticker-keys FILE` | The STICKER [key file](sticker-nfc.md#key-file) of the `sticker_*` tools (default: `HWIO_STICKER_KEYS`) |
 
 Over stdio, the server ends when its input is closed; a tool call still running then is cancelled (a running flash
 is stopped).
@@ -144,6 +145,20 @@ connected. `target` is `app` or `lte` (default: the console's target).
 | `flash_lte` | Flashes an LTE bundle, a modem firmware zip or a `.hex` to the LTE MCU; needs nRF Util; 3 to 10 minutes *(flash)* |
 | `erase` | Erases the firmware (`scope: "code"`) or everything (`"all"`) *(erase)* |
 | `recover` | Removes read-back protection by erasing everything *(erase, uicr)* |
+
+**STICKER over NFC** (read only; [STICKER over NFC](sticker-nfc.md))
+
+| Tool | Does |
+|---|---|
+| `nfc_list_readers` | The PC/SC NFC readers and whether a tag is on each |
+| `sticker_basic_info` | Serial number, firmware and configuration version (no key needed) |
+| `sticker_info` | Device info and status |
+| `sticker_config` | The configuration; the LoRaWAN key fields are `<redacted>` |
+| `sticker_radio_state` | Radio link state and counters |
+| `sticker_history` | History pages (`max_pages` up to 50; continue with `start_ord` = `next_ord`) |
+
+`device` of these tools is `nfc:<reader>/<serial>` or left out (the only reader with a STICKER); `reader` is a part of
+the reader name. There are no STICKER tools that change the device, and keys are never accepted or returned.
 
 The server also offers the resources `hwio://devices` and `hwio://device/{id}/status`, `…/log` and `…/terminal`
 (the last 1000 lines), and the prompt `debug_device` with hints on how to debug a device with these tools.

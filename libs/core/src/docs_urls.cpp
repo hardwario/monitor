@@ -64,6 +64,8 @@ constexpr std::array topicTable{
     userPage(DocsTopic::FlashingRecover, "flashing", "recover"),
     userPage(DocsTopic::Bluetooth, "bluetooth"),
     userPage(DocsTopic::BluetoothPairing, "bluetooth", "pairing"),
+    userPage(DocsTopic::StickerNfc, "sticker-nfc"),
+    userPage(DocsTopic::StickerNfcKeyFile, "sticker-nfc", "key-file"),
     userPage(DocsTopic::Troubleshooting, "troubleshooting"),
     userPage(DocsTopic::TroubleNoProbe, "troubleshooting", "no-j-link-found"),
     userPage(DocsTopic::TroubleProbeBusy, "troubleshooting",

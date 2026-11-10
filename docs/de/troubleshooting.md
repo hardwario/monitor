@@ -114,6 +114,13 @@ Fehlercodes: [`dependency.nrfutil_not_found`](#dependency.nrfutil_not_found), [`
 
 Fehlercodes: [`ble.adapter_off`](#ble.adapter_off), [`ble.device_not_found`](#ble.device_not_found), [`ble.connect_failed`](#ble.connect_failed), [`ble.not_paired`](#ble.not_paired), [`ble.pairing_failed`](#ble.pairing_failed), [`ble.no_pairing_agent`](#ble.no_pairing_agent).
 
+### STICKER über NFC
+
+Die meisten Probleme verursachen das Lesegerät, die Batterie und die Schlüsseldatei; siehe [STICKER über NFC](sticker-nfc.md#trouble).
+Fehlercodes: [`dependency.pcsc_not_found`](#dependency.pcsc_not_found), [`nfc.no_reader`](#nfc.no_reader),
+[`nfc.no_tag`](#nfc.no_tag), [`sticker.no_power`](#sticker.no_power), [`sticker.rejected`](#sticker.rejected),
+[`sticker.legacy_firmware`](#sticker.legacy_firmware).
+
 ### Die Einstellungen sind schreibgeschützt
 
 Haben Sie eine neuere Version von HARDWARIO Monitor verwendet und starten dann eine ältere, öffnet die ältere Version die Einstellungen schreibgeschützt und zeigt das Banner „Settings were created by a newer version and are read-only.“ Änderungen werden nicht gespeichert. Aktualisieren Sie HARDWARIO Monitor auf die neuere Version.
@@ -263,6 +270,26 @@ Nur Linux: Die Kopplung wurde sofort abgebrochen, weil kein Programm den Passkey
 Manche Target-Befehle (zum Beispiel Register oder 16-Bit-Speicherzugriff) brauchen Funktionen, die nur neuere J-Link-Bibliotheken bieten. Siehe [SEGGER J-Link Software](install.md#segger-j-link-software).
 
 <a id="category-probe"></a>
+<a id="dependency.pcsc_not_found"></a>
+#### `dependency.pcsc_not_found`
+
+**The smart-card service (PC/SC) is not available.**
+
+- **Probably:** On Linux the pcscd service or the libpcsclite library is not installed or not running.
+- **What to do:** Install pcscd and libccid, then reconnect the reader. Run `hwio doctor`.
+
+Siehe [Das NFC-Lesegerät](sticker-nfc.md#nfc-reader).
+
+<a id="dependency.crypto_not_found"></a>
+#### `dependency.crypto_not_found`
+
+**The encryption library is missing.**
+
+- **Probably:** The OpenSSL 3 library libcrypto could not be loaded.
+- **What to do:** Reinstall HARDWARIO Monitor (Windows, macOS) or install OpenSSL 3 (Linux).
+
+STICKER über NFC braucht sie für die verschlüsselten Befehle; `hwio sticker basic-info` funktioniert auch ohne sie.
+
 ### Probe (Exit-Code 5)
 
 <a id="probe.not_found"></a>
@@ -366,6 +393,40 @@ Bluetooth-Geräte werden wie J-Links gesperrt. Die Meldung kann das andere Progr
 Eine Linux-Warnung von `hwio doctor`. Der im Text erwähnte Einrichtungsassistent ist noch nicht verfügbar: Installieren Sie die Regel wie unter [USB-Zugriff auf den J-Link](install.md#usb-zugriff-auf-den-j-link) beschrieben.
 
 <a id="category-target"></a>
+<a id="nfc.no_reader"></a>
+#### `nfc.no_reader`
+
+**No NFC reader is connected.**
+
+- **Probably:** No PC/SC reader was found, or the reader has no access rights.
+- **What to do:** Connect the reader. On Linux re-plug it after installing libccid.
+
+<a id="nfc.reader_unsupported"></a>
+#### `nfc.reader_unsupported`
+
+**This NFC reader cannot talk to STICKER.**
+
+- **Probably:** The reader does not support raw ISO 15693 commands.
+- **What to do:** Use an ACS ACR1552 or another reader with PC/SC transparent ISO 15693 support.
+
+<a id="nfc.reader_in_use"></a>
+#### `nfc.reader_in_use`
+
+**The NFC reader is used by another program.**
+
+- **Probably:** Another application or another session holds the reader exclusively.
+- **What to do:** Close the other program or session and try again.
+
+<a id="nfc.reader_failed"></a>
+#### `nfc.reader_failed`
+
+**The NFC reader reported an error.**
+
+- **Probably:** The smart-card service returned an unexpected error.
+- **What to do:** Reconnect the reader and try again. Run `hwio doctor` if it repeats.
+
+Die Details nennen den PC/SC-Aufruf und seinen Fehlercode.
+
 ### Target (Exit-Code 6)
 
 <a id="target.no_power"></a>
@@ -639,6 +700,84 @@ Kommt von `mem read`, `mem write` und dem MCP-Server (`hwio mcp`). Die Ursache k
 Kommt von `mem read`, `mem write` und dem MCP-Server (`hwio mcp`).
 
 <a id="category-firmware"></a>
+<a id="nfc.no_tag"></a>
+#### `nfc.no_tag`
+
+**No STICKER on the reader.**
+
+- **Probably:** No tag was detected within the wait time.
+- **What to do:** Place the STICKER flat on the reader, NFC antenna side down.
+
+`--wait` legt fest, wie lange die Kommandozeile wartet (Standard 25 s).
+
+<a id="nfc.tag_lost"></a>
+#### `nfc.tag_lost`
+
+**The STICKER was moved away from the reader.**
+
+- **Probably:** The tag left the field during a command.
+- **What to do:** Keep it on the reader and try again.
+
+<a id="sticker.no_power"></a>
+#### `sticker.no_power`
+
+**The STICKER does not respond.**
+
+- **Probably:** The battery is missing or empty, or the device is still starting.
+- **What to do:** Check the battery and keep the STICKER on the reader for a few seconds.
+
+<a id="sticker.legacy_firmware"></a>
+#### `sticker.legacy_firmware`
+
+**This STICKER runs firmware 1.4 or has a faulty NFC mailbox.**
+
+- **Probably:** The NFC mailbox cannot be enabled.
+- **What to do:** Update the firmware over J-Link, or configure it with the HARDWARIO Manager app on Android.
+
+<a id="sticker.unsupported_config_version"></a>
+#### `sticker.unsupported_config_version`
+
+**This STICKER firmware is not supported.**
+
+- **Probably:** The device uses a configuration version that this version of HARDWARIO Monitor does not support.
+- **What to do:** Update HARDWARIO Monitor.
+
+<a id="sticker.rejected"></a>
+#### `sticker.rejected`
+
+**The STICKER rejected the command.**
+
+- **Probably:** Wrong secret key or vendor token, or an old message counter.
+- **What to do:** Check that the key file is current.
+
+Siehe [Die Schlüsseldatei](sticker-nfc.md#key-file).
+
+<a id="sticker.no_reply"></a>
+#### `sticker.no_reply`
+
+**The STICKER did not answer.**
+
+- **Probably:** The reply was lost, or the device ignored a message it could not authenticate.
+- **What to do:** Try again. If it repeats, check the key.
+
+<a id="sticker.device_error"></a>
+#### `sticker.device_error`
+
+**The STICKER reported an error.**
+
+- **Probably:** The firmware could not carry out the command.
+- **What to do:** Check the values you sent and the state of the device, then try again.
+
+Die Meldung nennt den Fehler der Firmware (zum Beispiel `NOT_READY: claimed`) und die betroffene Einstellung.
+
+<a id="sticker.outcome_unknown"></a>
+#### `sticker.outcome_unknown`
+
+**It is not known whether the command was carried out.**
+
+- **Probably:** The device restarted or the reply was lost after a restarting command.
+- **What to do:** Read the device info to check.
+
 ### Firmware (Exit-Code 7)
 
 <a id="firmware.hex_parse_error"></a>
@@ -878,6 +1017,24 @@ Kommt von Befehlen, die mit `-o` eine Datei schreiben (zum Beispiel `uicr read` 
 Nur CLI, mit `-o FILE --force`.
 
 <a id="category-usage"></a>
+<a id="sticker.keys_file_invalid"></a>
+#### `sticker.keys_file_invalid`
+
+**The key file could not be used.**
+
+- **Probably:** The file is not a STICKER key file or a line in it is invalid.
+- **What to do:** Fix the file; the format is serial,name,secret_key,vendor_key,tags.
+
+Siehe [Die Schlüsseldatei](sticker-nfc.md#key-file).
+
+<a id="sticker.keys_write_failed"></a>
+#### `sticker.keys_write_failed`
+
+**The new key could not be saved to the key file.**
+
+- **Probably:** The file could not be written. The command was not sent.
+- **What to do:** Make the file writable and try again.
+
 ### Verwendung (Exit-Code 2)
 
 <a id="usage.invalid_argument"></a>
@@ -961,6 +1118,14 @@ MCP-Server (`hwio mcp`).
 MCP-Server (`hwio mcp`). Die Meldung kann den Ordner für Speicherabzüge nennen. Siehe [Sicherheit](../en/mcp.md#security).
 
 <a id="category-timeout"></a>
+<a id="sticker.unknown_device"></a>
+#### `sticker.unknown_device`
+
+**There is no key for this STICKER.**
+
+- **Probably:** Its serial number is not in the key file.
+- **What to do:** Choose the key file that contains this device.
+
 ### Zeitüberschreitung (Exit-Code 9)
 
 <a id="timeout"></a>
@@ -1056,3 +1221,10 @@ Zum Beispiel haben Sie einen Flash-Vorgang gestartet, während eine Konsolen-Bat
 - **What to do:** Wait for running calls to finish and try again.
 
 MCP-Server (`hwio mcp`).
+<a id="crypto.auth_failed"></a>
+#### `crypto.auth_failed`
+
+**The message could not be authenticated.**
+
+- **Probably:** The data was damaged or encrypted with another key.
+- **What to do:** Check that the key file is current and try again.

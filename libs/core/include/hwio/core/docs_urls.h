@@ -34,6 +34,8 @@ enum class DocsTopic : std::uint8_t {
     FlashingRecover,       // flashing.md#recover
     Bluetooth,             // bluetooth.md
     BluetoothPairing,      // bluetooth.md#pairing
+    StickerNfc,            // sticker-nfc.md (plan 0041)
+    StickerNfcKeyFile,     // sticker-nfc.md#key-file
     Troubleshooting,       // troubleshooting.md
     TroubleNoProbe,        // troubleshooting.md#no-j-link-found
     TroubleProbeBusy,      // troubleshooting.md#the-j-link-is-used-by-another-program

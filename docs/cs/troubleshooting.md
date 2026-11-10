@@ -114,6 +114,13 @@ Kódy chyb: [`dependency.nrfutil_not_found`](#dependency.nrfutil_not_found), [`d
 
 Kódy chyb: [`ble.adapter_off`](#ble.adapter_off), [`ble.device_not_found`](#ble.device_not_found), [`ble.connect_failed`](#ble.connect_failed), [`ble.not_paired`](#ble.not_paired), [`ble.pairing_failed`](#ble.pairing_failed), [`ble.no_pairing_agent`](#ble.no_pairing_agent).
 
+### STICKER přes NFC
+
+Většinu problémů způsobuje čtečka, baterie nebo soubor s klíči; viz [STICKER přes NFC](sticker-nfc.md#trouble).
+Kódy chyb: [`dependency.pcsc_not_found`](#dependency.pcsc_not_found), [`nfc.no_reader`](#nfc.no_reader),
+[`nfc.no_tag`](#nfc.no_tag), [`sticker.no_power`](#sticker.no_power), [`sticker.rejected`](#sticker.rejected),
+[`sticker.legacy_firmware`](#sticker.legacy_firmware).
+
 ### Nastavení je jen pro čtení
 
 Pokud jste použili novější verzi HARDWARIO Monitor a potom spustíte starší, otevře starší verze nastavení jen pro čtení a ukáže banner „Nastavení vytvořila novější verze a jsou jen pro čtení.“ Změny se neukládají. Aktualizujte HARDWARIO Monitor na novější verzi.
@@ -263,6 +270,26 @@ Jen Linux: párování bylo okamžitě zrušeno, protože žádný program nemoh
 Některé příkazy pro cílové zařízení (například registry nebo 16bitový přístup do paměti) potřebují funkce, které poskytují jen novější knihovny J-Link. Viz [SEGGER J-Link Software](install.md#segger-j-link-software).
 
 <a id="category-probe"></a>
+<a id="dependency.pcsc_not_found"></a>
+#### `dependency.pcsc_not_found`
+
+**Služba čipových karet (PC/SC) není dostupná.**
+
+- **Pravděpodobně:** V Linuxu není nainstalovaná nebo nespuštěná služba pcscd nebo knihovna libpcsclite.
+- **Co dělat:** Nainstalujte pcscd a libccid a potom čtečku znovu připojte. Spusťte `hwio doctor`.
+
+Viz [Čtečka NFC](sticker-nfc.md#nfc-reader).
+
+<a id="dependency.crypto_not_found"></a>
+#### `dependency.crypto_not_found`
+
+**Chybí šifrovací knihovna.**
+
+- **Pravděpodobně:** Knihovnu libcrypto z OpenSSL 3 se nepodařilo načíst.
+- **Co dělat:** Přeinstalujte HARDWARIO Monitor (Windows, macOS) nebo nainstalujte OpenSSL 3 (Linux).
+
+STICKER přes NFC ji potřebuje pro šifrované příkazy; `hwio sticker basic-info` funguje i bez ní.
+
 ### Sonda (návratový kód 5)
 
 <a id="probe.not_found"></a>
@@ -366,6 +393,40 @@ Zařízení Bluetooth se zamykají stejně jako J-Linky. Zpráva může uvádět
 Varování z `hwio doctor` v Linuxu. Průvodce nastavením zmíněný v textu zatím není k dispozici: nainstalujte pravidlo podle [Přístup k J-Linku přes USB](install.md#přístup-k-j-linku-přes-usb).
 
 <a id="category-target"></a>
+<a id="nfc.no_reader"></a>
+#### `nfc.no_reader`
+
+**Není připojena žádná čtečka NFC.**
+
+- **Pravděpodobně:** Nebyla nalezena žádná čtečka PC/SC, nebo čtečka nemá přístupová práva.
+- **Co dělat:** Připojte čtečku. V Linuxu ji po instalaci libccid odpojte a znovu připojte.
+
+<a id="nfc.reader_unsupported"></a>
+#### `nfc.reader_unsupported`
+
+**Tato čtečka NFC neumí komunikovat se STICKER.**
+
+- **Pravděpodobně:** Čtečka nepodporuje přímé příkazy ISO 15693.
+- **Co dělat:** Použijte ACS ACR1552 nebo jinou čtečku s podporou transparentního ISO 15693 přes PC/SC.
+
+<a id="nfc.reader_in_use"></a>
+#### `nfc.reader_in_use`
+
+**Čtečku NFC používá jiný program.**
+
+- **Pravděpodobně:** Jiná aplikace nebo jiná relace má čtečku výhradně pro sebe.
+- **Co dělat:** Zavřete druhý program nebo relaci a zkuste to znovu.
+
+<a id="nfc.reader_failed"></a>
+#### `nfc.reader_failed`
+
+**Čtečka NFC ohlásila chybu.**
+
+- **Pravděpodobně:** Služba čipových karet vrátila neočekávanou chybu.
+- **Co dělat:** Znovu připojte čtečku a zkuste to znovu. Pokud se to opakuje, spusťte `hwio doctor`.
+
+Podrobnosti uvádějí volání PC/SC a jeho kód chyby.
+
 ### Cílové zařízení (návratový kód 6)
 
 <a id="target.no_power"></a>
@@ -639,6 +700,84 @@ Pochází z `mem read`, `mem write` a ze serveru MCP (`hwio mcp`). Příčina m�
 Pochází z `mem read`, `mem write` a ze serveru MCP (`hwio mcp`).
 
 <a id="category-firmware"></a>
+<a id="nfc.no_tag"></a>
+#### `nfc.no_tag`
+
+**Na čtečce není žádný STICKER.**
+
+- **Pravděpodobně:** Během doby čekání nebyl rozpoznán žádný tag.
+- **Co dělat:** Položte STICKER naplocho na čtečku, anténou NFC dolů.
+
+`--wait` nastavuje, jak dlouho příkazová řádka čeká (výchozí hodnota 25 s).
+
+<a id="nfc.tag_lost"></a>
+#### `nfc.tag_lost`
+
+**STICKER byl odsunut ze čtečky.**
+
+- **Pravděpodobně:** Tag během příkazu opustil pole čtečky.
+- **Co dělat:** Nechte ho na čtečce a zkuste to znovu.
+
+<a id="sticker.no_power"></a>
+#### `sticker.no_power`
+
+**STICKER neodpovídá.**
+
+- **Pravděpodobně:** Baterie chybí nebo je vybitá, nebo se zařízení ještě spouští.
+- **Co dělat:** Zkontrolujte baterii a nechte STICKER několik sekund na čtečce.
+
+<a id="sticker.legacy_firmware"></a>
+#### `sticker.legacy_firmware`
+
+**Tento STICKER má firmware 1.4 nebo vadnou schránku NFC.**
+
+- **Pravděpodobně:** Schránku NFC nelze zapnout.
+- **Co dělat:** Aktualizujte firmware přes J-Link, nebo zařízení nakonfigurujte aplikací HARDWARIO Manager v Androidu.
+
+<a id="sticker.unsupported_config_version"></a>
+#### `sticker.unsupported_config_version`
+
+**Tento firmware STICKER není podporován.**
+
+- **Pravděpodobně:** Zařízení používá verzi konfigurace, kterou tato verze HARDWARIO Monitor nepodporuje.
+- **Co dělat:** Aktualizujte HARDWARIO Monitor.
+
+<a id="sticker.rejected"></a>
+#### `sticker.rejected`
+
+**STICKER příkaz odmítl.**
+
+- **Pravděpodobně:** Chybný tajný klíč nebo token výrobce, nebo starý čítač zpráv.
+- **Co dělat:** Zkontrolujte, zda je soubor s klíči aktuální.
+
+Viz [Soubor s klíči](sticker-nfc.md#key-file).
+
+<a id="sticker.no_reply"></a>
+#### `sticker.no_reply`
+
+**STICKER neodpověděl.**
+
+- **Pravděpodobně:** Odpověď se ztratila, nebo zařízení ignorovalo zprávu, kterou nedokázalo ověřit.
+- **Co dělat:** Zkuste to znovu. Pokud se to opakuje, zkontrolujte klíč.
+
+<a id="sticker.device_error"></a>
+#### `sticker.device_error`
+
+**STICKER ohlásil chybu.**
+
+- **Pravděpodobně:** Firmware nedokázal příkaz provést.
+- **Co dělat:** Zkontrolujte odeslané hodnoty a stav zařízení a zkuste to znovu.
+
+Zpráva uvádí chybu firmwaru (například `NOT_READY: claimed`) a nastavení, kterého se týká.
+
+<a id="sticker.outcome_unknown"></a>
+#### `sticker.outcome_unknown`
+
+**Není známo, zda byl příkaz proveden.**
+
+- **Pravděpodobně:** Zařízení se restartovalo, nebo se po příkazu s restartem ztratila odpověď.
+- **Co dělat:** Pro kontrolu si přečtěte informace o zařízení.
+
 ### Firmware (návratový kód 7)
 
 <a id="firmware.hex_parse_error"></a>
@@ -878,6 +1017,24 @@ Pochází z příkazů, které zapisují soubor s `-o` (například `uicr read` 
 Jen CLI, s `-o FILE --force`.
 
 <a id="category-usage"></a>
+<a id="sticker.keys_file_invalid"></a>
+#### `sticker.keys_file_invalid`
+
+**Soubor s klíči nelze použít.**
+
+- **Pravděpodobně:** Soubor není souborem s klíči STICKER, nebo je v něm neplatný řádek.
+- **Co dělat:** Opravte soubor; formát je serial,name,secret_key,vendor_key,tags.
+
+Viz [Soubor s klíči](sticker-nfc.md#key-file).
+
+<a id="sticker.keys_write_failed"></a>
+#### `sticker.keys_write_failed`
+
+**Nový klíč se nepodařilo uložit do souboru s klíči.**
+
+- **Pravděpodobně:** Soubor nelze zapsat. Příkaz nebyl odeslán.
+- **Co dělat:** Povolte zápis do souboru a zkuste to znovu.
+
 ### Použití (návratový kód 2)
 
 <a id="usage.invalid_argument"></a>
@@ -961,6 +1118,14 @@ Server MCP (`hwio mcp`).
 Server MCP (`hwio mcp`). Zpráva může uvádět složku výpisů. Viz [Security](../en/mcp.md#security).
 
 <a id="category-timeout"></a>
+<a id="sticker.unknown_device"></a>
+#### `sticker.unknown_device`
+
+**Pro tento STICKER není k dispozici žádný klíč.**
+
+- **Pravděpodobně:** Jeho sériové číslo není v souboru s klíči.
+- **Co dělat:** Vyberte soubor s klíči, který obsahuje toto zařízení.
+
 ### Vypršení časového limitu (návratový kód 9)
 
 <a id="timeout"></a>
@@ -1056,3 +1221,10 @@ Například jste spustili flashování, zatímco běžel dávkový soubor konzol
 - **Co dělat:** Počkejte, až běžící volání skončí, a zkuste to znovu.
 
 Server MCP (`hwio mcp`).
+<a id="crypto.auth_failed"></a>
+#### `crypto.auth_failed`
+
+**Zprávu se nepodařilo ověřit.**
+
+- **Pravděpodobně:** Data byla poškozena nebo zašifrována jiným klíčem.
+- **Co dělat:** Zkontrolujte, zda je soubor s klíči aktuální, a zkuste to znovu.
