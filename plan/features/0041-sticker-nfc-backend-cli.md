@@ -404,19 +404,19 @@ history 1000 lines, template ≤ 64 KiB, ≤ 1000 templates.
       the Manager `FakeSt25dv`) and the 18 Manager behaviour tests ported.
 - [x] 6. `MailboxSession` + `StickerClient` (all commands, paging, set_param splitting, retries, reboot window, field
       cycling); tests on the fake incl. lost reply, stream busy, wrong key, stale HOST_PUT, reboot, field loss.
-- [ ] 7. `KeyStore` (CSV parse/write, staging, previous key); port of the 22 Manager CSV tests + atomic-write tests.
-- [ ] 8. `formats/`: config export/import, templates, batch JSON/CSV, history CSV, LoRaWAN keys, v2 migration notes;
+- [x] 7. `KeyStore` (CSV parse/write, staging, previous key); port of the 22 Manager CSV tests + atomic-write tests.
+- [x] 8. `formats/`: config export/import, templates, batch JSON/CSV, history CSV, LoRaWAN keys, v2 migration notes;
       round-trip tests with Manager-generated sample files (checked in under `tests/data/sticker/`).
-- [ ] 9. `libs/device`: `NfcProfile`, STICKER profile, `NfcKey` in all `SessionKey` visitors, `StickerSession`.
-- [ ] 10. Fake PC/SC backend (`HWIO_TEST_OVERRIDES`, `$HWIO_FAKE_NFC_SCENARIO`, scenarios in
+- [x] 9. `libs/device`: `NfcProfile`, STICKER profile, `NfcKey` in all `SessionKey` visitors, `StickerSession`.
+- [x] 10. Fake PC/SC backend (`HWIO_TEST_OVERRIDES`, `$HWIO_FAKE_NFC_SCENARIO`, scenarios in
       `tests/nfc_scenarios/*.json`: no service, no reader, no tag, sticker ok, legacy, wrong key, reboot, tag lost).
-- [ ] 11. CLI `nfc_commands`, `sticker_commands`; CLI end-to-end tests on the fake scenarios (human + `--json`).
-- [ ] 12. MCP `sticker_tools` + tests (redaction, no write tools registered).
-- [ ] 13. `libs/diag` checks + `hwio doctor` output; Linux udev hint.
-- [ ] 14. Error codes + texts; `update_translations`; translate cs/de/pl/sk (glossary: add NFC, reader, tag, mailbox,
+- [x] 11. CLI `nfc_commands`, `sticker_commands`; CLI end-to-end tests on the fake scenarios (human + `--json`).
+- [x] 12. MCP `sticker_tools` + tests (redaction, no write tools registered).
+- [x] 13. `libs/diag` checks + `hwio doctor` output; Linux udev hint.
+- [x] 14. Error codes + texts; `update_translations`; translate cs/de/pl/sk (glossary: add NFC, reader, tag, mailbox,
       secret key, vendor token).
 - [ ] 15. Packaging: OpenSSL 3 libcrypto for Windows/macOS; deb dependencies; third-party notices.
-- [ ] 16. Docs: user docs page "STICKER over NFC" (reader setup per OS, key file format, security note), CLI reference;
+- [x] 16. Docs: user docs page "STICKER over NFC" (reader setup per OS, key file format, security note), CLI reference;
       `CLAUDE.md` Commands section (`hwio nfc readers`, `hwio sticker info`, fake scenario).
 - [ ] 17. HIL tests (`HWIO_HIL=1`, label `hil`, Linux + ACR1552 + STICKER FW 2.0 + key CSV): basic info, info, config
       read, set non-persistent value + read back, save + reboot window, history page, w1 scan, set-key round trip
@@ -488,3 +488,49 @@ history 1000 lines, template ≤ 64 KiB, ≤ 1000 templates.
   (`setWaitForRestart(false)` to skip) and returns `RestartResult`. The fake firmware (`hwio_sticker_fake`)
   also implements config staging and paging, history cursor, 1-Wire, restarts and key changes; it doubles
   as the scenario backend of step 10 (`loadFakeNfcScenario`).
+- **Step 9**: `NfcProfile` has no docs URL; the page is in the central docs table (`DocsTopic::StickerNfc`,
+  `StickerNfcKeyFile`, ADR-0138) like every other help link. `ProfileRegistry::nfcProfile()` finds the STICKER
+  profile; the GUI's J-Link probe picker lists only profiles with targets (the STICKER profile has none).
+  `SessionRegistry` keeps STICKER sessions in their own list (they are not `ConsoleSession`s) and counts them toward
+  `maxSessions`; one per reader (`nfc.reader_in_use`).
+- **Step 10**: `device::createPcscApi()` (libs/device, because the fake needs both libs/hw/pcsc and the fake
+  STICKER of libs/sticker) loads the OS library or, in test builds, `$HWIO_FAKE_NFC_SCENARIO`. Scenarios:
+  `tests/nfc_scenarios/` (sticker, no_service, no_reader, no_tag, legacy, no_power, wrong_key, reboot, tag_lost,
+  unsupported_reader) with `keys.csv`.
+- **Step 12**: the tools open a short-lived `StickerSession` per call and poll its futures with a timer (the owner
+  thread never blocks, ADR-0097). `ToolsOptions` gained `pcscApi`, `stickerKeys`, `registry`; `hwio mcp` has
+  `--sticker-keys FILE` (default `$HWIO_STICKER_KEYS`).
+- **Step 13**: doctor checks `pcsc-service`, `nfc-reader-access` (Linux sysfs: USB interfaces of class 0x0B that
+  PC/SC does not list), `crypto-library`; all Warning at worst (NFC is optional, like Bluetooth).
+- **Step 15**: deb `Depends: bluez, libssl3 | libssl3t64, libpcsclite1, pcscd, libccid` (`libpcsclite1` added: the
+  client library we load is not a dependency of `pcscd`). Windows/macOS: `HWIO_LIBCRYPTO` / `_SHA256` /
+  `HWIO_OPENSSL_VERSION` install the pinned libcrypto next to the executables / into `Contents/Frameworks`; licence
+  row "OpenSSL libcrypto" (Apache-2.0). **Open question for the user:** where the pinned build comes from (an
+  OpenSSL release tarball built in CI, or which binary distribution) and its version + SHA-256 — not decided by the
+  implementation (packaging/README.md, "OpenSSL libcrypto").
+- **Step 17**: `tests/integration/hil_sticker_test.cpp` (label `hil`); `tools/nfc-probe` (built with the tests) prints
+  the raw frames of a bootstrap.
+- **Step 7** (`KeyStore`): added `rollbackNewSecret()` (a key change the device refused can be undone; for that
+  reason `stageNewSecret()` refuses a row that already has a `previous_secret_key`), `parse(text)` and
+  `KeyStoreWarning::kind`. Writes re-read the file, copy `FILE.bak`, then `QSaveFile` (temporary `FILE.XXXXXX`,
+  fsync, rename) instead of a literal `FILE.tmp`; row order, unknown columns, header spelling, BOM and line ending
+  are kept, valid key cells become lowercase hex. A missing `serial` column, an empty file or an unclosed quote is
+  `sticker.keys_file_invalid`; serials are decimal only. 38 tests.
+- **Step 8** (`formats/`): config export JSON/CSV, configure-from-file (envelope, CSV, raw config), v2 migration
+  notes, templates (`TemplateStore`, one JSON file per template, hex share), history decode + CSV (sensor-type table
+  hand-written from the Manager's `app_sensor_types.yaml`), LoRaWAN keys JSON/CSV/text, a reader for the Manager's
+  saved-STICKERs JSON (no writer: keys are only written to the key CSV, ADR-0344). Sample files in
+  `tests/data/sticker/` (the Manager has no fixture files; written by hand in its formats). 56 tests.
+- **Step 11**: all commands of the CLI table, plus `config get --out`, `config set --from`, `history --out`,
+  `lrw-keys --out`, `template list|show|save|apply|import|export|delete` (`--dir`, default `<AppData>/templates`;
+  `template apply` sets `alarms_replace` when the template has the alarms section), `batch scan [--count N]`.
+  The `history --out` CSV stops at 4000 records. 13 end-to-end tests on the fake scenarios.
+- **Step 16**: `docs/<lang>/sticker-nfc.md` in all five languages, troubleshooting entries for every new error id
+  (de/pl/sk keep the English message lines like their existing entries), `cli.md`, `mcp.md`, `CLAUDE.md`.
+- **Step 14**: 19 error codes with texts; 143 new strings translated in cs/de/pl/sk (`check_translations`: 0
+  unfinished; `tools/translation_lint.py` clean); glossary rows for NFC, reader, tag, mailbox, secret key, vendor
+  token, key file, claim window, claim token.
+- **Verification so far (2026-11-10):** `linux-debug` build and `ctest` 1924/1924 passed; `linux-tidy` build with
+  zero findings (one `NOLINT(performance-enum-size)` on `DeviceErrorCode`: the value comes from the 32-bit wire
+  varint and unknown codes must survive); clang-format clean. Step 15 stays open on the OpenSSL build source, step 17
+  on the ACR1552 being connected and a key CSV for the HIL STICKER (serial 2162165630).
