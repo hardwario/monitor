@@ -6,6 +6,8 @@
 #include "hwio/core/json.h"
 #include "hwio/core/log.h"
 #include "hwio/core/settings.h"
+#include "hwio/crypto/crypto_library.h"
+#include "hwio/device/nfc_backend.h"
 #include "hwio/device/probe_lock.h"
 #include "hwio/device/probe_tools.h"
 #include "hwio/device/session_registry.h"
@@ -19,9 +21,13 @@
 #include "hwio/hw/jlink/probe_enumerator.h"
 #include "hwio/hw/jlink/types.h"
 #include "hwio/hw/nrfutil/nrfutil.h"
+#include "hwio/hw/pcsc/reader_monitor.h"
+#include "hwio/hw/pcsc/types.h"
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QFile>
+#include <QIODevice>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QJsonValue>
@@ -36,6 +42,7 @@
 #include <QtTypes>
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <filesystem>
@@ -66,6 +73,10 @@ const char* const bluetoothTitle = QT_TRANSLATE_NOOP("hwio::diag", "Bluetooth");
 // The `bluetooth` check's wait for the BLE thread, within the check's 5 s timeout.
 constexpr milliseconds bluetoothQueryTimeout{4500};
 const char* const firmwareTitle = QT_TRANSLATE_NOOP("hwio::diag", "J-Link firmware");
+// Plan 0041 (ADR-0341, ADR-0342): STICKER over NFC.
+const char* const pcscTitle = QT_TRANSLATE_NOOP("hwio::diag", "Smart-card service (NFC)");
+const char* const nfcAccessTitle = QT_TRANSLATE_NOOP("hwio::diag", "NFC reader access");
+const char* const cryptoTitle = QT_TRANSLATE_NOOP("hwio::diag", "Encryption library");
 const char* const dirsTitle = QT_TRANSLATE_NOOP("hwio::diag", "Settings and log folders");
 
 // State shared by the checks of one environmentChecks() list (one thread at a time).
@@ -73,6 +84,7 @@ struct SharedState {
     std::optional<jlink::LibraryLocation> location;
     std::unique_ptr<jlink::ProbeEnumerator> enumerator; // unloaded after probe-firmware
     std::vector<jlink::ProbeInfo> probes;
+    std::size_t pcscReaders = 0; // plan 0041: readers the smart-card service lists
 };
 
 std::string folderOf(const fs::path& library) {
@@ -417,6 +429,92 @@ CheckResult checkDirs(const Check& check, const EnvironmentContext& context) {
 // ---- bluetooth (M5, ADR-0088)
 // ---------------------------------------------------------------------
 
+// Plan 0041: the PC/SC library loads and the service answers. Never Failed: NFC is optional.
+CheckResult checkPcsc(const Check& check, SharedState& state) {
+    auto api = device::createPcscApi();
+    if (!api) {
+        return problemResult(check, CheckStatus::Warning, std::move(api).error());
+    }
+    auto readers = hw::pcsc::enumerateReaders(**api);
+    if (!readers) {
+        return problemResult(check, CheckStatus::Warning, std::move(readers).error());
+    }
+    state.pcscReaders = readers->size();
+    if (readers->empty()) {
+        return okResult(check,
+                        QCoreApplication::translate("hwio::diag", "Running, no reader connected")
+                            .toStdString());
+    }
+    QStringList names;
+    for (const hw::pcsc::ReaderInfo& reader : *readers) {
+        names.append(toQString(reader.name));
+    }
+    return okResult(check, QCoreApplication::translate("hwio::diag", "%n reader(s): %1", nullptr,
+                                                       static_cast<int>(readers->size()))
+                               .arg(names.join(QStringLiteral(", ")))
+                               .toStdString());
+}
+
+// Plan 0041 (Linux): USB CCID readers (interface class 0x0B in sysfs) that PC/SC does not list
+// usually lack access rights for pcscd (LIBUSB_ERROR_ACCESS, seen 2026-11-06): re-plug after
+// installing libccid.
+CheckResult checkNfcAccess(const Check& check, const EnvironmentContext& context,
+                           const SharedState& state) {
+#ifdef __linux__
+    std::size_t ccid = 0;
+    std::error_code ec;
+    const fs::path devices = context.usbSysfsRoot / "bus/usb/devices";
+    for (const auto& entry : fs::directory_iterator(devices, ec)) {
+        QFile file(QString::fromStdU16String((entry.path() / "bInterfaceClass").u16string()));
+        if (file.open(QIODevice::ReadOnly) && file.read(8).trimmed() == "0b") {
+            ++ccid;
+        }
+        if (ccid > 64) {
+            break; // bound
+        }
+    }
+    if (ccid == 0) {
+        return okResult(check,
+                        QCoreApplication::translate("hwio::diag", "No USB smart-card reader found")
+                            .toStdString());
+    }
+    if (state.pcscReaders == 0) {
+        Error error = makeError(ErrorCode::NfcNoReader,
+                                std::format("{} USB CCID interface(s), 0 PC/SC readers", ccid));
+        error.cause = QCoreApplication::translate(
+                          "hwio::diag",
+                          "A USB smart-card reader is connected, but the smart-card service does "
+                          "not see it (usually missing access rights or a missing libccid).")
+                          .toStdString();
+        error.suggestion =
+            QCoreApplication::translate(
+                "hwio::diag",
+                "Install pcscd and libccid, then unplug the reader and plug it in again.")
+                .toStdString();
+        return problemResult(check, CheckStatus::Warning, std::move(error));
+    }
+    return okResult(
+        check,
+        QCoreApplication::translate("hwio::diag", "The readers are accessible").toStdString());
+#else
+    (void)context;
+    (void)state;
+    return skippedResult(check,
+                         QCoreApplication::translate("hwio::diag", "Linux only").toStdString());
+#endif
+}
+
+CheckResult checkCrypto(const Check& check) {
+    auto library = crypto::CryptoLibrary::instance();
+    if (!library) {
+        return problemResult(check, CheckStatus::Warning, std::move(library).error());
+    }
+    return okResult(check, QStringLiteral("OpenSSL %1 (%2)")
+                               .arg(toQString((*library)->versionText()),
+                                    QString::fromStdU16String((*library)->path().u16string()))
+                               .toStdString());
+}
+
 CheckResult checkBluetooth(const Check& check, const EnvironmentContext& context) {
     std::shared_ptr<ble::BleHost> host = context.ble;
     if (!host) {
@@ -499,8 +597,9 @@ EnvironmentContext defaultEnvironment(std::optional<fs::path> jlinkOption,
 }
 
 std::vector<std::string> environmentCheckIds() {
-    return {"jlink-software", "nrfutil",        "usb-access", "probe-holders",
-            "probes",         "probe-firmware", "app-dirs",   "bluetooth"};
+    return {"jlink-software", "nrfutil",           "usb-access",    "probe-holders",
+            "probes",         "probe-firmware",    "app-dirs",      "bluetooth",
+            "pcsc-service",   "nfc-reader-access", "crypto-library"};
 }
 
 std::vector<Check> environmentChecks(const EnvironmentContext& context) {
@@ -572,6 +671,31 @@ std::vector<Check> environmentChecks(const EnvironmentContext& context) {
                            .run = {}});
     checks.back().run = [check = checks.back(), ctx](const std::stop_token&) {
         return checkBluetooth(check, *ctx);
+    };
+    // Plan 0041 (ADR-0341, ADR-0342): STICKER over NFC.
+    checks.push_back(Check{.id = "pcsc-service",
+                           .titleSourceText = pcscTitle,
+                           .timeout = milliseconds(5000),
+                           .dependsOn = {},
+                           .run = {}});
+    checks.back().run = [check = checks.back(), state](const std::stop_token&) {
+        return checkPcsc(check, *state);
+    };
+    checks.push_back(Check{.id = "nfc-reader-access",
+                           .titleSourceText = nfcAccessTitle,
+                           .timeout = milliseconds(2000),
+                           .dependsOn = {"pcsc-service"},
+                           .run = {}});
+    checks.back().run = [check = checks.back(), ctx, state](const std::stop_token&) {
+        return checkNfcAccess(check, *ctx, *state);
+    };
+    checks.push_back(Check{.id = "crypto-library",
+                           .titleSourceText = cryptoTitle,
+                           .timeout = milliseconds(2000),
+                           .dependsOn = {},
+                           .run = {}});
+    checks.back().run = [check = checks.back()](const std::stop_token&) {
+        return checkCrypto(check);
     };
     return checks;
 }

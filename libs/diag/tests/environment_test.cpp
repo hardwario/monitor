@@ -159,7 +159,7 @@ TEST_F(Environment, AllGood) {
     fs::create_directories(root() / "sys/bus/usb/devices");
     const auto context = this->context();
     const auto results = run(context);
-    ASSERT_EQ(results.size(), 8U);
+    ASSERT_EQ(results.size(), 11U);
     std::vector<std::string> ids;
     ids.reserve(results.size());
     for (const auto& result : results) {
@@ -183,6 +183,11 @@ TEST_F(Environment, AllGood) {
     EXPECT_EQ(find(results, "bluetooth").status, CheckStatus::Ok);
     EXPECT_EQ(find(results, "bluetooth").title, "Bluetooth");
     EXPECT_EQ(find(results, "bluetooth").result, "Adapter ready (hci0, 00:11:22:33:44:55)");
+    // Plan 0041: the NFC checks (the simulated reader of tests/nfc_scenarios/sticker.json).
+    EXPECT_EQ(find(results, "pcsc-service").status, CheckStatus::Ok);
+    EXPECT_NE(find(results, "pcsc-service").result.find("ACR1552"), std::string::npos);
+    EXPECT_NE(find(results, "nfc-reader-access").status, CheckStatus::Failed);
+    EXPECT_NE(find(results, "crypto-library").status, CheckStatus::Failed);
     ASSERT_EQ(context.facts->probes.size(), 1U);
     EXPECT_EQ(context.facts->jlinkVersion, 81000U);
     EXPECT_EQ(context.facts->nrfUtilVersion, "7.13.0");
