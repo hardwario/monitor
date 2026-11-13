@@ -1,0 +1,198 @@
+# 0047 — J-Link USB presence in the diagnostics (missing driver on Windows)
+
+- **Status:** Draft
+- **Milestone:** 2.0.0 (after rc.4)
+- **Author:** Matej Strnad, Claude
+- **Related ADRs:** ADR-0006 (vendor SDKs from the user's installation), ADR-0007 (errors), plan 0008 / 0009
+  (setup and connect wizards, checks `usb-access` and `probes`); new ADRs: see the decision table
+- **Depends on:** nothing new
+
+## Context
+
+Testing 2.0.0-rc.4 on a Windows 11 PC (2026-11-13): J-Link Software 9.94 was installed and found,
+the library loaded, but `JLINKARM_EMU_GetList` returned 0 probes. The diagnostic report said:
+
+```
+– USB access to J-Link         Not needed on this system
+! J-Link probes                None found
+  Cause: The USB cable is disconnected or the J-Link is not powered.
+  What to do: Check the USB cable between the J-Link and the computer.
+```
+
+SEGGER's own J-Link Commander did not see the probe either: Windows did not bind the J-Link
+driver (or the device did not enumerate). Monitor sent the user to the cable, while the likely
+cause was the missing SEGGER USB driver. The checks cannot tell these cases apart today:
+
+| What Windows sees | What the library returns | Real cause | Today's message |
+|---|---|---|---|
+| No SEGGER USB device | 0 probes | cable, port, power, charge-only cable | "check the cable" (right) |
+| SEGGER device (VID 0x1366), no driver or a driver problem | 0 probes | SEGGER USB driver missing / broken | "check the cable" (wrong) |
+| SEGGER device, J-Link driver OK | 0 probes | probe held / library problem | "check the cable" (wrong) |
+| SEGGER device, J-Link driver OK | ≥ 1 probe | — | OK |
+
+On Linux the `usb-access` check already reads sysfs and knows whether a J-Link (VID 0x1366) is
+present; on Windows and macOS it is skipped ("Not needed on this system").
+
+## Goals / Non-goals
+
+Goals:
+
+- On Windows, the `usb-access` check finds SEGGER USB devices (VID 0x1366) through the OS device
+  database and reports whether the J-Link driver is bound and working.
+- When the library lists no probe, the `probes` check (and the `probe.not_found` error everywhere it is
+  shown, see decision D2) says which of the rows above applies, with a fitting cause and what to do.
+- `docs/<lang>/troubleshooting.md`: a "J-Link USB driver (Windows)" section; the "No J-Link found" section
+  links to it.
+
+Non-goals:
+
+- Installing or repairing the SEGGER driver from Monitor (Monitor never touches vendor installers, ADR-0006).
+- Devices that failed USB enumeration without a vendor ID ("Device Descriptor Request Failed"); these
+  are indistinguishable from any other broken USB device and fall into the first row (cable/port).
+- J-Link over Ethernet / IP.
+
+## User experience
+
+`usb-access` check, title on Windows **"J-Link USB driver"** (Linux keeps "USB access to J-Link"):
+
+| State | Status | Result text |
+|---|---|---|
+| no SEGGER USB device | Skipped | No J-Link connected |
+| device(s) with the J-Link driver working | OK | Driver ready |
+| device without a driver / with a driver problem | Failed | Driver missing (error `probe.driver_missing`) |
+| the device database cannot be read | Skipped | Could not be checked |
+
+New error **`probe.driver_missing`** (`ErrorCode::ProbeDriverMissing`):
+
+- Message: "Windows sees a J-Link, but the SEGGER USB driver is not working."
+- Cause: "The J-Link USB driver was not installed with the J-Link Software, or Windows reports a problem
+  with it (%1)." — %1 is a short reason: "no driver", "driver disabled", "Windows problem code 28", …
+- What to do: "Run the J-Link Software installer again with “Install USB Driver for J-Link” checked, then
+  unplug the J-Link and plug it in again."
+- Details: device instance ID(s), bound service name, CM problem code.
+
+`probes` check / `probe.not_found` when the library lists no probe:
+
+- **No SEGGER device on USB** (Windows; Linux via sysfs): unchanged "check the USB cable", plus the hint
+  "Use a cable that carries data and plug the J-Link directly into the computer."
+- **Driver missing** (Windows): the `probes` check reports `probe.driver_missing` instead of `probe.not_found`.
+- **Device present with a working driver, library lists none**: cause "The J-Link is connected, but the
+  J-Link Software does not list it.", what to do "Close other programs that use the J-Link, unplug it and
+  plug it in again. If it stays, check it with SEGGER J-Link Commander." (macOS: decision D3.)
+
+The setup and connect wizards (plans 0008/0009) show these checks already; no new wizard pages.
+
+## CLI
+
+No new command. `hwio doctor` and `hwio diag report` show the changed `usb-access` / `probes` results;
+`--json` gains the new error code `probe.driver_missing` in the check's `error.code`. `hwio jlink list`
+(and every command that opens a probe) reports `probe.driver_missing` / the refined `probe.not_found`
+only if decision D2 extends this beyond the checks. Exit codes unchanged (probe errors keep their
+existing exit code).
+
+## Design
+
+### USB presence interface (libs/diag)
+
+```cpp
+namespace hwio::diag {
+struct UsbProbeDevice {
+    std::string instanceId;       // Windows device instance ID / Linux sysfs name
+    std::uint16_t productId = 0;
+    std::optional<std::uint32_t> serialNumber; // from the USB serial string, when numeric
+    enum class Driver { Working, Missing, Problem, NotApplicable } driver = Driver::NotApplicable;
+    std::string driverDetail;     // service name or "problem code 28"; for Details only
+};
+class IUsbProbeScanner {
+public:
+    virtual ~IUsbProbeScanner() = default;
+    [[nodiscard]] virtual Result<std::vector<UsbProbeDevice>> scan() = 0; // VID 0x1366, present devices
+};
+std::unique_ptr<IUsbProbeScanner> platformUsbProbeScanner(); // Linux: sysfs, Windows: cfgmgr32, macOS: D3
+}
+```
+
+- **Windows implementation** (`libs/diag/src/usb_probe_scanner_win.cpp`, decision D1): Configuration
+  Manager API (`cfgmgr32`): `CM_Get_Device_ID_List_SizeW` / `CM_Get_Device_ID_ListW` with the enumerator
+  filter `USB` and `CM_GETIDLIST_FILTER_PRESENT`, keep IDs starting with `USB\VID_1366&PID_`; per device
+  `CM_Locate_DevNodeW`, `CM_Get_DevNode_Status` (problem code) and
+  `CM_Get_DevNode_Registry_PropertyW(CM_DRP_SERVICE)`.
+  - Working: status has `DN_STARTED`, no problem code, a service is bound.
+  - Missing: no service, or `CM_PROB_FAILED_INSTALL` / `CM_PROB_NOT_CONFIGURED` (28, 1).
+  - Problem: any other problem code (e.g. 10, 22, 43); the code goes to `driverDetail`.
+  - Composite J-Links (VCOM + J-Link interfaces): the parent device and its children with `VID_1366` are
+    all listed; the result is "Working" when the J-Link interface works. Which child is the J-Link
+    interface (SEGGER's own driver vs WinUSB, per model) is confirmed on real devices before A2 (risk R1).
+  - Buffers are `std::vector<wchar_t>` sized by the `_Size` call; the `PVOID` buffer parameter takes
+    `vector.data()` implicitly, so no `reinterpret_cast` is needed (CLAUDE.md). Bounded: at most 64
+    SEGGER devices, IDs truncated to 200 characters (documented limits).
+  - `cfgmgr32.lib` is a Windows system library (no new third-party dependency), linked only in
+    `hwio_diag` on Windows. The OS calls go through a thin internal `ICfgMgr` wrapper so the
+    classification is unit-tested on every platform.
+- **Linux:** the existing sysfs code (`usb_access.cpp`) is moved behind the same interface; `driver` is
+  `NotApplicable` (the kernel needs no driver; access rights stay in `usb-access`).
+- **macOS:** decision D3.
+
+### Checks (libs/diag/src/environment.cpp)
+
+- `usb-access` runs on Windows with the scanner (table above); on Linux unchanged.
+- `probes` (reads the scan result from the shared state, so it depends on `usb-access`): when
+  `enumerate()` returns an empty list, the result is picked from the table in Context: no device →
+  `probe.not_found` (cable); driver missing/problem → `probe.driver_missing`; device working →
+  "connected but not listed" (decision D4).
+- `ProbeDriverMissing` is added to `ErrorCode`, the error table (`libs/core/src/error.cpp`), the docs
+  anchors test (`DocsAnchors.EveryErrorIdHasAnAnchorInEveryLanguage`) and all five docs languages.
+
+### Beyond the checks (decision D2)
+
+If D2 = also every `probe.not_found`: the places that turn an empty probe list into `probe.not_found`
+(`libs/device/src/session_worker.cpp`, `probe_tools.cpp`) ask an injected `IUsbProbeScanner` once when
+the list is empty and return the refined error. The interface then moves to `libs/core` (libs/device
+must not depend on libs/diag). No scan when probes are listed (no cost in the normal path); the scan runs
+on the session worker thread; a cfgmgr32 query takes milliseconds.
+
+### Threading, limits
+
+Checks run on the diag check threads as today. The scanner is stateless and re-entrant. Limits:
+64 devices, 200-character IDs, one scan per check run / per failed open.
+
+## Decisions requiring user confirmation
+
+| # | Question | Options | Decision (by user) | ADR |
+|---|---|---|---|---|
+| D1 | Windows API for the device database | **cfgmgr32** (small, no casts, all supported Windows); SetupAPI (older, `PBYTE` casts); WMI / PowerShell subprocess (slow, COM) | | |
+| D2 | Where the refined "no probe" diagnosis appears | **checks only** (`hwio doctor`, `diag report`, setup/connect wizards); **also every `probe.not_found`** (GUI connect error panel, `hwio jlink list`, console, flash) | | |
+| D3 | macOS | **skip** (no driver is needed there); presence via IOKit (third row only) | | |
+| D4 | "Connected but not listed" | **same code `probe.not_found` with another cause/suggestion**; a new code `probe.not_listed` | | |
+| D5 | Check title on Windows | **"J-Link USB driver"**; keep "USB access to J-Link" on every system | | |
+
+## Implementation steps
+
+- [ ] A1 `IUsbProbeScanner`; Linux sysfs implementation moved behind it (no behaviour change); fake scanner for tests.
+- [ ] A2 Windows cfgmgr32 scanner with the `ICfgMgr` wrapper; unit tests with a fake CM layer.
+- [ ] A3 `usb-access` on Windows; `probes` refinement; `ProbeDriverMissing` error and texts.
+- [ ] A4 (if D2) refined errors in libs/device for opens and lists.
+- [ ] B1 Docs: troubleshooting section and `probe.driver_missing` anchor in en, cs, de, pl, sk;
+      translations (0 unfinished).
+- [ ] C1 Manual check on Windows: no device; J-Link with the driver; J-Link with the driver uninstalled in
+      Device Manager ("Delete the driver software"); EDU Mini and one other model (R1).
+
+## Tests and verification
+
+- Unit: classification (fake CM layer: no devices, working, problem codes 1/10/28/43, no service,
+  composite device, more than 64 devices truncated); `probes` refinement for each row with a fake
+  scanner and a fake enumerator returning 0 probes; the Linux sysfs scanner unchanged (existing
+  `environment_test` cases).
+- Windows CI: the real scanner returns an empty list on the runner (no SEGGER device) and does not fail.
+- Usual gates: linux-debug, ASan, TSan, tidy, format, qmllint, translations, LFS/includes; Windows and
+  macOS CI builds.
+- Manual: C1 on a real Windows PC (the case that triggered this plan).
+
+## Risks and open points
+
+- **R1** Which device node of a composite J-Link carries the J-Link driver (SEGGER's driver vs WinUSB, per
+  model and J-Link Software version): checked on real devices before A2; the classification may look at
+  all `VID_1366` nodes and report "Working" if any J-Link interface works.
+- **R2** Phantom (unplugged) devices keep problem codes: `CM_GETIDLIST_FILTER_PRESENT` lists present devices only.
+- **R3** The triggering PC may also have had a charge-only cable or a failed enumeration; then the new check
+  correctly keeps "check the cable". C1 must reproduce the driver case deliberately.
