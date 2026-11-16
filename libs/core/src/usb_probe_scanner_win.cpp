@@ -2,6 +2,9 @@
 // Buffers are std::vector<wchar_t> sized by the *_Size calls; PVOID parameters take .data()
 // implicitly (no reinterpret_cast). Present devices only (CM_GETIDLIST_FILTER_PRESENT).
 
+#include <windows.h>
+// <windows.h> must come first: <cfgmgr32.h> needs its types. This comment ends the include block,
+// so clang-format (IncludeBlocks: Regroup) does not sort it below.
 #include "hwio/core/error.h"
 #include "hwio/core/result.h"
 #include "usb_probe_cfgmgr.h"
@@ -17,7 +20,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-#include <windows.h>
 
 namespace hwio::diag {
 
