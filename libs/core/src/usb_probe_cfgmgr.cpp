@@ -125,9 +125,11 @@ UsbProbeDevice classify(const Group& group) {
         device.driver = UsbProbeDevice::Driver::Working;
     } else if (otherProblem) {
         device.driver = UsbProbeDevice::Driver::Problem;
+        device.problemCode = otherProblem;
         detail = std::format("problem code {}", *otherProblem);
     } else {
         device.driver = UsbProbeDevice::Driver::Missing;
+        device.problemCode = missingProblem;
         if (missingProblem) {
             detail = std::format("problem code {}", *missingProblem);
         } else if (notStarted) {

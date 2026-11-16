@@ -13,6 +13,7 @@
 // inspected and each sysfs attribute read is at most maxUsbProbeAttributeBytes bytes.
 // Not thread-safe: one scanner per thread (the scan has no shared state).
 
+#include "hwio/core/error.h"
 #include "hwio/core/result.h"
 
 #include <cstddef>
@@ -41,6 +42,8 @@ struct UsbProbeDevice {
         NotApplicable
     } driver = Driver::NotApplicable;
     std::string driverDetail; // service name or "problem code 28"; for Details only
+    // Windows: the CM problem code of a Missing / Problem driver (CM_PROB_*), nullopt when none.
+    std::optional<std::uint32_t> problemCode;
 };
 
 class IUsbProbeScanner {
@@ -62,5 +65,17 @@ public:
 // devnum (interfaces) are skipped; the result is in directory order.
 [[nodiscard]] std::unique_ptr<IUsbProbeScanner>
 sysfsUsbProbeScanner(std::filesystem::path sysfsRoot = "/sys");
+
+// The error to report when the J-Link library lists no probe, refined by a USB scan (ADR-0371):
+//   scan failed / unavailable (macOS)        probe.not_found, default texts
+//   no SEGGER device                         probe.not_found, plus "use a data cable" hint
+//   a device with a Missing / Problem driver probe.driver_missing (when none is Working)
+//   device(s) present, driver Working / n.a. probe.not_found, "connected, but not listed"
+// Texts are translated (context "hwio::core"); `detail` lists the instance IDs (and drivers).
+[[nodiscard]] Error noProbeError(const Result<std::vector<UsbProbeDevice>>& scan);
+
+// probe.driver_missing for the devices with a Missing / Problem driver in `devices` (the
+// usb-access check on Windows and noProbeError()).
+[[nodiscard]] Error driverMissingError(const std::vector<UsbProbeDevice>& devices);
 
 } // namespace hwio::diag

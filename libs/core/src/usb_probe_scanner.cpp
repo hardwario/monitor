@@ -8,8 +8,11 @@
 #include "hwio/core/result.h"
 #include "usb_probe_cfgmgr.h"
 
+#include <QCoreApplication>
+#include <QString>
 #include <QtSystemDetection>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -127,6 +130,102 @@ std::unique_ptr<IUsbProbeScanner> platformUsbProbeScanner() {
 #else
     return sysfsUsbProbeScanner();
 #endif
+}
+
+namespace {
+
+using Driver = UsbProbeDevice::Driver;
+
+constexpr std::uint32_t cmProblemDisabled = 22; // CM_PROB_DISABLED
+
+bool driverBroken(const UsbProbeDevice& device) {
+    return device.driver == Driver::Missing || device.driver == Driver::Problem;
+}
+
+// The translated short reason (%1 of the probe.driver_missing cause).
+QString shortReason(const UsbProbeDevice& device) {
+    if (!device.problemCode) {
+        return QCoreApplication::translate("hwio::core", "no driver",
+                                           "probe.driver_missing reason");
+    }
+    if (*device.problemCode == cmProblemDisabled) {
+        return QCoreApplication::translate("hwio::core", "driver disabled",
+                                           "probe.driver_missing reason");
+    }
+    return QCoreApplication::translate("hwio::core", "Windows problem code %1",
+                                       "probe.driver_missing reason")
+        .arg(*device.problemCode);
+}
+
+std::string instanceIds(const std::vector<UsbProbeDevice>& devices) {
+    std::string ids;
+    for (const UsbProbeDevice& device : devices) {
+        ids += std::format("{}{}", ids.empty() ? "" : "; ", device.instanceId);
+    }
+    return ids;
+}
+
+} // namespace
+
+Error driverMissingError(const std::vector<UsbProbeDevice>& devices) {
+    std::string detail;
+    std::optional<QString> reason; // of the first device with a broken driver
+    for (const UsbProbeDevice& device : devices) {
+        if (!driverBroken(device)) {
+            continue;
+        }
+        if (!reason) {
+            reason = shortReason(device);
+        }
+        detail += std::format("{}{} ({})", detail.empty() ? "" : "; ", device.instanceId,
+                              device.driverDetail);
+    }
+    Error error = makeError(ErrorCode::ProbeDriverMissing, std::move(detail));
+    if (reason) {
+        error.cause = QCoreApplication::translate(
+                          "hwio::core",
+                          "The J-Link USB driver was not installed with the J-Link Software, or "
+                          "Windows reports a problem with it (%1).",
+                          "probe.driver_missing cause with the reason")
+                          .arg(*reason)
+                          .toStdString();
+    }
+    return error;
+}
+
+Error noProbeError(const Result<std::vector<UsbProbeDevice>>& scan) {
+    if (!scan) {
+        return makeError(ErrorCode::ProbeNotFound);
+    }
+    const std::vector<UsbProbeDevice>& devices = *scan;
+    if (devices.empty()) {
+        Error error = makeError(ErrorCode::ProbeNotFound);
+        error.suggestion +=
+            " " + QCoreApplication::translate("hwio::core",
+                                              "Use a cable that carries data and plug the J-Link "
+                                              "directly into the computer.",
+                                              "probe.not_found suggestion, no USB device")
+                      .toStdString();
+        return error;
+    }
+    const bool anyWorking = std::ranges::any_of(
+        devices, [](const UsbProbeDevice& device) { return device.driver == Driver::Working; });
+    if (!anyWorking && std::ranges::any_of(devices, driverBroken)) {
+        return driverMissingError(devices);
+    }
+    Error error = makeError(ErrorCode::ProbeNotFound, instanceIds(devices));
+    error.cause =
+        QCoreApplication::translate(
+            "hwio::core", "The J-Link is connected, but the J-Link Software does not list it.",
+            "probe.not_found cause, device connected")
+            .toStdString();
+    error.suggestion = QCoreApplication::translate(
+                           "hwio::core",
+                           "Close other programs that use the J-Link, unplug it and plug it "
+                           "in again. If it stays, check it with SEGGER J-Link Commander.",
+                           "probe.not_found suggestion, device connected")
+                           .toStdString();
+    return error;
 }
 
 } // namespace hwio::diag

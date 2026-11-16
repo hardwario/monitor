@@ -117,6 +117,7 @@ TEST(UsbProbeCfgMgr, ProblemCodes) {
                  {.status = problem(code), .service = std::nullopt, .parent = std::nullopt});
         const auto device = scanOne(fake);
         EXPECT_EQ(device.driver, expected) << code;
+        EXPECT_EQ(device.problemCode, std::optional<std::uint32_t>(code));
         EXPECT_NE(device.driverDetail.find(std::format("problem code {}", code)), std::string::npos)
             << device.driverDetail;
     }
@@ -130,6 +131,7 @@ TEST(UsbProbeCfgMgr, NoServiceIsMissing) {
     const auto device = scanOne(fake);
     EXPECT_EQ(device.driver, Driver::Missing);
     EXPECT_EQ(device.driverDetail, "no driver");
+    EXPECT_FALSE(device.problemCode.has_value());
 }
 
 TEST(UsbProbeCfgMgr, CompositeWithoutJLinkDriverIsMissing) {

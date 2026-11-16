@@ -142,6 +142,8 @@ enum class ErrorCode : std::uint8_t {
     RemoteProtocolError,
     // ADR-0363: a remote LTE update that updated the LTE MCU but did not write the application back
     RemoteApplicationNotRestored,
+    // J-Link USB presence (plan/features/0047, ADR-0371)
+    ProbeDriverMissing,
 };
 
 // Wizards the UI can offer to fix an error (M4). Serialized as kebab-case ids.
@@ -452,6 +454,9 @@ inline constexpr std::array errorTable{
     ErrorInfo{.code = ErrorCode::RemoteApplicationNotRestored,
               .id = "remote.application_not_restored",
               .category = ErrorCategory::Cancelled},
+    ErrorInfo{.code = ErrorCode::ProbeDriverMissing,
+              .id = "probe.driver_missing",
+              .category = ErrorCategory::Probe},
 };
 
 // Compile-time checks of errorTable (ids unique and well-formed, index == enum value, every

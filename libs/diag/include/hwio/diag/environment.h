@@ -4,7 +4,8 @@
 // texts, ADR-0068), in this order:
 //   jlink-software  J-Link Software located, loadable, version >= 8.00         Failed when not
 //   nrfutil         nRF Util and its device command (only for the LTE modem)   Warning when not
-//   usb-access      Linux USB access to SEGGER devices (ADR-0072)              Failed / Skipped
+//   usb-access      Linux: USB access to SEGGER devices (ADR-0072)             Failed / Skipped
+//                   Windows: J-Link USB driver (plan 0047, ADR-0370)           Failed / Skipped
 //   probe-holders   programs that may hold the probe (ADR-0073)                Warning
 //   probes          J-Link probes                                              Warning when none
 //   probe-firmware  firmware of the free probes                                Warning when
@@ -19,6 +20,7 @@
 // adapter state (IBleApi::adapter(): it never scans, so no macOS permission prompt) and waits for
 // the reply; it never touches QtBluetooth itself (plan 0011 E1).
 
+#include "hwio/core/usb_probe_scanner.h"
 #include "hwio/diag/check.h"
 #include "hwio/diag/process_scan.h"
 #include "hwio/hw/ble/ble_host.h"
@@ -28,6 +30,7 @@
 
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QtSystemDetection>
 
 #include <cstdint>
 #include <filesystem>
@@ -55,6 +58,22 @@ struct EnvironmentFacts {
 
 [[nodiscard]] QJsonObject toJson(const EnvironmentFacts& facts);
 
+// What `usb-access` checks (plan 0047): Linux access rights, the Windows J-Link driver, or
+// nothing (macOS, ADR-0370). Data, so the Windows behaviour is testable on every platform.
+enum class UsbCheckMode : std::uint8_t {
+    Access, // Linux: sysfs + /dev access rights (ADR-0072)
+    Driver, // Windows: SEGGER devices and their driver (cfgmgr32)
+    None,   // macOS: no USB scan
+};
+
+#ifdef Q_OS_WIN
+inline constexpr UsbCheckMode platformUsbCheckMode = UsbCheckMode::Driver;
+#elifdef Q_OS_LINUX
+inline constexpr UsbCheckMode platformUsbCheckMode = UsbCheckMode::Access;
+#else
+inline constexpr UsbCheckMode platformUsbCheckMode = UsbCheckMode::None;
+#endif
+
 struct EnvironmentContext {
     // Overrides as in M1/M2: CLI option > environment > setting > auto (defaultEnvironment()).
     jlink::LocatorOptions jlink;
@@ -68,6 +87,11 @@ struct EnvironmentContext {
     std::filesystem::path lockDirectory;
     std::filesystem::path usbSysfsRoot = "/sys"; // ADR-0072 (tests: a temporary tree)
     std::filesystem::path usbDevRoot = "/dev";
+    UsbCheckMode usbCheckMode = platformUsbCheckMode;
+    // The J-Link USB presence scan of `usb-access` (Driver mode) and of `probes` when the library
+    // lists no probe (ADR-0371). nullptr = the platform scanner; on Linux and in tests the sysfs
+    // scanner on usbSysfsRoot. Used on the checks' thread only.
+    std::shared_ptr<IUsbProbeScanner> usbScanner;
     // Filled by the checks when set (diagnostic report).
     std::shared_ptr<EnvironmentFacts> facts;
     // M5 (ADR-0088): the application's BLE thread; nullptr = the `bluetooth` check creates a
