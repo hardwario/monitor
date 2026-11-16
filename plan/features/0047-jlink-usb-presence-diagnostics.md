@@ -1,6 +1,6 @@
 # 0047 — J-Link USB presence in the diagnostics (missing driver on Windows)
 
-- **Status:** Draft
+- **Status:** Approved (2026-11-16, Matej Strnad)
 - **Milestone:** 2.0.0 (after rc.4)
 - **Author:** Matej Strnad, Claude
 - **Related ADRs:** ADR-0006 (vendor SDKs from the user's installation), ADR-0007 (errors), plan 0008 / 0009
@@ -167,7 +167,7 @@ Checks run on the diag check threads as today. The scanner is stateless and re-e
 | D2 | Where the refined "no probe" diagnosis appears | checks only; also every `probe.not_found` | **everywhere**: checks, GUI connect error, `hwio jlink list`, console, flash (2026-11-13) | ADR-0371 |
 | D3 | macOS | skip; presence via IOKit | **skip** (2026-11-13) | ADR-0370 |
 | D4 | "Connected but not listed" | `probe.not_found` with another cause; new `probe.not_listed` | **`probe.not_found`** with another cause and suggestion (2026-11-13) | ADR-0371 |
-| D5 | Check title on Windows | "J-Link USB driver"; keep "USB access to J-Link" | open — proposed "J-Link USB driver" (a UI text, decided at plan approval) | — |
+| D5 | Check title on Windows | "J-Link USB driver"; keep "USB access to J-Link" | **"J-Link USB driver"** (plan approval, 2026-11-16) | — (UI text) |
 
 ## Implementation steps
 
