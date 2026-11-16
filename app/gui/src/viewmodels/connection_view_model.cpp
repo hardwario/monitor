@@ -362,6 +362,7 @@ void ConnectionViewModel::updateLteFirmware() {
 
 bool ConnectionViewModel::canChooseAnotherProbe() const {
     return m_error && (m_error->code == ErrorCode::ProbeNotFound ||
+                       m_error->code == ErrorCode::ProbeDriverMissing ||
                        (isBle() && m_error->code == ErrorCode::BleDeviceNotFound));
 }
 
@@ -825,6 +826,8 @@ QString ConnectionViewModel::shortCause(const Error& error) {
         return tr("target not powered");
     case ErrorCode::ProbeNotFound:
         return tr("J-Link not found");
+    case ErrorCode::ProbeDriverMissing:
+        return tr("J-Link USB driver missing");
     case ErrorCode::ProbeInUseByOtherProcess:
         return tr("J-Link used by another program");
     case ErrorCode::ProbeOpenFailed:

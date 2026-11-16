@@ -209,6 +209,8 @@ Checks run on the diag check threads as today. The scanner is stateless and re-e
 - **Open by serial number with no probe listed** (that `probe.not_found` comes from libs/hw/jlink):
   libs/device lists the probes again on that failure path and refines the error when the list is
   empty; the serial-specific message stays.
+- `UsbProbeDevice::problemCode` (optional CM problem code) added for the translated short reason in
+  `probe.driver_missing`.
 
 ## Risks and open points
 

@@ -20,6 +20,7 @@ add_executable(hwio_core_tests
     settings_test.cpp
     text_sanitizer_test.cpp
     usb_probe_cfgmgr_test.cpp
+    usb_probe_no_probe_error_test.cpp
     usb_probe_scanner_test.cpp
     version_test.cpp)
 hwio_apply_target_defaults(hwio_core_tests)

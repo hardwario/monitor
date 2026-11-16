@@ -5,7 +5,9 @@
 #include "hwio/core/error.h"
 #include "hwio/core/json.h"
 #include "hwio/core/log.h"
+#include "hwio/core/result.h"
 #include "hwio/core/settings.h"
+#include "hwio/core/usb_probe_scanner.h"
 #include "hwio/device/probe_lock.h"
 #include "hwio/device/probe_tools.h"
 #include "hwio/device/session_registry.h"
@@ -35,6 +37,7 @@
 #include <QtTranslation>
 #include <QtTypes>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <expected>
@@ -59,6 +62,7 @@ using std::chrono::milliseconds;
 const char* const jlinkTitle = QT_TRANSLATE_NOOP("hwio::diag", "J-Link Software");
 const char* const nrfUtilTitle = QT_TRANSLATE_NOOP("hwio::diag", "nRF Util");
 const char* const usbTitle = QT_TRANSLATE_NOOP("hwio::diag", "USB access to J-Link");
+const char* const usbDriverTitle = QT_TRANSLATE_NOOP("hwio::diag", "J-Link USB driver");
 const char* const holdersTitle = QT_TRANSLATE_NOOP("hwio::diag", "Other programs using J-Link");
 const char* const probesTitle = QT_TRANSLATE_NOOP("hwio::diag", "J-Link probes");
 const char* const bluetoothTitle = QT_TRANSLATE_NOOP("hwio::diag", "Bluetooth");
@@ -73,7 +77,22 @@ struct SharedState {
     std::optional<jlink::LibraryLocation> location;
     std::unique_ptr<jlink::ProbeEnumerator> enumerator; // unloaded after probe-firmware
     std::vector<jlink::ProbeInfo> probes;
+    // usb-access (plan 0047): the J-Link USB scan (Driver mode) and, on Linux, the access error
+    // of a SEGGER device this account cannot open (it takes precedence in `probes`).
+    std::optional<Result<std::vector<UsbProbeDevice>>> usbScan;
+    std::optional<Error> usbAccessDenied;
 };
+
+std::shared_ptr<IUsbProbeScanner> usbScannerOf(const EnvironmentContext& context) {
+    if (context.usbScanner) {
+        return context.usbScanner;
+    }
+#ifdef Q_OS_WIN
+    return platformUsbProbeScanner();
+#else
+    return sysfsUsbProbeScanner(context.usbSysfsRoot);
+#endif
+}
 
 std::string folderOf(const fs::path& library) {
     const fs::path parent = library.parent_path();
@@ -153,13 +172,37 @@ CheckResult checkNrfUtil(const Check& check, const EnvironmentContext& context) 
 
 // ---- usb-access --------------------------------------------------------------------------------
 
-CheckResult checkUsb(const Check& check, const EnvironmentContext& context) {
-#ifndef Q_OS_LINUX
-    (void)context;
-    return skippedResult(
-        check,
-        QCoreApplication::translate("hwio::diag", "Not needed on this system").toStdString());
-#else
+CheckResult checkUsbDriver(const Check& check, const EnvironmentContext& context,
+                           SharedState& state) {
+    state.usbScan = usbScannerOf(context)->scan();
+    const auto& scan = *state.usbScan;
+    if (!scan) {
+        qCInfo(log::lcDiag).noquote()
+            << "J-Link USB driver not checked:" << toQString(scan.error().detail);
+        return skippedResult(
+            check, QCoreApplication::translate("hwio::diag", "Could not be checked").toStdString());
+    }
+    if (scan->empty()) {
+        return skippedResult(
+            check, QCoreApplication::translate("hwio::diag", "No J-Link connected").toStdString());
+    }
+    const bool anyWorking = std::ranges::any_of(*scan, [](const UsbProbeDevice& device) {
+        return device.driver == UsbProbeDevice::Driver::Working;
+    });
+    const bool anyBroken = std::ranges::any_of(*scan, [](const UsbProbeDevice& device) {
+        return device.driver == UsbProbeDevice::Driver::Missing ||
+               device.driver == UsbProbeDevice::Driver::Problem;
+    });
+    if (!anyWorking && anyBroken) {
+        return problemResult(
+            check, CheckStatus::Failed, driverMissingError(*scan),
+            QCoreApplication::translate("hwio::diag", "Driver missing").toStdString());
+    }
+    return okResult(check, QCoreApplication::translate("hwio::diag", "Driver ready").toStdString());
+}
+
+CheckResult checkUsbAccessRights(const Check& check, const EnvironmentContext& context,
+                                 SharedState& state) {
     auto devices = checkUsbAccess(context.usbSysfsRoot, context.usbDevRoot);
     if (!devices) {
         qCInfo(log::lcDiag).noquote()
@@ -172,6 +215,7 @@ CheckResult checkUsb(const Check& check, const EnvironmentContext& context) {
             check, QCoreApplication::translate("hwio::diag", "No J-Link connected").toStdString());
     }
     if (auto denied = usbAccessDeniedError(*devices)) {
+        state.usbAccessDenied = *denied;
         return problemResult(check, CheckStatus::Failed, std::move(*denied));
     }
     // Review R1: e.g. SEGGER's own 99-jlink.rules (MODE="0666") keeps the probe world-rw.
@@ -182,7 +226,35 @@ CheckResult checkUsb(const Check& check, const EnvironmentContext& context) {
     }
     return okResult(check,
                     QCoreApplication::translate("hwio::diag", "Access granted").toStdString());
-#endif
+}
+
+CheckResult checkUsb(const Check& check, const EnvironmentContext& context, SharedState& state) {
+    switch (context.usbCheckMode) {
+    case UsbCheckMode::Access:
+        return checkUsbAccessRights(check, context, state);
+    case UsbCheckMode::Driver:
+        return checkUsbDriver(check, context, state);
+    case UsbCheckMode::None:
+        break;
+    }
+    return skippedResult(
+        check,
+        QCoreApplication::translate("hwio::diag", "Not needed on this system").toStdString());
+}
+
+// Why the library lists no probe (plan 0047, ADR-0371): the Linux access error first (as
+// DeviceSession's usbAccessOr), then the USB scan of usb-access (or an own one when absent).
+Error noProbeFound(const EnvironmentContext& context, SharedState& state) {
+    if (state.usbAccessDenied) {
+        return *state.usbAccessDenied;
+    }
+    if (context.usbCheckMode == UsbCheckMode::None) {
+        return makeError(ErrorCode::ProbeNotFound);
+    }
+    if (!state.usbScan) {
+        state.usbScan = usbScannerOf(context)->scan();
+    }
+    return noProbeError(*state.usbScan);
 }
 
 // ---- probe-holders -----------------------------------------------------------------------------
@@ -251,7 +323,7 @@ CheckResult checkProbes(const Check& check, const EnvironmentContext& context, S
     }
     state.probes = *probes;
     if (probes->empty()) {
-        return problemResult(check, CheckStatus::Warning, makeError(ErrorCode::ProbeNotFound),
+        return problemResult(check, CheckStatus::Warning, noProbeFound(context, state),
                              QCoreApplication::translate("hwio::diag", "None found").toStdString());
     }
     const device::RegistryOptions options = registryOptions(context);
@@ -524,13 +596,14 @@ std::vector<Check> environmentChecks(const EnvironmentContext& context) {
     checks.back().run = [check = checks.back(), ctx](const std::stop_token&) {
         return checkNrfUtil(check, *ctx);
     };
-    checks.push_back(Check{.id = "usb-access",
-                           .titleSourceText = usbTitle,
-                           .timeout = milliseconds(2000),
-                           .dependsOn = {},
-                           .run = {}});
-    checks.back().run = [check = checks.back(), ctx](const std::stop_token&) {
-        return checkUsb(check, *ctx);
+    checks.push_back(Check{
+        .id = "usb-access",
+        .titleSourceText = context.usbCheckMode == UsbCheckMode::Driver ? usbDriverTitle : usbTitle,
+        .timeout = milliseconds(2000),
+        .dependsOn = {},
+        .run = {}});
+    checks.back().run = [check = checks.back(), ctx, state](const std::stop_token&) {
+        return checkUsb(check, *ctx, *state);
     };
     checks.push_back(Check{.id = "probe-holders",
                            .titleSourceText = holdersTitle,

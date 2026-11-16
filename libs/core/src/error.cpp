@@ -156,6 +156,7 @@ consteval bool isEnumerator(ErrorCode code) {
     case ErrorCode::RemoteFirmwareNotInCatalog:
     case ErrorCode::RemoteProtocolError:
     case ErrorCode::RemoteApplicationNotRestored:
+    case ErrorCode::ProbeDriverMissing:
         return true;
     }
     return false;
@@ -1398,6 +1399,23 @@ constexpr std::array defaultTexts{
             "hwio::core",
             "Flash an application: ask the customer to flash it, or ask to flash catalog firmware.",
             "remote.application_not_restored suggestion"),
+    },
+    DefaultTexts{
+        .code = ErrorCode::ProbeDriverMissing,
+        .message = QT_TRANSLATE_NOOP3(
+            "hwio::core", "Windows sees a J-Link, but the SEGGER USB driver is not working.",
+            "probe.driver_missing message"),
+        // The reason (%1 in the plan's text) is added by hwio::diag::driverMissingError().
+        .cause = QT_TRANSLATE_NOOP3("hwio::core",
+                                    "The J-Link USB driver was not installed with the J-Link "
+                                    "Software, or Windows reports a problem with it.",
+                                    "probe.driver_missing cause"),
+        .suggestion = QT_TRANSLATE_NOOP3(
+            "hwio::core",
+            "Run the J-Link Software installer again with “Install USB Driver for J-Link” "
+            "checked, then unplug the J-Link and plug it in again.",
+            "probe.driver_missing suggestion"),
+        .wizard = WizardId::ConnectDevice, // as probe.not_found: its `probes` check explains it
     },
 };
 
