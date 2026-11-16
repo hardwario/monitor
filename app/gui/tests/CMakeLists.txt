@@ -17,7 +17,7 @@ target_include_directories(tst_gui PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     # hex_builder.h, zip_builder.h (plan 0006 test files)
     "${PROJECT_SOURCE_DIR}/libs/firmware/tests")
-target_link_libraries(tst_gui PRIVATE hwio_gui hwio_guiplugin hwio::miniz Qt6::QuickTest Qt6::QuickControls2
+target_link_libraries(tst_gui PRIVATE hwio_gui hwio::core_test_support hwio_guiplugin hwio::miniz Qt6::QuickTest Qt6::QuickControls2
     hwio_remote_fake_relay) # plan 0044: the fake relay of tst_remote
 target_compile_definitions(tst_gui PRIVATE
     "QUICK_TEST_SOURCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\""
@@ -109,7 +109,7 @@ target_include_directories(hwio_gui_tests PRIVATE
     "${PROJECT_SOURCE_DIR}/libs/mcp/tests"
     # hex_builder.h, zip_builder.h, http_fixture.h (plan 0006 tests)
     "${PROJECT_SOURCE_DIR}/libs/firmware/tests")
-target_link_libraries(hwio_gui_tests PRIVATE hwio_gui hwio::miniz Qt6::Test GTest::gmock)
+target_link_libraries(hwio_gui_tests PRIVATE hwio_gui hwio::core_test_support hwio::miniz Qt6::Test GTest::gmock)
 target_compile_definitions(hwio_gui_tests PRIVATE
     "HWIO_FAKE_JLINK_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink>\""
     "HWIO_FAKE_JLINK_INCOMPLETE_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink_incomplete>\""
@@ -146,7 +146,7 @@ hwio_apply_target_defaults(hwio_gui_hil_tests)
 target_include_directories(hwio_gui_hil_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${CMAKE_CURRENT_SOURCE_DIR}/viewmodels")
-target_link_libraries(hwio_gui_hil_tests PRIVATE hwio_gui Qt6::Test GTest::gmock)
+target_link_libraries(hwio_gui_hil_tests PRIVATE hwio_gui hwio::core_test_support Qt6::Test GTest::gmock)
 target_compile_definitions(hwio_gui_hil_tests PRIVATE
     "HWIO_FAKE_JLINK_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink>\"")
 set_target_properties(hwio_gui_hil_tests PROPERTIES AUTOMOC ON)

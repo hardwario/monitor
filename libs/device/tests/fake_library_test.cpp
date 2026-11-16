@@ -2,7 +2,9 @@
 // J-Link library (plan/features/0002, phase E2): two sessions at once, probe status with locks,
 // probe tools, stale instance cleanup, non-blocking open.
 
+#include "fake_usb_probe_scanner.h"
 #include "hwio/core/error.h"
+#include "hwio/core/usb_probe_scanner.h"
 #include "hwio/device/console_line.h"
 #include "hwio/device/device_session.h"
 #include "hwio/device/operation.h"
@@ -87,8 +89,10 @@ protected:
         m_registry = std::make_unique<SessionRegistry>(
             hwio::device::RegistryOptions{.instanceRoot = root() / "instances",
                                           .lockDirectory = root() / "locks",
-                                          .consoleDirectory = root() / "console"});
+                                          .consoleDirectory = root() / "console",
+                                          .usbScanner = m_usbScanner});
     }
+    [[nodiscard]] hwio::test::FakeUsbProbeScanner& usbScanner() { return *m_usbScanner; }
 
     [[nodiscard]] fs::path root() const { return {m_dir.path().toStdString()}; }
     [[nodiscard]] SessionRegistry& registry() { return *m_registry; }
@@ -110,6 +114,8 @@ protected:
 
 private:
     QTemporaryDir m_dir;
+    std::shared_ptr<hwio::test::FakeUsbProbeScanner> m_usbScanner =
+        std::make_shared<hwio::test::FakeUsbProbeScanner>();
     std::unique_ptr<SessionRegistry> m_registry;
 };
 
@@ -217,6 +223,39 @@ TEST_F(FakeLibrarySession, RegistryFreeProbeToolsInspectAndUpdate) {
     const auto missing = hwio::device::updateProbeFirmware(options, location(), 6U);
     ASSERT_FALSE(missing);
     EXPECT_EQ(missing.error().code, ErrorCode::ProbeNotFound);
+    EXPECT_EQ(usbScanner().scanCount(), 0); // probe 5 is listed: not refined (plan 0047)
+}
+
+// Plan 0047 (ADR-0371): with no probe listed, the probe tools and a registry session (no test
+// hooks: RegistryOptions::usbScanner) refine probe.not_found by one USB scan.
+TEST_F(FakeLibrarySession, NoProbeListedIsRefined) {
+    useScenario(R"({"probes": []})");
+    const auto bySerial = hwio::device::inspectProbe(registry().options(), location(), 6U);
+    ASSERT_FALSE(bySerial);
+    EXPECT_EQ(bySerial.error().code, ErrorCode::ProbeNotFound);
+    EXPECT_NE(bySerial.error().message.find('6'), std::string::npos) << bySerial.error().message;
+    EXPECT_NE(bySerial.error().suggestion.find("cable that carries data"), std::string::npos);
+    EXPECT_EQ(usbScanner().scanCount(), 1);
+
+    usbScanner().setResult(std::vector<hwio::diag::UsbProbeDevice>{
+        {.instanceId = "1-4",
+         .productId = 0x0105,
+         .serialNumber = std::nullopt,
+         .driver = hwio::diag::UsbProbeDevice::Driver::Problem,
+         .driverDetail = "problem code 10",
+         .problemCode = 10}});
+    const auto first = hwio::device::inspectProbe(registry(), location(), std::nullopt);
+    ASSERT_FALSE(first);
+    EXPECT_EQ(first.error().code, ErrorCode::ProbeDriverMissing);
+    EXPECT_EQ(usbScanner().scanCount(), 2);
+
+    auto session = DeviceSession::open(registry(), location(), options(std::nullopt));
+    ASSERT_TRUE(session);
+    const auto status =
+        hwio::device::waitUntilConnected(**session, std::chrono::milliseconds(10000));
+    ASSERT_FALSE(status);
+    EXPECT_EQ(status.error().code, ErrorCode::ProbeDriverMissing);
+    EXPECT_EQ(usbScanner().scanCount(), 3);
 }
 
 TEST_F(FakeLibrarySession, FailedAndInterruptedFirmwareUpdates) {

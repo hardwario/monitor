@@ -42,10 +42,15 @@ struct OpenProbe {
 };
 
 // The first listed probe that no session of this process uses and that is not locked; its lock.
+// Plan 0047 (ADR-0371): with no probe listed, probe.not_found is refined by one USB scan.
 Result<ProbeLock> lockFirstFree(const SessionRegistry& registry, jlink::JLinkProbe& probe) {
     auto probes = probe.list();
     if (!probes) {
         return std::unexpected(std::move(probes).error());
+    }
+    if (probes->empty()) {
+        return std::unexpected(
+            refineNoProbeError(registry.options(), makeError(ErrorCode::ProbeNotFound)));
     }
     std::optional<Error> lockError;
     for (const jlink::ProbeInfo& candidate : *probes) {
@@ -91,6 +96,13 @@ Result<OpenProbe> openExclusive(const RegistryOptions& options, const SessionReg
     open.lock = std::move(*lock);
     auto info = open.probe->open(chosen);
     if (!info) {
+        // Open by serial number: the list is read again only on this failure path (plan 0047);
+        // the error is refined only when no probe is listed at all.
+        if (info.error().code == ErrorCode::ProbeNotFound) {
+            if (const auto probes = open.probe->list(); probes && probes->empty()) {
+                return std::unexpected(refineNoProbeError(options, info.error()));
+            }
+        }
         return std::unexpected(std::move(info).error());
     }
     open.info = std::move(*info);

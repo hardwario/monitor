@@ -3,6 +3,7 @@
 #include "hwio/core/error.h"
 #include "hwio/core/json.h"
 #include "hwio/core/result.h"
+#include "hwio/core/usb_probe_scanner.h"
 #include "hwio/device/ble_lock.h"
 #include "hwio/device/console_file_sink.h"
 #include "hwio/device/console_session.h"
@@ -15,6 +16,7 @@
 #include "hwio/hw/jlink/library_locator.h"
 #include "hwio/hw/jlink/probe_enumerator.h"
 #include "hwio/hw/jlink/types.h"
+#include "no_probe.h"
 #include "session_internal.h"
 
 #include <QCoreApplication>
@@ -23,6 +25,7 @@
 #include <cstdint>
 #include <expected>
 #include <format>
+#include <memory>
 #include <optional>
 #include <qobject.h>
 #include <utility>
@@ -34,7 +37,14 @@ namespace hwio::device {
 RegistryOptions RegistryOptions::defaults() {
     return RegistryOptions{.instanceRoot = jlink::JLinkLibrary::defaultInstanceRoot(),
                            .lockDirectory = ProbeLock::defaultDirectory(),
-                           .consoleDirectory = ConsoleFileSink::defaultDirectory()};
+                           .consoleDirectory = ConsoleFileSink::defaultDirectory(),
+                           .usbScanner = nullptr};
+}
+
+Error refineNoProbeError(const RegistryOptions& options, const Error& error) {
+    const std::shared_ptr<diag::IUsbProbeScanner> scanner =
+        options.usbScanner ? options.usbScanner : detail::defaultUsbProbeScanner("/sys");
+    return detail::refineNoProbe(error, *scanner);
 }
 
 SessionRegistry::SessionRegistry(RegistryOptions options) : m_options(std::move(options)) {
