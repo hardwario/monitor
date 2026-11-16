@@ -5,6 +5,7 @@
 #include "hwio/core/usb_probe_scanner.h"
 
 #include <QTemporaryDir>
+#include <QtSystemDetection>
 
 #include <gtest/gtest.h>
 
@@ -86,6 +87,21 @@ TEST_F(UsbProbeScannerSysfs, AtMost64Devices) {
         addEntry(std::format("1-{}", i), "1366");
     }
     EXPECT_EQ(scanSorted().size(), hwio::diag::maxUsbProbeDevices);
+}
+
+// Plan 0047 (Tests): on the Windows CI runner the real cfgmgr32 scanner works and finds no
+// SEGGER device. Elsewhere the platform scanner reads this machine (macOS: not available), so it
+// is not run there.
+TEST(UsbProbeScannerPlatform, WindowsScanSucceedsWithoutJLink) {
+#ifdef Q_OS_WIN
+    const auto scanner = hwio::diag::platformUsbProbeScanner();
+    ASSERT_NE(scanner, nullptr);
+    const auto devices = scanner->scan();
+    ASSERT_TRUE(devices.has_value()) << devices.error().detail;
+    EXPECT_TRUE(devices->empty());
+#else
+    GTEST_SKIP() << "Windows only";
+#endif
 }
 
 TEST(FakeUsbProbeScanner, ReturnsResultAndCountsScans) {
