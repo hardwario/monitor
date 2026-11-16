@@ -210,7 +210,22 @@ Checks run on the diag check threads as today. The scanner is stateless and re-e
   libs/device lists the probes again on that failure path and refines the error when the list is
   empty; the serial-specific message stays.
 - `UsbProbeDevice::problemCode` (optional CM problem code) added for the translated short reason in
-  `probe.driver_missing`.
+  `probe.driver_missing`. *(pending user confirmation)*
+- *Pending user confirmation* (found during implementation):
+  - Generic services also include `usbstor` and `hidusb` (mass-storage / HID interfaces of some
+    models); `WinUSB` counts as a J-Link driver. C1 confirms the real service names.
+  - Linux: when the library lists no probe and a SEGGER device is not accessible, `probes` reports
+    `usb.access_denied` (as a probe open does, ADR-0072 review V7) instead of `probe.not_found`;
+    `hwio doctor --json` shows that code in the `probes` check.
+  - `checkUsbAccess` (Linux) now reports at most 64 SEGGER devices (the scanner's limit); before, only
+    the 1024 inspected sysfs entries were bounded.
+  - The default texts of `probe.driver_missing` (error table, no placeholders) use the cause without
+    "(%1)"; the refined error fills a second translatable cause with the reason. Wizard: `ConnectDevice`,
+    as for `probe.not_found`.
+  - New interfaces: `EnvironmentContext::usbScanner` / `usbCheckMode` (`UsbCheckMode {Access, Driver,
+    None}`), `RegistryOptions::usbScanner`, `device::refineNoProbeError()`; test builds only:
+    `HWIO_TEST_USB_SYSFS_ROOT` (the session / probe-tool scan reads that tree; CLI end-to-end tests set
+    an empty one).
 
 ## Risks and open points
 

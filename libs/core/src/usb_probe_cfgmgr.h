@@ -19,8 +19,10 @@
 namespace hwio::diag {
 
 // Generic Windows services that are not evidence of a J-Link driver (the composite parent and
-// the VCOM interface start even when the J-Link interface has no driver).
-inline constexpr std::array<std::string_view, 2> genericUsbServices = {"usbccgp", "usbser"};
+// the VCOM interface start even when the J-Link interface has no driver; so do the mass-storage
+// and HID interfaces of some models). WinUSB is not generic: some J-Links use it as their driver.
+inline constexpr std::array<std::string_view, 4> genericUsbServices = {"usbccgp", "usbser",
+                                                                       "usbstor", "hidusb"};
 
 inline constexpr std::uint32_t cmProblemNotConfigured = 1;  // CM_PROB_NOT_CONFIGURED
 inline constexpr std::uint32_t cmProblemFailedInstall = 28; // CM_PROB_FAILED_INSTALL
