@@ -6,11 +6,11 @@
 #include "hwio/core/error.h"
 #include "hwio/core/json.h"
 #include "hwio/core/result.h"
+#include "usb_probe_cfgmgr.h"
 
 #include <QtSystemDetection>
 
 #include <array>
-#include <charconv>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -18,6 +18,7 @@
 #include <format>
 #include <fstream>
 #include <ios>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <string>
@@ -50,16 +51,6 @@ std::optional<std::string> readAttribute(const fs::path& path) {
         text.remove_suffix(1);
     }
     return std::string(text);
-}
-
-template <typename T> std::optional<T> parseNumber(std::string_view text, int base) {
-    T value{};
-    const auto* const end = text.data() + text.size();
-    const auto [ptr, error] = std::from_chars(text.data(), end, value, base);
-    if (text.empty() || error != std::errc() || ptr != end) {
-        return std::nullopt;
-    }
-    return value;
 }
 
 class SysfsUsbProbeScanner final : public IUsbProbeScanner {
@@ -95,10 +86,12 @@ public:
             UsbProbeDevice device;
             device.instanceId = toUtf8(entry.filename()).substr(0, maxUsbProbeIdLength);
             if (const auto product = readAttribute(entry / "idProduct")) {
-                device.productId = parseNumber<std::uint16_t>(*product, 16).value_or(0);
+                device.productId =
+                    static_cast<std::uint16_t>(parseUsbNumber(*product, 16, 0xFFFF).value_or(0));
             }
             if (const auto serial = readAttribute(entry / "serial")) {
-                device.serialNumber = parseNumber<std::uint32_t>(*serial, 10);
+                device.serialNumber =
+                    parseUsbNumber(*serial, 10, std::numeric_limits<std::uint32_t>::max());
             }
             device.driver = UsbProbeDevice::Driver::NotApplicable;
             devices.push_back(std::move(device));
@@ -110,12 +103,12 @@ private:
     fs::path m_root;
 };
 
-#if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
+#ifdef Q_OS_MACOS
 class UnavailableUsbProbeScanner final : public IUsbProbeScanner {
 public:
     [[nodiscard]] Result<std::vector<UsbProbeDevice>> scan() override {
-        return std::unexpected(makeError(ErrorCode::IoReadFailed,
-                                         "USB device scan is not available on this platform"));
+        return std::unexpected(
+            makeError(ErrorCode::IoReadFailed, "USB device scan is not available on macOS"));
     }
 };
 #endif
@@ -127,7 +120,9 @@ std::unique_ptr<IUsbProbeScanner> sysfsUsbProbeScanner(fs::path sysfsRoot) {
 }
 
 std::unique_ptr<IUsbProbeScanner> platformUsbProbeScanner() {
-#if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
+#ifdef Q_OS_WIN
+    return cfgMgrUsbProbeScanner(platformCfgMgr());
+#elifdef Q_OS_MACOS
     return std::make_unique<UnavailableUsbProbeScanner>();
 #else
     return sysfsUsbProbeScanner();
