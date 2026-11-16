@@ -10,7 +10,9 @@
 //
 // Thread safety: none; owner thread only (the thread of the sessions' facades).
 
+#include "hwio/core/error.h"
 #include "hwio/core/result.h"
+#include "hwio/core/usb_probe_scanner.h"
 #include "hwio/device/probe_lock.h"
 #include "hwio/device/session_key.h"
 #include "hwio/hw/ble/types.h"
@@ -20,6 +22,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -38,11 +41,23 @@ struct RegistryOptions {
     std::filesystem::path instanceRoot;     // J-Link library copies (ADR-0030)
     std::filesystem::path lockDirectory;    // probe locks (ADR-0058)
     std::filesystem::path consoleDirectory; // default console files and command history
+    // Plan 0047 (ADR-0371): the J-Link USB scan that refines probe.not_found when the library
+    // lists no probe (sessions, probe tools, `hwio jlink list`). nullptr = the platform default
+    // (usbProbeScanner()). Shared by the sessions' worker threads: an injected scanner must be
+    // safe to call from several threads (the production scanners keep no state).
+    std::shared_ptr<diag::IUsbProbeScanner> usbScanner;
 
     // JLinkLibrary::defaultInstanceRoot(), ProbeLock::defaultDirectory(),
     // ConsoleFileSink::defaultDirectory().
     [[nodiscard]] static RegistryOptions defaults();
 };
+
+// Plan 0047 (ADR-0371): `error` (a probe.not_found) refined by one USB scan, for a caller that
+// knows the J-Link library lists no probe (`hwio jlink list`): diag::noProbeError() of the scan of
+// options.usbScanner, or of the platform default when it is nullptr (Windows: cfgmgr32, macOS:
+// none, elsewhere: sysfs on /sys; test builds: $HWIO_TEST_USB_SYSFS_ROOT). A refined
+// probe.not_found keeps error.message; error.detail is appended.
+[[nodiscard]] Error refineNoProbeError(const RegistryOptions& options, const Error& error);
 
 struct ProbeStatus {
     jlink::ProbeInfo probe;

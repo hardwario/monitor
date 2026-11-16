@@ -264,6 +264,7 @@ Result<std::unique_ptr<DeviceSession>> SessionInternals::open(SessionRegistry& r
     config.connectTarget = options.connectTarget;
     config.usbSysfsRoot = std::move(hooks.usbSysfsRoot);
     config.usbDevRoot = std::move(hooks.usbDevRoot);
+    config.usbScanner = hooks.usbScanner ? hooks.usbScanner : registry.options().usbScanner;
     config.lockDirectory = registry.options().lockDirectory;
     config.nrfUtil = nrfUtilLocator(options);
     config.timing = hooks.timing;

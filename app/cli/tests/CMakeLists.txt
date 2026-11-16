@@ -29,7 +29,7 @@ if(HWIO_TEST_OVERRIDES)
     target_link_libraries(hwio_cli_tests PRIVATE hwio_remote_fake_relay)
 endif()
 hwio_apply_target_defaults(hwio_cli_tests)
-target_link_libraries(hwio_cli_tests PRIVATE hwio_cli_impl hwio::miniz Qt6::Network GTest::gmock)
+target_link_libraries(hwio_cli_tests PRIVATE hwio_cli_impl hwio::core_test_support hwio::miniz Qt6::Network GTest::gmock)
 # Test builders shared with libs/firmware (HEX text, zips, the local HTTP catalog fixture).
 target_include_directories(hwio_cli_tests PRIVATE "${PROJECT_SOURCE_DIR}/libs/firmware/tests")
 # The end-to-end tests run the real executable, the M1 ones with the fake J-Link library.

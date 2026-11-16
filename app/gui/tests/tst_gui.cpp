@@ -6,6 +6,7 @@
 // (qml/TestPage.qml), the fake J-Link library with two probes, and a LanguageManager.
 
 #include "fake_relay.h"
+#include "fake_usb_probe_scanner.h"
 #include "fonts.h"
 #include "hex_builder.h"
 #include "http_fixture.h"
@@ -852,9 +853,12 @@ public slots:
         m_app.emplace(
             hwio::gui::AppOptions{
                 .settings = std::move(settings),
-                .registry = hwio::device::RegistryOptions{.instanceRoot = root / "instances",
-                                                          .lockDirectory = root / "locks",
-                                                          .consoleDirectory = root / "console"},
+                .registry =
+                    hwio::device::RegistryOptions{
+                        .instanceRoot = root / "instances",
+                        .lockDirectory = root / "locks",
+                        .consoleDirectory = root / "console",
+                        .usbScanner = std::make_shared<hwio::test::FakeUsbProbeScanner>()},
                 .scanInterval = std::chrono::milliseconds(300),
                 .registerExtensions =
                     [](hwio::gui::AppViewModel& app) {

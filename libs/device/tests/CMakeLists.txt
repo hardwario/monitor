@@ -38,7 +38,7 @@ target_include_directories(hwio_device_tests PRIVATE
     "${PROJECT_SOURCE_DIR}/libs/hw/jlink/tests"
     "${PROJECT_SOURCE_DIR}/libs/hw/ble/tests"
     "${PROJECT_SOURCE_DIR}/libs/firmware/tests")
-target_link_libraries(hwio_device_tests PRIVATE hwio::device GTest::gmock)
+target_link_libraries(hwio_device_tests PRIVATE hwio::device hwio::core_test_support GTest::gmock)
 target_compile_definitions(hwio_device_tests PRIVATE
     "HWIO_FAKE_JLINK_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink>\""
     "HWIO_FAKE_JLINK_BASIC_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink_basic>\""

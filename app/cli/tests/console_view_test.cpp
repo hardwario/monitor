@@ -3,6 +3,7 @@
 
 #include "cli_app.h"
 #include "console_ui.h"
+#include "fake_usb_probe_scanner.h"
 #include "hwio/core/error.h"
 #include "hwio/core/result.h"
 #include "hwio/device/device_session.h"
@@ -107,7 +108,8 @@ private:
     hwio::device::SessionRegistry m_registry{hwio::device::RegistryOptions{
         .instanceRoot = fs::path(m_dir.path().toStdString()) / "instances",
         .lockDirectory = fs::path(m_dir.path().toStdString()) / "locks",
-        .consoleDirectory = fs::path(m_dir.path().toStdString()) / "console"}};
+        .consoleDirectory = fs::path(m_dir.path().toStdString()) / "console",
+        .usbScanner = std::make_shared<hwio::test::FakeUsbProbeScanner>()}};
     std::ostringstream m_out;
     std::ostringstream m_err;
     Output m_output{OutputMode::Json, m_out, m_err, false};
