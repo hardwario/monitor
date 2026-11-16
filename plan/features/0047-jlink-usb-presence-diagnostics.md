@@ -5,7 +5,7 @@
 - **Author:** Matej Strnad, Claude
 - **Related ADRs:** ADR-0006 (vendor SDKs from the user's installation), ADR-0007 (errors), plan 0008 / 0009
   (setup and connect wizards, checks `usb-access` and `probes`), ADR-0370 (cfgmgr32 scan, no macOS scan),
-  ADR-0371 (refined errors everywhere, `probe.driver_missing`)
+  ADR-0371 (refined errors everywhere, `probe.driver_missing`), ADR-0372 (`jlink list` `data.noProbe`)
 - **Depends on:** nothing new
 
 ## Context
@@ -91,6 +91,9 @@ No new command. `hwio doctor` and `hwio diag report` show the changed `usb-acces
 `--json` gains the new error code `probe.driver_missing` in the check's `error.code`. `hwio jlink list`
 and every command that opens a probe report `probe.driver_missing` / the refined `probe.not_found` (ADR-0371). Exit codes unchanged (probe errors keep their
 existing exit code).
+`hwio jlink list` with no probe listed keeps exit 0 and `probes: []`: the text adds the refined cause and
+what to do under "No J-Link probe found.", and `--json` adds `data.noProbe` = `{code, message, cause,
+suggestion}`, present only when the list is empty (D6, ADR-0372).
 
 ## Design
 
@@ -168,6 +171,7 @@ Checks run on the diag check threads as today. The scanner is stateless and re-e
 | D3 | macOS | skip; presence via IOKit | **skip** (2026-11-13) | ADR-0370 |
 | D4 | "Connected but not listed" | `probe.not_found` with another cause; new `probe.not_listed` | **`probe.not_found`** with another cause and suggestion (2026-11-13) | ADR-0371 |
 | D5 | Check title on Windows | "J-Link USB driver"; keep "USB access to J-Link" | **"J-Link USB driver"** (plan approval, 2026-11-16) | — (UI text) |
+| D6 | `hwio jlink list` with no probe | (a) exit 0, `probes: []`, refined text + `data.noProbe` {code, message, cause, suggestion} only when empty; (b) unchanged | **(a)** (Matej Strnad, 2026-11-16) | ADR-0372 |
 
 ## Implementation steps
 
