@@ -1,7 +1,6 @@
 #include "hwio/diag/usb_access.h"
 
 #include "hwio/core/error.h"
-#include "hwio/core/json.h"
 #include "hwio/core/result.h"
 #include "hwio/core/usb_probe_scanner.h"
 
@@ -20,7 +19,6 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <system_error>
 #include <utility>
 #include <vector>
 

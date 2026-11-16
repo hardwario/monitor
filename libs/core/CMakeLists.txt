@@ -27,6 +27,8 @@ hwio_add_backend_library(hwio_core
     src/settings.cpp
     src/settings_internal.h
     src/text_sanitizer.cpp
+    src/usb_probe_cfgmgr.cpp
+    src/usb_probe_cfgmgr.h
     src/usb_probe_scanner.cpp
     src/version.cpp)
 add_library(hwio::core ALIAS hwio_core)
@@ -42,6 +44,9 @@ if(WIN32)
     target_compile_definitions(hwio_core PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
     # MiniDumpWriteDump: dbghelp is a Windows system library (not a vendor SDK).
     target_link_libraries(hwio_core PRIVATE dbghelp)
+    # Plan 0047 A2 (ADR-0370): J-Link USB scan; cfgmgr32 is a Windows system library.
+    target_sources(hwio_core PRIVATE src/usb_probe_scanner_win.cpp)
+    target_link_libraries(hwio_core PRIVATE cfgmgr32)
 else()
     target_sources(hwio_core PRIVATE src/crash_handler_posix.cpp)
 endif()
