@@ -179,7 +179,7 @@ Checks run on the diag check threads as today. The scanner is stateless and re-e
 - [x] A2 Windows cfgmgr32 scanner with the `ICfgMgr` wrapper; unit tests with a fake CM layer.
 - [x] A3 `usb-access` on Windows; `probes` refinement; `ProbeDriverMissing` error and texts.
 - [x] A4 Refined errors in libs/device for opens and lists (ADR-0371).
-- [ ] B1 Docs: troubleshooting section and `probe.driver_missing` anchor in en, cs, de, pl, sk;
+- [x] B1 Docs: troubleshooting section and `probe.driver_missing` anchor in en, cs, de, pl, sk;
       translations (0 unfinished).
 - [ ] C1 Manual check on Windows: no device; J-Link with the driver; J-Link with the driver uninstalled in
       Device Manager ("Delete the driver software"); EDU Mini and one other model (R1).
