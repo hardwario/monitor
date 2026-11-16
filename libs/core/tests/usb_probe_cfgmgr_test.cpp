@@ -147,6 +147,16 @@ TEST(UsbProbeCfgMgr, CompositeWithoutJLinkDriverIsMissing) {
     EXPECT_NE(device.driverDetail.find("usbser"), std::string::npos);
 }
 
+TEST(UsbProbeCfgMgr, StartedStorageAndHidInterfacesAreNotWorking) {
+    FakeCfgMgr fake;
+    addComposite(fake, {.status = problem(28), .service = std::nullopt, .parent = std::nullopt});
+    fake.add("USB\\VID_1366&PID_1015&MI_03\\7&1",
+             {.status = ok, .service = "USBSTOR", .parent = parent});
+    fake.add("USB\\VID_1366&PID_1015&MI_04\\7&2",
+             {.status = ok, .service = "HidUsb", .parent = parent});
+    EXPECT_EQ(scanOne(fake).driver, Driver::Missing);
+}
+
 TEST(UsbProbeCfgMgr, CompositeWithWorkingJLinkInterfaceIsWorking) {
     FakeCfgMgr fake;
     addComposite(fake, {.status = ok, .service = "WinUSB", .parent = std::nullopt});

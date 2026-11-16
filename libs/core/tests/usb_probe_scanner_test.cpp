@@ -89,16 +89,15 @@ TEST_F(UsbProbeScannerSysfs, AtMost64Devices) {
     EXPECT_EQ(scanSorted().size(), hwio::diag::maxUsbProbeDevices);
 }
 
-// Plan 0047 (Tests): on the Windows CI runner the real cfgmgr32 scanner works and finds no
-// SEGGER device. Elsewhere the platform scanner reads this machine (macOS: not available), so it
-// is not run there.
-TEST(UsbProbeScannerPlatform, WindowsScanSucceedsWithoutJLink) {
+// Plan 0047 (Tests): on Windows (the CI runner has no SEGGER device) the real cfgmgr32 scanner
+// works; a developer's J-Link may be plugged in, so the list is not checked. Elsewhere the platform
+// scanner reads this machine (macOS: not available), so it is not run there.
+TEST(UsbProbeScannerPlatform, WindowsScanSucceeds) {
 #ifdef Q_OS_WIN
     const auto scanner = hwio::diag::platformUsbProbeScanner();
     ASSERT_NE(scanner, nullptr);
     const auto devices = scanner->scan();
-    ASSERT_TRUE(devices.has_value()) << devices.error().detail;
-    EXPECT_TRUE(devices->empty());
+    EXPECT_TRUE(devices.has_value()) << devices.error().detail;
 #else
     GTEST_SKIP() << "Windows only";
 #endif
