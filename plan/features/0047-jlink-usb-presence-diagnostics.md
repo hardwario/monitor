@@ -1,6 +1,6 @@
 # 0047 — J-Link USB presence in the diagnostics (missing driver on Windows)
 
-- **Status:** Approved (2026-11-16, Matej Strnad)
+- **Status:** In progress (approved 2026-11-16, Matej Strnad)
 - **Milestone:** 2.0.0 (after rc.4)
 - **Author:** Matej Strnad, Claude
 - **Related ADRs:** ADR-0006 (vendor SDKs from the user's installation), ADR-0007 (errors), plan 0008 / 0009
@@ -190,6 +190,21 @@ Checks run on the diag check threads as today. The scanner is stateless and re-e
 - Usual gates: linux-debug, ASan, TSan, tidy, format, qmllint, translations, LFS/includes; Windows and
   macOS CI builds.
 - Manual: C1 on a real Windows PC (the case that triggered this plan).
+
+## Implementation notes (2026-11-16)
+
+- **R1, composite J-Links:** the composite parent (`usbccgp`) and the VCOM child (`usbser`) are started
+  even when the J-Link interface has no driver. Nodes are grouped per physical probe (the `&MI_xx`
+  children via `CM_Get_Parent`); generic services (one constant list: `usbccgp`, `usbser`) do not count
+  as evidence. A probe is Working only when a J-Link interface node (any other service) is started
+  without a problem code; a J-Link interface without a service or with a problem code is Missing /
+  Problem. Service names go to `driverDetail`, so C1 can confirm the real names.
+- **Check order:** `probes` reads the `usb-access` scan from the shared state (the runner runs the
+  checks in list order) and scans itself when it is absent; no `dependsOn` is added, because a
+  Failed / Skipped dependency would skip `probes` in the driver-missing case.
+- **Open by serial number with no probe listed** (that `probe.not_found` comes from libs/hw/jlink):
+  libs/device lists the probes again on that failure path and refines the error when the list is
+  empty; the serial-specific message stays.
 
 ## Risks and open points
 
