@@ -3,6 +3,7 @@
 #include "hwio/core/error.h"
 #include "hwio/core/json.h"
 #include "hwio/core/result.h"
+#include "hwio/core/usb_probe_scanner.h"
 
 #include <QString>
 #include <QtSystemDetection>
@@ -20,6 +21,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 #ifdef Q_OS_LINUX
@@ -99,28 +101,17 @@ Result<std::vector<UsbDeviceAccess>> checkUsbAccess([[maybe_unused]] const fs::p
                                                     [[maybe_unused]] const fs::path& devRoot) {
     std::vector<UsbDeviceAccess> devices;
 #ifdef Q_OS_LINUX
-    const fs::path directory = sysfsRoot / "bus" / "usb" / "devices";
-    std::error_code error;
-    fs::directory_iterator it(directory, error);
-    if (error) {
-        return std::unexpected(makeError(
-            ErrorCode::IoReadFailed, std::format("{}: {}", toUtf8(directory), error.message())));
+    auto present = sysfsUsbProbeScanner(sysfsRoot)->scan();
+    if (!present) {
+        return std::unexpected(std::move(present.error()));
     }
-    std::size_t inspected = 0;
-    for (; it != fs::directory_iterator() && inspected < maxUsbEntries; it.increment(error)) {
-        if (error) {
-            break;
-        }
-        ++inspected;
-        const fs::path entry = it->path();
-        const auto vendor = readAttribute(entry / "idVendor");
-        if (!vendor || *vendor != seggerUsbVendorId) {
-            continue;
-        }
+    const fs::path directory = sysfsRoot / "bus" / "usb" / "devices";
+    for (const UsbProbeDevice& probe : *present) {
+        const fs::path entry = directory / probe.instanceId;
         const auto bus = readNumber(entry / "busnum");
         const auto number = readNumber(entry / "devnum");
         if (!bus || !number) {
-            continue; // an interface entry, not a device
+            continue; // removed in the meantime
         }
         const fs::path node =
             devRoot / "bus" / "usb" / std::format("{:03}", *bus) / std::format("{:03}", *number);
