@@ -177,7 +177,7 @@ Checks run on the diag check threads as today. The scanner is stateless and re-e
 
 - [x] A1 `IUsbProbeScanner`; Linux sysfs implementation moved behind it (no behaviour change); fake scanner for tests.
 - [x] A2 Windows cfgmgr32 scanner with the `ICfgMgr` wrapper; unit tests with a fake CM layer.
-- [ ] A3 `usb-access` on Windows; `probes` refinement; `ProbeDriverMissing` error and texts.
+- [x] A3 `usb-access` on Windows; `probes` refinement; `ProbeDriverMissing` error and texts.
 - [ ] A4 Refined errors in libs/device for opens and lists (ADR-0371).
 - [ ] B1 Docs: troubleshooting section and `probe.driver_missing` anchor in en, cs, de, pl, sk;
       translations (0 unfinished).
