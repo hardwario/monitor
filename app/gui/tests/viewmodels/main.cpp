@@ -74,6 +74,11 @@ int main(int argc, char** argv) {
     GTEST_FLAG_SET(death_test_style, "threadsafe");
     // Tests never touch the user's real settings or data directories.
     QStandardPaths::setTestModeEnabled(true);
+#ifdef HWIO_NFC_SCENARIOS_DIR
+    // Plan 0041: the diagnostics checks see the simulated reader, never this machine's smart-card
+    // service (honoured by builds with HWIO_TEST_OVERRIDES).
+    qputenv("HWIO_FAKE_NFC_SCENARIO", HWIO_NFC_SCENARIOS_DIR "/sticker.json");
+#endif
     // Also for the test discovery at build time (no ctest environment): no window system, no
     // input-method or D-Bus threads.
     if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {

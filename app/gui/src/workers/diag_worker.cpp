@@ -71,7 +71,9 @@ void keepWithDependencies(std::vector<diag::Check>& list, const std::vector<std:
 DiagWorker::DiagWorker(QObject* parent)
     : QObject(parent), m_worker([this](const std::stop_token& stop) { run(stop); }) {}
 
-DiagWorker::~DiagWorker() {
+DiagWorker::~DiagWorker() { stop(); }
+
+void DiagWorker::stop() {
     m_worker.request_stop();
     {
         const std::scoped_lock lock(m_mutex);

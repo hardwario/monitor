@@ -29,7 +29,9 @@ set(_hwio_gui_test_ble "")
 set(_hwio_gui_unit_test_ble "")
 if(HWIO_TEST_OVERRIDES)
     set(_hwio_gui_ble_scenario "${PROJECT_SOURCE_DIR}/tests/ble_scenarios/chester.json")
-    set(_hwio_gui_test_ble ";HWIO_FAKE_BLE_SCENARIO=${_hwio_gui_ble_scenario}")
+    # Plan 0041: the `pcsc-service` check (and every PC/SC use) sees the simulated reader, never
+    # this machine's smart-card service and reader.
+    set(_hwio_gui_test_ble ";HWIO_FAKE_BLE_SCENARIO=${_hwio_gui_ble_scenario};HWIO_FAKE_NFC_SCENARIO=${PROJECT_SOURCE_DIR}/tests/nfc_scenarios/sticker.json")
     # gtest_discover_tests() splits PROPERTIES at ';': one variable per property value.
     set(_hwio_gui_unit_test_ble
         ENVIRONMENT_MODIFICATION "HWIO_FAKE_BLE_SCENARIO=set:${_hwio_gui_ble_scenario}")
@@ -114,7 +116,10 @@ target_compile_definitions(hwio_gui_tests PRIVATE
     "HWIO_FAKE_JLINK_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink>\""
     "HWIO_FAKE_JLINK_INCOMPLETE_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink_incomplete>\""
     "HWIO_FAKE_NRFUTIL=\"$<TARGET_FILE:hwio_fake_nrfutil>\""
-    "HWIO_BLE_SCENARIOS_DIR=\"${PROJECT_SOURCE_DIR}/tests/ble_scenarios\"")
+    "HWIO_BLE_SCENARIOS_DIR=\"${PROJECT_SOURCE_DIR}/tests/ble_scenarios\""
+    # main.cpp: the simulated PC/SC reader (plan 0041), set there because gtest_discover_tests()
+    # takes one ENVIRONMENT_MODIFICATION value (the BLE scenario above).
+    "HWIO_NFC_SCENARIOS_DIR=\"${PROJECT_SOURCE_DIR}/tests/nfc_scenarios\"")
 # HWIO_CATALOG_URL is honoured only with HWIO_TEST_OVERRIDES (not in Release builds).
 target_compile_definitions(hwio_gui_tests PRIVATE ${HWIO_TEST_OVERRIDES_DEFINE})
 set_target_properties(hwio_gui_tests PROPERTIES AUTOMOC ON)

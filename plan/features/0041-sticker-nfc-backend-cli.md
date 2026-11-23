@@ -534,3 +534,11 @@ history 1000 lines, template ≤ 64 KiB, ≤ 1000 templates.
   zero findings (one `NOLINT(performance-enum-size)` on `DeviceErrorCode`: the value comes from the 32-bit wire
   varint and unknown codes must survive); clang-format clean. Step 15 stays open on the OpenSSL build source, step 17
   on the ACR1552 being connected and a key CSV for the HIL STICKER (serial 2162165630).
+- **2026-11-23 (TSan, `tst_gui.tst_shell`):** the `pcsc-service` check made a diagnostic report collection longer
+  than `test_toastAboveTheReportDialog`; closing the report only cancels it, so the running check still logged
+  (`PC/SC library loaded`) through QtQuickTest's message handler while the test file's `QuickTestResult` was being
+  destroyed — a test-harness lifetime race (the application joins the worker in `~DiagWorker`). Fix:
+  `DiagWorker::stop()` (stop + join, also used by the destructor), called with `ProbeScanner::stop()` when the QML
+  engine quits (`tst_gui.cpp`). Reproduced deterministically with a temporary 150–300 ms delay in `checkPcsc`
+  before the fix, clean with it. The GUI tests (`tst_gui`, `hwio_gui_tests`) also used the machine's real pcscd and
+  reader; they now set `$HWIO_FAKE_NFC_SCENARIO` (`tests/nfc_scenarios/sticker.json`) like `hwio_diag_tests`.

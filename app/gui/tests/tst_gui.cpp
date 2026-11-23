@@ -894,14 +894,17 @@ public slots:
     void qmlEngineAvailable(QQmlEngine* engine) {
         destroyApp();
         createApp();
-        // The test file has finished (TestCase calls Qt.quit()): stop the probe scanner before
-        // QtQuickTest destroys the view and its TestResult objects, which the scanner's log
-        // messages read through the test message handler (TSan, review 0005 round 1). The
+        // The test file has finished (TestCase calls Qt.quit()): stop the probe scanner and the
+        // diagnostics worker before QtQuickTest destroys the view and its TestResult objects,
+        // which their log messages read through the test message handler (TSan, review 0005
+        // round 1; the diagnostics worker: a report collection that a test closed (cancelled)
+        // still finished its running check, plan 0041's PC/SC check, after the file ended). The
         // application itself is destroyed with the next engine or in cleanupTestCase().
         if (m_app) {
             QObject::connect(engine, &QQmlEngine::quit, &*m_app, [this] {
                 if (m_app) {
                     m_app->probeScanner().stop();
+                    m_app->diagWorker().stop();
                 }
             });
         }
