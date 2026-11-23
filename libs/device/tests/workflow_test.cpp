@@ -141,7 +141,8 @@ protected:
                 },
             .connectedDevice = std::string(target->jlinkDevice),
             .cpuHalted = false,
-            .foundChip = std::nullopt};
+            .foundChip = std::nullopt,
+            .part = nullptr};
     }
 
     NiceMock<MockProgrammer>& programmer() { return m_programmer; }
@@ -975,6 +976,117 @@ TEST(OperationKinds, UnlockPhasesAndId) {
     EXPECT_EQ(same[1], ProgramPhase::Unlocking);
     EXPECT_EQ(hwio::device::plannedPhases(OperationKind::Unlock, true).front(),
               ProgramPhase::SwitchingTarget);
+}
+
+// ---- plan 0057: generic Nordic chips (family targets, the identified part) ---------------------
+
+ChipInfo nordicChip(std::uint32_t part, std::string_view family) {
+    return ChipInfo{
+        .part = part, .variant = 0x41414230, .protectedChip = false, .name = {}, .family = family};
+}
+
+// D3: a part of the target's own family that the profile does not list.
+TEST_F(Workflow, UnknownPartOfTheRightFamily) {
+    EXPECT_CALL(programmer(), identify()).WillOnce(Return(nordicChip(0x52832, "nRF52")));
+    EXPECT_CALL(programmer(), program(_, _, _)).Times(0);
+    auto ctx = context("nrf52", "nrf");
+    const auto result = hwio::device::detail::runFlash(ctx, image({{0x0, 16}}), {});
+    ASSERT_FALSE(result);
+    EXPECT_EQ(result.error().code, ErrorCode::TargetUnknownPart);
+    EXPECT_EQ(result.error().message, "The chip reports part 0x52832, which this version of "
+                                      "HARDWARIO Monitor does not know.");
+    EXPECT_EQ(result.error().cause, "The chip is newer than this version of HARDWARIO Monitor.");
+    EXPECT_EQ(result.error().suggestion,
+              "Update HARDWARIO Monitor, or report the part number to HARDWARIO.");
+    EXPECT_EQ(result.error().detail, "nRF52 FICR part 0x52832 variant 0x41414230");
+    EXPECT_EQ(ctx.part, nullptr);
+}
+
+// Another family stays target.wrong_family; the family display name is the target's.
+TEST_F(Workflow, WrongFamilyOnANordicFamilyTarget) {
+    EXPECT_CALL(programmer(), identify()).WillOnce(Return(nordicChip(0x9120, "nRF91")));
+    auto ctx = context("nrf52", "nrf");
+    const auto result = hwio::device::detail::runFlash(ctx, image({{0x0, 16}}), {});
+    ASSERT_FALSE(result);
+    EXPECT_EQ(result.error().code, ErrorCode::TargetWrongFamily);
+    EXPECT_EQ(result.error().message, "Expected the nRF52 MCU (nRF52840) but found nRF9151.");
+}
+
+// The exact part's J-Link name, and its flash for the erase (a 1 MiB fill would run past a
+// 512 KiB chip).
+TEST_F(Workflow, FamilyTargetUsesTheIdentifiedPart) {
+    ON_CALL(programmer(), identify()).WillByDefault(Return(nordicChip(0x52833, "nRF52")));
+    EXPECT_CALL(programmer(),
+                eraseCode(hwio::firmware::AddressRange{.start = 0, .end = 0x80000}, _, _));
+    auto ctx = context("nrf52", "nrf");
+    const auto erased = hwio::device::detail::runErase(ctx, EraseScope::Code);
+    ASSERT_TRUE(erased) << erased.error().detail;
+    EXPECT_EQ(erased->name, "nRF52833");
+    ASSERT_NE(ctx.part, nullptr);
+    EXPECT_EQ(ctx.part->part, 0x52833U);
+    EXPECT_EQ(connectedAs(), (std::vector<std::string>{"nRF52833_xxAA"}));
+    EXPECT_EQ(ctx.connectedDevice, "nRF52833_xxAA");
+}
+
+// The image is checked against the family's flash first, then against the found part's.
+TEST_F(Workflow, ImageLargerThanThePartsFlash) {
+    ON_CALL(programmer(), identify()).WillByDefault(Return(nordicChip(0x52833, "nRF52")));
+    EXPECT_CALL(programmer(), program(_, _, _)).Times(0);
+    EXPECT_CALL(programmer(), reset(_)).Times(0);
+    auto ctx = context("nrf52", "nrf");
+    const auto result =
+        hwio::device::detail::runFlash(ctx, image({{0x0, 16}, {0x95FF0, 16}}), FlashOptions{});
+    ASSERT_FALSE(result);
+    EXPECT_EQ(result.error().code, ErrorCode::FirmwareOutOfRange);
+    EXPECT_EQ(result.error().message, "The image needs 600 KiB but the nRF52833 has 512 KiB of "
+                                      "flash.");
+    EXPECT_EQ(result.error().suggestion, "Check that the firmware is built for the nRF52833.");
+    EXPECT_EQ(result.error().detail,
+              "image code ends at 0x00096000; nRF52833 flash 0x00000000-0x00080000");
+    // A whole MiB is named in MiB.
+    const auto mib = hwio::device::detail::checkImageFitsPart(
+        *ctx.target, hwio::device::findPart(*ctx.target, 0x52833), image({{0xFFFF0, 16}}));
+    ASSERT_FALSE(mib);
+    EXPECT_EQ(mib.error().message, "The image needs 1 MiB but the nRF52833 has 512 KiB of flash.");
+    // UICR records do not count; an image inside the part's flash fits.
+    EXPECT_TRUE(hwio::device::detail::checkImageFitsPart(
+        *ctx.target, hwio::device::findPart(*ctx.target, 0x52833),
+        image({{0x7FFF0, 16}, {0x10001000, 4}})));
+    // The nRF52840 (the target's own flash) is checked by planImage() alone.
+    EXPECT_TRUE(hwio::device::detail::checkImageFitsPart(
+        *ctx.target, hwio::device::findPart(*ctx.target, 0x52840), image({{0xFFFF0, 16}})));
+}
+
+TEST_F(Workflow, FlashOnASmallerPartWithinItsFlash) {
+    ON_CALL(programmer(), identify()).WillByDefault(Return(nordicChip(0x52810, "nRF52")));
+    EXPECT_CALL(programmer(), program(_, _, _));
+    auto ctx = context("nrf52", "nrf");
+    const auto result = hwio::device::detail::runFlash(ctx, image({{0x2FFF0, 16}}), FlashOptions{});
+    ASSERT_TRUE(result) << result.error().detail;
+    EXPECT_EQ(result->name, "nRF52810");
+}
+
+// A memory write is checked again with the found part's RAM (nRF52833: 128 KiB).
+TEST_F(Workflow, MemoryWriteUsesThePartsRam) {
+    ON_CALL(programmer(), identify()).WillByDefault(Return(nordicChip(0x52833, "nRF52")));
+    EXPECT_CALL(programmer(), writeMemory(_, _, _)).Times(0);
+    auto ctx = context("nrf52", "nrf");
+    const std::vector<std::byte> data(4);
+    const Status written = hwio::device::detail::runWriteMemory(ctx, 0x20030000, data,
+                                                                hwio::jlink::AccessWidth::Bits32);
+    ASSERT_FALSE(written);
+    EXPECT_EQ(written.error().code, ErrorCode::TargetAddressOutOfRange);
+}
+
+// CHESTER is unchanged: the erase covers the target's flash, the part has no memory of its own.
+TEST_F(Workflow, ChesterEraseKeepsTheTargetsFlash) {
+    EXPECT_CALL(programmer(),
+                eraseCode(hwio::firmware::AddressRange{.start = 0, .end = 0x100000}, _, _));
+    auto ctx = context();
+    ASSERT_TRUE(hwio::device::detail::runErase(ctx, EraseScope::Code));
+    ASSERT_NE(ctx.part, nullptr);
+    EXPECT_EQ(ctx.part->part, 0x52840U);
+    EXPECT_TRUE(connectedAs().empty());
 }
 
 } // namespace

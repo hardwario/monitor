@@ -149,6 +149,9 @@ enum class ErrorCode : std::uint8_t {
     RemoteApplicationNotRestored,
     // rc.4 issue #9 (plan/features/0051-rc4-issues-5-11.md, ADR-0383): nRF Util LOW_VOLTAGE
     TargetLowVoltage,
+    // Generic Nordic chips (plan/features/0057-generic-nordic-device.md, ADR-0395, ADR-0397)
+    TargetUnknownPart,
+    TargetFamilyNotSupported,
 };
 
 // Wizards the UI can offer to fix an error (M4). Serialized as kebab-case ids.
@@ -474,6 +477,12 @@ inline constexpr std::array errorTable{
               .category = ErrorCategory::Cancelled},
     ErrorInfo{.code = ErrorCode::TargetLowVoltage,
               .id = "target.low_voltage",
+              .category = ErrorCategory::Target},
+    ErrorInfo{.code = ErrorCode::TargetUnknownPart,
+              .id = "target.unknown_part",
+              .category = ErrorCategory::Target},
+    ErrorInfo{.code = ErrorCode::TargetFamilyNotSupported,
+              .id = "target.family_not_supported",
               .category = ErrorCategory::Target},
 };
 

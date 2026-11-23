@@ -711,4 +711,33 @@ TEST_F(FakeLibrarySession, RttAddressIsPassedToTheLibrary) {
     EXPECT_EQ(events.lines.front().text, "found");
 }
 
+// Plan 0057 (ADR-0398, D7): a generic Nordic chip whose firmware names no RTT buffer gets its
+// console from up / down buffer 0 and its log from up buffer 1 (rttt's default indexes).
+TEST_F(FakeLibrarySession, GenericNordicConsoleFallsBackToBuffers0And1) {
+    useScenario(R"json({"probes": [{"serialNumber": 801000001,
+        "rtt": {"up": [{"name": "", "size": 1024}, {"name": "", "size": 512}],
+                "down": [{"name": "", "size": 16}],
+                "output": [{"atMs": 0, "buffer": 0, "text": "uart:~$ unnamed\n"},
+                           {"atMs": 0, "buffer": 1, "text": "<inf> app: log\n"}],
+                "responses": {"version": "Firmware version: X\n"}}}]})json");
+    SessionOptions opts = options(801000001);
+    opts.profile = hwio::device::ProfileRegistry::find("nrf");
+    opts.targetId = "nrf52";
+    auto session = DeviceSession::open(registry(), location(), opts);
+    ASSERT_TRUE(session) << session.error().message;
+    Recorder recorder(**session);
+    ASSERT_TRUE(hwio::device::waitUntilConnected(**session, std::chrono::milliseconds(10000)));
+    ASSERT_TRUE(waitFor([&] {
+        return !recorder.texts(Channel::Shell, Direction::Out).empty() &&
+               !recorder.texts(Channel::Log, Direction::Out).empty();
+    }));
+    EXPECT_EQ(recorder.texts(Channel::Shell, Direction::Out).front(), "uart:~$ unnamed");
+    EXPECT_EQ(recorder.texts(Channel::Log, Direction::Out).front(), "<inf> app: log");
+    EXPECT_TRUE(recorder.warnings.empty());
+    ASSERT_TRUE((*session)->sendLine("version"));
+    ASSERT_TRUE(
+        waitFor([&] { return recorder.texts(Channel::Shell, Direction::Out).size() >= 2; }));
+    EXPECT_EQ(recorder.texts(Channel::Shell, Direction::Out)[1], "Firmware version: X");
+}
+
 } // namespace

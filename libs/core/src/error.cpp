@@ -161,6 +161,8 @@ consteval bool isEnumerator(ErrorCode code) {
     case ErrorCode::RemoteProtocolError:
     case ErrorCode::RemoteApplicationNotRestored:
     case ErrorCode::TargetLowVoltage:
+    case ErrorCode::TargetUnknownPart:
+    case ErrorCode::TargetFamilyNotSupported:
         return true;
     }
     return false;
@@ -1476,6 +1478,36 @@ constexpr std::array defaultTexts{
                                          "the J-Link cable on the connector, then try again.",
                                          "target.low_voltage suggestion"),
         .wizard = WizardId::Troubleshooting,
+    },
+    // Plan 0057 (ADR-0395, D3): a chip of the target's family whose FICR part this version does
+    // not list. The device layer names the part ("The chip reports part 0x52850, ...").
+    DefaultTexts{
+        .code = ErrorCode::TargetUnknownPart,
+        .message = QT_TRANSLATE_NOOP3("hwio::core",
+                                      "The chip reports a part number that this version of "
+                                      "HARDWARIO Monitor does not know.",
+                                      "target.unknown_part message"),
+        .cause = QT_TRANSLATE_NOOP3("hwio::core",
+                                    "The chip is newer than this version of HARDWARIO Monitor.",
+                                    "target.unknown_part cause"),
+        .suggestion = QT_TRANSLATE_NOOP3(
+            "hwio::core", "Update HARDWARIO Monitor, or report the part number to HARDWARIO.",
+            "target.unknown_part suggestion"),
+        .wizard = std::nullopt,
+    },
+    // Plan 0057 (ADR-0397, D5a-D5c): a Nordic chip family without support yet (nRF54H; nRF51,
+    // nRF53 and nRF54L until their hardware check). The device layer names the family.
+    DefaultTexts{
+        .code = ErrorCode::TargetFamilyNotSupported,
+        .message = QT_TRANSLATE_NOOP3("hwio::core",
+                                      "HARDWARIO Monitor cannot program this chip family yet.",
+                                      "target.family_not_supported message"),
+        .cause = QT_TRANSLATE_NOOP3("hwio::core",
+                                    "This version of HARDWARIO Monitor does not support it.",
+                                    "target.family_not_supported cause"),
+        .suggestion = QT_TRANSLATE_NOOP3("hwio::core", "Use nRF Util for these chips.",
+                                         "target.family_not_supported suggestion"),
+        .wizard = std::nullopt,
     },
 };
 

@@ -83,7 +83,7 @@ Kódy chýb: [`target.rtt_not_found`](#target.rtt_not_found), [`target.rtt_buffe
 - Pri čipe STM32: ak je čip chránený proti čítaniu (RDP úroveň 1), odomknite ho; odomknutie vymaže celý čip vrátane dátovej EEPROM. Skontrolujte, či ste zvolili správny čip. Pozrite si [Nahrávanie firmvéru do čipov STM32](flashing.md#stm32-chips).
 - Ak firmvér zapisuje aj UICR, povoľte to zámerne: **Allow writing UICR** na stránke **Flash** alebo `--allow-uicr` v CLI. Pozrite si [UICR a blok informácií o produkte](flashing.md#uicr-a-blok-informácií-o-produkte).
 
-Kódy chýb: [`target.protected`](#target.protected), [`target.program_failed`](#target.program_failed), [`firmware.verify_failed`](#firmware.verify_failed), [`firmware.uicr_in_image`](#firmware.uicr_in_image), [`firmware.out_of_range`](#firmware.out_of_range), [`target.recover_failed`](#target.recover_failed), [`target.wrong_chip`](#target.wrong_chip), [`target.permanently_protected`](#target.permanently_protected), [`target.unlock_failed`](#target.unlock_failed), [`firmware.bin_address_required`](#firmware.bin_address_required).
+Kódy chýb: [`target.protected`](#target.protected), [`target.program_failed`](#target.program_failed), [`firmware.verify_failed`](#firmware.verify_failed), [`firmware.uicr_in_image`](#firmware.uicr_in_image), [`firmware.out_of_range`](#firmware.out_of_range), [`target.recover_failed`](#target.recover_failed), [`target.wrong_chip`](#target.wrong_chip), [`target.permanently_protected`](#target.permanently_protected), [`target.unlock_failed`](#target.unlock_failed), [`firmware.bin_address_required`](#firmware.bin_address_required), [`target.unknown_part`](#target.unknown_part), [`target.family_not_supported`](#target.family_not_supported).
 
 <a id="the-j-link-is-on-the-lte-connector"></a>
 ### J-Link je na konektore LTE
@@ -672,6 +672,26 @@ Z príkazov `mem read`, `mem write` a z MCP servera (`hwio mcp`).
 - **What to do:** Check that the cable is on the right connector, or choose the found chip.
 
 Čip STM32: jeho ID alebo veľkosť flash pamäte nezodpovedá zvolenému čipu. Správa uvádza nájdený čip, napríklad "The connected chip is `<found>` (ID `<0x447>`), not the selected `<chip>`.", a odporúčanie uvádza jeho ID pre `--chip`. Keď je nájdený čip v zozname, desktopová aplikácia ponúkne **Use &lt;found chip&gt;**, čo prepne čip karty. Pozrite si [Nahrávanie firmvéru do čipov STM32](flashing.md#stm32-chips).
+
+<a id="target.unknown_part"></a>
+#### `target.unknown_part`
+
+**Čip hlási číslo súčiastky, ktoré táto verzia HARDWARIO Monitor nepozná.**
+
+- **Pravdepodobne:** Čip je novší ako táto verzia HARDWARIO Monitor.
+- **Čo robiť:** Aktualizujte HARDWARIO Monitor alebo nahláste číslo súčiastky spoločnosti HARDWARIO.
+
+Čip Nordic zvolenej rodiny, ktorého súčiastku HARDWARIO Monitor nepozná. Správa súčiastku uvádza, napríklad „Čip hlási súčiastku 0x52850, ktorú táto verzia HARDWARIO Monitor nepozná.“; v **Podrobnostiach** je surové číslo súčiastky a varianta z FICR.
+
+<a id="target.family_not_supported"></a>
+#### `target.family_not_supported`
+
+**HARDWARIO Monitor zatiaľ nevie programovať túto rodinu čipov.**
+
+- **Pravdepodobne:** Táto verzia HARDWARIO Monitor ju nepodporuje.
+- **Čo robiť:** Pre tieto čipy použite nRF Util.
+
+Správa uvádza rodinu, napríklad „HARDWARIO Monitor zatiaľ nevie programovať čipy nRF54H.“; pre tieto čipy použite nRF Util (`nrfutil device`).
 
 <a id="target.permanently_protected"></a>
 #### `target.permanently_protected`

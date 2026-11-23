@@ -83,7 +83,7 @@ Fehlercodes: [`target.rtt_not_found`](#target.rtt_not_found), [`target.rtt_buffe
 - Auf einem STM32-Chip: Ist der Chip gegen Auslesen geschützt (RDP-Stufe 1), entsperren Sie ihn; das Entsperren löscht den ganzen Chip, einschließlich des Daten-EEPROM. Prüfen Sie, ob Sie den richtigen Chip gewählt haben. Siehe [STM32-Chips flashen](flashing.md#stm32-chips).
 - Schreibt die Firmware auch den UICR, erlauben Sie es bewusst: **Allow writing UICR** auf der Seite **Flash** oder `--allow-uicr` in der CLI. Siehe [UICR und der Product Information Block](flashing.md#uicr-und-der-product-information-block).
 
-Fehlercodes: [`target.protected`](#target.protected), [`target.program_failed`](#target.program_failed), [`firmware.verify_failed`](#firmware.verify_failed), [`firmware.uicr_in_image`](#firmware.uicr_in_image), [`firmware.out_of_range`](#firmware.out_of_range), [`target.recover_failed`](#target.recover_failed), [`target.wrong_chip`](#target.wrong_chip), [`target.permanently_protected`](#target.permanently_protected), [`target.unlock_failed`](#target.unlock_failed), [`firmware.bin_address_required`](#firmware.bin_address_required).
+Fehlercodes: [`target.protected`](#target.protected), [`target.program_failed`](#target.program_failed), [`firmware.verify_failed`](#firmware.verify_failed), [`firmware.uicr_in_image`](#firmware.uicr_in_image), [`firmware.out_of_range`](#firmware.out_of_range), [`target.recover_failed`](#target.recover_failed), [`target.wrong_chip`](#target.wrong_chip), [`target.permanently_protected`](#target.permanently_protected), [`target.unlock_failed`](#target.unlock_failed), [`firmware.bin_address_required`](#firmware.bin_address_required), [`target.unknown_part`](#target.unknown_part), [`target.family_not_supported`](#target.family_not_supported).
 
 <a id="the-j-link-is-on-the-lte-connector"></a>
 ### Der J-Link steckt am LTE-Anschluss
@@ -673,6 +673,26 @@ Kommt von `mem read`, `mem write` und dem MCP-Server (`hwio mcp`).
 - **What to do:** Check that the cable is on the right connector, or choose the found chip.
 
 Ein STM32-Chip: Seine ID oder Flash-Größe passt nicht zum gewählten Chip. Die Meldung nennt den gefundenen Chip, etwa „The connected chip is `<found>` (ID `<0x447>`), not the selected `<chip>`.“, und der Vorschlag gibt seine Chip-ID für `--chip` an. Steht der gefundene Chip in der Liste, bietet die Desktop-App **Use &lt;found chip&gt;** an, das den Chip des Tabs umschaltet. Siehe [STM32-Chips flashen](flashing.md#stm32-chips).
+
+<a id="target.unknown_part"></a>
+#### `target.unknown_part`
+
+**Der Chip meldet eine Teilenummer, die diese Version von HARDWARIO Monitor nicht kennt.**
+
+- **Wahrscheinlich:** Der Chip ist neuer als diese Version von HARDWARIO Monitor.
+- **Was tun:** Aktualisieren Sie HARDWARIO Monitor, oder melden Sie die Teilenummer an HARDWARIO.
+
+Ein Nordic-Chip der gewählten Familie, dessen Teil HARDWARIO Monitor nicht kennt. Die Meldung nennt das Teil, etwa „Der Chip meldet das Teil 0x52850, das diese Version von HARDWARIO Monitor nicht kennt.“; **Details** enthält Teil und Variante aus dem FICR.
+
+<a id="target.family_not_supported"></a>
+#### `target.family_not_supported`
+
+**HARDWARIO Monitor kann diese Chipfamilie noch nicht programmieren.**
+
+- **Wahrscheinlich:** Diese Version von HARDWARIO Monitor unterstützt sie nicht.
+- **Was tun:** Verwenden Sie für diese Chips nRF Util.
+
+Die Meldung nennt die Familie, etwa „HARDWARIO Monitor kann nRF54H-Chips noch nicht programmieren.“; verwenden Sie für diese Chips nRF Util (`nrfutil device`).
 
 <a id="target.permanently_protected"></a>
 #### `target.permanently_protected`

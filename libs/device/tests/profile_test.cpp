@@ -24,7 +24,7 @@ TEST(Profiles, ChesterIsRegistered) {
     ASSERT_NE(chester, nullptr);
     EXPECT_EQ(chester->displayName, "CHESTER");
     EXPECT_EQ(ProfileRegistry::find("nope"), nullptr);
-    ASSERT_EQ(ProfileRegistry::all().size(), 2U); // plan 0039: + stm32
+    ASSERT_EQ(ProfileRegistry::all().size(), 3U); // plan 0039: + stm32, plan 0057: + nrf
     EXPECT_EQ(ProfileRegistry::all().front(), chester);
 }
 
@@ -79,8 +79,11 @@ TEST(Profiles, EveryProfileIsConsistent) {
         EXPECT_FALSE(profile->id.empty());
         EXPECT_FALSE(profile->targets.empty()) << profile->id;
         for (const hwio::device::TargetProfile& target : profile->targets) {
-            EXPECT_FALSE(target.jlinkDevice.empty()) << target.id;
             EXPECT_FALSE(target.displayName.empty()) << target.id;
+            if (!target.supported) {
+                continue; // plan 0057: checked by UnsupportedTargetsHaveNoChipData
+            }
+            EXPECT_FALSE(target.jlinkDevice.empty()) << target.id;
             EXPECT_GT(target.defaultSpeedKhz.value_or(1), 0) << target.id; // nullopt = auto
             EXPECT_GT(target.defaultLatencyMs, 0) << target.id;
             EXPECT_GT(target.minTargetMillivolts, 0) << target.id;
@@ -121,6 +124,9 @@ TEST(Profiles, ChesterFlashLayout) {
 TEST(Profiles, FlashLayoutIsConsistent) {
     for (const hwio::device::DeviceProfile* profile : ProfileRegistry::all()) {
         for (const hwio::device::TargetProfile& target : profile->targets) {
+            if (!target.supported) {
+                continue; // plan 0057: no parts and no memory
+            }
             EXPECT_FALSE(target.parts.empty()) << target.id;
             EXPECT_EQ(target.parts.front().jlinkDevice, target.jlinkDevice) << target.id;
             EXPECT_FALSE(target.flash.empty()) << target.id;
@@ -144,8 +150,20 @@ TEST(Profiles, VendorInvariants) {
                     EXPECT_FALSE(part.stm32.has_value()) << target.id;
                     EXPECT_NE(part.part, 0U) << target.id;
                 }
+                if (target.supported) {
+                    // Plan 0057: a shipped Nordic family is identified by FICR and recovered
+                    // through the CTRL-AP (step 1).
+                    EXPECT_EQ(target.chipFamily.identification,
+                              hwio::jlink::ChipIdentification::FicrPart)
+                        << target.id;
+                    EXPECT_EQ(target.chipFamily.recoverKind,
+                              hwio::jlink::RecoverKind::CtrlApEraseAll)
+                        << target.id;
+                    EXPECT_NE(target.chipFamily.ficrPart, 0U) << target.id;
+                }
                 continue;
             }
+            EXPECT_TRUE(target.supported) << target.id;
             // STM32: no UICR / PIB / CTRL-AP data, one part with its STM32 id, mass erase.
             ASSERT_TRUE(target.stm32.has_value()) << target.id;
             EXPECT_TRUE(target.chipFamily.name.empty()) << target.id;

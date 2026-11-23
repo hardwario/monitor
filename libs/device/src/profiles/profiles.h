@@ -9,5 +9,6 @@ namespace hwio::device::profiles {
 
 extern const DeviceProfile chester;
 extern const DeviceProfile stm32;
+extern const DeviceProfile nrf;
 
 } // namespace hwio::device::profiles

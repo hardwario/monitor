@@ -98,6 +98,11 @@ Status runWriteMemory(WorkflowContext& context, std::uint32_t address,
     if (Status ready = identified(context); !ready) {
         return ready;
     }
+    // Plan 0057 (ADR-0395): again with the RAM of the part found.
+    if (Status allowed = checkMemoryWrite(*context.target, address, data.size(), context.part);
+        !allowed) {
+        return allowed;
+    }
     log(context, std::format("Writing {} bytes at 0x{:08X} ({}-bit units)", data.size(), address,
                              jlink::unitBytes(width) * 8));
     return context.programmer->writeMemory(address, data, width);

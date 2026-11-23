@@ -53,6 +53,25 @@ void logBuffers(const std::vector<RttBufferInfo>& buffers, const char* direction
     }
 }
 
+// ADR-0398: the buffer at `fallback` when no buffer has `name`; nullopt when neither (a fallback
+// buffer of size 0, or `excluded`, does not count).
+std::optional<int> findWithFallback(const std::vector<RttBufferInfo>& infos,
+                                    const std::string& name, std::optional<int> fallback,
+                                    std::optional<int> excluded = std::nullopt) {
+    if (const auto byName = findByName(infos, name)) {
+        return byName;
+    }
+    if (!fallback || *fallback < 0 || std::cmp_greater_equal(*fallback, infos.size()) ||
+        fallback == excluded || infos.at(static_cast<std::size_t>(*fallback)).size == 0) {
+        return std::nullopt;
+    }
+    qCInfo(log::lcJLink).noquote()
+        << QStringLiteral("RTT: buffer '%1' not found, using up/down buffer %2")
+               .arg(toQString(name))
+               .arg(*fallback);
+    return fallback;
+}
+
 Error bufferNotFound(const std::string& name, std::string detail) {
     Error error = makeError(ErrorCode::TargetRttBufferNotFound, std::move(detail));
     error.message = QCoreApplication::translate("hwio::jlink", "RTT buffer \"%1\" not found.")
@@ -206,7 +225,7 @@ Result<std::optional<RttLayout>> RttChannel::resolveLayout(const RttNames& names
             return fail(ErrorCode::Cancelled);
         }
         const std::vector<RttBufferInfo>& up = *described;
-        const auto terminal = findByName(up, names.terminal);
+        const auto terminal = findWithFallback(up, names.terminal, names.terminalIndexFallback);
         if (!terminal) {
             qCInfo(log::lcJLink).noquote() << "RTT buffer" << toQString(names.terminal)
                                            << "not registered yet, retrying search";
@@ -225,7 +244,8 @@ Result<std::optional<RttLayout>> RttChannel::resolveLayout(const RttNames& names
         if (names.logger.empty()) {
             return layout;
         }
-        const auto logger = findByName(up, names.logger);
+        const auto logger =
+            findWithFallback(up, names.logger, names.loggerIndexFallback, *terminal);
         if (logger && up.at(static_cast<std::size_t>(*logger)).size > 0) {
             layout.loggerUp =
                 RttBuffer{.index = *logger, .size = up.at(static_cast<std::size_t>(*logger)).size};

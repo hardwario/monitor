@@ -4,7 +4,8 @@
 //
 // attach(): RTT start -> poll the up/down buffer counts every pollInterval (overall deadline
 //   attachDeadline; it scales with a fixed low J-Link speed, rttAttachDeadline(), ADR-0110) ->
-//   resolve the buffers by name on every attach (a reflash may move them) ->
+//   resolve the buffers by name on every attach (a reflash may move them; ADR-0398: a name that
+//   no buffer has falls back to RttNames' index, when set and that buffer's size is non-zero) ->
 //   require a non-zero terminal buffer size; a zero-sized (or not yet registered) terminal buffer
 //   means a stale control block: RTT stop, wait staleRetryDelay, search again. So does a count
 //   above kMaxRttBuffers in either direction (an invalid block). The logger buffer
@@ -86,6 +87,11 @@ rttAttachDeadline(std::optional<int> fixedSpeedKhz,
 struct RttNames {
     std::string terminal; // e.g. "Terminal"
     std::string logger;   // e.g. "Logger"; empty = the firmware has no logger buffer
+    // ADR-0398 (plan 0057, D7): when no up buffer has the name, the buffer at this index is used
+    // if its size is non-zero (rttt's default indexes: terminal 0, logs 1); nullopt = by name
+    // only (CHESTER). The logger fallback never takes the terminal's buffer.
+    std::optional<int> terminalIndexFallback = 0;
+    std::optional<int> loggerIndexFallback = 1;
 };
 
 struct RttBuffer {

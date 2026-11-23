@@ -284,7 +284,7 @@ TEST_F(ProbePickerTest, OneProfileAndTheConsoleTarget) {
     const auto app = makeApp();
     ProbePickerViewModel& picker = *app->currentTabViewModel()->picker();
     EXPECT_EQ(picker.profileId(), QStringLiteral("chester"));
-    ASSERT_EQ(ProbePickerViewModel::profiles().size(), 2);
+    ASSERT_EQ(ProbePickerViewModel::profiles().size(), 3); // plan 0057: + "Nordic chip"
     EXPECT_TRUE(ProbePickerViewModel::profileChoice());
     EXPECT_EQ(picker.profileName(), QStringLiteral("CHESTER"));
     EXPECT_EQ(picker.targetId(), QStringLiteral("app"));

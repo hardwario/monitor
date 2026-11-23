@@ -7,6 +7,7 @@
 //
 // Adding a device = one new file in src/profiles/ + one registration line in profile.cpp + tests.
 
+#include "hwio/core/error.h"
 #include "hwio/core/result.h"
 #include "hwio/firmware/designated_firmware.h"
 #include "hwio/firmware/firmware_image.h"
@@ -37,6 +38,31 @@ struct Stm32Id {
     std::uint16_t flashSizeKib = 0; // expected F_SIZE; 0 = any
 };
 
+// Plan 0057 (ADR-0399, D9): which revisions of an nRF52 part have the hardened APPROTECT, as the
+// nrfx MDK's nrf52_configuration_249() (nrfx MDK 8.76.1, nrf52_erratas.h) copied as data: the
+// FICR word at `configAddress` must hold `configValue`, and the FICR revision word at
+// `revisionAddress` must not be one of `unhardenedRevisions` (any other revision, also an unknown
+// newer one, is hardened). Another `configValue` is not hardened.
+struct HardenedApProtectRule {
+    std::uint32_t configAddress = 0;   // FICR 0x10000130
+    std::uint32_t configValue = 0;     // e.g. 0x08 (nRF52840)
+    std::uint32_t revisionAddress = 0; // FICR 0x10000134
+    std::span<const std::uint32_t> unhardenedRevisions;
+};
+
+// Plan 0057 (ADR-0399, D9): the UICR "debug open" value of a part, written after erase-all and
+// recover only on hardened-APPROTECT revisions (plan 0057 A5, after its hardware check P0.4; step
+// 1 holds the data only). `value` is the field value under `mask` as the MDK gives it (nRF52
+// UICR.APPROTECT.PALL HwDisabled 0x5A under 0xFF; nRF9120 die UICR.APPROTECT HwUnprotected
+// 0x50FA50FA under 0xFFFFFFFF).
+struct UicrUnlockWord {
+    std::uint32_t address = 0;
+    std::uint32_t value = 0;
+    std::uint32_t mask = 0xFFFFFFFFU;
+    // nullopt = every revision of the part has the hardened APPROTECT.
+    std::optional<HardenedApProtectRule> hardenedWhen = std::nullopt;
+};
+
 // A part a target accepts. Nordic: the part number in FICR INFO.PART. STM32: `stm32` is set and
 // `part` is 0.
 struct ChipPart {
@@ -52,6 +78,14 @@ struct ChipPart {
     // Plan 0039 G6 (ADR-0278): firmware HARDWARIO supports for this part; overrides the target's
     // designatedFirmware when set.
     std::optional<firmware::DesignatedFirmware> designatedFirmware = std::nullopt;
+    // Plan 0057 (ADR-0395, D2): the part's own memory where it differs from the target's (a
+    // family target lists parts of different sizes; the target's ranges are the largest part's).
+    // nullopt = the target's range. Read through flashOf() / ramOf().
+    std::optional<firmware::AddressRange> flash = std::nullopt;
+    std::optional<firmware::AddressRange> ram = std::nullopt;
+    // Plan 0057 (ADR-0399, D9): the UICR "debug open" value; nullopt = nothing to write (also
+    // every CHESTER part, D9b).
+    std::optional<UicrUnlockWord> uicrDebugOpen = std::nullopt;
 };
 
 // What `recover` does after the CTRL-AP erase-all (ADR-0039).
@@ -156,6 +190,17 @@ struct TargetProfile {
     // STM32: the data EEPROM, written from an image only with allowEeprom (nullopt = images with
     // EEPROM records are rejected, e.g. where the J-Link loader's EEPROM bank is unconfirmed).
     std::optional<firmware::AddressRange> dataEeprom = std::nullopt;
+    // ---- plan 0057 (generic Nordic chips, ADR-0395, ADR-0397, ADR-0398) ----
+    // The target takes Nordic modem firmware through nRF Util (CHESTER `lte`, generic `nrf91`).
+    bool modemFirmware = false;
+    // False for a chip family that is registered but not shipped yet (ADR-0397: nRF51, nRF53,
+    // nRF54L until their hardware check; nRF54H): no parts, no identification; the device session
+    // refuses it with target.family_not_supported, pickers do not list it.
+    bool supported = true;
+    // ADR-0398: when no RTT up buffer is named `rttTerminal` (`rttLogger`), the buffer at this
+    // index is used if its size is non-zero. nullopt = by name only (CHESTER).
+    std::optional<int> rttTerminalIndexFallback = std::nullopt;
+    std::optional<int> rttLoggerIndexFallback = std::nullopt;
 };
 
 // A URL for one UI language (ADR-0167): `language` is a BCP 47 primary language subtag ("en",
@@ -248,6 +293,25 @@ matchSensitiveOutput(std::string_view line, std::span<const std::string_view> ke
 // The part of `target` with this FICR part number, nullptr when it is not one of its parts.
 [[nodiscard]] const ChipPart* findPart(const TargetProfile& target, std::uint32_t part) noexcept;
 
+// Plan 0057 (ADR-0395): the code flash and RAM of the identified `part` of `target` (its override,
+// else the target's range); `part` nullptr = the target's range (the family's largest part, used
+// only for checks before the identify). Every use of a target's flash or RAM that acts on the
+// chip goes through these (a CMake test checks libs/device/src).
+[[nodiscard]] firmware::AddressRange flashOf(const TargetProfile& target,
+                                             const ChipPart* part) noexcept;
+[[nodiscard]] firmware::AddressRange ramOf(const TargetProfile& target,
+                                           const ChipPart* part) noexcept;
+
+// Plan 0057 (ADR-0399, D9): the chip with FICR words `config` (at the rule's configAddress) and
+// `revision` (at its revisionAddress) has the hardened APPROTECT for `word` (always when the word
+// has no rule).
+[[nodiscard]] bool hasHardenedApProtect(const UicrUnlockWord& word, std::uint32_t config,
+                                        std::uint32_t revision) noexcept;
+
+// Plan 0057 (ADR-0397): target.family_not_supported for an unsupported family target ("HARDWARIO
+// Monitor cannot program nRF54H chips yet.").
+[[nodiscard]] Error familyNotSupportedError(const TargetProfile& target);
+
 // Plan 0039: the STM32 part of `target` matching a DEV_ID and flash size (flashSizeKib 0 = not
 // read: the DEV_ID alone decides when the target has one part with that DEV_ID), nullptr when none.
 [[nodiscard]] const ChipPart* findStm32Part(const TargetProfile& target, std::uint16_t devId,
@@ -300,8 +364,9 @@ designatedFirmwareOf(const TargetProfile& target) noexcept;
 // `target.peripherals` and must not overlap any of `target.writeDenied`. Error:
 // target.address_out_of_range (detail: the requested range and the allowed ranges, or the denied
 // range it overlaps).
+// Plan 0057: with the identified `part`, its RAM instead of the target's (ramOf()).
 [[nodiscard]] Status checkMemoryWrite(const TargetProfile& target, std::uint32_t address,
-                                      std::size_t size);
+                                      std::size_t size, const ChipPart* part = nullptr);
 // ADR-0035, ADR-0036: a flash write (an image segment, `flash-write`, MCP write_flash) of
 // [address, address + size) must not touch the PIB and must lie inside `target.flash` or
 // `target.uicr`; bytes in the UICR need `allowUicr`. Errors: firmware.out_of_range (the PIB, or
@@ -311,7 +376,9 @@ designatedFirmwareOf(const TargetProfile& target) noexcept;
 // (which then means "allow data EEPROM"); option bytes and system memory never
 // (firmware.out_of_range). Errors as above; EEPROM bytes without consent: firmware.out_of_range
 // naming the data EEPROM.
+// Plan 0057: with the identified `part`, its flash instead of the target's (flashOf()).
 [[nodiscard]] Status checkFlashWrite(const TargetProfile& target, std::uint32_t address,
-                                     std::size_t size, bool allowUicr);
+                                     std::size_t size, bool allowUicr,
+                                     const ChipPart* part = nullptr);
 
 } // namespace hwio::device

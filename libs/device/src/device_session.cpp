@@ -86,6 +86,9 @@ Result<const TargetProfile*> validate(const SessionOptions& options) {
                 .arg(toQString(options.profile->displayName), toQString(options.targetId)),
             {}));
     }
+    if (!target->supported) {
+        return std::unexpected(familyNotSupportedError(*target)); // plan 0057 (ADR-0397)
+    }
     if (target->rttTerminal.empty() && options.attachRtt && options.connectTarget) {
         return std::unexpected(invalidOption(
             QCoreApplication::translate("hwio::device", "The %1 target of %2 has no console.")
@@ -485,6 +488,9 @@ Result<OperationId> DeviceSession::startOperation(detail::OperationCommand comma
             QCoreApplication::translate("hwio::device", "The device %1 has no target \"%2\".")
                 .arg(toQString(m_internals->profile->displayName), toQString(targetId)),
             {}));
+    }
+    if (!target->supported) {
+        return std::unexpected(familyNotSupportedError(*target)); // plan 0057 (ADR-0397)
     }
     if (m_internals->workerFailed.load()) {
         // Review R14: nothing would ever run or finish it.

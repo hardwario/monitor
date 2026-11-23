@@ -138,3 +138,20 @@ set_tests_properties(product_name_check PROPERTIES
     PASS_REGULAR_EXPRESSION "product_name_check: [0-9]+ files OK"
     FAIL_REGULAR_EXPRESSION "ADR-0237"
     LABELS "cmake")
+
+# Plan 0057 (ADR-0395): libs/device/src reads a target's flash / RAM only through flashOf() /
+# ramOf() (the identified part's range); the second test proves that the scanner finds the three
+# problem lines of its fixture.
+add_test(NAME target_memory_check
+    COMMAND "${CMAKE_COMMAND}" "-DHWIO_DEVICE_SRC=${PROJECT_SOURCE_DIR}/libs/device/src"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/check_target_memory.cmake")
+set_tests_properties(target_memory_check PROPERTIES
+    PASS_REGULAR_EXPRESSION "target_memory_check: [0-9]+ files OK"
+    FAIL_REGULAR_EXPRESSION "ADR-0395"
+    LABELS "cmake")
+add_test(NAME target_memory_check_detects
+    COMMAND "${CMAKE_COMMAND}" "-DHWIO_DEVICE_SRC=${CMAKE_CURRENT_SOURCE_DIR}/target_memory_fixture"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/check_target_memory.cmake")
+set_tests_properties(target_memory_check_detects PROPERTIES
+    PASS_REGULAR_EXPRESSION "target_memory_check: 3 problem\\(s\\)"
+    LABELS "cmake")
