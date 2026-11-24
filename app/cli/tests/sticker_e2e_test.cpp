@@ -11,6 +11,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QProcess>
 #include <QProcessEnvironment>
 #include <QString>
 #include <QStringList>
@@ -18,6 +19,7 @@
 
 #include <gtest/gtest.h>
 
+#include <chrono>
 #include <qcontainerfwd.h>
 #include <qnamespace.h>
 #include <string>
@@ -389,5 +391,47 @@ TEST_F(FakeNfcCli, HungFirmware2IsNotAnswering) {
     EXPECT_EQ(errorCode(result), QStringLiteral("sticker.firmware_not_answering")) << result.out;
     EXPECT_NE(result.out.find("GPO 0xD8"), std::string::npos) << result.out;
 }
+
+#ifndef _WIN32
+// Ctrl+C (SIGTERM is handled the same) while the CLI waits for the user to lift the STICKER ends
+// the command at once, not after the reboot window.
+TEST_F(FakeNfcCli, CtrlCWhileWaitingForTheLiftEndsTheCommand) {
+    QTemporaryDir dir;
+    const QString scenario = dir.filePath(QStringLiteral("acr1581_nobody.json"));
+    QFile file(scenario);
+    ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+    file.write(
+        R"({ "readers": [ { "name": "ACS ACR1581 1S Dual Reader [ACR1581 1S Dual Reader PICC] 00 00",
+                   "rfKillsReader": true, "tag": { "serial": 2162190413, "rebootReads": 5 } } ] })");
+    file.close();
+    QProcessEnvironment env = environment();
+    env.insert(QStringLiteral("HWIO_FAKE_NFC_SCENARIO"), scenario);
+    env.remove(QStringLiteral("HWIO_STICKER_KEYS"));
+    QProcess process;
+    process.setProcessEnvironment(env);
+    process.start(QStringLiteral(HWIO_CLI_EXECUTABLE),
+                  {QStringLiteral("sticker"), QStringLiteral("config"), QStringLiteral("set"),
+                   QStringLiteral("application.interval_report=600"), QStringLiteral("--save"),
+                   QStringLiteral("--yes"), QStringLiteral("--keys"), keys});
+    ASSERT_TRUE(process.waitForStarted(10000));
+    QByteArray err;
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
+    while (!err.contains("Lift the STICKER and place it back.") &&
+           std::chrono::steady_clock::now() < deadline && process.state() != QProcess::NotRunning) {
+        process.waitForReadyRead(50);
+        err += process.readAllStandardError();
+    }
+    ASSERT_TRUE(err.contains("Lift the STICKER and place it back.")) << err.toStdString();
+    const auto before = std::chrono::steady_clock::now();
+    process.terminate();
+    ASSERT_TRUE(process.waitForFinished(20000));
+    EXPECT_LT(std::chrono::steady_clock::now() - before, std::chrono::seconds(10));
+    err += process.readAllStandardError();
+    // The save itself went through; the cancelled wait is reported, as for any restart wait.
+    const QByteArray out = process.readAllStandardOutput();
+    EXPECT_TRUE(out.contains("did not answer again yet")) << err.toStdString() << out.toStdString();
+    EXPECT_FALSE(err.contains(rfKillMarker)) << err.toStdString();
+}
+#endif
 
 } // namespace

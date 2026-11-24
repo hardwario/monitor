@@ -185,7 +185,13 @@ Result<Result<std::vector<std::byte>>> exchange(hw::pcsc::ReaderWorker& worker,
     }
     while (future.wait_for(100ms) != std::future_status::ready) {
         if (stop.stop_requested()) {
-            worker.stop(); // cancels a wait for the tag; the job answers its promise
+            worker.stop(); // cancels a wait for the tag; joins the worker
+            if (future.wait_for(0ms) != std::future_status::ready) {
+                // The job was dropped before it ran (it would have set the promise).
+                return Result<std::vector<std::byte>>(
+                    std::unexpected(makeError(ErrorCode::Cancelled, "stopped")));
+            }
+            break;
         }
     }
     return future.get();

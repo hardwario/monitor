@@ -6,6 +6,8 @@
 #include "fake/fake_st25dv.h"
 #include "hwio/core/error.h"
 #include "hwio/crypto/secret_key.h"
+#include "hwio/hw/pcsc/fake_pcsc_api.h"
+#include "hwio/hw/pcsc/reader_worker.h"
 #include "hwio/hw/pcsc/types.h"
 #include "hwio/sticker/clock.h"
 #include "hwio/sticker/mailbox_session.h"
@@ -19,9 +21,11 @@
 
 #include <chrono>
 #include <cstdint>
+#include <future>
 #include <memory>
 #include <optional>
 #include <string>
+#include <thread>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -589,6 +593,17 @@ TEST_F(AskUserTest, NotLiftedWithinTheRebootWindowSaysSo) {
     EXPECT_FALSE(session().restartPending());
 }
 
+TEST_F(AskUserTest, NoPowerAfterTheRestartIsNoPowerWithoutAPrompt) {
+    makeAskUser(options([](FakeStickerOptions& o) { o.rebootReads = 1 << 20; }));
+    open();
+    ASSERT_TRUE(encrypted(proto::Reboot{}));
+    auto back = session().awaitRestart();
+    ASSERT_FALSE(back);
+    EXPECT_EQ(back.error().code, ErrorCode::StickerNoPower);
+    EXPECT_EQ(prompts(), 0);
+    EXPECT_EQ(link().userLifts(), 0);
+}
+
 TEST_F(AskUserTest, NotLiftedMidSessionClearsMbEnAndSaysSo) {
     makeAskUser();
     open();
@@ -623,6 +638,53 @@ TEST_F(SessionTest, TagMovedAwayWithoutARecoveryKeepsTheUsualSuggestion) {
     ASSERT_FALSE(r);
     EXPECT_EQ(r.error().code, ErrorCode::NfcTagLost);
     EXPECT_EQ(r.error().suggestion.find("unplug the reader"), std::string::npos);
+}
+
+// The plan's acr1581_rf_kills case through the real Iso15693Link and the simulated PC/SC service:
+// an idle session (proactive cycle, shortened here) and a restart never send RF off/on; the
+// simulated user lifts the STICKER each time (ADR-0412).
+TEST(AskUserOverPcsc, IdleSessionAndRestartNeverSendRfOffOn) {
+    constexpr const char* acr1581 =
+        "ACS ACR1581 1S Dual Reader [ACR1581 1S Dual Reader PICC] 00 00";
+    auto api = std::make_shared<hw::pcsc::FakePcscApi>();
+    api->addReader(acr1581);
+    FakeStickerOptions tagOptions;
+    tagOptions.rebootReads = 5;
+    auto tag = std::make_shared<FakeSt25dv>(tagOptions);
+    api->setTag(acr1581, tag);
+    api->setRfKillsReader(acr1581, true);
+    api->setUserReplaces(acr1581, 150ms);
+    hw::pcsc::ReaderWorker worker(api, acr1581);
+    std::promise<std::string> done;
+    ASSERT_TRUE(worker.post([&done](hw::pcsc::ReaderWorker::Session& link) {
+        SystemClock clock(link.stopToken());
+        SessionTimings timings;
+        timings.proactiveCycleAfter = 300ms;
+        timings.rebootWait = 10s;
+        MailboxSession session(link, clock, timings);
+        std::string failure;
+        if (auto basic = session.open(2s); !basic) {
+            failure = "open: " + basic.error().detail;
+        } else {
+            std::this_thread::sleep_for(400ms); // idle past proactiveCycleAfter
+            if (auto r = session.plain(proto::GetBasicInfo{}); !r) {
+                failure = "after idle: " + r.error().detail;
+            } else if (auto ack = session.encrypted(Channel::Owner, ownerKey(), proto::Reboot{});
+                       !ack) {
+                failure = "reboot: " + ack.error().detail;
+            } else if (auto back = session.awaitRestart(); !back) {
+                failure = "restart: " + back.error().detail;
+            }
+        }
+        session.finish();
+        done.set_value(failure);
+    }));
+    EXPECT_EQ(done.get_future().get(), "");
+    worker.stop();
+    EXPECT_EQ(api->rfObjectCount(), 0);
+    EXPECT_GE(api->userLifts(), 2); // the idle cycle and the restart (finish() may add one)
+    EXPECT_EQ(tag->restarts(), 1);
+    EXPECT_FALSE(tag->mbEn());
 }
 
 } // namespace

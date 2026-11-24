@@ -24,6 +24,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <stop_token>
 #include <string>
 #include <vector>
 
@@ -59,6 +60,7 @@ struct StickerContext {
     std::optional<sticker::KeyStore> keys;
     std::optional<sticker::DeviceKeys> device; // this STICKER's row of the key file
     std::string reader;
+    std::stop_token stop; // Ctrl+C: runOnSticker() closes the session (e.g. a wait for the user)
 };
 
 enum class KeyNeed : std::uint8_t {
@@ -74,7 +76,8 @@ enum class KeyNeed : std::uint8_t {
 [[nodiscard]] Result<StickerContext> openSticker(const Context& context, const NfcOptions& options,
                                                  KeyNeed need);
 
-// Runs `operation` with the client on the session's worker thread and waits for it.
+// Runs `operation` with the client on the session's worker thread and waits for it; Ctrl+C
+// (StickerContext::stop) closes the session, which cancels the operation (error: cancelled).
 [[nodiscard]] Result<CommandResult>
 runOnSticker(StickerContext& sticker, const std::string& name,
              std::function<Result<CommandResult>(sticker::StickerClient&)> operation);

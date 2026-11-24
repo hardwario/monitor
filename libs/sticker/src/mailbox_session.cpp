@@ -639,8 +639,14 @@ void MailboxSession::reconnectAfterRestart(Error& last,
     };
     if (m_link != nullptr) {
         if (m_link->fieldRecovery() == hw::pcsc::FieldRecovery::AskUser) {
-            // The firmware wakes on the edge: ask only once the device is powered again.
-            (void)m_mailbox->waitPower(remaining());
+            // The firmware wakes on the edge: ask only once the device is powered again; a device
+            // that never powers up is sticker.no_power, not a missed lift.
+            if (!m_mailbox->waitPower(remaining())) {
+                last = m_clock.stopRequested() ? makeError(ErrorCode::Cancelled, "stopped")
+                                               : makeError(ErrorCode::StickerNoPower,
+                                                           "VCC_ON stayed 0 after the restart");
+                return;
+            }
         }
         if (auto cycled = fieldEdge(remaining(), false); !cycled) {
             last = std::move(cycled).error();

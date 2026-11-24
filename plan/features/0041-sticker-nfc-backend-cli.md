@@ -726,8 +726,11 @@ Done without hardware (fake PC/SC only; the ACR1581 on this machine was not used
 - **Step 20:** a failed `open()` clears MB_EN before releasing the tag (after the registers for the classification
   were read); every other failure keeps the link and `finish()` clears it. Found on the way: when `StickerSession::close()`
   had to cancel a running operation (after its 5 s grace), the close job was dropped and `~MailboxSession` → `finish()`
-  then used the link the worker had already destroyed (use after free, MB_EN not cleared). `ReaderWorker::Options::onExit`
-  now runs on the worker after the last job with the link still held; `StickerSession` finishes the mailbox there.
+  then used the link the worker had already destroyed (use after free, MB_EN not cleared; reproduced under ASan with
+  the new test `StickerSessionTest.CloseThatCancelsAnOperationClearsMbEn` and the hook disabled).
+  `ReaderWorker::Options::onExit` now runs on the worker after the last job with the link still held;
+  `StickerSession` finishes the mailbox there. Ctrl+C during an operation (e.g. the wait for a lift) now closes the
+  session in the CLI (`runOnSticker`, `hwio nfc console`) instead of waiting out the reboot window.
 - **Step 21:** `sticker.firmware_not_answering` (Target category, exit code 6) when MB_EN sticks, VCC_ON = 1, no
   `get_basic_info` reply, MB_MODE bit 0 set and GPO has RF_PUT_MSG_EN (0x10); otherwise `sticker.legacy_firmware`.
   Both details carry `EH_CTRL_Dyn, MB_CTRL_Dyn, GPO, MB_MODE` (or "unreadable"); MB_EN refused stays legacy. The NDEF
@@ -747,9 +750,19 @@ Done without hardware (fake PC/SC only; the ACR1581 on this machine was not used
   and simulated user. Scenarios `acr1581_rf_kills.json`, `firmware_hung.json`. The existing test "MB_EN without a
   reply is legacy" now uses GPO 0xC8 (with the firmware-2.0 defaults the same tag is "not answering", ADR-0413).
 
-Choices made within the approved decisions (to confirm with the user): the wait for the user mid-session is
-`rebootWait` (130 s); in RebootWait the prompt comes once VCC_ON is back; "not lifted" uses the id `nfc.tag_lost`
-with its own texts; the re-plug text above. Open for plans 0042 / MCP: the GUI must show `AwaitingReplace`
+Deviations / decisions not fixed by the addition (to confirm with the user):
+- The wait for the user mid-session is `rebootWait` (130 s). In RebootWait the prompt comes only once VCC_ON is
+  back (a device that never powers up is `sticker.no_power` without a prompt), and comes again after a failed
+  bootstrap.
+- "Not lifted in time" uses the id `nfc.tag_lost` with three new texts; the re-plug wording is new. All are
+  translated (cs/de/pl/sk).
+- Behaviour change on every reader: a bootstrap whose EH_CTRL_Dyn read finds no card is `nfc.tag_lost`, no longer
+  `sticker.no_power`.
+- New interfaces: `ITagLink::fieldRecovery()`, `ITagLink::cycleField(off, userWait)`, `SessionState::AwaitingReplace`,
+  `ReaderWorker::Options::onExit` (runs on the worker thread), `StickerSession::Options::onStateChanged` (called on
+  the worker thread), `Iso15693Link` takes a stop token.
+- `HilSticker.RepeatedFieldCyclesKeepTheTag` (step 17) on the ACR1581 now waits for a lift per cycle without a
+  prompt: run it there only after the bench check, or adapt it. Open for plans 0042 / MCP: the GUI must show `AwaitingReplace`
 (`StickerSession::stateChanged`, value 6) as "Lift the STICKER and place it back."; MCP tools have no prompt (a
 proactive cycle in a long MCP session waits silently up to 130 s, then fails with "not lifted").
 

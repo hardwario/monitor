@@ -32,6 +32,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <stop_token>
 #include <string>
 #include <utility>
 #include <vector>
@@ -263,6 +264,7 @@ Result<CommandResult> applyKeys(const sticker::DeviceKeys& device, sticker::Stic
 Result<StickerContext> openSticker(const Context& context, const NfcOptions& options,
                                    KeyNeed need) {
     StickerContext sticker;
+    sticker.stop = context.stop;
     auto keys = loadKeys(options);
     if (!keys) {
         return std::unexpected(std::move(keys).error());
@@ -304,7 +306,19 @@ Result<StickerContext> openSticker(const Context& context, const NfcOptions& opt
 Result<CommandResult>
 runOnSticker(StickerContext& sticker, const std::string& name,
              std::function<Result<CommandResult>(sticker::StickerClient&)> operation) {
-    return sticker.session->run<CommandResult>(name, std::move(operation)).get();
+    std::future<Result<CommandResult>> result =
+        sticker.session->run<CommandResult>(name, std::move(operation));
+    while (result.wait_for(std::chrono::milliseconds(100)) != std::future_status::ready) {
+        if (sticker.stop.stop_requested()) {
+            sticker.session->close(); // cancels a wait (restart, lift); joins the worker
+            break;
+        }
+    }
+    try {
+        return result.get();
+    } catch (const std::future_error&) { // the job was dropped by the close
+        return std::unexpected(makeError(ErrorCode::Cancelled, "the STICKER session was closed"));
+    }
 }
 
 } // namespace hwio::cli
