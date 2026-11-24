@@ -3,8 +3,6 @@
 
 #include "hwio/device/profile.h"
 #include "hwio/firmware/designated_firmware.h"
-#include "hwio/firmware/firmware_image.h"
-#include "hwio/hw/jlink/programmer.h"
 #include "nordic_families.h"
 #include "profiles.h"
 #include "stm32_parts.h"

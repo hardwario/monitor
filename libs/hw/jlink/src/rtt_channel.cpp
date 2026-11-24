@@ -244,8 +244,7 @@ Result<std::optional<RttLayout>> RttChannel::resolveLayout(const RttNames& names
         if (names.logger.empty()) {
             return layout;
         }
-        const auto logger =
-            findWithFallback(up, names.logger, names.loggerIndexFallback, *terminal);
+        const auto logger = findWithFallback(up, names.logger, names.loggerIndexFallback, terminal);
         if (logger && up.at(static_cast<std::size_t>(*logger)).size > 0) {
             layout.loggerUp =
                 RttBuffer{.index = *logger, .size = up.at(static_cast<std::size_t>(*logger)).size};

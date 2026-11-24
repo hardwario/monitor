@@ -3,6 +3,7 @@
 #include "hwio/device/profile.h"
 #include "hwio/firmware/designated_firmware.h"
 #include "hwio/firmware/firmware_image.h"
+#include "hwio/hw/jlink/programmer.h"
 
 #include <QString>
 #include <QStringLiteral>

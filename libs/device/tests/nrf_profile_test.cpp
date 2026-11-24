@@ -12,7 +12,6 @@
 #include <cstdint>
 #include <optional>
 #include <set>
-#include <string>
 #include <string_view>
 #include <utility>
 
@@ -127,7 +126,7 @@ TEST(NrfProfile, PartsAreUniqueAndInsideTheirFamily) {
 TEST(NrfProfile, Nrf52Parts) {
     const auto& nrf52 = target("nrf", "nrf52");
     EXPECT_EQ(nrf52.jlinkDevice, "nRF52840_xxAA");
-    EXPECT_EQ(nrf52.flash, (AddressRange{.start = 0, .end = 1024 * kib}));
+    EXPECT_EQ(nrf52.flash, (AddressRange{.start = 0, .end = std::uint64_t{1024} * kib}));
     EXPECT_EQ(nrf52.ram, (AddressRange{.start = 0x20000000, .end = 0x20040000}));
     struct Expected {
         std::uint32_t part;
@@ -136,10 +135,12 @@ TEST(NrfProfile, Nrf52Parts) {
         std::uint32_t ramKib;
     };
     for (const Expected& expected :
-         {Expected{0x52840, "nRF52840_xxAA", 1024, 256},
-          Expected{0x52833, "nRF52833_xxAA", 512, 128}, Expected{0x52820, "nRF52820_xxAA", 256, 32},
-          Expected{0x52811, "nRF52811_xxAA", 192, 24}, Expected{0x52810, "nRF52810_xxAA", 192, 24},
-          Expected{0x52805, "nRF52805_xxAA", 192, 24}}) {
+         {Expected{.part = 0x52840, .jlink = "nRF52840_xxAA", .flashKib = 1024, .ramKib = 256},
+          Expected{.part = 0x52833, .jlink = "nRF52833_xxAA", .flashKib = 512, .ramKib = 128},
+          Expected{.part = 0x52820, .jlink = "nRF52820_xxAA", .flashKib = 256, .ramKib = 32},
+          Expected{.part = 0x52811, .jlink = "nRF52811_xxAA", .flashKib = 192, .ramKib = 24},
+          Expected{.part = 0x52810, .jlink = "nRF52810_xxAA", .flashKib = 192, .ramKib = 24},
+          Expected{.part = 0x52805, .jlink = "nRF52805_xxAA", .flashKib = 192, .ramKib = 24}}) {
         const auto* part = hwio::device::findPart(nrf52, expected.part);
         ASSERT_NE(part, nullptr) << expected.part;
         EXPECT_EQ(part->jlinkDevice, expected.jlink);
@@ -198,19 +199,26 @@ TEST(NrfProfile, UicrDebugOpenWords) {
         std::uint32_t config;
         std::uint32_t lastUnhardened; // every revision up to it is not hardened
     };
-    for (const Revisions& r : {Revisions{0x52840, 0x08, 0x04}, Revisions{0x52833, 0x0D, 0x00},
-                               Revisions{0x52820, 0x10, 0x02}, Revisions{0x52811, 0x0E, 0x00},
-                               Revisions{0x52810, 0x0A, 0x01}, Revisions{0x52805, 0x0F, 0x00}}) {
+    for (const Revisions& r :
+         {Revisions{.part = 0x52840, .config = 0x08, .lastUnhardened = 0x04},
+          Revisions{.part = 0x52833, .config = 0x0D, .lastUnhardened = 0x00},
+          Revisions{.part = 0x52820, .config = 0x10, .lastUnhardened = 0x02},
+          Revisions{.part = 0x52811, .config = 0x0E, .lastUnhardened = 0x00},
+          Revisions{.part = 0x52810, .config = 0x0A, .lastUnhardened = 0x01},
+          Revisions{.part = 0x52805, .config = 0x0F, .lastUnhardened = 0x00}}) {
         const auto* part = hwio::device::findPart(nrf52, r.part);
         ASSERT_NE(part, nullptr);
         ASSERT_TRUE(part->uicrDebugOpen.has_value()) << r.part;
-        const hwio::device::UicrUnlockWord& word = *part->uicrDebugOpen;
+        const hwio::device::UicrUnlockWord word =
+            part->uicrDebugOpen.value_or(hwio::device::UicrUnlockWord{});
         EXPECT_EQ(word.address, 0x10001208U);
         EXPECT_EQ(word.value, 0x5AU);
         EXPECT_EQ(word.mask, 0xFFU);
         ASSERT_TRUE(word.hardenedWhen.has_value());
-        EXPECT_EQ(word.hardenedWhen->configAddress, 0x10000130U);
-        EXPECT_EQ(word.hardenedWhen->revisionAddress, 0x10000134U);
+        const hwio::device::HardenedApProtectRule rule =
+            word.hardenedWhen.value_or(hwio::device::HardenedApProtectRule{});
+        EXPECT_EQ(rule.configAddress, 0x10000130U);
+        EXPECT_EQ(rule.revisionAddress, 0x10000134U);
         for (std::uint32_t revision = 0; revision <= r.lastUnhardened; ++revision) {
             EXPECT_FALSE(hwio::device::hasHardenedApProtect(word, r.config, revision))
                 << r.part << " rev " << revision;
@@ -222,12 +230,15 @@ TEST(NrfProfile, UicrDebugOpenWords) {
         EXPECT_FALSE(hwio::device::hasHardenedApProtect(word, 0x01, 0xFF)) << r.part;
     }
     const auto& nrf91 = target("nrf", "nrf91");
-    const auto& nrf9151 = hwio::device::findPart(nrf91, 0x9120)->uicrDebugOpen;
-    ASSERT_TRUE(nrf9151.has_value());
-    EXPECT_EQ(nrf9151->address, 0x00FF8000U);
-    EXPECT_EQ(nrf9151->value, 0x50FA50FAU);
-    EXPECT_EQ(nrf9151->mask, 0xFFFFFFFFU);
-    EXPECT_TRUE(hwio::device::hasHardenedApProtect(*nrf9151, 0, 0));
+    const auto& nrf9151Word = hwio::device::findPart(nrf91, 0x9120)->uicrDebugOpen;
+    ASSERT_TRUE(nrf9151Word.has_value());
+    const hwio::device::UicrUnlockWord nrf9151 =
+        nrf9151Word.value_or(hwio::device::UicrUnlockWord{});
+    EXPECT_EQ(nrf9151.address, 0x00FF8000U);
+    EXPECT_EQ(nrf9151.value, 0x50FA50FAU);
+    EXPECT_EQ(nrf9151.mask, 0xFFFFFFFFU);
+    EXPECT_FALSE(nrf9151.hardenedWhen.has_value());
+    EXPECT_TRUE(hwio::device::hasHardenedApProtect(nrf9151, 0, 0));
     EXPECT_FALSE(hwio::device::findPart(nrf91, 0x9160)->uicrDebugOpen.has_value());
     // D9b: CHESTER stays as it is.
     for (const std::string_view id : {"app", "lte"}) {
