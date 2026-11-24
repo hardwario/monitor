@@ -41,12 +41,18 @@ struct FakeStickerOptions {
     std::uint32_t fwPatch = 0;
     std::string secretKeyHex = "000102030405060708090a0b0c0d0e0f";
     std::string vendorKeyHex = "101112131415161718191a1b1c1d1e1f";
-    proto::Bytes claimToken;     // default a1b2c3d4e5f60718293a4b5c6d7e8f90
-    proto::Bytes uid;            // default E0 02 25 67 92 5F DE D5 (LSB first)
-    int vccAfterReads = 0;       // EH_CTRL reads with VCC_ON = 0 first (chip powering up)
-    bool mbEnSticks = true;      // false: legacy firmware (MB_MODE 0)
-    bool speaksMailbox = true;   // false: MB_EN sticks but nothing answers
-    int errorEvery = 0;          // every n-th RF command answers tag error 0x0F
+    proto::Bytes claimToken;   // default a1b2c3d4e5f60718293a4b5c6d7e8f90
+    proto::Bytes uid;          // default E0 02 25 67 92 5F DE D5 (LSB first)
+    int vccAfterReads = 0;     // EH_CTRL reads with VCC_ON = 0 first (chip powering up)
+    bool mbEnSticks = true;    // false: legacy firmware (MB_MODE 0)
+    bool speaksMailbox = true; // false: MB_EN sticks but nothing answers
+    // false: a hung firmware 2.0 (plan 0041 addition 2026-11-24): the request is never read;
+    // RF_PUT stays set for hungWatchdogPolls MB_CTRL reads, then the mailbox watchdog clears it
+    // and sets HOST_MISS_MSG (MB_CTRL_Dyn 0x85 -> 0x91 on the real unit).
+    bool readsRequests = true;
+    std::optional<std::uint8_t> gpo; // static GPO; default 0xD8 (FW 2.0), 0xC8 when legacy (1.4)
+    proto::Bytes ndef;  // user memory from block 0 (e.g. a stale hio.stck:inf record), 4 B blocks
+    int errorEvery = 0; // every n-th RF command answers tag error 0x0F
     int consumeAfterPolls = 2;   // MB_CTRL polls until the firmware takes a request
     bool retransmitCache = true; // owner channel one-entry cache
     bool claimActive = true;
@@ -91,6 +97,8 @@ public:
     [[nodiscard]] proto::ConfigValues stagedConfig() const;
     [[nodiscard]] std::string secretKeyHex() const;
     [[nodiscard]] bool claimActive() const;
+    // ISO 15693 Read Single / Multiple Block requests (the NDEF area; ADR-0413: never read).
+    [[nodiscard]] int userMemoryReads() const;
 
     // Mutex-free helpers used by the implementation.
     struct State;
@@ -108,7 +116,14 @@ public:
 
     [[nodiscard]] Result<std::vector<std::byte>>
     transceive(std::span<const std::byte> frame, std::chrono::milliseconds timeout) override;
-    [[nodiscard]] Status cycleField(std::chrono::milliseconds off) override;
+    [[nodiscard]] hw::pcsc::FieldRecovery fieldRecovery() const noexcept override {
+        return m_recovery;
+    }
+    // RfDataObjects: field off/on on `clock`. AskUser: the simulated user lifts and places back
+    // the tag (field off/on) unless setUserReplaces(false): then `userWait` passes and the error
+    // is timeout, as from Iso15693Link.
+    [[nodiscard]] Status cycleField(std::chrono::milliseconds off,
+                                    std::chrono::milliseconds userWait) override;
     [[nodiscard]] Result<hw::pcsc::TagId> tagId() override;
     [[nodiscard]] Result<hw::pcsc::ITagLink*> acquire(std::chrono::milliseconds wait) override;
     void release(hw::pcsc::Disposition disposition) noexcept override;
@@ -116,7 +131,11 @@ public:
     // The next `count` transceive calls fail with nfc.tag_lost; acquire() fails while `absent`.
     void loseFrames(int count) noexcept { m_lostFrames = count; }
     void setAbsent(bool absent) noexcept { m_absent = absent; }
+    void setFieldRecovery(hw::pcsc::FieldRecovery recovery) noexcept { m_recovery = recovery; }
+    void setUserReplaces(bool replaces) noexcept { m_userReplaces = replaces; }
+    // RF off/on cycles (RfDataObjects); user lifts (AskUser) are counted apart.
     [[nodiscard]] int fieldCycles() const noexcept { return m_fieldCycles; }
+    [[nodiscard]] int userLifts() const noexcept { return m_userLifts; }
     [[nodiscard]] int acquisitions() const noexcept { return m_acquisitions; }
 
 private:
@@ -124,7 +143,10 @@ private:
     Clock& m_clock;
     int m_lostFrames = 0;
     bool m_absent = false;
+    hw::pcsc::FieldRecovery m_recovery = hw::pcsc::FieldRecovery::RfDataObjects;
+    bool m_userReplaces = true;
     int m_fieldCycles = 0;
+    int m_userLifts = 0;
     int m_acquisitions = 0;
 };
 

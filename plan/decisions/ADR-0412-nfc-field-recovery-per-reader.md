@@ -1,6 +1,6 @@
 # ADR-0412 — NFC field recovery per reader; RF off/on only on readers verified for it
 
-- **Status:** Accepted (amends ADR-0341 when accepted)
+- **Status:** Accepted (amends ADR-0341)
 - **Date:** 2026-11-24
 - **Decided by:** Matej Strnad (2026-11-24, as recommended) (plan [0041](../features/0041-sticker-nfc-backend-cli.md), addition
   2026-11-24, decisions N-1, N-2, N-4)

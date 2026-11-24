@@ -12,6 +12,7 @@
 #include <expected>
 #include <format>
 #include <initializer_list>
+#include <iostream>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -184,6 +185,39 @@ void FakePcscApi::setInUse(std::string_view reader, bool inUse) {
     changedLocked();
 }
 
+void FakePcscApi::setRfKillsReader(std::string_view reader, bool kills) {
+    const std::scoped_lock lock(m_mutex);
+    if (const auto it = m_readers.find(reader); it != m_readers.end()) {
+        it->second.rfKills = kills;
+    }
+}
+
+void FakePcscApi::replug(std::string_view reader) {
+    const std::scoped_lock lock(m_mutex);
+    if (const auto it = m_readers.find(reader); it != m_readers.end()) {
+        it->second.dead = false;
+        ++it->second.events;
+    }
+    changedLocked();
+}
+
+void FakePcscApi::setUserReplaces(std::string_view reader, std::chrono::milliseconds absentFor) {
+    const std::scoped_lock lock(m_mutex);
+    if (const auto it = m_readers.find(reader); it != m_readers.end()) {
+        it->second.userAbsent = absentFor;
+    }
+}
+
+int FakePcscApi::rfObjectCount() const {
+    const std::scoped_lock lock(m_mutex);
+    return m_rfObjects;
+}
+
+int FakePcscApi::userLifts() const {
+    const std::scoped_lock lock(m_mutex);
+    return m_userLifts;
+}
+
 int FakePcscApi::transceiveCount() const {
     const std::scoped_lock lock(m_mutex);
     return m_transceives;
@@ -205,7 +239,7 @@ int FakePcscApi::openCards() const {
 }
 
 bool FakePcscApi::tagPresentLocked(Reader& reader) {
-    if (!reader.tag) {
+    if (!reader.tag || reader.dead) {
         return false;
     }
     if (reader.returnsAt) {
@@ -398,6 +432,22 @@ FakePcscApi::transparentLocked(Card& card, CardMap::iterator cardIt, Reader& rea
         return copyOut(response, out);
     case 0x83:
     case 0x84: {
+        ++m_rfObjects;
+        if (reader.rfKills) {
+            // The ACR1581 of 2026-11-23: "card removed", never detected again until re-plugged.
+            // stderr directly: the CLI does not print Qt warnings, the end-to-end tests look for
+            // it.
+            std::cerr << "fake: RF off/on sent to " << cardIt->second.reader
+                      << " - the reader lost the tag until it is re-plugged\n";
+            reader.dead = true;
+            reader.connected = false;
+            reader.session = false;
+            ++reader.events;
+            m_cards.erase(cardIt);
+            card.release();
+            changedLocked();
+            return std::unexpected(makeError(ErrorCode::NfcTagLost, "fake: card removed"));
+        }
         const bool on = tagByte == b(0x84);
         if (on) {
             ++m_fieldCycles;
@@ -484,6 +534,15 @@ void FakePcscApi::disconnect(Card& card, Disposition disposition) noexcept {
                 if (disposition == Disposition::Unpower) {
                     tag = reader->second.tag;
                     ++m_fieldCycles;
+                } else if (reader->second.userAbsent.count() > 0 &&
+                           tagPresentLocked(reader->second)) {
+                    // The simulated user lifts the STICKER and places it back later.
+                    tag = reader->second.tag;
+                    ++m_userLifts;
+                    reader->second.absentFor = reader->second.userAbsent;
+                    reader->second.returnsAt =
+                        std::chrono::steady_clock::now() + reader->second.userAbsent;
+                    ++reader->second.events;
                 }
             }
             m_cards.erase(it);

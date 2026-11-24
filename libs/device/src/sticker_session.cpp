@@ -65,7 +65,18 @@ Result<std::unique_ptr<StickerSession>> StickerSession::create(SessionRegistry& 
 
 StickerSession::StickerSession(Passkey /*key*/, SessionRegistry& registry, Options options)
     : m_registry(&registry), m_options(std::move(options)) {
-    m_worker = std::make_unique<hw::pcsc::ReaderWorker>(m_options.api, m_options.reader);
+    // The last job on the worker, also when stop() dropped the close job (a cancelled restart
+    // wait): MB_EN cleared while the link is still held (plan 0041 addition 2026-11-24), and the
+    // mailbox forgets the link before the worker destroys it.
+    hw::pcsc::ReaderWorker::Options workerOptions;
+    workerOptions.onExit = [this](hw::pcsc::ReaderWorker::Session& /*session*/) {
+        if (m_mailbox) {
+            m_mailbox->setStateChangedHandler({});
+            m_mailbox->finish();
+        }
+    };
+    m_worker = std::make_unique<hw::pcsc::ReaderWorker>(m_options.api, m_options.reader,
+                                                        std::move(workerOptions));
     m_registry->addSticker(this);
 }
 
@@ -87,6 +98,9 @@ Error StickerSession::notOpenError() {
 
 void StickerSession::publishState(sticker::SessionState state) {
     m_state.store(state);
+    if (m_options.onStateChanged) {
+        m_options.onStateChanged(state);
+    }
     QMetaObject::invokeMethod(
         this, [this, state] { emit stateChanged(static_cast<int>(state)); }, Qt::QueuedConnection);
 }

@@ -31,6 +31,7 @@
 #include <optional>
 #include <qtypes.h>
 #include <span>
+#include <stop_token>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -102,15 +103,17 @@ Result<CommandResult> readers(const Context& /*context*/) {
         row[QStringLiteral("inUse")] = reader.exclusive;
         row[QStringLiteral("atr")] = q(hexText(reader.atr));
         row[QStringLiteral("quirks")] = q(hw::pcsc::quirkIdText(quirks.id));
-        row[QStringLiteral("verified")] = !quirks.namePrefix.empty();
+        row[QStringLiteral("verified")] = quirks.verified;
+        row[QStringLiteral("fieldRecovery")] = q(hw::pcsc::fieldRecoveryText(quirks.fieldRecovery));
         rows.append(row);
-        table.push_back({reader.name, reader.tagPresent ? "tag present" : "—",
-                         reader.exclusive ? "in use" : "",
-                         std::string(hw::pcsc::quirkIdText(quirks.id)) +
-                             (quirks.namePrefix.empty() ? " (untested)" : "")});
+        table.push_back(
+            {reader.name, reader.tagPresent ? "tag present" : "—", reader.exclusive ? "in use" : "",
+             std::string(hw::pcsc::quirkIdText(quirks.id)) + (quirks.verified ? "" : " (untested)"),
+             std::string(hw::pcsc::fieldRecoveryText(quirks.fieldRecovery))});
     }
-    std::string text = list->empty() ? "No NFC reader found.\n"
-                                     : formatTable({"READER", "TAG", "", "QUIRKS"}, table);
+    std::string text = list->empty()
+                           ? "No NFC reader found.\n"
+                           : formatTable({"READER", "TAG", "", "QUIRKS", "FIELD RECOVERY"}, table);
     QJsonObject data;
     data[QStringLiteral("readers")] = rows;
     return CommandResult{.data = data, .humanText = std::move(text), .streamed = false};
@@ -143,10 +146,15 @@ std::optional<ConsoleRequest> parseConsoleLine(const std::string& line) {
     return ConsoleRequest{.cycle = false, .frame = std::move(*frame)};
 }
 
-// Runs one request on the reader worker. The outer error: the worker did not take it.
+// What the user has to do for a "cycle" on readers that ask (ADR-0412, plan 0041 N-4).
+constexpr std::string_view liftPrompt = "Lift the STICKER and place it back.\n";
+
+// Runs one request on the reader worker (Ctrl+C stops the worker). The outer error: the worker
+// did not take it.
 Result<Result<std::vector<std::byte>>> exchange(hw::pcsc::ReaderWorker& worker,
                                                 const ConsoleRequest& request,
-                                                std::chrono::milliseconds wait) {
+                                                std::chrono::milliseconds wait,
+                                                const std::stop_token& stop) {
     std::promise<Result<std::vector<std::byte>>> promise;
     auto future = promise.get_future();
     const Status posted = worker.post([&](hw::pcsc::ReaderWorker::Session& session) {
@@ -156,7 +164,11 @@ Result<Result<std::vector<std::byte>>> exchange(hw::pcsc::ReaderWorker& worker,
             return;
         }
         if (request.cycle) {
-            auto cycled = (*link)->cycleField(300ms);
+            // The reader's own method (ADR-0412): RF off/on only on readers verified for it.
+            if ((*link)->fieldRecovery() == hw::pcsc::FieldRecovery::AskUser) {
+                std::cerr << liftPrompt;
+            }
+            auto cycled = (*link)->cycleField(300ms, wait);
             promise.set_value(
                 cycled ? Result<std::vector<std::byte>>{}
                        : Result<std::vector<std::byte>>(std::unexpected(cycled.error())));
@@ -171,24 +183,36 @@ Result<Result<std::vector<std::byte>>> exchange(hw::pcsc::ReaderWorker& worker,
     if (!posted) {
         return std::unexpected(posted.error());
     }
+    while (future.wait_for(100ms) != std::future_status::ready) {
+        if (stop.stop_requested()) {
+            worker.stop(); // cancels a wait for the tag; the job answers its promise
+        }
+    }
     return future.get();
 }
 
 std::string consoleResponseText(const ConsoleRequest& request,
-                                const Result<std::vector<std::byte>>& response) {
+                                const Result<std::vector<std::byte>>& response,
+                                hw::pcsc::FieldRecovery recovery) {
     if (!response) {
         return "! " + response.error().message + " (" + response.error().detail + ")\n";
     }
     if (request.cycle) {
-        return "< field cycled\n";
+        return recovery == hw::pcsc::FieldRecovery::RfDataObjects
+                   ? "< field cycled (RF off/on)\n"
+                   : "< STICKER placed back (lifted by the user; no RF off/on on this reader)\n";
     }
     return "< " + spacedHex(*response) + "\n";
 }
 
 void printConsoleEvent(const Context& context, const ConsoleRequest& request,
-                       const Result<std::vector<std::byte>>& response) {
+                       const Result<std::vector<std::byte>>& response,
+                       hw::pcsc::FieldRecovery recovery) {
     QJsonObject event;
     event[QStringLiteral("request")] = q(request.cycle ? "cycle" : spacedHex(request.frame));
+    if (request.cycle) {
+        event[QStringLiteral("fieldRecovery")] = q(hw::pcsc::fieldRecoveryText(recovery));
+    }
     if (response) {
         event[QStringLiteral("response")] = q(spacedHex(*response));
     } else {
@@ -196,7 +220,7 @@ void printConsoleEvent(const Context& context, const ConsoleRequest& request,
         event[QStringLiteral("detail")] = q(response.error().detail);
     }
     if (context.output != nullptr) {
-        context.output->printEvent(event, consoleResponseText(request, response));
+        context.output->printEvent(event, consoleResponseText(request, response, recovery));
     }
 }
 
@@ -217,12 +241,16 @@ Result<CommandResult> console(const Context& context, const ConsoleOptions& opti
     const auto wait =
         std::chrono::milliseconds(static_cast<std::int64_t>(options.nfc.waitSeconds * 1000));
     const bool human = context.mode == OutputMode::Human;
+    const hw::pcsc::FieldRecovery recovery = hw::pcsc::quirksFor(*reader).fieldRecovery;
     if (human) {
         std::cerr << std::format(
             "Raw ISO 15693 console on {}.\nType a frame in hex (flags command [mfg] params, no "
-            "CRC), e.g. \"02 AD 02 02\"; \"cycle\" switches the RF field off and on; Ctrl+D "
-            "ends.\nLock commands (0x22, 0x28, 0x2A) are refused.\n",
-            *reader);
+            "CRC), e.g. \"02 AD 02 02\"; \"cycle\" {}; Ctrl+D ends.\nLock commands (0x22, 0x28, "
+            "0x2A) are refused.\n",
+            *reader,
+            recovery == hw::pcsc::FieldRecovery::RfDataObjects
+                ? "switches the RF field off and on"
+                : "asks you to lift the STICKER and place it back (no RF off/on on this reader)");
     }
     StdinLineReader input;
     int frames = 0;
@@ -242,12 +270,12 @@ Result<CommandResult> console(const Context& context, const ConsoleOptions& opti
         if (!request) {
             continue;
         }
-        auto response = exchange(worker, *request, wait);
+        auto response = exchange(worker, *request, wait, context.stop);
         if (!response) {
             return std::unexpected(std::move(response).error());
         }
         ++frames;
-        printConsoleEvent(context, *request, *response);
+        printConsoleEvent(context, *request, *response, recovery);
     }
     QJsonObject data;
     data[QStringLiteral("frames")] = frames;

@@ -8,9 +8,11 @@
   ADR-0027, ADR-0028, ADR-0031, ADR-0032, ADR-0038, ADR-0053, ADR-0087, ADR-0098, ADR-0101, ADR-0127, ADR-0153
 - **Depends on:** `main` @ 1f65fbc. Numbering continues after plans 0039/0040 and ADR-0274–0281 on branch
   `strnad/plan-stm32-flashing`.
-- **Addition 2026-11-24 — status: Proposed, awaiting user approval** (the plan itself stays In progress): ACR1581
-  reader and hung-firmware findings of 2026-11-23, see [Addition 2026-11-24](#addition-2026-11-24-acr1581-reader-and-hung-firmware-findings);
-  proposed ADR-0412, ADR-0413. Passages touched by it are marked "2026-11-24".
+- **Addition 2026-11-24 — status: Approved 2026-11-24 (N-1 to N-6 as recommended), in progress** (the plan itself
+  stays In progress): ACR1581 reader and hung-firmware findings of 2026-11-23, see [Addition 2026-11-24](#addition-2026-11-24-acr1581-reader-and-hung-firmware-findings);
+  ADR-0412, ADR-0413 (Accepted). The steps that need no hardware (18–22, the safe half of 24) are implemented; the
+  bench check (23), the ACR1581 listing (24, N-5) and the HIL run (17) remain. Passages touched by it are marked
+  "2026-11-24".
 
 ## Context
 
@@ -81,6 +83,7 @@ Key error texts (English source, translated in the backend; CLI English):
 | `nfc.tag_lost` | The STICKER was moved away from the reader. | The tag left the field during a command. | Keep it on the reader and try again. |
 | `sticker.no_power` | The STICKER does not respond. | The battery is missing or empty, or the device is still starting. | Check the battery and keep the STICKER on the reader for a few seconds. |
 | `sticker.legacy_firmware` | This STICKER runs firmware 1.4 or has a faulty NFC mailbox. | The NFC mailbox cannot be enabled. | Update the firmware over J-Link, or configure it with the HARDWARIO Manager app on Android. |
+| `sticker.firmware_not_answering` (*2026-11-24*, ADR-0413) | The STICKER firmware does not answer. | The firmware 2.0 is running but did not read the request. | Remove the battery, insert it again and place the STICKER back on the reader. |
 | `sticker.unsupported_config_version` | This STICKER firmware is not supported. | Configuration version N; Monitor supports 4. | Update HARDWARIO Monitor. |
 | `sticker.unknown_device` | No key for STICKER SERIAL. | The serial is not in the key file. | Choose the key file that contains this device. |
 | `sticker.rejected` | The STICKER rejected the command. | Wrong secret key or vendor token, or an old message counter. | Check that the key file is current. |
@@ -91,8 +94,8 @@ Key error texts (English source, translated in the backend; CLI English):
 | `sticker.outcome_unknown` | It is not known whether the command was carried out. | The device restarted or the reply was lost after a restarting command. | Read the device info to check. |
 | `dependency.crypto_not_found` | The encryption library is missing. | libcrypto 3 could not be loaded. | Reinstall HARDWARIO Monitor (Windows/macOS) or install OpenSSL 3 (Linux). |
 
-*Note 2026-11-24 (addition, proposed):* `sticker.legacy_firmware` misled the user on a hung firmware 2.0 unit; a
-separate error for "firmware 2.0 does not answer" is proposed (ADR-0413, decision N-3). `nfc.reader_unsupported`
+*Note 2026-11-24 (addition, approved and implemented 2026-11-24):* `sticker.legacy_firmware` misled the user on a
+hung firmware 2.0 unit; a separate error for "firmware 2.0 does not answer" was added (ADR-0413, decision N-3). `nfc.reader_unsupported`
 names the ACR1552 only; the ACR1581 would be added once verified (decision N-5). `nfc.tag_lost` after a field
 recovery that left the reader without a card should suggest re-plugging the reader (ADR-0412).
 
@@ -651,20 +654,25 @@ Needs a bench check with the user present (a wrong guess needs a USB re-plug aga
 | N-5 | ACR1581 in the supported-reader list (docs, error text, `hwio nfc readers` note) | a) after the HIL run of step 17 on it passes; b) now, with the RF caveat | a): only verified readers are listed as tested | — |
 | N-6 | Bench check for N-1 | a) a short session with you at the bench (re-plug ready), recorded in this plan like the feasibility record; b) only after the key file for 2162164514 is provided, together with step 17 | a) now for repeated recoveries and the idle > 120 s case (plain channel, no key needed); the after-`reboot` case waits for the key file | — |
 
-### Implementation steps (addition 2026-11-24, not approved yet)
+### Implementation steps (addition 2026-11-24, approved 2026-11-24)
 
-- [ ] 18. `ReaderQuirks`: field-recovery method per entry (ADR-0412); ACR1552 `RfDataObjects`; ACR1581 entry
+- [x] 18. `ReaderQuirks`: field-recovery method per entry (ADR-0412); ACR1552 `RfDataObjects`; ACR1581 entry
       (`AskUser` until N-1 is verified); unknown readers per N-2; `hwio nfc readers` shows the method.
-      `IPcscApi::reconnect` if N-1 / N-2 choose `SCardReconnect`.
-- [ ] 19. `Iso15693Link::cycleField` and `hwio nfc console` "cycle" follow the reader's method (N-4); "ask the user"
+      `IPcscApi::reconnect` if N-1 / N-2 choose `SCardReconnect`. *Done 2026-11-24 for the pre-bench state (N-1 c,
+      N-2 c); `IPcscApi::reconnect` and a `ReconnectUnpower` method wait for step 23.*
+- [x] 19. `Iso15693Link::cycleField` and `hwio nfc console` "cycle" follow the reader's method (N-4); "ask the user"
       surfaces as a session state / CLI prompt ("Lift the STICKER and place it back.") and waits for the tag.
-- [ ] 20. MB_EN cleared on every exit path of `MailboxSession` while the link is alive.
-- [ ] 21. Bootstrap failure classification and the new error (ADR-0413, N-3): static GPO / MB_MODE reads on the
+      *Done 2026-11-24 for `RfDataObjects` and `AskUser`.*
+- [x] 20. MB_EN cleared on every exit path of `MailboxSession` while the link is alive.
+- [x] 21. Bootstrap failure classification and the new error (ADR-0413, N-3): static GPO / MB_MODE reads on the
       failure path only, texts en/cs/de/pl/sk, troubleshooting entry in the docs.
-- [ ] 22. Error suggestion for a recovery that lost the reader (re-plug).
+- [x] 22. Error suggestion for a recovery that lost the reader (re-plug).
 - [ ] 23. Bench check of N-1 with the user present (N-6); record the APDUs and results here like the feasibility
       record; set the ACR1581 entry accordingly.
 - [ ] 24. Docs: ACR1581 in the reader list (N-5), the battery hint, the lift-and-replace hint for `AskUser` readers.
+      *2026-11-24: the battery hint (`sticker.firmware_not_answering`) and the lift-and-replace hint are done
+      (`docs/<lang>/sticker-nfc.md#lift-and-replace`, troubleshooting); the ACR1581 in the reader list waits for
+      step 17 on it (N-5).*
 
 ### Tests (addition 2026-11-24)
 
@@ -691,3 +699,71 @@ HIL on the ACR1581 (step 17, `HWIO_HIL=1`; only with the user present while the 
 - Basic info, claim info, and the step 17 list once the key file for 2162164514 is provided.
 - The hung-firmware state cannot be produced on demand; it is covered by the fake scenario only. If it is seen again,
   `tools/nfc-probe` output (EH_CTRL_Dyn, MB_CTRL_Dyn, GPO, MB_MODE) is recorded here.
+
+### Implementation notes (addition 2026-11-24, implementation agent)
+
+Done without hardware (fake PC/SC only; the ACR1581 on this machine was not used):
+
+- **Step 18:** `FieldRecovery` (`RfDataObjects`, `AskUser`; ids `rf-off-on`, `ask-user`) in `libs/hw/pcsc` types;
+  `ReaderQuirks` gained `fieldRecovery` and `verified`. ACR1552: `RfDataObjects`, verified. ACR1581 (prefix
+  `ACS ACR1581`): `AskUser`, not verified (shown "standard (untested)", N-5). Unknown readers: `AskUser` (N-2 c).
+  `hwio nfc readers` has the column FIELD RECOVERY and `fieldRecovery` in `--json`; `verified` comes from the table
+  (it was "has a table entry" before, which would have listed the ACR1581 as tested).
+- **Step 19:** `ITagLink::fieldRecovery()`; `cycleField(off, userWait)`. `Iso15693Link` sends RF off/on (and its
+  unpower + connect fallback) only for `RfDataObjects`; `AskUser` ends the session, disconnects with *Leave* and waits
+  (≤ `userWait`, stop token + `SCardCancel`, 250 ms steps) until PC/SC reported the tag gone and back (or the event
+  counter moved by two), then connects again. Errors: `timeout` (never lifted), `nfc.tag_lost` (lifted, not back).
+  `MailboxSession` reports the new state `AwaitingReplace` (appended to `SessionState`) before the wait; mid-session
+  (proactive cycle, `MailboxUnavailable`) it clears MB_EN first and waits up to `rebootWait`; in RebootWait it first
+  waits for VCC_ON (the firmware wakes on the edge, so asking during the boot would waste the lift), then asks, and
+  asks again only after a failed bootstrap. Not lifted in time → `nfc.tag_lost` "The STICKER was not lifted and
+  placed back." / "This reader does not switch the NFC field off and on, so the STICKER has to be lifted for a
+  moment." / "Lift the STICKER, place it back on the reader and try again." The CLI prints "Lift the STICKER and
+  place it back." on stderr (also with `--json`) through the new `StickerSession::Options::onStateChanged` (called on
+  the worker; the CLI blocks on the result, so the queued `stateChanged` signal is not delivered there). `hwio nfc
+  console` "cycle" uses the reader's method, prints the prompt, answers "< field cycled (RF off/on)" or "< STICKER
+  placed back (…)" and puts `fieldRecovery` into the `--json` event; Ctrl+C stops the worker during the wait.
+- **Step 20:** a failed `open()` clears MB_EN before releasing the tag (after the registers for the classification
+  were read); every other failure keeps the link and `finish()` clears it. Found on the way: when `StickerSession::close()`
+  had to cancel a running operation (after its 5 s grace), the close job was dropped and `~MailboxSession` → `finish()`
+  then used the link the worker had already destroyed (use after free, MB_EN not cleared). `ReaderWorker::Options::onExit`
+  now runs on the worker after the last job with the link still held; `StickerSession` finishes the mailbox there.
+- **Step 21:** `sticker.firmware_not_answering` (Target category, exit code 6) when MB_EN sticks, VCC_ON = 1, no
+  `get_basic_info` reply, MB_MODE bit 0 set and GPO has RF_PUT_MSG_EN (0x10); otherwise `sticker.legacy_firmware`.
+  Both details carry `EH_CTRL_Dyn, MB_CTRL_Dyn, GPO, MB_MODE` (or "unreadable"); MB_EN refused stays legacy. The NDEF
+  area is never read (the fake counts ISO 15693 block reads; the test asserts 0). Texts in en/cs/de/pl/sk, docs
+  anchors in all five `troubleshooting.md`.
+- **Step 22:** after a field recovery, `nfc.tag_lost` / `nfc.no_tag` (no card past `tagRedetect`) and the
+  `sticker.no_power` of a reboot window in which the reader reported no card get the suggestion "If the STICKER is
+  still on the reader, unplug the reader and plug it in again, then try again." A bootstrap whose EH_CTRL read fails
+  with no card is now `nfc.tag_lost`, not `sticker.no_power` (a reader that lost the tag is not a STICKER without
+  power).
+- **Step 24 (safe half):** `docs/<lang>/sticker-nfc.md#lift-and-replace` (why and when Monitor asks), the `--save`
+  paragraph, three rows of the trouble table; `troubleshooting.md` (new entry, `nfc.tag_lost` note); `docs/en/cli.md`.
+- **Fakes and tests:** `FakePcscApi::setRfKillsReader` / `replug` / `setUserReplaces`, `rfObjectCount()`,
+  `userLifts()` (scenario keys `rfKillsReader`, `userReplacesMs`; the fake prints `fake: RF off/on sent to …` to
+  stderr, which the CLI tests look for). `FakeSt25dv`: static GPO / MB_MODE by pointer, `readsRequests = false` (hung:
+  RF_PUT stays 130 MB_CTRL reads, then HOST_MISS), `gpo`, `ndef`, `userMemoryReads()`; `FakeTagLink` field recovery
+  and simulated user. Scenarios `acr1581_rf_kills.json`, `firmware_hung.json`. The existing test "MB_EN without a
+  reply is legacy" now uses GPO 0xC8 (with the firmware-2.0 defaults the same tag is "not answering", ADR-0413).
+
+Choices made within the approved decisions (to confirm with the user): the wait for the user mid-session is
+`rebootWait` (130 s); in RebootWait the prompt comes once VCC_ON is back; "not lifted" uses the id `nfc.tag_lost`
+with its own texts; the re-plug text above. Open for plans 0042 / MCP: the GUI must show `AwaitingReplace`
+(`StickerSession::stateChanged`, value 6) as "Lift the STICKER and place it back."; MCP tools have no prompt (a
+proactive cycle in a long MCP session waits silently up to 130 s, then fails with "not lifted").
+
+Bench checklist (step 23 and the ACR1581 part of 17; user present, re-plug ready; results recorded here):
+1. *Safe (this code, no RF off/on):* `hwio nfc readers` → the ACR1581 PICC row "standard (untested)", `ask-user`.
+   `hwio sticker basic-info` → 2162164514, 2.0.0, no prompt. `hwio nfc console`: `02 AD 02 0D` → MB_EN (bit 0) is 0
+   after the previous command ended; `cycle` → "Lift the STICKER and place it back." → lift and place back → "<
+   STICKER placed back"; also a very quick lift (< 0.25 s, the event counter path) and no lift (`--wait 5` →
+   timeout). Expected: the reader never needs a re-plug.
+2. *Safe, needs the key file of 2162164514:* `hwio sticker config set application.interval_report=900 --save --yes
+   --keys FILE` → the prompt appears once the STICKER is up again → lift and place back → "restarted and answers
+   again". Question to answer: does the STICKER also answer after the reboot without any lift (then the prompt after
+   a restart could be dropped)?
+3. *Risky (may need a re-plug; needs a small probe, not part of this code):* N-1 b) `SCardDisconnect(UNPOWER)` +
+   `SCardConnect` and N-1 a) `SCardReconnect(UNPOWER)` (needs `IPcscApi::reconnect`): 20 in a row without losing the
+   card (≤ 3 s), the STICKER sees an edge (idle > 120 s then the recovery → answers; control: same idle without it →
+   does not answer), and after `command reboot` the bootstrap succeeds without a lift.

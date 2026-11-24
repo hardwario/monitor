@@ -38,6 +38,14 @@ ACR1552 se zobrazí dvakrát; položka s **PICC** je slot NFC (slot **SAM** je p
 STICKER naplocho na čtečku, stranou s anténou NFC dolů. STICKER potřebuje baterii: schránka NFC funguje jen tehdy,
 když je zařízení napájené.
 
+<a id="lift-and-replace"></a>
+Firmware zařízení STICKER se probouzí, když se objeví pole NFC čtečky, proto musí Monitor někdy pole restartovat: po
+restartu zařízení STICKER (`--save`, příkazy pro restart, reset a změnu klíčů) a asi po dvou minutách bez odpovědi.
+Pole kvůli tomu vypíná a zapíná jen u ACR1552; u jiných čteček to může způsobit, že čtečka tag ztratí, dokud ji
+neodpojíte (stalo se u ACS ACR1581). U takových čteček se příkazová řádka místo toho zeptá: když vypíše **Lift the
+STICKER and place it back.**, na chvíli STICKER zvedněte a položte ho zpět na čtečku. `hwio nfc readers` ukazuje
+způsob ve sloupci **FIELD RECOVERY** (`rf-off-on` nebo `ask-user`).
+
 <a id="key-file"></a>
 ## Soubor s klíči
 
@@ -75,7 +83,8 @@ hwio sticker command sample --keys ~/stickers.csv
 
 Nastavení se jmenují `<section>.<name>` jako ve firmwaru STICKER (`hwio sticker config get` je vypíše). Bez `--save`
 zůstanou změny připravené do dalšího restartu; `--save` je uloží a STICKER se restartuje. Monitor čeká, až znovu
-odpoví (nejvýše asi dvě minuty); nechte STICKER na čtečce.
+odpoví (nejvýše asi dvě minuty); nechte STICKER na čtečce, nebo ho zvedněte a položte zpět, když o to příkazová
+řádka požádá ([proč](#lift-and-replace)).
 
 Příkazy, které restartují, resetují nebo mění klíče, se před spuštěním zeptají; ve skriptech přidejte `--yes`. Všechny
 příkazy popisuje [Příkazová řádka](../en/cli.md#sticker-over-nfc-hwio-sticker).
@@ -90,5 +99,8 @@ příkazy popisuje [Příkazová řádka](../en/cli.md#sticker-over-nfc-hwio-sti
 | Na čtečce není žádný STICKER. | Položte STICKER naplocho na čtečku, anténou dolů; dejte mu několik sekund. |
 | STICKER neodpovídá. | Zkontrolujte baterii; po jejím vložení počkejte několik sekund. |
 | Tento STICKER má firmware 1.4 … | Aktualizujte firmware přes J-Link, nebo použijte aplikaci Manager v Androidu. |
+| Firmware zařízení STICKER neodpovídá. | Firmware 2.0 se zasekl: vyjměte baterii, vložte ji znovu a položte STICKER zpět na čtečku. |
+| STICKER nebyl zvednut a položen zpět. | Zvedněte STICKER, když o to příkazová řádka požádá, položte ho zpět a zkuste to znovu. |
+| STICKER byl odsunut ze čtečky. | Nechte ho na čtečce. Pokud na ní ležel celou dobu, odpojte čtečku a znovu ji připojte. |
 | STICKER příkaz odmítl. | Klíč v souboru s klíči není klíčem zařízení. Zkontrolujte, zda je soubor aktuální. |
 | STICKER neodpověděl. | Zkuste to znovu; pokud se to opakuje, zkontrolujte klíč. |

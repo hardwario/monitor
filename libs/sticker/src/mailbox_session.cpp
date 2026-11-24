@@ -44,6 +44,26 @@ std::unexpected<Error> rejected(const std::string& detail) {
     return std::unexpected(makeError(ErrorCode::StickerRejected, detail));
 }
 
+// ADR-0412: after a field recovery the reader reports no card - the reader itself may have lost
+// the tag (an ACR1581 after RF off/on needed a USB re-plug).
+Error withReplugHint(Error error) {
+    error.suggestion =
+        QCoreApplication::translate(
+            "hwio::sticker",
+            "If the STICKER is still on the reader, unplug the reader and plug it in "
+            "again, then try again.")
+            .toStdString();
+    return error;
+}
+
+bool isNoCard(const Error& error) {
+    return error.code == ErrorCode::NfcTagLost || error.code == ErrorCode::NfcNoTag;
+}
+
+std::string registerText(const char* name, const Result<std::uint8_t>& value) {
+    return value ? std::format("{} 0x{:02X}", name, *value) : std::format("{} unreadable", name);
+}
+
 } // namespace
 
 bool commandRestartsDevice(const proto::CommandBody& body) {
@@ -149,6 +169,8 @@ Result<proto::BasicInfo> MailboxSession::open(std::chrono::milliseconds tagWait)
     m_mailbox = std::make_unique<St25dvMailbox>(*m_link, m_clock);
     auto basic = bootstrap(St25dvMailbox::powerWindow);
     if (!basic) {
+        // The bootstrap may have set MB_EN (plan 0041 addition 2026-11-24, finding 3).
+        clearMailbox();
         m_mailbox.reset();
         m_link = nullptr;
         m_links.release(hw::pcsc::Disposition::Leave);
@@ -188,22 +210,21 @@ Result<proto::BasicInfo> MailboxSession::bootstrap(std::chrono::milliseconds pow
         if (m_clock.stopRequested()) {
             return std::unexpected(makeError(ErrorCode::Cancelled, "stopped"));
         }
+        // A reader that no longer has the card is not a STICKER without power (ADR-0412).
+        if (auto eh = m_mailbox->readDyn(st25dv::ehCtrlDyn); !eh && isNoCard(eh.error())) {
+            return std::unexpected(std::move(eh).error());
+        }
         return std::unexpected(makeError(ErrorCode::StickerNoPower, "VCC_ON stayed 0"));
     }
     if (!m_mailbox->enable()) {
-        std::string detail = "MB_EN did not stick";
-        if (auto mode = m_mailbox->readStatic(st25dv::mbCtrlDyn)) {
-            detail += std::format(" (MB_MODE 0x{:02X})", *mode);
-        }
-        return std::unexpected(makeError(ErrorCode::StickerLegacyFirmware, detail));
+        return std::unexpected(classifyBootstrapFailure(true));
     }
     auto basic = refreshBasicInfo();
     if (!basic) {
         return std::unexpected(std::move(basic).error());
     }
     if (!*basic) {
-        return std::unexpected(
-            makeError(ErrorCode::StickerLegacyFirmware, "no get_basic_info reply"));
+        return std::unexpected(classifyBootstrapFailure(false));
     }
     const proto::BasicInfo& info = **basic;
     if (std::ranges::find(m_timings.configVersions, info.configVersion) ==
@@ -238,6 +259,81 @@ Result<proto::BasicInfo> MailboxSession::bootstrap(std::chrono::milliseconds pow
     return info;
 }
 
+Error MailboxSession::classifyBootstrapFailure(bool refused) {
+    // ADR-0413: from the tag's registers only, never from the NDEF record (stale on reflashed
+    // units, Manager docs/mailbox.md §10.3). Read before MB_EN is cleared.
+    const Result<std::uint8_t> eh = m_mailbox->readDyn(st25dv::ehCtrlDyn);
+    const Result<std::uint8_t> ctrl = m_mailbox->readCtrl();
+    const Result<std::uint8_t> gpo = m_mailbox->readStatic(st25dv::gpo);
+    const Result<std::uint8_t> mode = m_mailbox->readStatic(st25dv::mbMode);
+    const std::string registers = std::format(
+        "{}, {}, {}, {}", registerText("EH_CTRL_Dyn", eh), registerText("MB_CTRL_Dyn", ctrl),
+        registerText("GPO", gpo), registerText("MB_MODE", mode));
+    const bool firmware2 = !refused && eh && (*eh & st25dv::vccOn) != 0 && mode &&
+                           (*mode & 0x01U) != 0 && gpo && (*gpo & st25dv::gpoRfPutMsgEn) != 0;
+    qCDebug(log::lcSticker).noquote()
+        << (refused ? "MB_EN refused:" : "no get_basic_info reply:") << q(registers);
+    if (firmware2) {
+        return makeError(ErrorCode::StickerFirmwareNotAnswering,
+                         "no get_basic_info reply; " + registers);
+    }
+    return makeError(ErrorCode::StickerLegacyFirmware,
+                     (refused ? "MB_EN did not stick; " : "no get_basic_info reply; ") + registers);
+}
+
+void MailboxSession::clearMailbox() noexcept {
+    if (!m_mailbox) {
+        return;
+    }
+    try {
+        if (auto disabled = m_mailbox->disable(); !disabled) {
+            qCDebug(log::lcSticker).noquote()
+                << "MB_EN clear failed (tag gone?):" << q(disabled.error().detail);
+        }
+    } catch (...) { // NOLINT(bugprone-empty-catch): best effort on every exit path
+    }
+}
+
+Status MailboxSession::fieldEdge(std::chrono::milliseconds userWait, bool clearFirst) {
+    if (m_link->fieldRecovery() != hw::pcsc::FieldRecovery::AskUser) {
+        return m_link->cycleField(m_timings.fieldCycleOff, userWait);
+    }
+    // ADR-0412: no RF off/on on this reader; the user's lift is the field edge.
+    m_notReplaced = false;
+    if (clearFirst) {
+        clearMailbox(); // the user may not place it back
+    }
+    setState(SessionState::AwaitingReplace);
+    qCDebug(log::lcSticker) << "asking the user to lift the STICKER and place it back";
+    auto cycled = m_link->cycleField(m_timings.fieldCycleOff, userWait);
+    if (cycled) {
+        return {};
+    }
+    Error error = std::move(cycled).error();
+    if (error.code == ErrorCode::Timeout) {
+        Error notLifted = makeError(ErrorCode::NfcTagLost, error.detail);
+        notLifted.message = QCoreApplication::translate(
+                                "hwio::sticker", "The STICKER was not lifted and placed back.")
+                                .toStdString();
+        notLifted.cause =
+            QCoreApplication::translate(
+                "hwio::sticker",
+                "This reader does not switch the NFC field off and on, so the STICKER "
+                "has to be lifted for a moment.")
+                .toStdString();
+        notLifted.suggestion =
+            QCoreApplication::translate(
+                "hwio::sticker", "Lift the STICKER, place it back on the reader and try again.")
+                .toStdString();
+        m_notReplaced = true;
+        return std::unexpected(std::move(notLifted));
+    }
+    if (isNoCard(error)) {
+        return std::unexpected(withReplugHint(std::move(error)));
+    }
+    return std::unexpected(std::move(error));
+}
+
 Status MailboxSession::reacquire() {
     m_mailbox.reset();
     m_link = nullptr;
@@ -260,7 +356,9 @@ Status MailboxSession::reacquire() {
 
 Status MailboxSession::cycleFieldAndBootstrap() {
     if (m_link != nullptr) {
-        if (auto cycled = m_link->cycleField(m_timings.fieldCycleOff); cycled) {
+        const bool askUser = m_link->fieldRecovery() == hw::pcsc::FieldRecovery::AskUser;
+        auto cycled = fieldEdge(m_timings.rebootWait, true);
+        if (cycled) {
             auto basic = bootstrap(St25dvMailbox::powerWindow);
             if (basic) {
                 return {};
@@ -269,9 +367,21 @@ Status MailboxSession::cycleFieldAndBootstrap() {
                 basic.error().code != ErrorCode::NfcReaderFailed) {
                 return std::unexpected(std::move(basic).error());
             }
+        } else if (askUser) {
+            // The link is closed; the error already says what the user should do.
+            m_mailbox.reset();
+            m_link = nullptr;
+            m_links.release(hw::pcsc::Disposition::Leave);
+            setState(SessionState::Idle);
+            return cycled;
         }
     }
-    return reacquire();
+    auto again = reacquire();
+    if (!again && isNoCard(again.error()) && !again.error().detail.starts_with("another")) {
+        // No card for longer than tagRedetect after the field recovery (ADR-0412).
+        return std::unexpected(withReplugHint(std::move(again).error()));
+    }
+    return again;
 }
 
 Status MailboxSession::ensureReady() {
@@ -520,12 +630,26 @@ Result<proto::Response> MailboxSession::encrypted(Channel channel, const crypto:
     }
 }
 
-void MailboxSession::reconnectAfterRestart(Error& last) {
+void MailboxSession::reconnectAfterRestart(Error& last,
+                                           std::chrono::steady_clock::time_point deadline) {
+    const auto remaining = [this, deadline] {
+        return std::max(
+            std::chrono::milliseconds(0),
+            std::chrono::duration_cast<std::chrono::milliseconds>(deadline - m_clock.now()));
+    };
     if (m_link != nullptr) {
-        if (auto cycled = m_link->cycleField(m_timings.fieldCycleOff); !cycled) {
+        if (m_link->fieldRecovery() == hw::pcsc::FieldRecovery::AskUser) {
+            // The firmware wakes on the edge: ask only once the device is powered again.
+            (void)m_mailbox->waitPower(remaining());
+        }
+        if (auto cycled = fieldEdge(remaining(), false); !cycled) {
             last = std::move(cycled).error();
             m_mailbox.reset();
             m_link = nullptr;
+            if (m_notReplaced) {
+                m_links.release(hw::pcsc::Disposition::Leave);
+                return; // the reboot window is over without the user's lift
+            }
         }
     }
     if (m_link == nullptr) {
@@ -543,8 +667,17 @@ Result<proto::BasicInfo> MailboxSession::awaitRestart() {
     setState(SessionState::RebootWait);
     const auto deadline = m_clock.now() + m_timings.rebootWait;
     Error last = makeError(ErrorCode::StickerNoPower, "the device did not come back");
+    m_notReplaced = false;
     while (true) {
-        reconnectAfterRestart(last);
+        reconnectAfterRestart(last, deadline);
+        if (m_notReplaced) {
+            break;
+        }
+        if (last.code == ErrorCode::Cancelled) {
+            m_restartPending = false;
+            setState(m_mailbox ? SessionState::Ready : SessionState::Ended);
+            return std::unexpected(std::move(last));
+        }
         if (m_mailbox) {
             auto basic = bootstrap(St25dvMailbox::powerWindow);
             if (basic) {
@@ -568,6 +701,14 @@ Result<proto::BasicInfo> MailboxSession::awaitRestart() {
     Error error = makeError(ErrorCode::StickerNoPower,
                             std::format("not back within {} s after the restart ({})",
                                         m_timings.rebootWait.count() / 1000, last.detail));
+    if (m_notReplaced) {
+        // AskUser: the user did not lift the STICKER and place it back in the reboot window.
+        return std::unexpected(std::move(last));
+    }
+    if (isNoCard(last)) {
+        // The reader reported no card for the rest of the reboot window (ADR-0412).
+        return std::unexpected(withReplugHint(std::move(error)));
+    }
     return std::unexpected(std::move(error));
 }
 

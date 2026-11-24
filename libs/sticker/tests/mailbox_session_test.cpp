@@ -6,6 +6,7 @@
 #include "fake/fake_st25dv.h"
 #include "hwio/core/error.h"
 #include "hwio/crypto/secret_key.h"
+#include "hwio/hw/pcsc/types.h"
 #include "hwio/sticker/clock.h"
 #include "hwio/sticker/mailbox_session.h"
 #include "hwio/sticker/proto/messages.h"
@@ -109,11 +110,48 @@ TEST_F(SessionTest, MbEnNotStickingIsLegacyFirmware) {
     EXPECT_NE(basic.error().detail.find("MB_MODE 0x00"), std::string::npos);
 }
 
+// ADR-0413: MB_EN sticks but nothing answers, and the static GPO lacks RF_PUT_MSG_EN (not what
+// firmware 2.0 writes): still legacy, with the registers in the detail.
 TEST_F(SessionTest, MbEnWithoutBasicInfoReplyIsLegacyFirmware) {
-    make(options([](FakeStickerOptions& o) { o.speaksMailbox = false; }));
+    make(options([](FakeStickerOptions& o) {
+        o.speaksMailbox = false;
+        o.gpo = 0xC8;
+    }));
     auto basic = session().open(1s);
     ASSERT_FALSE(basic);
     EXPECT_EQ(basic.error().code, ErrorCode::StickerLegacyFirmware);
+    EXPECT_NE(basic.error().detail.find("GPO 0xC8"), std::string::npos) << basic.error().detail;
+    EXPECT_NE(basic.error().detail.find("MB_MODE 0x01"), std::string::npos);
+    EXPECT_FALSE(tag().mbEn()); // cleared on the failed open
+}
+
+// Plan 0041 addition 2026-11-24, finding 4 (ADR-0413): a hung firmware 2.0 - VCC_ON 1, MB_EN
+// sticks, the request is never read (RF_PUT, then HOST_MISS), GPO 0xD8, MB_MODE 1, and a stale
+// hio.stck:inf NDEF record saying 1.4.0 - is "does not answer", not legacy firmware.
+TEST_F(SessionTest, HungFirmware2IsNotAnsweringNotLegacy) {
+    make(options([](FakeStickerOptions& o) {
+        o.readsRequests = false;
+        o.ndef = test::hex("e1404001031cd4070f6869"
+                           "6f2e7374636b3a696e66312e342e30fe");
+    }));
+    auto basic = session().open(1s);
+    ASSERT_FALSE(basic);
+    EXPECT_EQ(basic.error().code, ErrorCode::StickerFirmwareNotAnswering);
+    const std::string& detail = basic.error().detail;
+    EXPECT_NE(detail.find("EH_CTRL_Dyn 0x0C"), std::string::npos) << detail;
+    EXPECT_NE(detail.find("MB_CTRL_Dyn 0x11"), std::string::npos) << detail; // MB_EN, HOST_MISS
+    EXPECT_NE(detail.find("GPO 0xD8"), std::string::npos) << detail;
+    EXPECT_NE(detail.find("MB_MODE 0x01"), std::string::npos) << detail;
+    EXPECT_EQ(tag().userMemoryReads(), 0); // identity never from the NDEF record
+    EXPECT_FALSE(tag().mbEn());            // MB_EN cleared on the failed open (finding 3)
+    EXPECT_EQ(session().state(), SessionState::Idle);
+}
+
+TEST_F(SessionTest, SilentFirmware2RegistersAreNotAnswering) {
+    make(options([](FakeStickerOptions& o) { o.speaksMailbox = false; }));
+    auto basic = session().open(1s);
+    ASSERT_FALSE(basic);
+    EXPECT_EQ(basic.error().code, ErrorCode::StickerFirmwareNotAnswering);
 }
 
 TEST_F(SessionTest, EncryptedGetInfoSurvivesATagErrorEveryThirdCommand) {
@@ -315,6 +353,7 @@ TEST_F(SessionTest, UnsupportedConfigVersionIsReported) {
     auto basic = session().open(1s);
     ASSERT_FALSE(basic);
     EXPECT_EQ(basic.error().code, ErrorCode::StickerUnsupportedConfigVersion);
+    EXPECT_FALSE(tag().mbEn()); // MB_EN was set by the bootstrap, cleared on the failed open
 }
 
 TEST_F(SessionTest, AFrameLostOnTheLinkIsRecoveredByReacquiring) {
@@ -480,6 +519,110 @@ TEST_F(SessionTest, FinishClearsMbEn) {
     session().finish();
     EXPECT_FALSE(tag().mbEn());
     EXPECT_EQ(session().state(), SessionState::Ended);
+}
+
+TEST_F(SessionTest, FinishAfterAFailedCommandClearsMbEn) {
+    make();
+    open();
+    auto r = encrypted(proto::GetInfo{}, wrongKey());
+    ASSERT_FALSE(r);
+    EXPECT_TRUE(tag().mbEn());
+    session().finish();
+    EXPECT_FALSE(tag().mbEn());
+}
+
+// ---- field recovery per reader (plan 0041 addition 2026-11-24, ADR-0412) ---------------------
+
+class AskUserTest : public SessionTest {
+protected:
+    void makeAskUser(FakeStickerOptions options = {}) {
+        make(std::move(options));
+        link().setFieldRecovery(hw::pcsc::FieldRecovery::AskUser);
+        session().setStateChangedHandler([this](SessionState state) {
+            if (state == SessionState::AwaitingReplace) {
+                ++m_prompts;
+            }
+        });
+    }
+    [[nodiscard]] int prompts() const { return m_prompts; }
+
+private:
+    int m_prompts = 0;
+};
+
+TEST_F(AskUserTest, ProactiveCycleAsksTheUserInsteadOfRfOffOn) {
+    makeAskUser();
+    open();
+    clock().advance(115s);
+    auto r = encrypted(proto::GetInfo{});
+    ASSERT_TRUE(r) << r.error().detail;
+    EXPECT_EQ(link().fieldCycles(), 0);
+    EXPECT_EQ(link().userLifts(), 1);
+    EXPECT_EQ(prompts(), 1);
+    EXPECT_EQ(session().state(), SessionState::Ready);
+}
+
+TEST_F(AskUserTest, RestartAsksOnceTheDeviceIsPoweredAndComesBack) {
+    makeAskUser();
+    open();
+    auto r = encrypted(proto::Reboot{});
+    ASSERT_TRUE(r) << r.error().detail;
+    auto back = session().awaitRestart();
+    ASSERT_TRUE(back) << back.error().detail;
+    EXPECT_EQ(tag().restarts(), 1);
+    EXPECT_EQ(link().fieldCycles(), 0);
+    EXPECT_EQ(link().userLifts(), 1);
+    EXPECT_EQ(prompts(), 1);
+}
+
+TEST_F(AskUserTest, NotLiftedWithinTheRebootWindowSaysSo) {
+    makeAskUser();
+    open();
+    link().setUserReplaces(false);
+    ASSERT_TRUE(encrypted(proto::Reboot{}));
+    auto back = session().awaitRestart();
+    ASSERT_FALSE(back);
+    EXPECT_EQ(back.error().code, ErrorCode::NfcTagLost);
+    EXPECT_NE(back.error().suggestion.find("Lift the STICKER"), std::string::npos)
+        << back.error().suggestion;
+    EXPECT_EQ(link().fieldCycles(), 0);
+    EXPECT_FALSE(session().restartPending());
+}
+
+TEST_F(AskUserTest, NotLiftedMidSessionClearsMbEnAndSaysSo) {
+    makeAskUser();
+    open();
+    link().setUserReplaces(false);
+    clock().advance(115s);
+    auto r = encrypted(proto::GetInfo{});
+    ASSERT_FALSE(r);
+    EXPECT_EQ(r.error().code, ErrorCode::NfcTagLost);
+    EXPECT_EQ(r.error().message, "The STICKER was not lifted and placed back.");
+    EXPECT_FALSE(tag().mbEn()); // cleared before the user was asked
+    EXPECT_EQ(link().fieldCycles(), 0);
+}
+
+// ADR-0412: a recovery after which the reader reports no card suggests re-plugging the reader.
+TEST_F(SessionTest, RecoveryThatLosesTheCardSuggestsReplugging) {
+    make();
+    open();
+    clock().advance(115s);
+    link().setAbsent(true); // the reader reports no card after the field cycle
+    auto r = encrypted(proto::GetInfo{});
+    ASSERT_FALSE(r);
+    EXPECT_EQ(r.error().code, ErrorCode::NfcTagLost);
+    EXPECT_NE(r.error().suggestion.find("unplug the reader"), std::string::npos)
+        << r.error().suggestion;
+}
+
+TEST_F(SessionTest, TagMovedAwayWithoutARecoveryKeepsTheUsualSuggestion) {
+    make();
+    open();
+    link().setAbsent(true);
+    auto r = encrypted(proto::GetInfo{});
+    ASSERT_FALSE(r);
+    EXPECT_EQ(r.error().code, ErrorCode::NfcTagLost);
+    EXPECT_EQ(r.error().suggestion.find("unplug the reader"), std::string::npos);
 }
 
 } // namespace

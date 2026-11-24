@@ -131,7 +131,8 @@ Kódy chyb: [`ble.adapter_off`](#ble.adapter_off), [`ble.device_not_found`](#ble
 Většinu problémů způsobuje čtečka, baterie nebo soubor s klíči; viz [STICKER přes NFC](sticker-nfc.md#trouble).
 Kódy chyb: [`dependency.pcsc_not_found`](#dependency.pcsc_not_found), [`nfc.no_reader`](#nfc.no_reader),
 [`nfc.no_tag`](#nfc.no_tag), [`sticker.no_power`](#sticker.no_power), [`sticker.rejected`](#sticker.rejected),
-[`sticker.legacy_firmware`](#sticker.legacy_firmware).
+[`sticker.legacy_firmware`](#sticker.legacy_firmware),
+[`sticker.firmware_not_answering`](#sticker.firmware_not_answering).
 
 ### Nastavení je jen pro čtení
 
@@ -740,6 +741,11 @@ Pochází z `mem read`, `mem write` a ze serveru MCP (`hwio mcp`).
 - **Pravděpodobně:** Tag během příkazu opustil pole čtečky.
 - **Co dělat:** Nechte ho na čtečce a zkuste to znovu.
 
+Když Monitor restartoval pole NFC a čtečka potom nehlásila žádný tag, rada zní jinak: *Pokud je STICKER stále na
+čtečce, odpojte čtečku, znovu ji připojte a zkuste to znovu.* U čteček, které pole restartovat neumějí, vás Monitor
+požádá, abyste STICKER zvedli a položili zpět; pokud se to nestalo včas, zpráva zní *STICKER nebyl zvednut a položen
+zpět.* Viz [STICKER přes NFC](sticker-nfc.md#lift-and-replace).
+
 <a id="sticker.no_power"></a>
 #### `sticker.no_power`
 
@@ -755,6 +761,18 @@ Pochází z `mem read`, `mem write` a ze serveru MCP (`hwio mcp`).
 
 - **Pravděpodobně:** Schránku NFC nelze zapnout.
 - **Co dělat:** Aktualizujte firmware přes J-Link, nebo zařízení nakonfigurujte aplikací HARDWARIO Manager v Androidu.
+
+<a id="sticker.firmware_not_answering"></a>
+#### `sticker.firmware_not_answering`
+
+**Firmware zařízení STICKER neodpovídá.**
+
+- **Pravděpodobně:** Firmware 2.0 běží, ale požadavek nepřečetl.
+- **Co dělat:** Vyjměte baterii, vložte ji znovu a položte STICKER zpět na čtečku.
+
+Monitor to od [`sticker.legacy_firmware`](#sticker.legacy_firmware) rozliší podle konfiguračních registrů tagu, které
+nastavuje jen firmware 2.0 (podrobnosti je ukazují); verze firmwaru uložená v záznamu NFC tagu se nepoužívá, protože
+po aktualizaci firmwaru může být zastaralá.
 
 <a id="sticker.unsupported_config_version"></a>
 #### `sticker.unsupported_config_version`

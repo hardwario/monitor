@@ -11,10 +11,12 @@
 //   end session           FF C2 00 00 02 82 00
 //   UID                   FF CA 00 00 00
 //
-// The response is parsed as BER-TLV data objects, never by fixed offsets. A field cycle uses the
-// RF off/on objects; when they fail, the card is disconnected with "unpower" and connected again
-// (fallback). The link owns its Card; open() connects (exclusive) and starts the session, close()
-// ends it. Not thread-safe: the reader's worker thread only.
+// The response is parsed as BER-TLV data objects, never by fixed offsets. A field cycle follows the
+// reader's FieldRecovery (ReaderQuirks, ADR-0412): RfDataObjects uses the RF off/on objects and,
+// when they fail, disconnects with "unpower" and connects again (fallback; ACR1552 only); AskUser
+// never switches the field, it releases the card and waits for the tag to be lifted and placed
+// back. The link owns its Card; open() connects (exclusive) and starts the session, close() ends
+// it. Not thread-safe: the reader's worker thread only.
 
 #include "hwio/core/result.h"
 #include "hwio/hw/pcsc/pcsc_api.h"
@@ -26,6 +28,7 @@
 #include <cstddef>
 #include <functional>
 #include <span>
+#include <stop_token>
 #include <string>
 #include <vector>
 
@@ -36,8 +39,13 @@ public:
     // Sleeps for the given time (tests replace it); default std::this_thread::sleep_for.
     using Sleeper = std::function<void(std::chrono::milliseconds)>;
 
-    // `api` and `context` must outlive the link; `context` belongs to the calling thread.
-    Iso15693Link(IPcscApi& api, Context& context, std::string reader, Sleeper sleeper = {});
+    // Wait granularity of the AskUser field recovery (stop is checked in between).
+    static constexpr std::chrono::milliseconds statusPoll{250};
+
+    // `api` and `context` must outlive the link; `context` belongs to the calling thread. `stop`
+    // ends the AskUser wait (the owner also cancels `context`).
+    Iso15693Link(IPcscApi& api, Context& context, std::string reader, Sleeper sleeper = {},
+                 std::stop_token stop = {});
     ~Iso15693Link() override;
     Iso15693Link(const Iso15693Link&) = delete;
     Iso15693Link& operator=(const Iso15693Link&) = delete;
@@ -56,10 +64,20 @@ public:
     // ITagLink
     [[nodiscard]] Result<std::vector<std::byte>>
     transceive(std::span<const std::byte> frame, std::chrono::milliseconds timeout) override;
-    [[nodiscard]] Status cycleField(std::chrono::milliseconds off) override;
+    [[nodiscard]] FieldRecovery fieldRecovery() const noexcept override {
+        return m_quirks.fieldRecovery;
+    }
+    [[nodiscard]] Status cycleField(std::chrono::milliseconds off,
+                                    std::chrono::milliseconds userWait) override;
     [[nodiscard]] Result<TagId> tagId() override;
 
 private:
+    // cycleField(): RF off / RF on, fallback unpower + connect (FieldRecovery::RfDataObjects).
+    [[nodiscard]] Status cycleRf(std::chrono::milliseconds off);
+    // cycleField(): releases the card, waits until the tag was gone and is back, connects again
+    // (FieldRecovery::AskUser). Errors: timeout (never lifted), nfc.tag_lost (lifted, not back),
+    // cancelled.
+    [[nodiscard]] Status awaitReplaced(std::chrono::milliseconds userWait);
     // Sends one "manage session" (P2 00) / "switch protocol" (P2 02) / "transparent exchange"
     // (P2 01) APDU with the given data objects and returns the response data objects (status
     // object checked, the trailing 90 00 removed).
@@ -73,6 +91,7 @@ private:
     std::string m_reader;
     ReaderQuirks m_quirks;
     Sleeper m_sleep;
+    std::stop_token m_stop;
     Card m_card;
     bool m_sessionStarted = false;
 };

@@ -164,6 +164,8 @@ enum class ErrorCode : std::uint8_t {
     CryptoAuthFailed,
     // rc.4 issue #9 (plan/features/0051-rc4-issues-5-11.md, ADR-0383): nRF Util LOW_VOLTAGE
     TargetLowVoltage,
+    // Plan 0041 addition 2026-11-24 (ADR-0413): firmware 2.0 present but not answering
+    StickerFirmwareNotAnswering,
 };
 
 // Wizards the UI can offer to fix an error (M4). Serialized as kebab-case ids.
@@ -529,6 +531,9 @@ inline constexpr std::array errorTable{
               .category = ErrorCategory::Internal},
     ErrorInfo{.code = ErrorCode::TargetLowVoltage,
               .id = "target.low_voltage",
+              .category = ErrorCategory::Target},
+    ErrorInfo{.code = ErrorCode::StickerFirmwareNotAnswering,
+              .id = "sticker.firmware_not_answering",
               .category = ErrorCategory::Target},
 };
 

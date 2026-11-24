@@ -28,6 +28,18 @@ enum class QuirkId : std::uint8_t {
 // The stable id of a quirk profile ("standard"), shown by `hwio nfc readers`.
 [[nodiscard]] std::string_view quirkIdText(QuirkId id) noexcept;
 
+// How a reader gives the tag a field edge (ITagLink::cycleField; ADR-0412, plan 0041 addition
+// 2026-11-24). RF off/on only on readers verified for it: on an ACR1581 the RF off/on data
+// objects lose the tag until the reader is re-plugged.
+enum class FieldRecovery : std::uint8_t {
+    RfDataObjects, // PC/SC Part 3 RF off / RF on (fallback: disconnect with unpower + connect)
+    AskUser,       // no automatic recovery: the user lifts the STICKER and places it back
+};
+
+// The stable id of a field-recovery method ("rf-off-on", "ask-user"), shown by `hwio nfc
+// readers` and `hwio nfc console`.
+[[nodiscard]] std::string_view fieldRecoveryText(FieldRecovery recovery) noexcept;
+
 struct ReaderInfo {
     std::string name;
     bool tagPresent = false;

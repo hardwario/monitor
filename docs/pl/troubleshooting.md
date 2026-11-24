@@ -132,7 +132,8 @@ Kody błędów: [`ble.adapter_off`](#ble.adapter_off), [`ble.device_not_found`](
 Większość problemów powodują czytnik, bateria i plik kluczy; zobacz [STICKER przez NFC](sticker-nfc.md#trouble).
 Kody błędów: [`dependency.pcsc_not_found`](#dependency.pcsc_not_found), [`nfc.no_reader`](#nfc.no_reader),
 [`nfc.no_tag`](#nfc.no_tag), [`sticker.no_power`](#sticker.no_power), [`sticker.rejected`](#sticker.rejected),
-[`sticker.legacy_firmware`](#sticker.legacy_firmware).
+[`sticker.legacy_firmware`](#sticker.legacy_firmware),
+[`sticker.firmware_not_answering`](#sticker.firmware_not_answering).
 
 ### Ustawienia są tylko do odczytu
 
@@ -741,6 +742,11 @@ Pochodzi z `mem read`, `mem write` i serwera MCP (`hwio mcp`).
 - **Probably:** The tag left the field during a command.
 - **What to do:** Keep it on the reader and try again.
 
+After Monitor restarted the NFC field and the reader then reported no tag, the advice is instead: *If the STICKER is
+still on the reader, unplug the reader and plug it in again, then try again.* On readers that cannot restart the field
+Monitor asks you to lift the STICKER and place it back; if that did not happen in time, the message is *The STICKER
+was not lifted and placed back.* See [STICKER over NFC](sticker-nfc.md#lift-and-replace).
+
 <a id="sticker.no_power"></a>
 #### `sticker.no_power`
 
@@ -756,6 +762,18 @@ Pochodzi z `mem read`, `mem write` i serwera MCP (`hwio mcp`).
 
 - **Probably:** The NFC mailbox cannot be enabled.
 - **What to do:** Update the firmware over J-Link, or configure it with the HARDWARIO Manager app on Android.
+
+<a id="sticker.firmware_not_answering"></a>
+#### `sticker.firmware_not_answering`
+
+**The STICKER firmware does not answer.**
+
+- **Probably:** The firmware 2.0 is running but did not read the request.
+- **What to do:** Remove the battery, insert it again and place the STICKER back on the reader.
+
+Monitor tells this apart from [`sticker.legacy_firmware`](#sticker.legacy_firmware) by the tag's configuration
+registers, which only firmware 2.0 sets (the details show them); the firmware version stored in the tag's NFC record
+is not used, because it can be stale after a firmware update.
 
 <a id="sticker.unsupported_config_version"></a>
 #### `sticker.unsupported_config_version`

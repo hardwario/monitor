@@ -1,6 +1,6 @@
 # ADR-0341 — NFC readers through PC/SC: `libs/hw/pcsc`, runtime-loaded, ISO 15693 transparent exchange
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by ADR-0412, 2026-11-24: the RF-field cycle follows a per-reader field-recovery method; RF off/on only on readers verified for it — today the ACR1552 —, the ACR1581 and unknown readers ask the user to lift and re-place the STICKER)
 - **Date:** 2026-11-06
 - **Decided by:** Matej Strnad (STICKER NFC planning session, plans [0041](../features/0041-sticker-nfc-backend-cli.md)–[0043](../features/0043-sticker-nfc-gui-tools.md))
 
@@ -43,3 +43,13 @@ reference reader is an ACS ACR1552 (USB CCID). PC/SC is the OS smart-card API on
 - Feasibility confirmed on 2026-11-06 (plan 0041, feasibility record): the ACR1552 runs the standard PC/SC Part 3
   transparent session for ISO 15693, including RF off/on, and read `get_basic_info` from a STICKER FW 2.0.0 with no
   quirk entry. The quirk table starts empty.
+
+## Amendment 2026-11-24 (ADR-0412)
+
+On an ACS ACR1581 the RF off/on data objects make the reader lose the tag until its USB cable is re-plugged (plan 0041,
+addition 2026-11-24). The explicit RF-field cycle of this ADR is therefore no longer "RF off ≈ 300 ms, on" for every
+reader: `ReaderQuirks` carries a field-recovery method per reader (ADR-0412). RF off/on (with the unpower + connect
+fallback) is used only on readers verified for it (the ACR1552); the ACR1581 and unknown ("standard (untested)") readers
+use no automatic recovery and ask the user to lift the STICKER and place it back, until a bench check verifies another
+method (decisions N-1, N-2). `hwio nfc console` "cycle" uses the same method and prints it. The `IPcscApi` call list is
+unchanged so far; it grows by `reconnect` only if the bench check chooses `SCardReconnect`.

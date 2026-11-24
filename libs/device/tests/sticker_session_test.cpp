@@ -8,6 +8,7 @@
 #include "hwio/device/session_registry.h"
 #include "hwio/device/sticker_session.h"
 #include "hwio/hw/pcsc/fake_pcsc_api.h"
+#include "hwio/sticker/mailbox_session.h"
 #include "hwio/sticker/proto/messages.h"
 #include "hwio/sticker/sticker_client.h"
 
@@ -15,11 +16,13 @@
 
 #include <gtest/gtest.h>
 
+#include <atomic>
 #include <cstdint>
 #include <filesystem>
 #include <memory>
 #include <optional>
 #include <string>
+#include <thread>
 #include <utility>
 
 namespace hwio::device {
@@ -51,7 +54,8 @@ protected:
                                                                         .reader = reader,
                                                                         .profile = nullptr,
                                                                         .tagWait = 2s,
-                                                                        .expectedSerial = serial});
+                                                                        .expectedSerial = serial,
+                                                                        .onStateChanged = {}});
         EXPECT_TRUE(session) << (session ? "" : session.error().detail);
         return session ? std::move(*session) : nullptr;
     }
@@ -99,7 +103,8 @@ TEST_F(StickerSessionTest, OneSessionPerReader) {
                                                                    .reader = reader,
                                                                    .profile = nullptr,
                                                                    .tagWait = 1s,
-                                                                   .expectedSerial = std::nullopt});
+                                                                   .expectedSerial = std::nullopt,
+                                                                   .onStateChanged = {}});
     ASSERT_FALSE(second);
     EXPECT_EQ(second.error().code, ErrorCode::NfcReaderInUse);
     EXPECT_TRUE(registry().checkAvailable(
@@ -112,6 +117,7 @@ TEST_F(StickerSessionTest, AnotherSerialIsRefused) {
     auto basic = session->open().get();
     ASSERT_FALSE(basic);
     EXPECT_EQ(basic.error().code, ErrorCode::NfcTagLost);
+    EXPECT_FALSE(tag()->mbEn()); // plan 0041 addition 2026-11-24: cleared on every exit
 }
 
 TEST_F(StickerSessionTest, OperationBeforeOpenFails) {
@@ -151,6 +157,72 @@ TEST_F(StickerSessionTest, RestartingCommandComesBackOverPcsc) {
     EXPECT_TRUE(restart->backOnline) << (restart->waitError ? restart->waitError->detail : "");
     EXPECT_EQ(tag()->restarts(), 1);
     EXPECT_GE(api()->fieldCycles(), 1);
+}
+
+// Plan 0041 addition 2026-11-24: a close that cancels a running operation (after the 5 s grace)
+// still clears MB_EN on the worker, before the link is released (ReaderWorker onExit).
+TEST_F(StickerSessionTest, CloseThatCancelsAnOperationClearsMbEn) {
+    auto session = create();
+    ASSERT_NE(session, nullptr);
+    ASSERT_TRUE(session->open().get());
+    tag()->busyReplies(1000); // "stream busy" again and again: ~6 s of backoff with MB_EN set
+    auto info = session->run<sticker::proto::Info>("info", [](sticker::StickerClient& client) {
+        client.setOwnerKey(*crypto::SecretKey::fromHex("000102030405060708090a0b0c0d0e0f"));
+        return client.info();
+    });
+    std::this_thread::sleep_for(200ms);
+    EXPECT_TRUE(tag()->mbEn());
+    session->close(); // the info job outlives the grace and is cancelled
+    const auto cancelled = info.get();
+    EXPECT_FALSE(cancelled);
+    EXPECT_FALSE(tag()->mbEn());
+    EXPECT_EQ(api()->openCards(), 0);
+}
+
+// ADR-0412: on an ACR1581 a restart is waited out by asking the user, never with RF off/on.
+TEST_F(StickerSessionTest, Acr1581RestartAsksTheUserInsteadOfRfOffOn) {
+    constexpr const char* acr1581 =
+        "ACS ACR1581 1S Dual Reader [ACR1581 1S Dual Reader PICC] 00 00";
+    auto api = std::make_shared<hw::pcsc::FakePcscApi>();
+    api->addReader(acr1581);
+    sticker::fake::FakeStickerOptions tagOptions;
+    tagOptions.rebootReads = 5;
+    auto fakeTag = std::make_shared<sticker::fake::FakeSt25dv>(tagOptions);
+    api->setTag(acr1581, fakeTag);
+    api->setRfKillsReader(acr1581, true);
+    api->setUserReplaces(acr1581, 200ms);
+    std::atomic<int> prompts{0};
+    auto session = StickerSession::create(
+        registry(),
+        StickerSession::Options{.api = api,
+                                .reader = acr1581,
+                                .profile = nullptr,
+                                .tagWait = 2s,
+                                .expectedSerial = std::nullopt,
+                                .onStateChanged = [&prompts](sticker::SessionState state) {
+                                    if (state == sticker::SessionState::AwaitingReplace) {
+                                        ++prompts;
+                                    }
+                                }});
+    ASSERT_TRUE(session) << session.error().detail;
+    ASSERT_TRUE((*session)->open().get());
+    auto restart =
+        (*session)
+            ->run<sticker::RestartResult>("reboot",
+                                          [](sticker::StickerClient& client) {
+                                              client.setOwnerKey(*crypto::SecretKey::fromHex(
+                                                  "000102030405060708090a0b0c0d0e0f"));
+                                              return client.reboot();
+                                          })
+            .get();
+    ASSERT_TRUE(restart) << restart.error().detail;
+    EXPECT_TRUE(restart->backOnline) << (restart->waitError ? restart->waitError->detail : "");
+    EXPECT_EQ(fakeTag->restarts(), 1);
+    EXPECT_EQ(api->rfObjectCount(), 0);
+    EXPECT_GE(api->userLifts(), 1);
+    EXPECT_GE(prompts.load(), 1);
+    (*session)->close();
+    EXPECT_FALSE(fakeTag->mbEn());
 }
 
 } // namespace

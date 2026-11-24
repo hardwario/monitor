@@ -13,7 +13,14 @@ HWIO_FAKE_NFC_SCENARIO=tests/nfc_scenarios/sticker.json build/linux-debug/app/cl
 Top level: `serviceError` (an error id such as `dependency.pcsc_not_found`), `readers` (list).
 Reader: `name`, `transparent` (false: the reader refuses the transparent exchange), `inUse`
 (another process holds it), `loseTagAfter` + `tagAbsentMs` (the tag leaves the field after that many
-transceive APDUs, for that long; 0 = for good), `tag`. Tag: `serial`, `nonce`, `configVersion`,
+transceive APDUs, for that long; 0 = for good), `rfKillsReader` (an RF off/on data object loses the
+tag for good, like the ACR1581 of 2026-11-23; the fake prints `fake: RF off/on sent to …` to stderr),
+`userReplacesMs` (a simulated user lifts the STICKER whenever the card is released and places it
+back after that many ms), `tag`. Tag: `serial`, `nonce`, `configVersion`,
 `fwMajor`/`fwMinor`/`fwPatch`, `secretKey`, `vendorKey`, `legacy`, `noPower`, `speaksMailbox`,
-`errorEvery`, `claimActive`, `vendorResetAllowed`, `rebootReads`, `historyRecords`,
-`configPageFields`, `w1Roms` (hex strings).
+`hung` (firmware 2.0 that never reads the request), `gpo` (static GPO; default 0xD8, legacy
+0xC8), `ndef` (user memory, hex), `errorEvery`, `claimActive`, `vendorResetAllowed`,
+`rebootReads`, `historyRecords`, `configPageFields`, `w1Roms` (hex strings).
+
+Plan 0041 addition 2026-11-24: `acr1581_rf_kills.json` (field recovery by asking the user, never
+RF off/on), `firmware_hung.json` (`sticker.firmware_not_answering`).

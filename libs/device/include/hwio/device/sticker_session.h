@@ -50,6 +50,10 @@ public:
         const DeviceProfile* profile = nullptr; // default: ProfileRegistry::nfcProfile()
         std::chrono::milliseconds tagWait{25000};
         std::optional<std::uint32_t> expectedSerial; // refuse another STICKER (CLI --serial)
+        // Called on the session's worker thread on every state change, before stateChanged is
+        // queued (the CLI prints "Lift the STICKER and place it back." on AwaitingReplace while it
+        // blocks on a result; ADR-0412). Must be thread-safe towards the caller and not throw.
+        std::function<void(sticker::SessionState)> onStateChanged;
     };
 
     // Errors: usage.invalid_argument (no NFC profile, no api), internal.session_limit,

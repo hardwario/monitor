@@ -31,10 +31,33 @@ TEST(ReaderQuirks, Acr1552IsVerifiedStandard) {
         quirksFor("ACS ACR1552 1S CL Reader [ACR1552 1S CL Reader PICC] 00 00");
     EXPECT_EQ(acr.id, QuirkId::Standard);
     EXPECT_EQ(acr.namePrefix, "ACS ACR1552");
+    EXPECT_TRUE(acr.verified);
+    EXPECT_EQ(acr.fieldRecovery, FieldRecovery::RfDataObjects);
     const ReaderQuirks other = quirksFor("Some Reader 0");
     EXPECT_EQ(other.id, QuirkId::Standard);
     EXPECT_TRUE(other.namePrefix.empty());
+    EXPECT_FALSE(other.verified);
     EXPECT_EQ(quirkIdText(QuirkId::Standard), "standard");
+}
+
+// Plan 0041 addition 2026-11-24 (ADR-0412): RF off/on only on readers verified for it; the
+// ACR1581 (RF off/on loses the tag until re-plugged) and unknown readers ask the user (N-1 c,
+// N-2 c); the ACR1581 is not listed as tested before its HIL run (N-5).
+TEST(ReaderQuirks, RfOffOnOnlyOnVerifiedReaders) {
+    const ReaderQuirks acr1581 =
+        quirksFor("ACS ACR1581 1S Dual Reader [ACR1581 1S Dual Reader PICC] 00 00");
+    EXPECT_EQ(acr1581.namePrefix, "ACS ACR1581");
+    EXPECT_EQ(acr1581.id, QuirkId::Standard);
+    EXPECT_EQ(acr1581.fieldRecovery, FieldRecovery::AskUser);
+    EXPECT_FALSE(acr1581.verified);
+    EXPECT_EQ(quirksFor("Generic Smart Card Reader 00 00").fieldRecovery, FieldRecovery::AskUser);
+    for (const ReaderQuirks& entry : knownReaderQuirks()) {
+        if (entry.fieldRecovery == FieldRecovery::RfDataObjects) {
+            EXPECT_TRUE(entry.verified) << entry.namePrefix;
+        }
+    }
+    EXPECT_EQ(fieldRecoveryText(FieldRecovery::RfDataObjects), "rf-off-on");
+    EXPECT_EQ(fieldRecoveryText(FieldRecovery::AskUser), "ask-user");
 }
 
 TEST(PcscLibrary, MissingLibraryIsADependencyError) {

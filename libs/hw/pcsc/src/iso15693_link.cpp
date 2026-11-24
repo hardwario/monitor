@@ -6,17 +6,22 @@
 #include "hwio/hw/pcsc/pcsc_api.h"
 #include "hwio/hw/pcsc/reader_quirks.h"
 #include "hwio/hw/pcsc/types.h"
+#include "stop_wait.h"
 
 #include <QLoggingCategory>
 #include <QString>
 #include <QtLogging>
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <expected>
 #include <format>
+#include <optional>
 #include <span>
+#include <stop_token>
 #include <string>
 #include <thread>
 #include <utility>
@@ -125,11 +130,13 @@ Result<std::vector<DataObject>> parseDataObjects(std::span<const std::byte> data
     return objects;
 }
 
-Iso15693Link::Iso15693Link(IPcscApi& api, Context& context, std::string reader, Sleeper sleeper)
+Iso15693Link::Iso15693Link(IPcscApi& api, Context& context, std::string reader, Sleeper sleeper,
+                           std::stop_token stop)
     : m_api(api), m_context(context), m_reader(std::move(reader)), m_quirks(quirksFor(m_reader)),
       m_sleep(sleeper ? std::move(sleeper) : Sleeper([](std::chrono::milliseconds d) {
           std::this_thread::sleep_for(d);
-      })) {}
+      })),
+      m_stop(std::move(stop)) {}
 
 Iso15693Link::~Iso15693Link() { close(); }
 
@@ -275,7 +282,85 @@ Result<std::vector<std::byte>> Iso15693Link::transceive(std::span<const std::byt
     return std::unexpected(makeError(ErrorCode::NfcTagLost, "no tag response in " + hex(*data)));
 }
 
-Status Iso15693Link::cycleField(std::chrono::milliseconds off) {
+Status Iso15693Link::cycleField(std::chrono::milliseconds off, std::chrono::milliseconds userWait) {
+    switch (m_quirks.fieldRecovery) {
+    case FieldRecovery::RfDataObjects:
+        return cycleRf(off);
+    case FieldRecovery::AskUser:
+        return awaitReplaced(userWait);
+    }
+    return awaitReplaced(userWait);
+}
+
+Status Iso15693Link::awaitReplaced(std::chrono::milliseconds userWait) {
+    // Never RF off/on here (ADR-0412): the user's lift is the field edge. The card is released so
+    // that PC/SC reports the removal and the insertion.
+    close(Disposition::Leave);
+    const auto deadline = std::chrono::steady_clock::now() + userWait;
+    std::array<ReaderState, 1> states{};
+    states[0].reader = m_reader;
+    states[0].currentState = state::unaware;
+    std::optional<std::uint32_t> firstEvents;
+    bool seenGone = false;
+    while (true) {
+        if (m_stop.stop_requested()) {
+            return std::unexpected(makeError(ErrorCode::Cancelled, "the reader was closed"));
+        }
+        const auto now = std::chrono::steady_clock::now();
+        if (now >= deadline) {
+            break;
+        }
+        const auto remaining =
+            std::chrono::duration_cast<std::chrono::milliseconds>(deadline - now);
+        auto changed = m_api.waitStatusChange(m_context, states, std::min(remaining, statusPoll));
+        if (!changed) {
+            if (changed.error().code == ErrorCode::Cancelled) {
+                return std::unexpected(makeError(ErrorCode::Cancelled, "the reader was closed"));
+            }
+            (void)detail::sleepFor(m_stop, std::chrono::milliseconds(50));
+            continue;
+        }
+        const std::uint32_t current = states[0].eventState & ~state::changed;
+        states[0].currentState = current;
+        // The upper 16 bits count card insertions and removals: a lift and a placement faster
+        // than one wait still advance it by two.
+        const std::uint32_t events = current >> 16U;
+        if (!firstEvents) {
+            firstEvents = events;
+        }
+        if ((current & state::present) == 0) {
+            seenGone = true;
+            continue;
+        }
+        if (!seenGone && ((events - *firstEvents) & 0xFFFFU) < 2) {
+            continue; // still the same placement: no field edge yet
+        }
+        auto opened = open();
+        if (opened) {
+            qCDebug(log::lcNfc).noquote()
+                << "tag placed back on" << QString::fromStdString(m_reader);
+            return {};
+        }
+        if (opened.error().code != ErrorCode::NfcNoTag &&
+            opened.error().code != ErrorCode::NfcTagLost) {
+            return opened;
+        }
+        seenGone = true; // detected but not connectable yet: wait for the next change
+    }
+    const auto seconds = std::chrono::duration_cast<std::chrono::seconds>(userWait).count();
+    if (!seenGone) {
+        return std::unexpected(
+            makeError(ErrorCode::Timeout,
+                      std::format("the STICKER was not lifted and placed back on {} within {} s",
+                                  m_reader, seconds)));
+    }
+    return std::unexpected(
+        makeError(ErrorCode::NfcTagLost,
+                  std::format("the STICKER was lifted but {} did not detect it again within {} s",
+                              m_reader, seconds)));
+}
+
+Status Iso15693Link::cycleRf(std::chrono::milliseconds off) {
     constexpr std::array<std::byte, 2> rfOff{tagRfOff, std::byte{0x00}};
     constexpr std::array<std::byte, 2> rfOn{tagRfOn, std::byte{0x00}};
     if (m_sessionStarted) {

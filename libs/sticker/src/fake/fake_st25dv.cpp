@@ -121,6 +121,8 @@ struct FakeSt25dv::State {
     bool mbEn = false;
     bool hostPut = false;
     bool rfPut = false;
+    bool hostMiss = false;
+    int userMemoryReads = 0;
     Bytes request;
     Bytes reply;
     int pollsSinceWrite = 0;
@@ -191,9 +193,9 @@ struct FakeSt25dv::State {
     }
 
     [[nodiscard]] std::uint8_t ctrl() const {
-        return static_cast<std::uint8_t>((mbEn ? st25dv::mbEn : 0U) |
-                                         (hostPut ? st25dv::hostPutMsg : 0U) |
-                                         (rfPut ? st25dv::rfPutMsg : 0U));
+        return static_cast<std::uint8_t>(
+            (mbEn ? st25dv::mbEn : 0U) | (hostPut ? st25dv::hostPutMsg : 0U) |
+            (rfPut ? st25dv::rfPutMsg : 0U) | (hostMiss ? st25dv::hostMissMsg : 0U));
     }
 
     [[nodiscard]] static proto::Response error(std::uint32_t seq, proto::DeviceErrorCode code,
@@ -589,8 +591,18 @@ struct FakeSt25dv::State {
     }
 
     // The firmware side: consumes the request a couple of polls after it lands.
+    // A hung firmware leaves the request unread until the mailbox watchdog releases it.
+    static constexpr int hungWatchdogPolls = 130;
+
     void tick() {
         if (!rfPut) {
+            return;
+        }
+        if (!options.readsRequests) {
+            if (++pollsSinceWrite >= hungWatchdogPolls) {
+                rfPut = false;
+                hostMiss = true;
+            }
             return;
         }
         if (++pollsSinceWrite < options.consumeAfterPolls) {
@@ -631,7 +643,7 @@ struct FakeSt25dv::State {
         if (options.mbEnSticks && !rebooting() && ehReads > options.vccAfterReads) {
             mbEn = (std::to_integer<std::uint8_t>(p[1]) & 1U) != 0;
             if (!mbEn) {
-                hostPut = rfPut = false;
+                hostPut = rfPut = hostMiss = false;
             }
         } else if (!options.mbEnSticks) {
             return tagError(0x10);
@@ -667,6 +679,39 @@ struct FakeSt25dv::State {
         return ok(std::move(data));
     }
 
+    // Static registers: GPO (0x00) and MB_MODE (0x0D); others read 0.
+    [[nodiscard]] Bytes cmdReadConfig(std::span<const std::byte> p) const {
+        if (p.empty()) {
+            return tagError(0x02);
+        }
+        switch (std::to_integer<std::uint8_t>(p[0])) {
+        case st25dv::gpo:
+            return ok(Bytes{std::byte{options.gpo.value_or(
+                options.mbEnSticks ? std::uint8_t{0xD8} : std::uint8_t{0xC8})}});
+        case st25dv::mbMode:
+            return ok(Bytes{std::byte{options.mbEnSticks ? std::uint8_t{1} : std::uint8_t{0}}});
+        default:
+            return ok(Bytes{std::byte{0}});
+        }
+    }
+
+    // ISO 15693 Read Single Block (0x20, block) / Read Multiple Blocks (0x23, block, count - 1).
+    Bytes readBlocks(std::span<const std::byte> frame) {
+        ++userMemoryReads;
+        if (frame.size() < 3) {
+            return tagError(0x02);
+        }
+        const auto first = std::to_integer<std::size_t>(frame[2]);
+        const std::size_t count = frame[1] == std::byte{0x23} && frame.size() > 3
+                                      ? std::to_integer<std::size_t>(frame[3]) + 1
+                                      : 1;
+        Bytes data;
+        for (std::size_t i = first * 4; i < (first + count) * 4; ++i) {
+            data.push_back(i < options.ndef.size() ? options.ndef[i] : std::byte{0});
+        }
+        return ok(std::move(data));
+    }
+
     std::optional<Bytes> command(std::uint8_t code, std::span<const std::byte> p) {
         ++commandCount;
         if (options.errorEvery > 0 && commandCount % options.errorEvery == 0) {
@@ -678,7 +723,7 @@ struct FakeSt25dv::State {
         case st25dv::writeDynConfig:
             return cmdWriteDyn(p);
         case st25dv::readConfig:
-            return ok(Bytes{std::byte{options.mbEnSticks ? std::uint8_t{1} : std::uint8_t{0}}});
+            return cmdReadConfig(p);
         case st25dv::writeMessage:
             return cmdWriteMessage(p);
         case st25dv::readMessageLength:
@@ -716,6 +761,9 @@ FakeSt25dv::~FakeSt25dv() = default;
 
 std::optional<std::vector<std::byte>> FakeSt25dv::transceive(std::span<const std::byte> frame) {
     const std::scoped_lock lock(m_mutex);
+    if (frame.size() >= 2 && (frame[1] == std::byte{0x20} || frame[1] == std::byte{0x23})) {
+        return m_state->readBlocks(frame);
+    }
     if (frame.size() < 3 || frame[2] != std::byte{0x02}) {
         return tagError(0x01);
     }
@@ -731,6 +779,11 @@ void FakeSt25dv::field(bool on) {
         m_state->rfPut = false;
         m_state->ehReads = 0;
     }
+}
+
+int FakeSt25dv::userMemoryReads() const {
+    const std::scoped_lock lock(m_mutex);
+    return m_state->userMemoryReads;
 }
 
 hw::pcsc::TagId FakeSt25dv::uid() const {
@@ -838,8 +891,17 @@ Result<std::vector<std::byte>> FakeTagLink::transceive(std::span<const std::byte
     return std::move(*response);
 }
 
-Status FakeTagLink::cycleField(std::chrono::milliseconds off) {
-    ++m_fieldCycles;
+Status FakeTagLink::cycleField(std::chrono::milliseconds off, std::chrono::milliseconds userWait) {
+    if (m_recovery == hw::pcsc::FieldRecovery::AskUser) {
+        if (!m_userReplaces) {
+            (void)m_clock.sleepFor(userWait);
+            return std::unexpected(
+                makeError(ErrorCode::Timeout, "fake: the STICKER was not lifted and placed back"));
+        }
+        ++m_userLifts;
+    } else {
+        ++m_fieldCycles;
+    }
     m_tag.field(false);
     (void)m_clock.sleepFor(off);
     m_tag.field(true);
@@ -896,6 +958,11 @@ FakeStickerOptions optionsOf(const QJsonObject& tag) {
     }
     o.mbEnSticks = !tag.value(QStringLiteral("legacy")).toBool();
     o.speaksMailbox = tag.value(QStringLiteral("speaksMailbox")).toBool(true);
+    o.readsRequests = !tag.value(QStringLiteral("hung")).toBool(false);
+    if (tag.value(QStringLiteral("gpo")).isDouble()) {
+        o.gpo = static_cast<std::uint8_t>(tag.value(QStringLiteral("gpo")).toInt());
+    }
+    o.ndef = hexBytes(text("ndef", ""));
     o.errorEvery = i32("errorEvery", o.errorEvery);
     o.claimActive = tag.value(QStringLiteral("claimActive")).toBool(true);
     o.vendorResetAllowed = tag.value(QStringLiteral("vendorResetAllowed")).toBool(true);
@@ -943,6 +1010,9 @@ loadFakeNfcScenario(const std::filesystem::path& path) {
             api->setTag(name, std::make_shared<FakeSt25dv>(
                                   optionsOf(reader.value(QStringLiteral("tag")).toObject())));
         }
+        api->setRfKillsReader(name, reader.value(QStringLiteral("rfKillsReader")).toBool(false));
+        api->setUserReplaces(name, std::chrono::milliseconds(
+                                       reader.value(QStringLiteral("userReplacesMs")).toInt(0)));
         if (reader.contains(QStringLiteral("loseTagAfter"))) {
             api->loseTagAfter(
                 name, reader.value(QStringLiteral("loseTagAfter")).toInt(),

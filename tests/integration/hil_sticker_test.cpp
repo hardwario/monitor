@@ -72,7 +72,8 @@ protected:
                                                               .reader = m_reader,
                                                               .profile = nullptr,
                                                               .tagWait = 5s,
-                                                              .expectedSerial = std::nullopt});
+                                                              .expectedSerial = std::nullopt,
+                                                              .onStateChanged = {}});
         ASSERT_TRUE(session) << session.error().detail;
         m_session = std::move(*session);
         auto basic = m_session->open().get();

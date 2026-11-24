@@ -10,6 +10,7 @@
 #include "hwio/hw/pcsc/reader_monitor.h"
 #include "hwio/hw/pcsc/types.h"
 #include "hwio/sticker/key_store.h"
+#include "hwio/sticker/mailbox_session.h"
 #include "hwio/sticker/proto/messages.h"
 #include "hwio/sticker/sticker_client.h"
 #include "output.h"
@@ -157,6 +158,14 @@ std::string hexText(std::span<const std::byte> bytes) {
 namespace {
 
 // Chooses the reader and creates the session (not opened yet).
+// On readers without RF off/on (ADR-0412) the session waits for the user: say so at once, on the
+// worker thread (the main thread blocks on the result). stderr, also with --json.
+void promptOnState(sticker::SessionState state) {
+    if (state == sticker::SessionState::AwaitingReplace) {
+        std::cerr << "Lift the STICKER and place it back.\n" << std::flush;
+    }
+}
+
 Status connectSticker(StickerContext& sticker, const NfcOptions& options) {
     auto api = device::createPcscApi();
     if (!api) {
@@ -180,7 +189,8 @@ Status connectSticker(StickerContext& sticker, const NfcOptions& options) {
                                                            .reader = sticker.reader,
                                                            .profile = nullptr,
                                                            .tagWait = wait,
-                                                           .expectedSerial = options.serial});
+                                                           .expectedSerial = options.serial,
+                                                           .onStateChanged = promptOnState});
     if (!session) {
         return std::unexpected(std::move(session).error());
     }

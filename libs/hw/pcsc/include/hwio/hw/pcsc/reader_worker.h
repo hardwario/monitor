@@ -65,6 +65,10 @@ public:
     struct Options {
         Iso15693Link::Sleeper sleeper;             // default: std::this_thread::sleep_for
         std::chrono::milliseconds statusPoll{250}; // wait granularity while waiting for a tag
+        // Runs on the worker thread after the last job, while the link is still held (also when
+        // stop() dropped the jobs not yet started): the owner's last words to the tag, e.g. the
+        // STICKER session clearing MB_EN (plan 0041 addition 2026-11-24). Must not throw.
+        Job onExit;
     };
 
     ReaderWorker(std::shared_ptr<IPcscApi> api, std::string reader);

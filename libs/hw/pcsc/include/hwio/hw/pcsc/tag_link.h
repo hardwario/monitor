@@ -28,8 +28,15 @@ public:
     // (nfc.tag_lost when the card is gone, nfc.reader_failed for a missing answer).
     [[nodiscard]] virtual Result<std::vector<std::byte>>
     transceive(std::span<const std::byte> frame, std::chrono::milliseconds timeout) = 0;
-    // Switches the RF field off for `off`, then on again (≈300 ms; ADR-0341).
-    [[nodiscard]] virtual Status cycleField(std::chrono::milliseconds off) = 0;
+    // How cycleField() gives the tag a field edge on this reader (ReaderQuirks, ADR-0412).
+    [[nodiscard]] virtual FieldRecovery fieldRecovery() const noexcept = 0;
+    // Gives the tag a field edge (ADR-0341, ADR-0412). RfDataObjects: the RF field off for `off`
+    // (≈300 ms), then on again. AskUser: releases the card and waits up to `userWait` until the
+    // tag was seen gone and is back (the caller has told the user to lift the STICKER and place
+    // it back); never switches the field. Errors: nfc.tag_lost (not back in time; the detail says
+    // whether the tag was ever lifted), cancelled, those of connecting again.
+    [[nodiscard]] virtual Status cycleField(std::chrono::milliseconds off,
+                                            std::chrono::milliseconds userWait) = 0;
     [[nodiscard]] virtual Result<TagId> tagId() = 0;
 };
 

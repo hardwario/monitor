@@ -1,0 +1,3 @@
+{ "description": "An ACS ACR1581 that loses the tag on RF off/on until it is re-plugged (plan 0041 addition 2026-11-24); a simulated user lifts the STICKER whenever the card is released and places it back after 300 ms",
+  "readers": [ { "name": "ACS ACR1581 1S Dual Reader [ACR1581 1S Dual Reader PICC] 00 00", "rfKillsReader": true, "userReplacesMs": 300,
+                 "tag": { "serial": 2162190413, "rebootReads": 20 } } ] }

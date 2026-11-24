@@ -16,6 +16,16 @@ std::string_view quirkIdText(QuirkId id) noexcept {
     return "standard";
 }
 
+std::string_view fieldRecoveryText(FieldRecovery recovery) noexcept {
+    switch (recovery) {
+    case FieldRecovery::RfDataObjects:
+        return "rf-off-on";
+    case FieldRecovery::AskUser:
+        return "ask-user";
+    }
+    return "ask-user";
+}
+
 std::string tagIdText(const TagId& id) {
     std::string text;
     for (auto it : std::ranges::reverse_view(id)) {

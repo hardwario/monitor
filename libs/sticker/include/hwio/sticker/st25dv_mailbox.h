@@ -33,8 +33,10 @@ inline constexpr std::uint8_t readMessage = 0xAC;
 inline constexpr std::uint8_t readDynConfig = 0xAD;
 inline constexpr std::uint8_t writeDynConfig = 0xAE;
 // Registers and bits.
+inline constexpr std::uint8_t gpo = 0x00; // GPO (static; Read Configuration pointer)
 inline constexpr std::uint8_t ehCtrlDyn = 0x02;
 inline constexpr std::uint8_t mbCtrlDyn = 0x0D; // MB_CTRL_Dyn (dynamic) / MB_MODE (static)
+inline constexpr std::uint8_t mbMode = 0x0D;    // MB_MODE (static; bit 0 = FTM allowed)
 inline constexpr std::uint8_t fieldOn = 0x04;
 inline constexpr std::uint8_t vccOn = 0x08;
 inline constexpr std::uint8_t mbEn = 0x01;
@@ -42,6 +44,8 @@ inline constexpr std::uint8_t hostPutMsg = 0x02;
 inline constexpr std::uint8_t rfPutMsg = 0x04;
 inline constexpr std::uint8_t hostMissMsg = 0x10;
 inline constexpr std::uint8_t rfMissMsg = 0x20;
+// GPO bits: only STICKER firmware 2.0 sets RF_PUT_MSG_EN (GPO 0xD8; 1.4.0 writes 0xC8; ADR-0413).
+inline constexpr std::uint8_t gpoRfPutMsgEn = 0x10;
 } // namespace st25dv
 
 struct MailboxStats {

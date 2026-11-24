@@ -176,6 +176,7 @@ consteval bool isEnumerator(ErrorCode code) {
     case ErrorCode::StickerOutcomeUnknown:
     case ErrorCode::CryptoAuthFailed:
     case ErrorCode::TargetLowVoltage:
+    case ErrorCode::StickerFirmwareNotAnswering:
         return true;
     }
     return false;
@@ -1643,6 +1644,20 @@ constexpr std::array defaultTexts{
                                          "the J-Link cable on the connector, then try again.",
                                          "target.low_voltage suggestion"),
         .wizard = WizardId::Troubleshooting,
+    },
+    // Plan 0041 addition 2026-11-24 (ADR-0413): a hung STICKER firmware 2.0 (MB_EN sticks, the
+    // request is never read; static GPO / MB_MODE show firmware 2.0).
+    DefaultTexts{
+        .code = ErrorCode::StickerFirmwareNotAnswering,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "The STICKER firmware does not answer.",
+                                      "sticker.firmware_not_answering message"),
+        .cause = QT_TRANSLATE_NOOP3("hwio::core",
+                                    "The firmware 2.0 is running but did not read the request.",
+                                    "sticker.firmware_not_answering cause"),
+        .suggestion = QT_TRANSLATE_NOOP3("hwio::core",
+                                         "Remove the battery, insert it again and place the "
+                                         "STICKER back on the reader.",
+                                         "sticker.firmware_not_answering suggestion"),
     },
 };
 

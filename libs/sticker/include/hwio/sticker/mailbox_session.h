@@ -5,9 +5,11 @@
 //
 //   Idle -> Bootstrapping -> Ready <-> Exchanging -> (RebootWait) -> Ready | Ended
 //
-// - Bootstrap: waitPower (sticker.no_power), enable MB_EN (sticker.legacy_firmware, MB_MODE in the
-//   detail), plain get_basic_info, at most plainAttempts (no reply: sticker.legacy_firmware),
-//   config_version accepted (sticker.unsupported_config_version).
+// - Bootstrap: waitPower (sticker.no_power), enable MB_EN (sticker.legacy_firmware), plain
+//   get_basic_info, at most plainAttempts (no reply: sticker.firmware_not_answering when the static
+//   GPO / MB_MODE show firmware 2.0, else sticker.legacy_firmware; ADR-0413 - never from the NDEF
+//   record), config_version accepted (sticker.unsupported_config_version). The register values
+//   (EH_CTRL_Dyn, MB_CTRL_Dyn, GPO, MB_MODE) go into the detail. A failed open clears MB_EN.
 // - Encrypted exchanges: counters resync from basic_info (forward only); the owner channel resends
 //   the byte-identical frame once (firmware one-entry cache), the vendor channel never; without a
 //   reply get_basic_info decides: nonce >= counter -> executed, else rejected (sticker.rejected).
@@ -24,6 +26,11 @@
 //   proactiveCycleAfter of field-on without a served encrypted reply the field is cycled (the
 //   firmware releases the tag at 120 s). MailboxUnavailable mid-session: field cycle and one
 //   re-bootstrap; another link error: one re-acquire of the tag (≤ tagRedetect).
+// - Field cycles use the reader's method (ITagLink::fieldRecovery, ADR-0412). AskUser: the session
+//   is AwaitingReplace while the user lifts the STICKER and places it back (MB_EN cleared first
+//   mid-session; in RebootWait only once the device is powered again); one prompt per attempt.
+// - A recovery after which the reader reports no card (nfc.tag_lost / nfc.no_tag past tagRedetect)
+//   suggests re-plugging the reader if the STICKER is still on it (ADR-0412).
 //
 // Runs on the reader's worker thread; not thread-safe.
 
@@ -65,6 +72,9 @@ enum class SessionState : std::uint8_t {
     Exchanging,
     RebootWait,
     Ended,
+    // The reader does not switch the field (FieldRecovery::AskUser): the user is asked to lift the
+    // STICKER and place it back ("Lift the STICKER and place it back."; ADR-0412).
+    AwaitingReplace,
 };
 
 [[nodiscard]] bool commandRestartsDevice(const proto::CommandBody& body);
@@ -87,7 +97,9 @@ public:
     MailboxSession& operator=(MailboxSession&&) = delete;
 
     // Acquires the tag (waits up to `tagWait`) and bootstraps. Errors: nfc.*, sticker.no_power,
-    // sticker.legacy_firmware, sticker.unsupported_config_version.
+    // sticker.legacy_firmware, sticker.firmware_not_answering,
+    // sticker.unsupported_config_version. On failure MB_EN is cleared (best effort) and the tag
+    // released.
     [[nodiscard]] Result<proto::BasicInfo> open(std::chrono::milliseconds tagWait);
 
     [[nodiscard]] SessionState state() const noexcept { return m_state; }
@@ -133,6 +145,14 @@ private:
     [[nodiscard]] Result<std::optional<proto::BasicInfo>> refreshBasicInfo();
     [[nodiscard]] Status reacquire();
     [[nodiscard]] Status cycleFieldAndBootstrap();
+    // Gives the tag a field edge with the reader's method (ADR-0412). AskUser: MB_EN cleared first
+    // when `clearFirst`, state AwaitingReplace, waits up to `userWait`; errors get user texts.
+    [[nodiscard]] Status fieldEdge(std::chrono::milliseconds userWait, bool clearFirst);
+    // Clears MB_EN, best effort (logged when it fails).
+    void clearMailbox() noexcept;
+    // bootstrap(): MB_EN sticks but no get_basic_info reply (or MB_EN refused when `refused`):
+    // sticker.firmware_not_answering or sticker.legacy_firmware from the registers (ADR-0413).
+    [[nodiscard]] Error classifyBootstrapFailure(bool refused);
     [[nodiscard]] Attempt encryptedOnce(Channel channel, const crypto::SecretKey& key,
                                         const proto::CommandBody& body, bool allowRecovery);
     // encryptedOnce(): what to do after an exchange failed.
@@ -155,7 +175,7 @@ private:
     [[nodiscard]] Result<proto::Response>
     unanswered(Channel channel, const proto::CommandBody& body, const Attempt& attempt) const;
     // awaitRestart(): cycles the field, or acquires the tag again; failures go to `last`.
-    void reconnectAfterRestart(Error& last);
+    void reconnectAfterRestart(Error& last, std::chrono::steady_clock::time_point deadline);
     [[nodiscard]] WireCodec& codecFor(Channel channel, const crypto::SecretKey& key);
     [[nodiscard]] std::chrono::milliseconds timeoutFor(const proto::CommandBody& body) const;
     [[nodiscard]] std::uint32_t nextSeq() noexcept;
@@ -175,6 +195,7 @@ private:
     std::uint32_t m_seq = 0;
     std::uint32_t m_plainSeq = 0;
     bool m_restartPending = false;
+    bool m_notReplaced = false; // the last AskUser field edge timed out without a lift
     std::chrono::steady_clock::time_point m_lastServed;
     std::function<void(SessionState)> m_onStateChanged;
 };

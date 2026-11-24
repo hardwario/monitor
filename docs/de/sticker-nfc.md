@@ -39,6 +39,15 @@ Das ACR1552 erscheint mit zwei Einträgen; der mit **PICC** ist der NFC-Slot (de
 Smartcard-Module). Legen Sie den STICKER flach auf das Lesegerät, mit der Seite der NFC-Antenne nach unten. STICKER
 braucht eine Batterie: Die NFC-Mailbox funktioniert nur, solange das Gerät mit Strom versorgt ist.
 
+<a id="lift-and-replace"></a>
+Die STICKER-Firmware wacht auf, wenn das NFC-Feld des Lesegeräts erscheint; Monitor muss das Feld deshalb manchmal
+neu starten: nach einem Neustart des STICKER (`--save`, Befehle für Neustart, Zurücksetzen und Schlüsselwechsel) und
+nach etwa zwei Minuten ohne Antwort. Nur beim ACR1552 schaltet Monitor dafür das Feld aus und wieder ein; bei anderen
+Lesegeräten kann das Lesegerät dadurch den Tag verlieren, bis es neu eingesteckt wird (beobachtet beim ACS ACR1581).
+Bei diesen Lesegeräten fragt die Befehlszeile stattdessen: Wenn sie **Lift the STICKER and place it back.** ausgibt,
+heben Sie den STICKER kurz an und legen Sie ihn wieder auf das Lesegerät. `hwio nfc readers` zeigt das Verfahren in
+der Spalte **FIELD RECOVERY** (`rf-off-on` oder `ask-user`).
+
 <a id="key-file"></a>
 ## Die Schlüsseldatei
 
@@ -79,7 +88,8 @@ hwio sticker command sample --keys ~/stickers.csv
 
 Einstellungen heißen `<section>.<name>` wie in der STICKER-Firmware (`hwio sticker config get` listet sie auf). Ohne
 `--save` bleiben die Änderungen bis zum nächsten Neustart vorgemerkt; `--save` speichert sie, und der STICKER startet
-neu. Monitor wartet, bis er wieder antwortet (bis zu etwa zwei Minuten); lassen Sie den STICKER auf dem Lesegerät.
+neu. Monitor wartet, bis er wieder antwortet (bis zu etwa zwei Minuten); lassen Sie den STICKER auf dem Lesegerät,
+oder heben Sie ihn an und legen Sie ihn zurück, wenn die Befehlszeile danach fragt ([warum](#lift-and-replace)).
 
 Befehle, die neu starten, zurücksetzen oder Schlüssel ändern, fragen vor der Ausführung nach; fügen Sie in Skripten
 `--yes` hinzu. Alle Befehle beschreibt [Kommandozeile](../en/cli.md#sticker-over-nfc-hwio-sticker).
@@ -94,5 +104,8 @@ Befehle, die neu starten, zurücksetzen oder Schlüssel ändern, fragen vor der 
 | No STICKER on the reader. | Legen Sie den STICKER flach auf das Lesegerät, die Antennenseite nach unten; warten Sie einige Sekunden. |
 | The STICKER does not respond. | Prüfen Sie die Batterie; warten Sie nach dem Einlegen einige Sekunden. |
 | This STICKER runs firmware 1.4 … | Aktualisieren Sie die Firmware über den J-Link, oder verwenden Sie die Manager-App unter Android. |
+| The STICKER firmware does not answer. | Die Firmware 2.0 hängt: Nehmen Sie die Batterie heraus, setzen Sie sie wieder ein und legen Sie den STICKER zurück auf das Lesegerät. |
+| The STICKER was not lifted and placed back. | Heben Sie den STICKER an, wenn die Befehlszeile danach fragt, legen Sie ihn zurück und versuchen Sie es erneut. |
+| The STICKER was moved away from the reader. | Lassen Sie ihn auf dem Lesegerät. Lag er die ganze Zeit darauf, ziehen Sie das Lesegerät ab und stecken Sie es wieder an. |
 | The STICKER rejected the command. | Der Schlüssel in der Schlüsseldatei ist nicht der Schlüssel des Geräts. Prüfen Sie, ob die Datei aktuell ist. |
 | The STICKER did not answer. | Versuchen Sie es erneut; wiederholt es sich, prüfen Sie den Schlüssel. |

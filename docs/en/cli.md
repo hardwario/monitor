@@ -248,8 +248,8 @@ Commands marked * ask before they run (`--yes` in scripts).
 
 | Command | Does |
 |---|---|
-| `hwio nfc readers` | Lists the PC/SC readers, whether a tag is on each, and the reader profile |
-| `hwio nfc console` | Raw ISO 15693 frames (hex) to the tag, one per line; `cycle` switches the RF field off and on; the lock commands 0x22, 0x28, 0x2A are refused |
+| `hwio nfc readers` | Lists the PC/SC readers, whether a tag is on each, the reader profile and how Monitor restarts the NFC field (`rf-off-on`, `ask-user`) |
+| `hwio nfc console` | Raw ISO 15693 frames (hex) to the tag, one per line; `cycle` gives the tag a field edge (RF off and on on the ACR1552; on other readers it asks you to lift the STICKER and place it back, see [STICKER over NFC](sticker-nfc.md#lift-and-replace)); the lock commands 0x22, 0x28, 0x2A are refused |
 | `hwio sticker basic-info` | Serial number, firmware, configuration version, nonce counter (no key needed) |
 | `hwio sticker claim-info` | Serial number and claim token while the claim window is open (no key needed) |
 | `hwio sticker info` | Device info: status, battery, uptime, DevEUI, active alarms |

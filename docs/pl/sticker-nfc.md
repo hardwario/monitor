@@ -38,6 +38,14 @@ ACR1552 pokazuje dwie pozycje; ta z **PICC** to slot NFC (slot **SAM** służy d
 STICKER płasko na czytniku, stroną z anteną NFC w dół. STICKER potrzebuje baterii: skrzynka NFC działa tylko wtedy,
 gdy urządzenie jest zasilane.
 
+<a id="lift-and-replace"></a>
+Firmware STICKER budzi się, gdy pojawia się pole NFC czytnika, dlatego Monitor musi czasem uruchomić pole ponownie: po
+restarcie urządzenia STICKER (`--save`, polecenia restartu, resetu i zmiany kluczy) oraz po około dwóch minutach bez
+odpowiedzi. Tylko w ACR1552 Monitor wyłącza i włącza w tym celu pole; w innych czytnikach może to spowodować, że
+czytnik straci tag, dopóki nie zostanie odłączony (zaobserwowano w ACS ACR1581). W takich czytnikach wiersz poleceń
+zamiast tego prosi: gdy wypisze **Lift the STICKER and place it back.**, podnieś na chwilę STICKER i połóż go
+z powrotem na czytniku. `hwio nfc readers` pokazuje metodę w kolumnie **FIELD RECOVERY** (`rf-off-on` lub `ask-user`).
+
 <a id="key-file"></a>
 ## Plik kluczy
 
@@ -76,7 +84,8 @@ hwio sticker command sample --keys ~/stickers.csv
 
 Ustawienia mają nazwy `<section>.<name>` jak w firmware STICKER (`hwio sticker config get` je wyświetla). Bez `--save`
 zmiany pozostają przygotowane do następnego restartu; `--save` je zapisuje, a STICKER się restartuje. Monitor czeka,
-aż znów odpowie (do około dwóch minut); pozostaw STICKER na czytniku.
+aż znów odpowie (do około dwóch minut); pozostaw STICKER na czytniku albo podnieś go i połóż z powrotem, gdy wiersz
+poleceń o to poprosi ([dlaczego](#lift-and-replace)).
 
 Polecenia, które restartują, resetują lub zmieniają klucze, pytają o potwierdzenie przed wykonaniem; w skryptach dodaj
 `--yes`. Wszystkie polecenia opisuje [Wiersz poleceń](../en/cli.md#sticker-over-nfc-hwio-sticker).
@@ -91,5 +100,8 @@ Polecenia, które restartują, resetują lub zmieniają klucze, pytają o potwie
 | No STICKER on the reader. | Połóż STICKER płasko na czytniku, anteną w dół; odczekaj kilka sekund. |
 | The STICKER does not respond. | Sprawdź baterię; po jej włożeniu odczekaj kilka sekund. |
 | This STICKER runs firmware 1.4 … | Zaktualizuj firmware przez J-Link lub użyj aplikacji Manager na Androidzie. |
+| The STICKER firmware does not answer. | Firmware 2.0 się zawiesił: wyjmij baterię, włóż ją ponownie i połóż STICKER z powrotem na czytniku. |
+| The STICKER was not lifted and placed back. | Podnieś STICKER, gdy wiersz poleceń o to poprosi, połóż go z powrotem i spróbuj ponownie. |
+| The STICKER was moved away from the reader. | Pozostaw go na czytniku. Jeśli leżał na nim cały czas, odłącz czytnik i podłącz go ponownie. |
 | The STICKER rejected the command. | Klucz w pliku kluczy nie jest kluczem urządzenia. Sprawdź, czy plik jest aktualny. |
 | The STICKER did not answer. | Spróbuj ponownie; jeśli to się powtarza, sprawdź klucz. |

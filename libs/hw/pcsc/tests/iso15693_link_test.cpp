@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <map>
 #include <span>
 #include <string>
@@ -136,10 +137,13 @@ TEST_F(Iso15693LinkTest, UnsupportedReaderIsReported) {
     EXPECT_FALSE(link.isOpen());
 }
 
+constexpr const char* acr1552 = "ACS ACR1552 1S CL Reader PICC";
+
 TEST_F(Iso15693LinkTest, CycleFieldUsesRfOffAndOn) {
-    Iso15693Link link(api(), context(), "reader", sleeper());
+    Iso15693Link link(api(), context(), acr1552, sleeper());
+    EXPECT_EQ(link.fieldRecovery(), FieldRecovery::RfDataObjects);
     ASSERT_TRUE(link.open());
-    ASSERT_TRUE(link.cycleField(std::chrono::milliseconds(300)));
+    ASSERT_TRUE(link.cycleField(std::chrono::milliseconds(300), std::chrono::milliseconds(0)));
     ASSERT_GE(sent().size(), 4U);
     EXPECT_EQ(sent()[sent().size() - 2], bytesOf("FF C2 00 00 02 83 00"));
     EXPECT_EQ(sent().back(), bytesOf("FF C2 00 00 02 84 00"));
@@ -149,13 +153,40 @@ TEST_F(Iso15693LinkTest, CycleFieldUsesRfOffAndOn) {
 
 TEST_F(Iso15693LinkTest, CycleFieldFallsBackToUnpowerAndReconnect) {
     responses().erase(bytesOf("FF C2 00 00 02 83 00"));
-    Iso15693Link link(api(), context(), "reader", sleeper());
+    Iso15693Link link(api(), context(), acr1552, sleeper());
     ASSERT_TRUE(link.open());
-    ASSERT_TRUE(link.cycleField(std::chrono::milliseconds(300)));
+    ASSERT_TRUE(link.cycleField(std::chrono::milliseconds(300), std::chrono::milliseconds(0)));
     EXPECT_EQ(connects(), 2);
     ASSERT_FALSE(dispositions().empty());
     EXPECT_EQ(dispositions().front(), Disposition::Unpower);
     EXPECT_TRUE(link.isOpen());
+}
+
+// ADR-0412: an unknown reader never gets RF off/on or an unpower; it waits for the user to lift
+// the STICKER (absent, then present) and connects again.
+TEST_F(Iso15693LinkTest, UnknownReaderAsksTheUserInsteadOfRfOffOn) {
+    std::vector<std::uint32_t> states{state::present | (4U << 16U), state::empty | (5U << 16U),
+                                      state::present | (6U << 16U)};
+    std::size_t next = 0;
+    ON_CALL(api(), waitStatusChange(_, _, _))
+        .WillByDefault([&](Context&, std::span<ReaderState> entries, std::chrono::milliseconds) {
+            entries[0].eventState = states[std::min(next, states.size() - 1)] | state::changed;
+            ++next;
+            return Result<StatusChange>(StatusChange::Changed);
+        });
+    Iso15693Link link(api(), context(), "Some Reader 00 00", sleeper());
+    EXPECT_EQ(link.fieldRecovery(), FieldRecovery::AskUser);
+    ASSERT_TRUE(link.open());
+    ASSERT_TRUE(link.cycleField(std::chrono::milliseconds(300), std::chrono::seconds(5)));
+    for (const auto& apdu : sent()) {
+        EXPECT_NE(apdu, bytesOf("FF C2 00 00 02 83 00"));
+        EXPECT_NE(apdu, bytesOf("FF C2 00 00 02 84 00"));
+    }
+    EXPECT_EQ(connects(), 2);
+    ASSERT_FALSE(dispositions().empty());
+    EXPECT_EQ(dispositions().front(), Disposition::Leave);
+    EXPECT_TRUE(link.isOpen());
+    EXPECT_GE(next, 3U);
 }
 
 TEST_F(Iso15693LinkTest, TagIdAndCloseEndTheSession) {

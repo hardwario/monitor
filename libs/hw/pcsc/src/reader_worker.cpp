@@ -88,6 +88,9 @@ void ReaderWorker::run(const std::stop_token& stop) {
         }
         (*job)(session);
     }
+    if (m_options.onExit) {
+        m_options.onExit(session);
+    }
     releaseLink(Disposition::Leave);
     {
         const std::scoped_lock lock(m_cancelMutex);
@@ -127,7 +130,8 @@ Result<ITagLink*> ReaderWorker::acquireLink(const std::stop_token& stop,
             return std::unexpected(std::move(context).error());
         }
         if (!m_link) {
-            m_link = std::make_unique<Iso15693Link>(*m_api, m_context, m_reader, m_options.sleeper);
+            m_link = std::make_unique<Iso15693Link>(*m_api, m_context, m_reader, m_options.sleeper,
+                                                    stop);
         }
         auto opened = m_link->open();
         if (opened) {

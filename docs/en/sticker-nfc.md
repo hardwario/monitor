@@ -36,6 +36,14 @@ The ACR1552 shows two entries; the one with **PICC** is the NFC slot (the **SAM*
 Place the STICKER flat on the reader, the NFC antenna side down. STICKER needs a battery: the NFC mailbox works only
 while the device is powered.
 
+<a id="lift-and-replace"></a>
+The STICKER firmware wakes up when the NFC field of the reader appears, so Monitor sometimes has to restart the
+field: after the STICKER restarts (`--save`, restart, reset and key commands) and after about two minutes without an
+answer. Only on the ACR1552 does Monitor switch the field off and on for it; on other readers this can make the reader
+lose the tag until it is unplugged (seen on an ACS ACR1581). On those readers the command line asks instead: when it
+prints **Lift the STICKER and place it back.**, lift the STICKER for a moment and put it back on the reader. `hwio nfc
+readers` shows the method in the column **FIELD RECOVERY** (`rf-off-on` or `ask-user`).
+
 <a id="key-file"></a>
 ## The key file
 
@@ -74,7 +82,8 @@ hwio sticker command sample --keys ~/stickers.csv
 
 Settings are named `<section>.<name>` as in the STICKER firmware (`hwio sticker config get` lists them). Without
 `--save` the changes stay staged until the next restart; `--save` stores them and the STICKER restarts. Monitor waits
-for it to answer again (up to about two minutes); keep the STICKER on the reader.
+for it to answer again (up to about two minutes); keep the STICKER on the reader, or lift it and place it back when
+the command line asks for it ([why](#lift-and-replace)).
 
 Commands that restart, reset or change keys ask before they run; add `--yes` in scripts. See
 [Command line](cli.md#sticker-over-nfc-hwio-sticker) for every command.
@@ -89,5 +98,8 @@ Commands that restart, reset or change keys ask before they run; add `--yes` in 
 | No STICKER on the reader. | Place the STICKER flat on the reader, antenna side down; give it a few seconds. |
 | The STICKER does not respond. | Check the battery; after inserting it, wait a few seconds. |
 | This STICKER runs firmware 1.4 … | Update the firmware over J-Link, or use the Manager app on Android. |
+| The STICKER firmware does not answer. | The firmware 2.0 hangs: remove the battery, insert it again and place the STICKER back on the reader. |
+| The STICKER was not lifted and placed back. | Lift the STICKER when the command line asks for it, place it back and try again. |
+| The STICKER was moved away from the reader. | Keep it on the reader. If it lay on the reader the whole time, unplug the reader and plug it in again. |
 | The STICKER rejected the command. | The key in the key file is not the device's key. Check that the file is current. |
 | The STICKER did not answer. | Try again; if it repeats, check the key. |

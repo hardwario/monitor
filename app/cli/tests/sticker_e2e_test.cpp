@@ -281,4 +281,113 @@ TEST_F(FakeNfcCli, TemplatesAndBatch) {
     EXPECT_TRUE(QFile::exists(batchFile));
 }
 
+// ---- plan 0041 addition 2026-11-24: field recovery per reader (ADR-0412), hung firmware
+// (ADR-0413). The ACR1581 scenario's reader dies on RF off/on and the fake logs
+// "fake: RF off/on sent to" - any RF off/on fails these tests.
+
+constexpr const char* rfKillMarker = "fake: RF off/on sent to";
+
+TEST_F(FakeNfcCli, Acr1581IsUntestedAndAsksTheUser) {
+    const RunResult json =
+        hwio("acr1581_rf_kills.json",
+             {QStringLiteral("--json"), QStringLiteral("nfc"), QStringLiteral("readers")});
+    ASSERT_EQ(json.exitCode, 0) << json.err;
+    const QJsonObject reader =
+        data(json).value(QStringLiteral("readers")).toArray().at(0).toObject();
+    EXPECT_EQ(reader.value(QStringLiteral("fieldRecovery")).toString(), QStringLiteral("ask-user"));
+    EXPECT_FALSE(reader.value(QStringLiteral("verified")).toBool());
+    const RunResult human =
+        hwio("acr1581_rf_kills.json", {QStringLiteral("nfc"), QStringLiteral("readers")});
+    EXPECT_NE(human.out.find("standard (untested)"), std::string::npos) << human.out;
+    EXPECT_NE(human.out.find("ask-user"), std::string::npos) << human.out;
+    // The ACR1552 is the verified RF off/on reader; an unknown reader asks the user (N-2).
+    const RunResult acr1552 = hwio("sticker.json", {QStringLiteral("--json"), QStringLiteral("nfc"),
+                                                    QStringLiteral("readers")});
+    EXPECT_EQ(data(acr1552)
+                  .value(QStringLiteral("readers"))
+                  .toArray()
+                  .at(0)
+                  .toObject()
+                  .value(QStringLiteral("fieldRecovery"))
+                  .toString(),
+              QStringLiteral("rf-off-on"));
+    const RunResult unknown =
+        hwio("unsupported_reader.json",
+             {QStringLiteral("--json"), QStringLiteral("nfc"), QStringLiteral("readers")});
+    EXPECT_EQ(data(unknown)
+                  .value(QStringLiteral("readers"))
+                  .toArray()
+                  .at(0)
+                  .toObject()
+                  .value(QStringLiteral("fieldRecovery"))
+                  .toString(),
+              QStringLiteral("ask-user"));
+}
+
+TEST_F(FakeNfcCli, Acr1581BasicInfoWithoutRfOffOn) {
+    const RunResult result =
+        hwio("acr1581_rf_kills.json",
+             {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("basic-info")});
+    ASSERT_EQ(result.exitCode, 0) << result.err << result.out;
+    EXPECT_EQ(data(result).value(QStringLiteral("serial")).toInteger(), 2162190413);
+    EXPECT_EQ(result.err.find(rfKillMarker), std::string::npos) << result.err;
+}
+
+TEST_F(FakeNfcCli, Acr1581SaveAsksToLiftTheStickerAndComesBack) {
+    const RunResult set =
+        hwio("acr1581_rf_kills.json",
+             {QStringLiteral("sticker"), QStringLiteral("config"), QStringLiteral("set"),
+              QStringLiteral("application.interval_report=600"), QStringLiteral("--save"),
+              QStringLiteral("--yes"), QStringLiteral("--keys"), keys});
+    ASSERT_EQ(set.exitCode, 0) << set.err << set.out;
+    EXPECT_NE(set.out.find("restarted and answers again"), std::string::npos) << set.out;
+    EXPECT_NE(set.err.find("Lift the STICKER and place it back."), std::string::npos) << set.err;
+    EXPECT_EQ(set.err.find(rfKillMarker), std::string::npos) << set.err;
+}
+
+TEST_F(FakeNfcCli, Acr1581ConsoleCycleAsksTheUser) {
+    const RunResult json =
+        hwio("acr1581_rf_kills.json",
+             {QStringLiteral("--json"), QStringLiteral("nfc"), QStringLiteral("console")},
+             QByteArray("cycle\n02 AD 02 02\n"));
+    ASSERT_EQ(json.exitCode, 0) << json.err;
+    EXPECT_NE(json.out.find("\"fieldRecovery\":\"ask-user\""), std::string::npos) << json.out;
+    EXPECT_NE(json.out.find("\"response\":\"00 0C\""), std::string::npos) << json.out;
+    EXPECT_NE(json.err.find("Lift the STICKER and place it back."), std::string::npos) << json.err;
+    EXPECT_EQ(json.err.find(rfKillMarker), std::string::npos) << json.err;
+    const RunResult human =
+        hwio("acr1581_rf_kills.json", {QStringLiteral("nfc"), QStringLiteral("console")},
+             QByteArray("cycle\n"));
+    ASSERT_EQ(human.exitCode, 0) << human.err;
+    EXPECT_NE(human.out.find("< STICKER placed back"), std::string::npos) << human.out;
+}
+
+// Control: the marker is seen when RF off/on does reach a reader that dies on it.
+TEST_F(FakeNfcCli, RfOffOnOnAKillingReaderIsSeen) {
+    QTemporaryDir dir;
+    const QString scenario = dir.filePath(QStringLiteral("rf_kills_acr1552.json"));
+    QFile file(scenario);
+    ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+    file.write(R"({ "readers": [ { "name": "ACS ACR1552 1S CL Reader PICC 00 00",
+                   "rfKillsReader": true, "tag": { "serial": 2162190413 } } ] })");
+    file.close();
+    QProcessEnvironment env = environment();
+    env.insert(QStringLiteral("HWIO_FAKE_NFC_SCENARIO"), scenario);
+    const RunResult result =
+        run({QStringLiteral("--json"), QStringLiteral("nfc"), QStringLiteral("console")}, env,
+            QByteArray("cycle\n"));
+    EXPECT_NE(result.err.find(rfKillMarker), std::string::npos) << result.err << result.out;
+    EXPECT_NE(result.out.find("\"fieldRecovery\":\"rf-off-on\""), std::string::npos) << result.out;
+}
+
+TEST_F(FakeNfcCli, HungFirmware2IsNotAnswering) {
+    const RunResult result =
+        hwio("firmware_hung.json",
+             {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("basic-info"),
+              QStringLiteral("--wait"), QStringLiteral("1")});
+    EXPECT_NE(result.exitCode, 0);
+    EXPECT_EQ(errorCode(result), QStringLiteral("sticker.firmware_not_answering")) << result.out;
+    EXPECT_NE(result.out.find("GPO 0xD8"), std::string::npos) << result.out;
+}
+
 } // namespace

@@ -209,7 +209,8 @@ private:
                                                   .reader = m_reader,
                                                   .profile = nullptr,
                                                   .tagWait = std::chrono::seconds(5),
-                                                  .expectedSerial = m_serial});
+                                                  .expectedSerial = m_serial,
+                                                  .onStateChanged = {}});
         if (!session) {
             fail(std::move(session).error());
             return;

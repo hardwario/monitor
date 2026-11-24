@@ -73,10 +73,25 @@ public:
     void loseTagAfter(std::string_view reader, int count, std::chrono::milliseconds absentFor);
     // Another process holds the reader exclusively.
     void setInUse(std::string_view reader, bool inUse);
+    // The reader behaves like the ACR1581 of 2026-11-23 (plan 0041 addition): an RF off/on data
+    // object removes the card, and the tag is never detected again until replug(). Printed to
+    // stderr
+    // ("fake: RF off/on sent to ...") so that end-to-end tests can see it.
+    void setRfKillsReader(std::string_view reader, bool kills);
+    // The reader's USB cable was re-plugged: a reader killed by RF off/on detects tags again.
+    void replug(std::string_view reader);
+    // A simulated user who lifts the STICKER whenever the card is released with
+    // Disposition::Leave while the tag is present, and places it back after `absentFor` (0 = off).
+    // The tag sees the field edge (off, on) at the lift.
+    void setUserReplaces(std::string_view reader, std::chrono::milliseconds absentFor);
 
     // Counters for tests.
     [[nodiscard]] int transceiveCount() const;
     [[nodiscard]] int fieldCycles() const;
+    // RF off and RF on data objects received (on every reader).
+    [[nodiscard]] int rfObjectCount() const;
+    // Simulated lifts of setUserReplaces().
+    [[nodiscard]] int userLifts() const;
     [[nodiscard]] int openContexts() const;
     [[nodiscard]] int openCards() const;
 
@@ -106,7 +121,10 @@ private:
         int loseAfter = -1;
         std::chrono::milliseconds absentFor{0};
         std::optional<std::chrono::steady_clock::time_point> returnsAt;
-        std::uint32_t events = 0; // event counter (upper 16 bits of the state)
+        std::uint32_t events = 0;                // event counter (upper 16 bits of the state)
+        bool rfKills = false;                    // RF off/on kills the reader (setRfKillsReader)
+        bool dead = false;                       // killed: no tag is detected until replug()
+        std::chrono::milliseconds userAbsent{0}; // setUserReplaces()
     };
     struct CardState {
         std::string reader;
@@ -148,6 +166,8 @@ private:
     std::uint64_t m_generation = 0;                       // guarded by m_mutex
     int m_transceives = 0;                                // guarded by m_mutex
     int m_fieldCycles = 0;                                // guarded by m_mutex
+    int m_rfObjects = 0;                                  // guarded by m_mutex
+    int m_userLifts = 0;                                  // guarded by m_mutex
 };
 
 } // namespace hwio::hw::pcsc
