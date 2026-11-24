@@ -8,6 +8,9 @@
   ADR-0027, ADR-0028, ADR-0031, ADR-0032, ADR-0038, ADR-0053, ADR-0087, ADR-0098, ADR-0101, ADR-0127, ADR-0153
 - **Depends on:** `main` @ 1f65fbc. Numbering continues after plans 0039/0040 and ADR-0274–0281 on branch
   `strnad/plan-stm32-flashing`.
+- **Addition 2026-11-24 — status: Proposed, awaiting user approval** (the plan itself stays In progress): ACR1581
+  reader and hung-firmware findings of 2026-11-23, see [Addition 2026-11-24](#addition-2026-11-24-acr1581-reader-and-hung-firmware-findings);
+  proposed ADR-0412, ADR-0413. Passages touched by it are marked "2026-11-24".
 
 ## Context
 
@@ -87,6 +90,11 @@ Key error texts (English source, translated in the backend; CLI English):
 | `sticker.keys_write_failed` | The new key could not be saved to the key file. | I/O error. The command was **not** sent. | Make the file writable and try again. |
 | `sticker.outcome_unknown` | It is not known whether the command was carried out. | The device restarted or the reply was lost after a restarting command. | Read the device info to check. |
 | `dependency.crypto_not_found` | The encryption library is missing. | libcrypto 3 could not be loaded. | Reinstall HARDWARIO Monitor (Windows/macOS) or install OpenSSL 3 (Linux). |
+
+*Note 2026-11-24 (addition, proposed):* `sticker.legacy_firmware` misled the user on a hung firmware 2.0 unit; a
+separate error for "firmware 2.0 does not answer" is proposed (ADR-0413, decision N-3). `nfc.reader_unsupported`
+names the ACR1552 only; the ACR1581 would be added once verified (decision N-5). `nfc.tag_lost` after a field
+recovery that left the reader without a card should suggest re-plugging the reader (ADR-0412).
 
 ## CLI
 
@@ -211,6 +219,9 @@ Throwaway Python/ctypes probe against `libpcsclite.so.1` (not committed). STICKE
   removed" while the STICKER stayed on the reader, until it was re-detected later. HIL case (step 17): repeated field
   cycles must not lose the tag; if they do, `ReaderWorker` waits for re-detection (≤ 3 s) before reporting
   `nfc.tag_lost`.
+  *Note 2026-11-24:* on an **ACR1581** the RF off/on data objects lose the tag every time and the reader never
+  re-detects it until its USB cable is re-plugged (verified on hardware 2026-11-23); see the addition below and
+  ADR-0412 (proposed).
 - `ReaderMonitor` runs on its own owned `jthread`, waits on `SCardGetStatusChange` (incl. `\\?PnP?\Notification`),
   publishes reader list and tag presence through a bounded `EventChannel` (max 64 pending events, oldest dropped,
   counted).
@@ -421,6 +432,12 @@ history 1000 lines, template ≤ 64 KiB, ≤ 1000 templates.
 - [ ] 17. HIL tests (`HWIO_HIL=1`, label `hil`, Linux + ACR1552 + STICKER FW 2.0 + key CSV): basic info, info, config
       read, set non-persistent value + read back, save + reboot window, history page, w1 scan, set-key round trip
       (CSV staged → committed), wrong key → rejected.
+      *Amended 2026-11-24:* the reader on the bench is now an **ACS ACR1581 1S Dual Reader** (PICC slot), not the
+      ACR1552, and the STICKER is serial **2162164514** (FW 2.0.0, tag UID E0 02 25 66 B8 AE 94 FD), not 2162165630.
+      The key file for 2162164514 has **not been provided yet** (only plain-channel commands can run until then).
+      The field-recovery cases of this step must use the method chosen in the addition (N-1) and run only with the
+      user present, because a wrong recovery needs a USB re-plug of the reader. Additional HIL cases: addition,
+      "Tests".
 
 ## Tests and verification
 
@@ -429,7 +446,7 @@ history 1000 lines, template ≤ 64 KiB, ≤ 1000 templates.
 - CLI end-to-end on fake scenarios; MCP tool tests.
 - ASan+UBSan and TSan presets green (reader threads, cancel during wait); clang-tidy zero findings; clang-format;
   `tools/check-includes.sh`; `check_translations` 0 unfinished.
-- HIL on Linux with the ACR1552 (step 17).
+- HIL on Linux with the ACR1552 (step 17). *2026-11-24:* the bench reader is now the ACR1581 (step 17, addition).
 - Manual: Windows 11 and macOS with the ACR1552 (`hwio nfc readers`, `hwio sticker info`, config set + save);
   installer contains libcrypto and it loads; `hwio doctor` on a Linux box without pcscd shows the guidance.
 - Security review: no key bytes in logs, diagnostics zip, crash reports, MCP output or `--json` (only the CSV write
@@ -441,17 +458,20 @@ history 1000 lines, template ≤ 64 KiB, ≤ 1000 templates.
    quirk entries (ACS escape commands via `SCardControl`).
 2. **Field held continuously**: firmware wakes on field edges and releases after 120 s. RF off/on was proven on the
    ACR1552; the reboot window and idle > 110 s are still to be proven in HIL (step 17), as is the twice-seen
-   "card removed" after a cycle.
+   "card removed" after a cycle. *2026-11-24:* on the ACR1581 RF off/on always loses the reader (needs a USB
+   re-plug); field recovery becomes per reader (addition, ADR-0412 proposed).
 3. **Counter drift**: counters live in memory per session; another host (phone) in between is handled by re-reading
    `nonce_counter` at each bootstrap (forward-only).
 4. **Vendor channel** has no retransmit cache: a lost reply may mean the command ran; the UI reports
    `sticker.outcome_unknown` and the CSV keeps both keys.
 5. **Legacy detection ambiguity**: FW 1.4 and a FW 2.0 unit with a broken mailbox look the same; the error text names
-   both.
+   both. *2026-11-24:* a third look-alike was seen — a hung firmware 2.0 (MB_EN sticks, no reply); it can be told
+   apart by the static GPO / MB_MODE (addition, ADR-0413 proposed).
 6. **Schema drift**: a firmware `config_version` bump requires a Monitor update (explicit error).
 7. **Plaintext key CSV** on disk is the user's responsibility; documented.
 8. **OpenSSL shipping** adds a security-update obligation on Windows/macOS.
-9. Readers other than the ACR1552 are untested; the quirk table is the extension point.
+9. Readers other than the ACR1552 are untested; the quirk table is the extension point. *2026-11-24:* the ACR1581
+   was tried: the exchange works, the RF off/on cycle does not (addition).
 
 ## Implementation notes (implementation agent, 2026-11-06)
 
@@ -534,6 +554,7 @@ history 1000 lines, template ≤ 64 KiB, ≤ 1000 templates.
   zero findings (one `NOLINT(performance-enum-size)` on `DeviceErrorCode`: the value comes from the 32-bit wire
   varint and unknown codes must survive); clang-format clean. Step 15 stays open on the OpenSSL build source, step 17
   on the ACR1552 being connected and a key CSV for the HIL STICKER (serial 2162165630).
+  *Note 2026-11-24:* the bench now has an ACR1581 and STICKER 2162164514; its key CSV is still missing (step 17).
 - **2026-11-23 (TSan, `tst_gui.tst_shell`):** the `pcsc-service` check made a diagnostic report collection longer
   than `test_toastAboveTheReportDialog`; closing the report only cancels it, so the running check still logged
   (`PC/SC library loaded`) through QtQuickTest's message handler while the test file's `QuickTestResult` was being
@@ -542,3 +563,131 @@ history 1000 lines, template ≤ 64 KiB, ≤ 1000 templates.
   engine quits (`tst_gui.cpp`). Reproduced deterministically with a temporary 150–300 ms delay in `checkPcsc`
   before the fix, clean with it. The GUI tests (`tst_gui`, `hwio_gui_tests`) also used the machine's real pcscd and
   reader; they now set `$HWIO_FAKE_NFC_SCENARIO` (`tests/nfc_scenarios/sticker.json`) like `hwio_diag_tests`.
+
+## Addition 2026-11-24: ACR1581 reader and hung-firmware findings
+
+- **Status of this addition:** Approved (2026-11-24, Matej Strnad: "approve both as recommended" — N-1 to N-6 as recommended). Was: Proposed, awaiting user approval (2026-11-24). The plan stays In progress; nothing below
+  is implemented before the user approves it and decides N-1 to N-6.
+- **Source:** hardware session 2026-11-23 on this machine. Reader **ACS ACR1581 1S Dual Reader**, PC/SC name
+  `ACS ACR1581 1S Dual Reader [ACR1581 1S Dual Reader PICC] 00 00` (the feasibility record above used an ACR1552).
+  STICKER serial **2162164514**, firmware 2.0.0, tag ST25DV04K UID `E0 02 25 66 B8 AE 94 FD`.
+- **Proposed ADRs:** ADR-0412 (field recovery per reader), ADR-0413 (firmware 2.0 that does not answer).
+
+### Findings (verified on hardware 2026-11-23)
+
+1. **The exchange works.** Raw ISO 15693 frames, the mailbox enable, write and read all work on the ACR1581 through the
+   standard transparent session (no quirk needed for them). After a battery power cycle `hwio sticker basic-info`
+   answered correctly twice (serial 2162164514, FW 2.0.0, config version 4, nonce counter 100133); `hwio sticker
+   claim-info` answered `NOT_READY: claimed`.
+2. **Defect: RF off/on kills the reader.** The RF field off/on data objects (`FF C2 00 00 02 83 00` / `… 84 00`,
+   used by `cycleField`) make the ACR1581 report "card removed" (`SCardConnect` then fails with 0x8010000C
+   `SCARD_E_NO_SMARTCARD`), and it does not detect the tag again — not after 12+ s, not after lifting and replacing the
+   STICKER; only re-plugging the reader's USB cable recovered it. A direct connection (`SCARD_SHARE_DIRECT`) to use an
+   `SCardControl` escape was refused (0x80100016). It happened both from `hwio nfc console` "cycle" and inside a failed
+   `hwio sticker basic-info` run (its recovery path), leaving the reader dead each time.
+3. **Defect (possibly a consequence of 2): MB_EN left set.** After the failed open, MB_CTRL_Dyn still read `0x91`
+   (MB_EN set, HOST_MISS_MSG, RF current message): the session did not clear MB_EN at the end.
+4. **Misleading error.** The STICKER's firmware 2.0.0 was hung: VCC_ON stayed 1 for many minutes (EH_CTRL_Dyn `0x0C`),
+   MB_EN stuck, the request stayed unread (MB_CTRL_Dyn `0x85` / `0x95` for 1.3 s over 150 polls, then HOST_MISS),
+   static GPO = `0xD8` and MB_MODE = 1 (values only firmware 2.0 writes; 1.4.0 writes GPO `0xC8`), and a stale
+   `hio.stck:inf` NDEF record said firmware 1.4.0 (Manager `docs/mailbox.md` §10.3: stale on reflashed units). Monitor
+   reported `sticker.legacy_firmware` ("runs firmware 1.4 or has a faulty NFC mailbox"), which pointed the wrong way;
+   removing and re-inserting the battery fixed it.
+
+### Code reading (2026-11-24, not observed on hardware)
+
+- **Where RF off/on is used today** (`Iso15693Link::cycleField`, `libs/hw/pcsc/src/iso15693_link.cpp`): from
+  `MailboxSession::cycleFieldAndBootstrap` (proactive cycle after 110 s without a served reply, and recovery from
+  `MailboxUnavailable` mid-session), from `MailboxSession::reconnectAfterRestart` (every attempt of the RebootWait
+  loop, i.e. after **every restarting command**: `config set --save`, `command reboot`, `set-key`, `vendor-reset`,
+  `claim-active`, …) and from `hwio nfc console` "cycle". So on the ACR1581 every save or restart, and every session
+  idle for more than 110 s, would leave the reader dead, not only the failure seen on 2026-11-23. The existing
+  fallback in `cycleField` (disconnect with unpower, connect, new session) runs only when an RF APDU returns an error;
+  whether the RF APDUs returned success on the ACR1581 was not recorded.
+- **MB_EN on a failed open:** `MailboxSession::open` releases the link (`Disposition::Leave`) after a failed bootstrap
+  without `St25dvMailbox::disable()`; within `MailboxSession` only `acceptResponse` (restarting command) and
+  `finish()` clear MB_EN. So
+  finding 3 also happens without finding 2 whenever the bootstrap fails after MB_EN was set.
+- **Two legacy paths:** `sticker.legacy_firmware` is returned both when MB_EN is refused (`enable` fails) and when MB_EN
+  sticks but no `get_basic_info` reply comes; the hung 2.0 unit took the second path.
+- `IPcscApi` has no reconnect call; `SCardReconnect` means extending it (ADR-0341 call list).
+
+### Proposed changes
+
+Safe without the hardware (fake-tested; no bench check needed):
+1. **Never send RF off/on to the ACR1581.** A `ReaderQuirks` entry for the name prefix `ACS ACR1581` whose field
+   recovery never uses the RF off/on data objects (ADR-0412) — not in the session, not in `hwio nfc console` "cycle".
+2. **MB_EN cleared on every exit path** while the link is still alive (failed bootstrap, unsupported config version,
+   another STICKER placed, cancel, errors after enable, normal end), best effort, logged when it fails. Bug fix of the
+   approved design ("`disable` at session end"), no new decision.
+3. **Distinguish "firmware 2.0 does not answer" from legacy firmware** (ADR-0413): on "MB_EN sticks, VCC_ON = 1, no
+   `get_basic_info` reply", read static GPO and MB_MODE; GPO with RF_PUT_MSG_EN (`0x10`) and MB_MODE = 1 → "firmware
+   2.0 that does not answer: remove the battery and insert it again"; otherwise the legacy error as today. Identity
+   and firmware version are **never** taken from the NDEF record (§10.3). Register values go into the detail.
+4. **A recovery that loses the reader** (no card for longer than the 3 s re-detection after a field recovery) ends
+   with an error whose suggestion says to re-plug the reader if the STICKER is still on it.
+
+Needs a bench check with the user present (a wrong guess needs a USB re-plug again):
+5. **The ACR1581's recovery method**, replacing RF off/on: `SCardReconnect(…, SCARD_UNPOWER_CARD)` followed by a new
+   transparent session, or disconnect with unpower + connect (the feasibility record's fallback, verified only on the
+   ACR1552). Pass criterion: PC/SC keeps (or regains within 3 s) the card **and the STICKER sees a field edge** — a
+   bootstrap after a `reboot` command succeeds within the reboot window without the user touching the STICKER, and a
+   session idle for more than 120 s answers again after the recovery. **Control:** the same idle wait without the
+   recovery must fail (otherwise the idle case proves nothing about a field edge). If no method passes, the ACR1581
+   uses "ask the user to lift and re-place the STICKER" (N-1 option c).
+6. **Default for unknown readers** ("standard (untested)"): whether RF off/on stays the default or becomes opt-in per
+   verified reader (N-2).
+7. **Docs:** the ACR1581 added to the supported-reader list (`docs/<lang>/sticker-nfc.md`, `nfc.reader_unsupported`
+   suggestion) once verified (N-5).
+
+### Decisions requiring user confirmation (addition 2026-11-24)
+
+| # | Question | Options | Recommendation | ADR |
+|---|---|---|---|---|
+| N-1 | Field recovery on the ACR1581 | a) `SCardReconnect` with unpower; b) disconnect with unpower + connect; c) no automatic recovery — ask the user to lift and re-place the STICKER | c) until a bench check with you present shows a) or b) passing, then the passing one | ADR-0412 |
+| N-2 | Field recovery for unknown ("standard (untested)") readers | a) RF off/on stays the default; b) RF off/on opt-in per verified reader, unknown readers use reconnect with unpower (unverified beyond the ACR1552); c) RF off/on opt-in, unknown readers ask the user to lift and re-place | not a) — a reader killed by RF off/on needs a re-plug; b) if the N-1 bench check shows reconnect with unpower working on the ACR1581 (two readers then agree), otherwise c) | ADR-0412 |
+| N-3 | Error for a firmware 2.0 that does not answer | a) new stable code (e.g. `sticker.firmware_not_answering`); b) same `sticker.legacy_firmware`, text varied by registers; c) docs only | a): the name "legacy firmware" itself is wrong for this unit, and a new id gets its own troubleshooting entry | ADR-0413 |
+| N-4 | "cycle" in `hwio nfc console` on a reader without verified RF off/on | a) use the reader's recovery method and print which; b) refuse with an explanation; c) send RF off/on only with `--force` | a): the console then shows what the session would do | ADR-0412 |
+| N-5 | ACR1581 in the supported-reader list (docs, error text, `hwio nfc readers` note) | a) after the HIL run of step 17 on it passes; b) now, with the RF caveat | a): only verified readers are listed as tested | — |
+| N-6 | Bench check for N-1 | a) a short session with you at the bench (re-plug ready), recorded in this plan like the feasibility record; b) only after the key file for 2162164514 is provided, together with step 17 | a) now for repeated recoveries and the idle > 120 s case (plain channel, no key needed); the after-`reboot` case waits for the key file | — |
+
+### Implementation steps (addition 2026-11-24, not approved yet)
+
+- [ ] 18. `ReaderQuirks`: field-recovery method per entry (ADR-0412); ACR1552 `RfDataObjects`; ACR1581 entry
+      (`AskUser` until N-1 is verified); unknown readers per N-2; `hwio nfc readers` shows the method.
+      `IPcscApi::reconnect` if N-1 / N-2 choose `SCardReconnect`.
+- [ ] 19. `Iso15693Link::cycleField` and `hwio nfc console` "cycle" follow the reader's method (N-4); "ask the user"
+      surfaces as a session state / CLI prompt ("Lift the STICKER and place it back.") and waits for the tag.
+- [ ] 20. MB_EN cleared on every exit path of `MailboxSession` while the link is alive.
+- [ ] 21. Bootstrap failure classification and the new error (ADR-0413, N-3): static GPO / MB_MODE reads on the
+      failure path only, texts en/cs/de/pl/sk, troubleshooting entry in the docs.
+- [ ] 22. Error suggestion for a recovery that lost the reader (re-plug).
+- [ ] 23. Bench check of N-1 with the user present (N-6); record the APDUs and results here like the feasibility
+      record; set the ACR1581 entry accordingly.
+- [ ] 24. Docs: ACR1581 in the reader list (N-5), the battery hint, the lift-and-replace hint for `AskUser` readers.
+
+### Tests (addition 2026-11-24)
+
+Fake PC/SC (unit and CLI end-to-end; new scenarios in `tests/nfc_scenarios/`):
+- `acr1581_rf_kills`: a fake reader named `ACS ACR1581 1S Dual Reader [ACR1581 1S Dual Reader PICC] 00 00` that, on
+  the RF off/on data objects, reports the card removed and never re-detects it until a simulated re-plug. **Any RF
+  off/on APDU sent to it fails the test.** `basic-info`, `config set --save` (reboot window), an idle > 110 s session
+  and console "cycle" must all run without sending it and end as the chosen method says.
+- Unknown reader: the default of N-2 (which APDUs / calls are sent for a field recovery).
+- `firmware_hung`: VCC_ON = 1, MB_EN sticks, request never read (RF_PUT stays, then HOST_MISS), GPO `0xD8`,
+  MB_MODE = 1, plus a stale `hio.stck:inf` NDEF record saying 1.4.0 → the new error of N-3; the test asserts that the
+  NDEF area is never read for identity (or its content does not change the result).
+- `legacy` (existing, MB_EN refused, MB_MODE = 0, GPO `0xC8`) still → `sticker.legacy_firmware`.
+- After every failing exit (no reply, unsupported config version, another STICKER, cancel, mid-session error) the fake
+  tag's MB_CTRL_Dyn has MB_EN = 0 when the link was still alive.
+- The fake ST25DV gains the static GPO and MB_MODE registers and an optional NDEF record (only as far as these tests
+  need).
+
+HIL on the ACR1581 (step 17, `HWIO_HIL=1`; only with the user present while the recovery method is unverified):
+- The recovery method of N-1: 20 recoveries in a row without losing the reader; after `command reboot` the bootstrap
+  succeeds within the reboot window with no user action (needs the key file); after > 120 s idle the next command
+  answers after the recovery, and (control) does not answer after the same idle without it.
+- MB_EN = 0 after a normal end and after a failed command (read `AD 0D` with `hwio nfc console`).
+- Basic info, claim info, and the step 17 list once the key file for 2162164514 is provided.
+- The hung-firmware state cannot be produced on demand; it is covered by the fake scenario only. If it is seen again,
+  `tools/nfc-probe` output (EH_CTRL_Dyn, MB_CTRL_Dyn, GPO, MB_MODE) is recorded here.

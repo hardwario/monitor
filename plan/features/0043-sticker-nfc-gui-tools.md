@@ -5,6 +5,10 @@
 - **Author:** Matej Strnad (with Claude), 2026-11-06
 - **Related ADRs:** ADR-0340–ADR-0351
 - **Depends on:** [0041](0041-sticker-nfc-backend-cli.md), [0042](0042-sticker-nfc-gui-core.md)
+- **Amendment 2026-11-24:** screens are pages or views, never modal dialogs (plan
+  [0052](0052-views-instead-of-dialogs.md), ADR-0386, ADR-0387); see "Views, not dialogs" under User experience. This
+  applies an existing rule and needs no new ADR; the open UX questions it raises are listed under Risks and open
+  points.
 
 ## Context
 
@@ -47,6 +51,23 @@ Text and layout follow 0042 (cards, `ConfirmDialog`, `ErrorPanel`). Notable text
 - Key file not writable: "The new key could not be saved to the key file, so nothing was sent to the STICKER."
 - Raw console refusal: "Lock commands are blocked: they make the tag read-only for ever."
 
+### Views, not dialogs (*added 2026-11-24*)
+
+Plan 0052 (ADR-0386, ADR-0387) applies to every screen of this plan:
+- The **template editor** (including its **diff review** before "apply to the tag"), the **batch** scan list, the
+  **history** download and charts, the **1-Wire slots**, **LoRaWAN keys**, **vendor changes** and the **debug tools**
+  (raw NFC console, re-arm claim, write claim code) are **pages** (of the STICKER tab's Tools page or of the global
+  STICKER templates area) or **content views** in the page area in the sense of ADR-0387 (header with title and
+  × Close / Back, scrolling content, pinned footer, `ViewFrame.qml`) — **never modal dialogs**.
+- Which of them is a page and which a content view is not decided yet (open points 1, 2 and 4 under Risks); nothing here makes any of
+  them a `Popup` / `Dialog`.
+- Yes/no **confirmations stay `ConfirmDialog`** (small modal over the view that asked) wherever this plan asks for a
+  confirmation or a guard (e.g. vendor reset, change secret key, the 1-Wire unsaved guard). This amendment adds no
+  new confirmations.
+- Native file dialogs (template / config / CSV import and export) stay native (ADR-0387).
+- No new decision: this only applies plan 0052's rule. Where 0052's rules leave a real UX choice open, it is listed as
+  an open point, not decided here.
+
 ## CLI
 
 None (0041).
@@ -72,6 +93,8 @@ Settings: `sticker/templatesDir`. Charts drawn with QtQuick `Shapes` (no new mod
 
 - [ ] 1. Tools page shell + Settings advanced toggle wiring.
 - [ ] 2. Templates (list, editor reusing the 0042 config form, apply with diff review, import/export, migration notice).
+      *2026-11-24:* editor and diff review are a page or content view (plan 0052), not a dialog; the editor's alarm
+      section uses the 0042 alarm wizard (ADR-0411; where it runs outside a device tab is open point 5).
 - [ ] 3. Batch scan + export.
 - [ ] 4. Config file export/import in the Configuration bar.
 - [ ] 5. History page + CSV export.
@@ -86,6 +109,8 @@ Settings: `sticker/templatesDir`. Charts drawn with QtQuick `Shapes` (no new mod
 - ViewModel unit tests on fake scenarios (template apply diff, batch dedupe, history paging/cancel, vendor reset with a
   read-only key file → nothing sent).
 - Qt Quick tests for confirmations and guards; qmllint, clang-tidy, ASan/TSan, translations.
+- *Added 2026-11-24:* Qt Quick tests check that no tool screen is a `Popup` / `Dialog` (only `ConfirmDialog` and native
+  file dialogs), and the behaviour on a tab switch during batch scan / history download as decided for open point 1.
 - Manual on Linux with ACR1552 and two STICKERs: batch of 2, template apply, history export opened in a spreadsheet,
   change key and read again with the updated CSV.
 
@@ -94,3 +119,21 @@ Settings: `sticker/templatesDir`. Charts drawn with QtQuick `Shapes` (no new mod
 - Vendor reset without a reply leaves the outcome unknown; the UI must guide "read device info" and rely on the CSV
   keeping both keys (ADR-0344).
 - History of 4000 records at ~4 s per page worst case: show progress and allow Cancel.
+
+### Open points added 2026-11-24 (views instead of dialogs; for the user, not decided)
+
+1. **Long operations vs. ADR-0387 tab switching.** ADR-0387 content views are one at a time app-wide and close on a
+   tab switch unless they run an operation. Batch scan (until stopped), history download (minutes) and a template
+   editor with unsaved edits would be closed or would block other content views. Options: make them **pages** of the
+   Tools page / templates area (they keep their state per tab like any page) or **content views** with "runs an
+   operation" covering scan / download / unsaved edits.
+2. **Template apply diff review**: a step of the template page/view, or a wizard (ADR-0386, one per tab) "Apply
+   template" with steps choose → read device → review diff → write.
+3. **Short text prompts** (rename template, new template from hex, write claim code token) and the **vendor-change
+   progress** (change secret key / vendor reset, up to the 130 s reboot window): ADR-0387 does not cover small input
+   prompts. Options: inline fields in the page / a content view / a wizard for the vendor changes (explain → confirm →
+   progress → result, like the Manager screens).
+4. The **global STICKER templates area**: a global page (like Settings) or a content view over the current tab.
+5. **Alarm wizard in the template editor**: the editor reuses the 0042 form, whose alarm editor is a per-tab wizard
+   view (ADR-0411). In the global templates area there is no device tab; options: the global wizard instance
+   (ADR-0386: one global wizard at a time) or the template editor lives in a tab.

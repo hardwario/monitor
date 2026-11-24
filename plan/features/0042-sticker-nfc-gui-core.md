@@ -4,7 +4,11 @@
 - **Milestone:** STICKER NFC (plan 2 of 3, ADR-0349)
 - **Author:** Matej Strnad (with Claude), 2026-11-06
 - **Related ADRs:** ADR-0340–ADR-0351; ADR-0003, ADR-0027, ADR-0043, ADR-0049, ADR-0059, ADR-0061, ADR-0081,
-  ADR-0172, ADR-0228
+  ADR-0172, ADR-0228; *added 2026-11-24:* ADR-0386, ADR-0387 (plan 0052, views instead of dialogs), ADR-0067 (wizard
+  engine), ADR-0411 (alarm editor is a wizard view)
+- **Amendment 2026-11-24:** the alarm add/edit screen is a wizard view, not a dialog (user decision 2026-11-23,
+  ADR-0411); all other screens of this plan follow plan 0052 (content in the page area, only `ConfirmDialog`
+  confirmations stay modal). Amended passages are marked "2026-11-24".
 - **Depends on:** [0041](0041-sticker-nfc-backend-cli.md) (all backend operations, `StickerSession`, `KeyStore`)
 
 ## Context
@@ -52,6 +56,13 @@ Manager's per-command result rendering (`widgets/sticker_command_views.dart`).
 - "Read from device" (paged `get_config`) fills the form; sections: **LoRaWAN**, **Measurement & reporting**,
   **Sensors**, **History**, **Alarms** (list + add/edit/delete dialog with the Manager alarm-wizard steps),
   **Keys** (LoRaWAN keys, masked with reveal).
+  - *Amended 2026-11-24 (ADR-0411):* **Alarms** = list + "Add alarm" / "Edit" / "Delete". Add and Edit open a
+    **wizard view** in the tab's page area (the tab's `WizardViewModel`, ADR-0386; `WizardView.qml`) with the Manager
+    alarm-wizard steps — not a dialog and not a single content view. Finishing the wizard changes the form only
+    (the alarm row is highlighted as changed; nothing is sent until "Save to device"); Cancel leaves the form as it
+    was. While another wizard of the tab runs the alarm wizard is refused and the running one is shown; the rail
+    stays usable (Configuration can be looked at while the alarm wizard is open). Delete asks with `ConfirmDialog`
+    (plan 0052 keeps confirmations modal).
 - Changed fields are highlighted; pinned action bar: "Save to device" (writes only changed fields, `save` on the last
   frame; the device restarts), "Revert to read values", payload-size meter (frames needed).
 - Validation from the settings schema (ranges, enums, hex lengths) before anything is sent; invalid fields block save.
@@ -76,6 +87,14 @@ None (0041 covers it).
   `config/*Section.qml`, `AlarmDialog.qml`, `UnknownStickerView.qml`; Settings `qml/settings/StickerSection.qml`.
   Components reused: `SettingsRow`, `HButton`, `ConfirmDialog`, `WarningBanner`, `ErrorPanel`, `StepSpinBox`, flash
   "card" layout (ADR-0049).
+  - *Amended 2026-11-24 (ADR-0411):* no `AlarmDialog.qml`. The alarm editor is a wizard: a C++ wizard class
+    (ADR-0067, e.g. `StickerAlarmWizard` in `app/gui/src/wizard/`, id `sticker-alarm`) registered in the
+    `WizardRegistry` and run by the STICKER tab's `WizardViewModel` (ADR-0386); its steps follow the Manager alarm
+    wizard; field-editing steps use controls in `qml/sticker/config/` hosted by `components/WizardView.qml`. On Finish
+    the wizard writes the alarm into `sticker_config_view_model`'s alarm list model (form only). Only
+    `ConfirmDialog` stays a dialog (destructive commands, delete alarm, unsaved-changes guard, the wizard's own
+    Cancel question).
+    `UnknownStickerView.qml` is a view of the tab's page area, not a dialog (plan 0052).
 - Settings keys: `sticker/keysFile` (path), `sticker/advancedTools` (bool), `ui/lastTransport` value `nfc`.
 - Errors shown with `ErrorPanel` (`hwio::Error` from 0041); `nfc.no_reader` and `dependency.pcsc_not_found` link to
   the Troubleshooting wizard / Doctor.
@@ -88,6 +107,7 @@ None (0041 covers it).
 | Tag lifted off the reader | keep tab read-only / close tab | Keep tab read-only (unsaved edits kept) | — |
 | "Write without saving" | offer / only "Save to device" | Only "Save to device" | — |
 | Commands grouping | as listed / Manager order | As listed (Tools, Maintenance, Reset) | — |
+| Alarm add/edit screen (*added 2026-11-24*) | wizard view / single content view / dialog | Wizard view, Manager alarm-wizard steps (2026-11-23) | ADR-0411 |
 
 ## Implementation steps
 
@@ -96,6 +116,8 @@ None (0041 covers it).
 - [ ] 3. Info page.
 - [ ] 4. Commands page with confirmations and reboot-window progress.
 - [ ] 5. Configuration form model + sections + alarm dialog + action bar + unsaved guard.
+      *Amended 2026-11-24 (ADR-0411):* "alarm dialog" → alarm **wizard** (wizard class with the Manager alarm-wizard
+      steps, run in the tab's wizard view; ViewModel unit tests for its steps and validation).
 - [ ] 6. Translations (en/cs/de/pl/sk), glossary update.
 - [ ] 7. Qt Quick tests (fake NFC scenarios), ViewModel unit tests; screenshots for docs (LFS).
 - [ ] 8. User docs: GUI part of "STICKER over NFC".
@@ -104,6 +126,10 @@ None (0041 covers it).
 
 - ViewModel unit tests on the fake PC/SC scenarios from 0041; Qt Quick tests for picker, commands confirm, config
   validation and unsaved guard.
+- *Added 2026-11-24 (ADR-0411):* alarm wizard — unit tests of the wizard class (steps, back/next, validation, Finish
+  changes the form only, Cancel changes nothing); Qt Quick test: add and edit an alarm in the wizard view, rail switch
+  to Configuration and back keeps the step, second wizard in the tab refused, delete via `ConfirmDialog`, wizard
+  footer fits at 960 × 600 in Czech (as plan 0052).
 - `all_qmllint`, clang-tidy, ASan/TSan, `check_translations`.
 - Manual on Linux with the ACR1552: read config, change interval, save, reboot window, tag removed mid-read; Windows and
   macOS smoke test.
@@ -114,3 +140,12 @@ None (0041 covers it).
   QML changes beyond labels.
 - Field-on-continuously behaviour (0041 risk 2) shows up as UX: the tab must say clearly when to lift and re-place the
   STICKER if field cycling does not recover it.
+- *Open points added 2026-11-24 (alarm wizard, ADR-0411; to be decided with the user before step 5):*
+  1. How the field-editing steps map onto the ADR-0067 step kinds (an `Embedded` step with a named alarm-fields
+     control, or a new step kind).
+  2. How the launcher tells the wizard "add" or "edit alarm N" (today `WizardLauncher` passes a wizard id and, for
+     troubleshooting, an `ErrorInfo`).
+  3. What happens to an open alarm wizard when the form is replaced underneath it: "Read from device", "Revert to read
+     values", the tag changing, or the tab going read-only because the tag left the reader (cancel the wizard / keep
+     it and apply to the new form / ask).
+  4. Whether the unsaved-changes guard counts an open alarm wizard as unsaved changes.
