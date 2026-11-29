@@ -324,6 +324,8 @@ W systemie Linux częstą przyczyną jest brak uprawnień USB; zobacz [Dostęp U
 
 To jest ostrzeżenie; J-Link nadal działa. `hwio doctor` również je zgłasza. W HARDWARIO Monitor pasek nad konsolą oferuje **Rozłącz i zaktualizuj…**: karta się rozłącza, strona pokazuje obecne i nowe firmware, a po **Aktualizuj** J-Link zostaje zaktualizowany (ok. 10–30 s; nie odłączaj go) i karta łączy się ponownie. **Nie teraz** ukrywa pasek dla tego J-Linka do zamknięcia aplikacji. Gdy firmware sondy jest nowsze niż biblioteka, komunikat brzmi „The J-Link firmware is newer than the J-Link library.” W takim przypadku zaktualizuj zamiast tego J-Link Software.
 
+Gdy firmware J-Linka nie da się porównać z firmware biblioteki, `hwio doctor` pokazuje „J-Link firmware: Could not be verified”, a diagnostyka w HARDWARIO Monitor **Nie można zweryfikować**: pominięte sprawdzenie, nie ostrzeżenie; J-Link nadal działa. `hwio jlink update-firmware` pozostawia wtedy decyzję bibliotece J-Link; gdy nie ma nic do zapisania, polecenie informuje, że wersji nie dało się porównać. Gdy J-Link jest używany przez kartę HARDWARIO Monitor, diagnostyka pokazuje stan odczytany przez kartę przy połączeniu zamiast „Nie sprawdzono: J-Link jest w użyciu”.
+
 <a id="probe.firmware_update_failed"></a>
 #### `probe.firmware_update_failed`
 
