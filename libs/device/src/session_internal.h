@@ -113,6 +113,13 @@ struct ProbeIdentified {
     jlink::ProbeInfo probe;
 };
 
+// Plan 0060 B5 (ADR-0428): the probe firmware status the worker read at its first open of the
+// probe, for every status (Outdated / Newer also come with the probe.firmware_outdated warning);
+// sets DeviceSession::probeFirmwareNotice().
+struct ProbeFirmwareRead {
+    ProbeFirmwareNotice notice;
+};
+
 // The console file the worker writes now (opened, continued in a .partN file, or stopped after a
 // write failure: empty); sets DeviceSession::consoleFile() (plan 0002, amended by 0005).
 struct ConsoleFileChanged {
@@ -138,9 +145,10 @@ struct IdentityAdopted {
 };
 
 // M6 (ADR-0104): hwio::device::PromptSeen, the RTT shell prompt after output.
-using WorkerEvent = std::variant<ConsoleLine, ConnectionEvent, Warning, ProbeIdentified,
-                                 ConsoleFileChanged, OperationProgressEvent, OperationFinishedEvent,
-                                 DiagnoseStepEvent, PromptSeen, IdentityAdopted>;
+using WorkerEvent =
+    std::variant<ConsoleLine, ConnectionEvent, Warning, ProbeIdentified, ProbeFirmwareRead,
+                 ConsoleFileChanged, OperationProgressEvent, OperationFinishedEvent,
+                 DiagnoseStepEvent, PromptSeen, IdentityAdopted>;
 
 // The events the event queue may drop when it is full: shell and log output (Direction::Out).
 // Echoes of written commands (Direction::In) are kept, so a caller that counts the written lines

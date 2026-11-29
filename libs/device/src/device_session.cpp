@@ -936,10 +936,13 @@ void DeviceSession::drainEvents() {
                 },
                 [&](const Warning& item) {
                     flushBatch();
-                    m_probeFirmware = item.probeFirmware;
+                    if (item.probeFirmware) {
+                        m_probeFirmware = item.probeFirmware; // with the library firmware
+                    }
                     emit warning(item.error);
                 },
                 [&](detail::ProbeIdentified& identified) { m_probe = std::move(identified.probe); },
+                [&](detail::ProbeFirmwareRead& read) { m_probeFirmware = std::move(read.notice); },
                 [&](detail::ConsoleFileChanged& changed) {
                     m_consoleFile = std::move(changed.file);
                 },

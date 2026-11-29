@@ -356,6 +356,11 @@ private:
         if (!m_firmwareChecked) {
             m_firmwareChecked = true;
             const jlink::FirmwareStatus status = m_probe->firmwareStatus();
+            // Plan 0060 B5 (ADR-0428): every status is kept by the session (the GUI's diagnostics
+            // ask it for their own probe); the library firmware only for the warning below.
+            emitEvent(ProbeFirmwareRead{
+                .notice = ProbeFirmwareNotice{
+                    .status = status, .probeFirmware = info->firmware, .libraryFirmware = {}}});
             // Unknown is not reported: nothing is known to be wrong (review R11).
             if (status == jlink::FirmwareStatus::Outdated ||
                 status == jlink::FirmwareStatus::Newer) {

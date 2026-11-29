@@ -45,6 +45,7 @@
 #include <optional>
 #include <stop_token>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <utility>
 #include <vector>
@@ -273,31 +274,44 @@ CheckResult checkProbes(const Check& check, const EnvironmentContext& context, S
 
 // ---- probe-firmware ----------------------------------------------------------------------------
 
-// The firmware of a probe in the report facts.
+// The firmware of a probe in the report facts (`firmware`: the probe's firmware string, when
+// known).
 void recordFirmware(const EnvironmentContext& context, std::uint32_t serial,
-                    const device::ProbeDetails& details) {
+                    jlink::FirmwareStatus status, std::optional<std::string_view> firmware) {
     if (!context.facts) {
         return;
     }
     for (EnvironmentFacts::Probe& fact : context.facts->probes) {
         if (fact.info.serialNumber == serial) {
-            fact.info.firmware = details.probe.firmware;
-            fact.firmware = details.firmwareStatus;
+            if (firmware) {
+                fact.info.firmware = std::string(*firmware);
+            }
+            fact.firmware = status;
         }
     }
 }
 
 // probe.firmware_outdated for an outdated or newer probe firmware.
-Error outdatedError(std::uint32_t serial, const device::ProbeDetails& details) {
-    Error error = makeError(ErrorCode::ProbeFirmwareOutdated,
-                            std::format("J-Link {} firmware: {}; library: {}", serial,
-                                        details.probe.firmware, details.libraryFirmware));
-    if (details.firmwareStatus == jlink::FirmwareStatus::Newer) {
+Error outdatedError(jlink::FirmwareStatus status, std::string detail) {
+    Error error = makeError(ErrorCode::ProbeFirmwareOutdated, std::move(detail));
+    if (status == jlink::FirmwareStatus::Newer) {
         setText(error, ErrorText::Message, "hwio::device",
                 QT_TRANSLATE_NOOP("hwio::device",
                                   "The J-Link firmware is newer than the J-Link library."));
     }
     return error;
+}
+
+// Plan 0060 B5 (ADR-0428): the status a session of this process read when it opened a probe
+// whose lock this process holds (the GUI's own console); nullopt for another process's lock, a
+// session that has not read it, or without a lookup (the CLI).
+std::optional<jlink::FirmwareStatus> ownSessionFirmware(const EnvironmentContext& context,
+                                                        const device::ProbeLockOwner& owner,
+                                                        std::uint32_t serial) {
+    if (!context.ownSessionFirmware || owner.pid != QCoreApplication::applicationPid()) {
+        return std::nullopt;
+    }
+    return context.ownSessionFirmware(serial);
 }
 
 CheckResult checkFirmware(const Check& check, const EnvironmentContext& context, SharedState& state,
@@ -325,12 +339,32 @@ CheckResult checkFirmware(const Check& check, const EnvironmentContext& context,
     int checked = 0;
     int unknown = 0;
     int inUse = 0;
+    // A probe whose status is known; `detail` makes the outdated error's detail.
+    const auto judge = [&](jlink::FirmwareStatus status, const auto& detail) {
+        ++checked;
+        if (status == jlink::FirmwareStatus::Unknown) {
+            ++unknown; // not a failure: nothing is known to be wrong (review R11, HIL 2026-10-16)
+        } else if (status != jlink::FirmwareStatus::Current && !outdated) {
+            outdated = outdatedError(status, detail());
+        }
+    };
     for (const jlink::ProbeInfo& probe : usbProbes) {
         if (stop.stop_requested()) {
             break;
         }
-        if (device::ProbeLock::owner(probe.serialNumber, options.lockDirectory)) {
-            ++inUse; // a session holds it: not opened here (ADR-0058)
+        if (const auto owner =
+                device::ProbeLock::owner(probe.serialNumber, options.lockDirectory)) {
+            const auto own = ownSessionFirmware(context, *owner, probe.serialNumber);
+            if (!own) {
+                ++inUse; // a session holds it: not opened here (ADR-0058)
+                continue;
+            }
+            const jlink::FirmwareStatus status = *own;
+            recordFirmware(context, probe.serialNumber, status, std::nullopt);
+            judge(status, [&] {
+                return std::format("J-Link {} firmware: {} (read by this application's session)",
+                                   probe.serialNumber, jlink::firmwareStatusId(status));
+            });
             continue;
         }
         auto details = device::inspectProbe(registry, *state.location, probe.serialNumber);
@@ -346,13 +380,13 @@ CheckResult checkFirmware(const Check& check, const EnvironmentContext& context,
             }
             continue;
         }
-        ++checked;
-        recordFirmware(context, probe.serialNumber, *details);
-        if (details->firmwareStatus == jlink::FirmwareStatus::Unknown) {
-            ++unknown; // not a failure: nothing is known to be wrong (review R11, HIL 2026-10-16)
-        } else if (details->firmwareStatus != jlink::FirmwareStatus::Current && !outdated) {
-            outdated = outdatedError(probe.serialNumber, *details);
-        }
+        const device::ProbeDetails& inspected = *details;
+        recordFirmware(context, probe.serialNumber, inspected.firmwareStatus,
+                       inspected.probe.firmware);
+        judge(inspected.firmwareStatus, [&] {
+            return std::format("J-Link {} firmware: {}; library: {}", probe.serialNumber,
+                               inspected.probe.firmware, inspected.libraryFirmware);
+        });
     }
     if (outdated) {
         return problemResult(check, CheckStatus::Warning, std::move(*outdated));
@@ -371,8 +405,10 @@ CheckResult checkFirmware(const Check& check, const EnvironmentContext& context,
                        .toStdString());
     }
     if (unknown > 0) {
-        return okResult(check,
-                        QCoreApplication::translate("hwio::diag", "Not known").toStdString());
+        // Plan 0060 B4 (ADR-0428): not a problem, but not a pass either: neutral (Skipped).
+        return skippedResult(
+            check,
+            QCoreApplication::translate("hwio::diag", "Could not be verified").toStdString());
     }
     if (inUse > 0) {
         return okResult(check, QCoreApplication::translate(
