@@ -224,6 +224,32 @@ TEST_F(FakeJLinkCli, UpdateFirmwareNeedsConfirmationWhenNotInteractive) {
     const QJsonObject result = data(envelopes(updated.out).at(0));
     EXPECT_EQ(result.value(QStringLiteral("before")).toString(), QStringLiteral("outdated"));
     EXPECT_TRUE(result.value(QStringLiteral("updated")).toBool());
+    EXPECT_FALSE(result.contains(QStringLiteral("verified"))); // only when not verified
+}
+
+// Plan 0060 B4 (ADR-0428): a probe whose firmware cannot be compared (Unknown) and a library
+// that has nothing to write (checksum 0, ADR-0261) is not reported as "up to date".
+TEST_F(FakeJLinkCli, UpdateFirmwareUnknownChecksum0) {
+    useScenario(R"({"probes": [{"serialNumber": 801053289,
+        "firmware": "J-Link V11 custom A", "libraryFirmware": "J-Link V11 custom B",
+        "updateResult": "unchanged"}]})");
+    const RunResult human =
+        hwio({QStringLiteral("jlink"), QStringLiteral("update-firmware"), QStringLiteral("--yes")});
+    EXPECT_EQ(human.exitCode, 0) << human.err;
+    EXPECT_NE(human.out.find("The J-Link library has no newer firmware for J-Link 801053289 (its "
+                             "version could not be compared)."),
+              std::string::npos)
+        << human.out;
+    EXPECT_EQ(human.out.find("up to date"), std::string::npos) << human.out;
+
+    const RunResult json = hwio({QStringLiteral("--json"), QStringLiteral("jlink"),
+                                 QStringLiteral("update-firmware"), QStringLiteral("--yes")});
+    EXPECT_EQ(json.exitCode, 0) << json.err;
+    const QJsonObject result = data(envelopes(json.out).at(0));
+    EXPECT_EQ(result.value(QStringLiteral("serialNumber")).toInteger(), 801053289);
+    EXPECT_FALSE(result.value(QStringLiteral("updated")).toBool());
+    ASSERT_TRUE(result.value(QStringLiteral("verified")).isBool());
+    EXPECT_FALSE(result.value(QStringLiteral("verified")).toBool(true));
 }
 
 TEST_F(FakeJLinkCli, CommandVersionJson) {

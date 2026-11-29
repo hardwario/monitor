@@ -345,6 +345,8 @@ Unter Linux sind fehlende USB-Berechtigungen eine häufige Ursache; siehe [USB-Z
 
 Dies ist eine Warnung; der J-Link funktioniert weiter. `hwio doctor` meldet es ebenfalls. In HARDWARIO Monitor bietet die Leiste über der Konsole **Trennen und aktualisieren…** an: Der Tab wird getrennt, eine Seite zeigt die aktuelle und die neue Firmware, und nach **Aktualisieren** wird der J-Link aktualisiert (etwa 10–30 s; nicht abziehen) und der Tab verbindet sich wieder. **Nicht jetzt** blendet die Leiste für diesen J-Link aus, bis die App geschlossen wird. Ist die Firmware der Probe neuer als die Bibliothek, lautet die Meldung „The J-Link firmware is newer than the J-Link library.“ Aktualisieren Sie in diesem Fall stattdessen die J-Link Software.
 
+Lässt sich die Firmware des J-Links nicht mit der der Bibliothek vergleichen (bei manchen J-Link EDU), zeigt `hwio doctor` „J-Link firmware: Could not be verified“ und die Diagnose in HARDWARIO Monitor **Konnte nicht überprüft werden**: eine übersprungene Prüfung, keine Warnung; der J-Link funktioniert weiter. `hwio jlink update-firmware` überlässt die Entscheidung dann der J-Link-Bibliothek; hat sie nichts zu schreiben, meldet der Befehl, dass die Version nicht verglichen werden konnte. Verwendet ein Tab von HARDWARIO Monitor den J-Link, zeigt die Diagnose den Status, den der Tab beim Verbinden gelesen hat, statt „Nicht geprüft: Der J-Link wird verwendet“.
+
 <a id="probe.firmware_update_failed"></a>
 #### `probe.firmware_update_failed`
 
