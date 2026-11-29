@@ -269,8 +269,16 @@ Phase B (rc.6)
       `CommandWithoutOutputWarns`; HIL `Hil.CommandRightAfterResetAnswers` (one in-process `DeviceSession`: reset
       + `kernel uptime` ×10) and `Hil.CommandInNewProcessDuringRebootAnswers` (`kernel reboot cold`, then a new
       session at once).
-- [ ] B3 `probe.not_found` with connected probes listed (D10). Tests: `Probe.NotFoundListsConnectedSerialNumbers`,
+- [x] B3 `probe.not_found` with connected probes listed (D10). Tests: `Probe.NotFoundListsConnectedSerialNumbers`,
       network probes excluded, empty list unchanged (0047 path).
+      Done 2026-11-29 (`strnad/impl-0060-b3`, on plan 0047's branch): `diag::serialNotConnectedError()` next to
+      0047's `noProbeError()` in `libs/core/usb_probe_scanner`, called from `JLinkProbe::open()` when the serial
+      number is not listed, is not a network J-Link and USB J-Links are listed; message, cause and suggestion as
+      in "User experience" (both languages, ADR-0374). More than eight: the first eight, then "…". Only network
+      J-Links listed, or the serial number is a network J-Link: unchanged texts. Tests also
+      `Probe.NotFoundListsAtMostEightSerialNumbers`, `Probe.NotFoundExcludesNetworkProbes`,
+      `Probe.NotFoundWithNoProbeListedIsUnchanged`, CLI e2e `FakeJLinkCli.OtherSerialNumberListsTheConnectedProbes`;
+      docs (`probe.not_found`, five languages) and cs / de / pl / sk translations.
 - [x] B4 Unknown firmware status presentation (D8). Tests: diag check `ProbeFirmwareUnknownIsSkipped`; CLI e2e
       `UpdateFirmwareUnknownChecksum0` text and `verified:false`.
       Done 2026-11-29 (`strnad/impl-0060-phase-b`): `jlink::JLinkProbe::updateFirmware()` returns

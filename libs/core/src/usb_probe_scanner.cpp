@@ -10,6 +10,7 @@
 #include "usb_probe_cfgmgr.h"
 
 #include <QString>
+#include <QStringLiteral>
 #include <QtSystemDetection>
 #include <QtTranslation>
 
@@ -26,6 +27,8 @@
 #include <limits>
 #include <memory>
 #include <optional>
+#include <ranges>
+#include <span>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -203,6 +206,36 @@ Error driverMissingError(const std::vector<UsbProbeDevice>& devices) {
                                             "probe.driver_missing cause with the reason"),
                          {*reason}));
     }
+    return error;
+}
+
+Error serialNotConnectedError(std::uint32_t serialNumber, std::span<const std::uint32_t> connected,
+                              std::string detail) {
+    QString list;
+    for (const std::uint32_t serial : connected | std::views::take(maxListedSerialNumbers)) {
+        if (!list.isEmpty()) {
+            list += QStringLiteral(", ");
+        }
+        list += QString::number(serial);
+    }
+    if (connected.size() > maxListedSerialNumbers) {
+        list += QStringLiteral(", …");
+    }
+    Error error = makeError(ErrorCode::ProbeNotFound, std::move(detail));
+    setText(
+        error, ErrorText::Message,
+        coreText(QT_TRANSLATE_NOOP3("hwio::core", "No J-Link with serial number %1 is connected.",
+                                    "probe.not_found message, other J-Links connected"),
+                 {serialNumber}));
+    setText(error, ErrorText::Cause,
+            coreText(QT_TRANSLATE_NOOP3("hwio::core", "Connected J-Links: %1.",
+                                        "probe.not_found cause, other J-Links connected"),
+                     {list}));
+    setText(error, ErrorText::Suggestion,
+            coreText(QT_TRANSLATE_NOOP3(
+                         "hwio::core", "Use one of these serial numbers, or connect the J-Link %1.",
+                         "probe.not_found suggestion, other J-Links connected"),
+                     {serialNumber}));
     return error;
 }
 

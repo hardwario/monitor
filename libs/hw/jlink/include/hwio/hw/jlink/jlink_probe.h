@@ -60,6 +60,8 @@ public:
     // Opens the probe with `serialNumber`, or the first listed probe when nullopt, suppresses every
     // SEGGER dialog and disables the automatic firmware update (before and after Open; never
     // updates the firmware). Errors: probe.not_found, probe.open_failed.
+    // A serial number that is not listed while other USB J-Links are is probe.not_found naming the
+    // connected serial numbers (plan 0060 B3, diag::serialNotConnectedError()).
     // A serial number of a network J-Link is probe.not_found ("not supported for sessions yet");
     // that check lists the network J-Links only on the first failed open of a serial number
     // (review R22).
