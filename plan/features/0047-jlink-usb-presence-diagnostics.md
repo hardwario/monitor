@@ -232,7 +232,8 @@ Checks run on the diag check threads as today. The scanner is stateless and re-e
 - `origin/main` (after 2.0.0-rc.5) and `strnad/impl-0060-phase-b` (PR 24) merged into this branch.
   ADR-0371 / ADR-0372 of this plan renumbered to ADR-0441 / ADR-0442 (main uses 0371 / 0372 for plan
   0048 / 0049). The refined texts set both the translated and the English text (main's ADR-0374).
-  Main's Connect wizard starts `probe.driver_missing` on the Probe step, as `probe.not_found`.
+  Main's Connect wizard starts `probe.driver_missing` on the Probe step, as `probe.not_found`; an rc.4 peer
+  of a support session receives it as `probe.not_found` (plan 0059's baseline mapping).
 
 ## Risks and open points
 

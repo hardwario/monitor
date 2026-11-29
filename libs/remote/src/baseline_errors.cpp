@@ -138,6 +138,9 @@ constexpr std::array mappings{
     // Plan 0062 (ADR-0438): support's side only, never sent over the wire; rows for completeness.
     Mapping{.code = ErrorCode::RemoteCommandNotDelivered, .baseline = "timeout"},
     Mapping{.code = ErrorCode::RemoteWaitingForCustomer, .baseline = "remote.join_not_allowed"},
+    // Plan 0047 (ADR-0441): a J-Link without a working USB driver; for the user the same as
+    // probe.not_found (the same wizard), which an rc.4 peer receives.
+    Mapping{.code = ErrorCode::ProbeDriverMissing, .baseline = "probe.not_found"},
 };
 
 } // namespace
