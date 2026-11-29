@@ -5142,283 +5142,283 @@
         <translation>Użyj aktualizacji z przewodnikiem, która najpierw zatrzymuje aplikację: Wgraj FW › Aktualizuj firmware LTE… w aplikacji desktopowej albo `hwio chester lte flash --guided`.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1350"/>
+        <location filename="../libs/core/src/error.cpp" line="1352"/>
         <source>Cannot reach the support server.</source>
         <comment>remote.relay_unreachable message</comment>
         <translation>Nie można połączyć się z serwerem wsparcia.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1352"/>
+        <location filename="../libs/core/src/error.cpp" line="1354"/>
         <source>The network, a proxy or a firewall blocks the connection to the support server (wss://terminal.hardwario.com).</source>
         <comment>remote.relay_unreachable cause</comment>
         <translation>Sieć, serwer proxy lub zapora blokuje połączenie z serwerem wsparcia (wss://terminal.hardwario.com).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1356"/>
+        <location filename="../libs/core/src/error.cpp" line="1358"/>
         <source>Check the internet connection or try another network.</source>
         <comment>remote.relay_unreachable suggestion</comment>
         <translation>Sprawdź połączenie z internetem lub spróbuj innej sieci.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1362"/>
+        <location filename="../libs/core/src/error.cpp" line="1364"/>
         <source>The session code is not valid.</source>
         <comment>remote.code_invalid message</comment>
         <translation>Kod sesji jest nieprawidłowy.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1364"/>
+        <location filename="../libs/core/src/error.cpp" line="1366"/>
         <source>The session code must be a number: 6 digits from HARDWARIO Monitor, up to 6 digits from the web Terminal.</source>
         <comment>remote.code_invalid cause</comment>
         <translation>Kod sesji musi być liczbą: 6 cyfr z HARDWARIO Monitor, do 6 cyfr z Terminala webowego.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1368"/>
+        <location filename="../libs/core/src/error.cpp" line="1370"/>
         <source>Check the code and type it again.</source>
         <comment>remote.code_invalid suggestion</comment>
         <translation>Sprawdź kod i wpisz go ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1373"/>
+        <location filename="../libs/core/src/error.cpp" line="1375"/>
         <source>Another device is using this session code.</source>
         <comment>remote.code_collision message</comment>
         <translation>Inne urządzenie używa tego kodu sesji.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1375"/>
+        <location filename="../libs/core/src/error.cpp" line="1377"/>
         <source>Someone else shares a console under the same session code. The session was ended for safety.</source>
         <comment>remote.code_collision cause</comment>
         <translation>Ktoś inny udostępnia konsolę pod tym samym kodem sesji. Ze względów bezpieczeństwa sesja została zakończona.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1379"/>
+        <location filename="../libs/core/src/error.cpp" line="1381"/>
         <source>Start sharing again to get a new code.</source>
         <comment>remote.code_collision suggestion</comment>
         <translation>Rozpocznij udostępnianie ponownie, aby otrzymać nowy kod.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1384"/>
+        <location filename="../libs/core/src/error.cpp" line="1386"/>
         <source>The customer did not allow you to join.</source>
         <comment>remote.join_not_allowed message</comment>
         <translation>Klient nie zezwolił Ci na dołączenie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1386"/>
+        <location filename="../libs/core/src/error.cpp" line="1388"/>
         <source>The customer ended the session instead of allowing you, or did not answer within 2 minutes.</source>
         <comment>remote.join_not_allowed cause</comment>
         <translation>Klient zakończył sesję zamiast Ci zezwolić lub nie odpowiedział w ciągu 2 minut.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1390"/>
+        <location filename="../libs/core/src/error.cpp" line="1392"/>
         <source>Ask the customer to share the console again and to allow you when you join.</source>
         <comment>remote.join_not_allowed suggestion</comment>
         <translation>Poproś klienta, aby ponownie udostępnił konsolę i zezwolił Ci, gdy dołączysz.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1397"/>
+        <location filename="../libs/core/src/error.cpp" line="1399"/>
         <source>The remote session ended.</source>
         <comment>remote.host_ended message</comment>
         <translation>Sesja zdalna została zakończona.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1399"/>
+        <location filename="../libs/core/src/error.cpp" line="1401"/>
         <source>The customer ended sharing, or their device or HARDWARIO Monitor disconnected.</source>
         <comment>remote.host_ended cause</comment>
         <translation>Klient zakończył udostępnianie albo jego urządzenie lub HARDWARIO Monitor zostało odłączone.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1403"/>
+        <location filename="../libs/core/src/error.cpp" line="1405"/>
         <source>Ask the customer to share the console again if you need more time.</source>
         <comment>remote.host_ended suggestion</comment>
         <translation>Jeśli potrzebujesz więcej czasu, poproś klienta o ponowne udostępnienie konsoli.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1409"/>
+        <location filename="../libs/core/src/error.cpp" line="1411"/>
         <source>The customer denied the request.</source>
         <comment>remote.operation_denied message</comment>
         <translation>Klient odrzucił prośbę.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1411"/>
+        <location filename="../libs/core/src/error.cpp" line="1413"/>
         <source>The customer denied the operation, or did not answer within 60 seconds.</source>
         <comment>remote.operation_denied cause</comment>
         <translation>Klient odrzucił operację lub nie odpowiedział w ciągu 60 sekund.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1414"/>
+        <location filename="../libs/core/src/error.cpp" line="1416"/>
         <source>Ask the customer to allow the operation and try again.</source>
         <comment>remote.operation_denied suggestion</comment>
         <translation>Poproś klienta o zezwolenie na operację i spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1420"/>
+        <location filename="../libs/core/src/error.cpp" line="1422"/>
         <source>The customer&apos;s application supports only the console.</source>
         <comment>remote.operation_unsupported_peer message</comment>
         <translation>Aplikacja klienta obsługuje tylko konsolę.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1423"/>
+        <location filename="../libs/core/src/error.cpp" line="1425"/>
         <source>The customer uses the web Terminal, which cannot flash, erase, recover or reset the device remotely.</source>
         <comment>remote.operation_unsupported_peer cause</comment>
         <translation>Klient używa Terminala webowego, który nie potrafi zdalnie wgrać firmware, skasować, odblokować (recover) ani zresetować urządzenia.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1427"/>
+        <location filename="../libs/core/src/error.cpp" line="1429"/>
         <source>Ask the customer to share the console from HARDWARIO Monitor.</source>
         <comment>remote.operation_unsupported_peer suggestion</comment>
         <translation>Poproś klienta o udostępnienie konsoli z HARDWARIO Monitor.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1434"/>
+        <location filename="../libs/core/src/error.cpp" line="1436"/>
         <source>This firmware is not in the HARDWARIO catalog.</source>
         <comment>remote.firmware_not_in_catalog message</comment>
         <translation>Tego firmware nie ma w katalogu HARDWARIO.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1436"/>
+        <location filename="../libs/core/src/error.cpp" line="1438"/>
         <source>Remote flashing accepts only firmware from the HARDWARIO firmware catalog, identified by its ID.</source>
         <comment>remote.firmware_not_in_catalog cause</comment>
         <translation>Zdalne wgrywanie akceptuje tylko firmware z katalogu firmware HARDWARIO, wskazane jego identyfikatorem.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1440"/>
+        <location filename="../libs/core/src/error.cpp" line="1442"/>
         <source>Check the firmware ID, or ask the customer to flash a file locally.</source>
         <comment>remote.firmware_not_in_catalog suggestion</comment>
         <translation>Sprawdź identyfikator firmware lub poproś klienta o lokalne wgranie pliku.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1446"/>
+        <location filename="../libs/core/src/error.cpp" line="1448"/>
         <source>Unexpected data in the remote session.</source>
         <comment>remote.protocol_error message</comment>
         <translation>Nieoczekiwane dane w sesji zdalnej.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1448"/>
+        <location filename="../libs/core/src/error.cpp" line="1450"/>
         <source>The support server or the other participant sent data that HARDWARIO Monitor does not understand. It was ignored, or the session was ended for safety.</source>
         <comment>remote.protocol_error cause</comment>
         <translation>Serwer wsparcia lub drugi uczestnik wysłał dane, których HARDWARIO Monitor nie rozumie. Zostały zignorowane albo sesja została zakończona ze względów bezpieczeństwa.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1453"/>
+        <location filename="../libs/core/src/error.cpp" line="1455"/>
         <source>Report the issue with a diagnostic report.</source>
         <comment>remote.protocol_error suggestion</comment>
         <translation>Zgłoś problem wraz z raportem diagnostycznym.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1458"/>
+        <location filename="../libs/core/src/error.cpp" line="1460"/>
         <source>The LTE firmware was updated, but the application was not written back.</source>
         <comment>remote.application_not_restored message</comment>
         <translation>Firmware LTE został zaktualizowany, ale aplikacja nie została zapisana z powrotem.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1461"/>
+        <location filename="../libs/core/src/error.cpp" line="1463"/>
         <source>The guided LTE update ended before the application was written back, or no copy of the application could be saved. The application MCU is empty.</source>
         <comment>remote.application_not_restored cause</comment>
         <translation>Prowadzona aktualizacja LTE zakończyła się przed zapisaniem aplikacji z powrotem lub nie udało się zapisać kopii aplikacji. MCU aplikacji jest pusty.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1466"/>
+        <location filename="../libs/core/src/error.cpp" line="1468"/>
         <source>Flash an application: ask the customer to flash it, or ask to flash catalog firmware.</source>
         <comment>remote.application_not_restored suggestion</comment>
         <translation>Wgraj aplikację: poproś klienta o jej wgranie lub poproś o wgranie firmware z katalogu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1475"/>
+        <location filename="../libs/core/src/error.cpp" line="1477"/>
         <source>The LTE MCU reports too low supply voltage.</source>
         <comment>target.low_voltage message</comment>
         <translation>MCU LTE zgłasza zbyt niskie napięcie zasilania.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1477"/>
+        <location filename="../libs/core/src/error.cpp" line="1479"/>
         <source>The CHESTER is not powered enough (battery, power supply) or the J-Link cable does not connect the supply reference.</source>
         <comment>target.low_voltage cause</comment>
         <translation>CHESTER nie jest wystarczająco zasilany (bateria, zasilacz) lub kabel J-Link nie łączy napięcia odniesienia zasilania.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1481"/>
+        <location filename="../libs/core/src/error.cpp" line="1483"/>
         <source>Check the power supply or batteries of the CHESTER and the J-Link cable on the connector, then try again.</source>
         <comment>target.low_voltage suggestion</comment>
         <translation>Sprawdź zasilanie lub baterie CHESTER oraz kabel J-Link na złączu, a następnie spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1519"/>
+        <location filename="../libs/core/src/error.cpp" line="1521"/>
         <source>The customer&apos;s app did not pass the command to the device.</source>
         <comment>remote.command_not_delivered message</comment>
         <translation>Aplikacja klienta nie przekazała polecenia do urządzenia.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1522"/>
+        <location filename="../libs/core/src/error.cpp" line="1524"/>
         <source>You are not allowed in the session yet, too many commands were sent per second, or the session is busy.</source>
         <comment>remote.command_not_delivered cause</comment>
         <translation>Nie masz jeszcze zezwolenia w sesji, wysłano zbyt wiele poleceń na sekundę albo sesja jest zajęta.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1527"/>
+        <location filename="../libs/core/src/error.cpp" line="1529"/>
         <source>Wait a moment and try again.</source>
         <comment>remote.command_not_delivered suggestion</comment>
         <translation>Poczekaj chwilę i spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1534"/>
+        <location filename="../libs/core/src/error.cpp" line="1536"/>
         <source>The customer has not allowed you in the session yet.</source>
         <comment>remote.waiting_for_customer message</comment>
         <translation>Klient jeszcze nie zezwolił Ci na udział w sesji.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1536"/>
+        <location filename="../libs/core/src/error.cpp" line="1538"/>
         <source>The customer&apos;s HARDWARIO Monitor asks the customer before support can send commands.</source>
         <comment>remote.waiting_for_customer cause</comment>
         <translation>HARDWARIO Monitor klienta pyta klienta, zanim wsparcie może wysyłać polecenia.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1541"/>
+        <location filename="../libs/core/src/error.cpp" line="1543"/>
         <source>Ask the customer to allow you, then try again.</source>
         <comment>remote.waiting_for_customer suggestion</comment>
         <translation>Poproś klienta, aby Ci zezwolił, a następnie spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1590"/>
+        <location filename="../libs/core/src/error.cpp" line="1592"/>
         <source>Check the power supply of the CHESTER and the J-Link cable on the LTE connector, then click Try again.</source>
         <comment>suggestion of an LTE update failure in the guided update (ADR-0383)</comment>
         <translation>Sprawdź zasilanie CHESTER oraz kabel J-Link na złączu LTE, a następnie kliknij Spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1602"/>
+        <location filename="../libs/core/src/error.cpp" line="1604"/>
         <source>The output was closed.</source>
         <comment>cancelled message when the stdout was closed</comment>
         <translation>Wyjście zostało zamknięte.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1491"/>
+        <location filename="../libs/core/src/error.cpp" line="1493"/>
         <source>The customer&apos;s device has no such target, or this operation is not available on it remotely.</source>
         <comment>remote.target_unsupported message</comment>
         <translation>Urządzenie klienta nie ma takiego celu lub ta operacja nie jest na nim dostępna zdalnie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1495"/>
+        <location filename="../libs/core/src/error.cpp" line="1497"/>
         <source>The device or its firmware does not support it in a support session.</source>
         <comment>remote.target_unsupported cause</comment>
         <translation>Urządzenie lub jego firmware nie obsługuje jej w sesji zdalnego wsparcia.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1498"/>
+        <location filename="../libs/core/src/error.cpp" line="1500"/>
         <source>Choose another operation or ask the customer to do it locally.</source>
         <comment>remote.target_unsupported suggestion</comment>
         <translation>Wybierz inną operację lub poproś klienta, aby wykonał ją lokalnie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1505"/>
+        <location filename="../libs/core/src/error.cpp" line="1507"/>
         <source>The customer&apos;s Monitor refused this command.</source>
         <comment>remote.command_refused message</comment>
         <translation>Monitor klienta odrzucił to polecenie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1507"/>
+        <location filename="../libs/core/src/error.cpp" line="1509"/>
         <source>It would read or change the device&apos;s keys or identity, which is not possible in a support session.</source>
         <comment>remote.command_refused cause</comment>
         <translation>Odczytałoby lub zmieniłoby klucze albo tożsamość urządzenia, co w sesji zdalnego wsparcia nie jest możliwe.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1511"/>
+        <location filename="../libs/core/src/error.cpp" line="1513"/>
         <source>Ask the customer to run it locally if it is really needed.</source>
         <comment>remote.command_refused suggestion</comment>
         <translation>Jeśli jest naprawdę potrzebne, poproś klienta, aby uruchomił je lokalnie.</translation>
@@ -5478,19 +5478,19 @@
         <translation>Wyłącz i ponownie włącz zasilanie płytki, sprawdź połączenie i odblokuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1338"/>
+        <location filename="../libs/core/src/error.cpp" line="1340"/>
         <source>A start address is needed for this .bin file.</source>
         <comment>firmware.bin_address_required message</comment>
         <translation>Dla tego pliku .bin wymagany jest adres początkowy.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1340"/>
+        <location filename="../libs/core/src/error.cpp" line="1342"/>
         <source>A .bin file contains only bytes, not where they belong.</source>
         <comment>firmware.bin_address_required cause</comment>
         <translation>Plik .bin zawiera tylko bajty, bez informacji, gdzie mają trafić.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1344"/>
+        <location filename="../libs/core/src/error.cpp" line="1346"/>
         <source>Give the start address (for example 0x08000000).</source>
         <comment>firmware.bin_address_required suggestion</comment>
         <translation>Podaj adres początkowy (na przykład 0x08000000).</translation>
@@ -5517,7 +5517,7 @@
     </message>
     <message>
         <location filename="../libs/device/src/ble_session.cpp" line="300"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="696"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="701"/>
         <source>Wait for the console to reconnect.</source>
         <translation>Poczekaj, aż konsola ponownie się połączy.</translation>
     </message>
@@ -5876,91 +5876,91 @@
         <translation>Klucz dostępu to 123456, chyba że zmieniono go podczas konfiguracji urządzenia.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="368"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1636"/>
-        <location filename="../libs/diag/src/environment.cpp" line="297"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="373"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1641"/>
+        <location filename="../libs/diag/src/environment.cpp" line="299"/>
         <source>The J-Link firmware is newer than the J-Link library.</source>
         <translation>Firmware J-Linka jest nowszy niż biblioteka J-Link.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="418"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1921"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="423"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1926"/>
         <source>RTT buffer &quot;%1&quot; not found; the device log is not shown.</source>
         <translation>Nie znaleziono bufora RTT &quot;%1&quot;; dziennik urządzenia nie jest wyświetlany.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="679"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1655"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="684"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1660"/>
         <source>The device has no power (%1 mV).</source>
         <translation>Urządzenie nie ma zasilania (%1 mV).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1535"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1614"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1715"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1719"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1815"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1886"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1540"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1619"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1720"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1724"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1820"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1891"/>
         <source>Cancelled</source>
         <translation>Anulowano</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1540"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1545"/>
         <source>Not checked</source>
         <translation>Nie sprawdzono</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1553"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1558"/>
         <source>Not checked: the time for the checks ran out</source>
         <translation>Nie sprawdzono: skończył się czas na sprawdzenie</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1709"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1714"/>
         <source>Not measured by this J-Link</source>
         <translation>Ten J-Link nie mierzy napięcia</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1736"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1741"/>
         <source>Only the debug port answers</source>
         <translation>Odpowiada tylko port debugowania</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1747"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1752"/>
         <source>Connected (SWD %1 kHz)</source>
         <translation>Połączono (SWD %1 kHz)</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1749"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1754"/>
         <source>Connected (SWD, automatic speed)</source>
         <translation>Połączono (SWD, prędkość automatyczna)</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1829"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1834"/>
         <source>%1, not protected</source>
         <translation>%1, niezabezpieczony</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1851"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1856"/>
         <source>This MCU has no console</source>
         <translation>Ten MCU nie ma konsoli</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1855"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1860"/>
         <source>Not checked: the MCU is protected</source>
         <translation>Nie sprawdzono: MCU jest zabezpieczony</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1902"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1907"/>
         <source>Found</source>
         <translation>Znaleziono</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="2197"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="2202"/>
         <source>Another program opened the J-Link after it was released.</source>
         <translation>Po zwolnieniu J-Linka otworzył go inny program.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="2200"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="2205"/>
         <source>Close the other program, then reacquire the J-Link.</source>
         <translation>Zamknij inny program, a następnie ponownie przejmij J-Link.</translation>
     </message>
@@ -6349,9 +6349,9 @@
 <context>
     <name>hwio::diag</name>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1577"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1582"/>
         <location filename="../libs/diag/src/check.cpp" line="236"/>
-        <location filename="../libs/diag/src/environment.cpp" line="204"/>
+        <location filename="../libs/diag/src/environment.cpp" line="205"/>
         <source>The check &quot;%1&quot; did not finish in time.</source>
         <translation>Sprawdzenie „%1” nie zakończyło się na czas.</translation>
     </message>
@@ -6363,161 +6363,161 @@
     </message>
     <message>
         <location filename="../libs/diag/src/check.cpp" line="204"/>
-        <location filename="../libs/diag/src/environment.cpp" line="242"/>
-        <location filename="../libs/diag/src/environment.cpp" line="307"/>
+        <location filename="../libs/diag/src/environment.cpp" line="243"/>
+        <location filename="../libs/diag/src/environment.cpp" line="321"/>
         <source>Skipped: an earlier check did not pass</source>
         <translation>Pominięto: poprzednie sprawdzenie nie powiodło się</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="60"/>
+        <location filename="../libs/diag/src/environment.cpp" line="61"/>
         <source>J-Link Software</source>
         <translation>J-Link Software</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="61"/>
+        <location filename="../libs/diag/src/environment.cpp" line="62"/>
         <source>nRF Util</source>
         <translation>nRF Util</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="62"/>
+        <location filename="../libs/diag/src/environment.cpp" line="63"/>
         <source>USB access to J-Link</source>
         <translation>Dostęp USB do J-Linka</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="63"/>
+        <location filename="../libs/diag/src/environment.cpp" line="64"/>
         <source>Other programs using J-Link</source>
         <translation>Inne programy używające J-Linka</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="64"/>
+        <location filename="../libs/diag/src/environment.cpp" line="65"/>
         <source>J-Link probes</source>
         <translation>J-Linki</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="65"/>
+        <location filename="../libs/diag/src/environment.cpp" line="66"/>
         <source>Bluetooth</source>
         <translation>Bluetooth</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="69"/>
+        <location filename="../libs/diag/src/environment.cpp" line="70"/>
         <source>J-Link firmware</source>
         <translation>Firmware J-Linka</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="70"/>
+        <location filename="../libs/diag/src/environment.cpp" line="71"/>
         <source>Settings and log folders</source>
         <translation>Foldery ustawień i dzienników</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="126"/>
+        <location filename="../libs/diag/src/environment.cpp" line="127"/>
         <source>%1 — needed only for LTE modem firmware</source>
         <translation>%1 — potrzebne tylko do firmware modemu LTE</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="135"/>
+        <location filename="../libs/diag/src/environment.cpp" line="136"/>
         <source>Not found — needed only for LTE modem firmware</source>
         <translation>Nie znaleziono — potrzebne tylko do firmware modemu LTE</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="149"/>
+        <location filename="../libs/diag/src/environment.cpp" line="150"/>
         <source>%1, device %2</source>
         <translation>%1, device %2</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="162"/>
+        <location filename="../libs/diag/src/environment.cpp" line="163"/>
         <source>Not needed on this system</source>
         <translation>Niepotrzebne w tym systemie</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="169"/>
-        <location filename="../libs/diag/src/environment.cpp" line="200"/>
+        <location filename="../libs/diag/src/environment.cpp" line="170"/>
+        <location filename="../libs/diag/src/environment.cpp" line="201"/>
         <source>Could not be checked</source>
         <translation>Nie można sprawdzić</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="173"/>
-        <location filename="../libs/diag/src/environment.cpp" line="319"/>
+        <location filename="../libs/diag/src/environment.cpp" line="174"/>
+        <location filename="../libs/diag/src/environment.cpp" line="333"/>
         <source>No J-Link connected</source>
         <translation>Nie podłączono J-Linka</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="182"/>
+        <location filename="../libs/diag/src/environment.cpp" line="183"/>
         <source>Accessible to every account</source>
         <translation>Dostępne dla wszystkich kont</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="185"/>
+        <location filename="../libs/diag/src/environment.cpp" line="186"/>
         <source>Access granted</source>
         <translation>Dostęp przyznany</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="207"/>
+        <location filename="../libs/diag/src/environment.cpp" line="208"/>
         <source>Incomplete</source>
         <translation>Niekompletne</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="211"/>
-        <location filename="../libs/diag/src/environment.cpp" line="253"/>
+        <location filename="../libs/diag/src/environment.cpp" line="212"/>
+        <location filename="../libs/diag/src/environment.cpp" line="254"/>
         <source>None found</source>
         <translation>Nic nie znaleziono</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="216"/>
+        <location filename="../libs/diag/src/environment.cpp" line="217"/>
         <source>%1 (PID %2) is running</source>
         <translation>%1 (PID %2) jest uruchomiony</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="225"/>
+        <location filename="../libs/diag/src/environment.cpp" line="226"/>
         <source>%1 (PID %2) is running and may be using the J-Link.</source>
         <translation>%1 (PID %2) jest uruchomiony i może używać J-Linka.</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="228"/>
+        <location filename="../libs/diag/src/environment.cpp" line="229"/>
         <source>Close %1 and try again.</source>
         <translation>Zamknij %1 i spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="268"/>
+        <location filename="../libs/diag/src/environment.cpp" line="269"/>
         <source>%1 found: %2</source>
         <translation>Znaleziono %1: %2</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="363"/>
+        <location filename="../libs/diag/src/environment.cpp" line="396"/>
         <source>Could not be checked: %1</source>
         <translation>Nie można sprawdzić: %1</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="370"/>
+        <location filename="../libs/diag/src/environment.cpp" line="403"/>
         <source>Not checked: the J-Link is in use</source>
         <translation>Nie sprawdzono: J-Link jest w użyciu</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="375"/>
-        <source>Not known</source>
-        <translation>Nieznany</translation>
+        <location filename="../libs/diag/src/environment.cpp" line="410"/>
+        <source>Could not be verified</source>
+        <translation>Nie można zweryfikować</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="378"/>
+        <location filename="../libs/diag/src/environment.cpp" line="413"/>
         <source>Current (a J-Link in use was not checked)</source>
         <translation>Aktualny (używany J-Link nie został sprawdzony)</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="382"/>
+        <location filename="../libs/diag/src/environment.cpp" line="417"/>
         <source>Current</source>
         <translation>Aktualny</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="412"/>
+        <location filename="../libs/diag/src/environment.cpp" line="447"/>
         <source>Writable</source>
         <translation>Zapisywalne</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="436"/>
+        <location filename="../libs/diag/src/environment.cpp" line="471"/>
         <source>Permission will be asked on first use</source>
         <translation>Uprawnienie zostanie wymagane przy pierwszym użyciu</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="444"/>
+        <location filename="../libs/diag/src/environment.cpp" line="479"/>
         <source>Adapter ready</source>
         <translation>Adapter gotowy</translation>
     </message>

@@ -11,6 +11,7 @@
 #include "hwio/hw/ble/ble_api.h"
 #include "hwio/hw/ble/ble_host.h"
 #include "hwio/hw/ble/types.h"
+#include "hwio/hw/jlink/types.h"
 
 #include <QByteArray>
 #include <QFile>
@@ -51,6 +52,7 @@ using hwio::diag::CheckResult;
 using hwio::diag::CheckRunner;
 using hwio::diag::CheckStatus;
 using hwio::diag::IProcessSource;
+using hwio::jlink::FirmwareStatus;
 
 class ListSource final : public IProcessSource {
 public:
@@ -369,6 +371,70 @@ TEST_F(Environment, LockedProbeIsNotOpened) {
     EXPECT_EQ(find(results, "probe-firmware").status, CheckStatus::Skipped);
     ASSERT_EQ(context.facts->probes.size(), 1U);
     EXPECT_FALSE(context.facts->probes.front().inUseBy.empty());
+}
+
+// Plan 0060 B4 (ADR-0428): a firmware that cannot be compared is neither a pass nor a problem:
+// Skipped "Could not be verified" (was a green "Not known").
+TEST_F(Environment, ProbeFirmwareUnknownIsSkipped) {
+    scenario(R"({"libraryVersion": 81000, "probes": [
+        {"serialNumber": 801000001, "product": "Test Probe",
+         "firmware": "J-Link V11 custom A", "libraryFirmware": "J-Link V11 custom B"}]})");
+    const auto context = this->context();
+    const auto results = run(context);
+    const auto& firmware = find(results, "probe-firmware");
+    EXPECT_EQ(firmware.status, CheckStatus::Skipped);
+    EXPECT_EQ(firmware.result, "Could not be verified");
+    EXPECT_FALSE(firmware.error.has_value());
+    ASSERT_EQ(context.facts->probes.size(), 1U);
+    EXPECT_EQ(context.facts->probes.front().firmware.value_or(FirmwareStatus::Current),
+              FirmwareStatus::Unknown);
+}
+
+// Plan 0060 B5 (ADR-0428): a probe locked by this process asks the lookup (the GUI's own
+// session) instead of counting as in use.
+TEST_F(Environment, OwnSessionFirmwareIsReportedNotInUse) {
+    auto context = this->context();
+    auto lock = hwio::device::ProbeLock::acquire(801000001, context.lockDirectory);
+    ASSERT_TRUE(lock.has_value());
+    std::vector<std::uint32_t> asked;
+    const auto lookup = [&asked](FirmwareStatus status) {
+        return [&asked, status](std::uint32_t serial) -> std::optional<FirmwareStatus> {
+            asked.push_back(serial);
+            return status;
+        };
+    };
+
+    context.ownSessionFirmware = lookup(FirmwareStatus::Current);
+    auto results = run(context);
+    EXPECT_EQ(find(results, "probe-firmware").status, CheckStatus::Ok);
+    EXPECT_EQ(find(results, "probe-firmware").result, "Current");
+    EXPECT_EQ(asked, std::vector<std::uint32_t>{801000001});
+    ASSERT_EQ(context.facts->probes.size(), 1U);
+    EXPECT_EQ(context.facts->probes.front().firmware.value_or(FirmwareStatus::Unknown),
+              FirmwareStatus::Current);
+
+    context = this->context();
+    context.ownSessionFirmware = lookup(FirmwareStatus::Outdated);
+    results = run(context);
+    const auto& outdated = find(results, "probe-firmware");
+    EXPECT_EQ(outdated.status, CheckStatus::Warning);
+    EXPECT_EQ(outdated.error.value_or(hwio::Error{}).code, ErrorCode::ProbeFirmwareOutdated);
+    EXPECT_NE(outdated.error.value_or(hwio::Error{}).detail.find("801000001"), std::string::npos);
+
+    context = this->context();
+    context.ownSessionFirmware = lookup(FirmwareStatus::Unknown);
+    results = run(context);
+    EXPECT_EQ(find(results, "probe-firmware").status, CheckStatus::Skipped);
+    EXPECT_EQ(find(results, "probe-firmware").result, "Could not be verified");
+
+    // No status from the lookup (no session of this process read it): in use, as before.
+    context = this->context();
+    context.ownSessionFirmware = [](std::uint32_t) -> std::optional<FirmwareStatus> {
+        return std::nullopt;
+    };
+    results = run(context);
+    EXPECT_EQ(find(results, "probe-firmware").status, CheckStatus::Skipped);
+    EXPECT_EQ(find(results, "probe-firmware").result, "Not checked: the J-Link is in use");
 }
 
 TEST_F(Environment, NrfUtilMissingTooOldOrWithoutDeviceIsAWarning) {

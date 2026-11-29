@@ -7,6 +7,7 @@
 #include "hwio/core/error.h"
 #include "hwio/core/json.h"
 #include "hwio/core/settings.h"
+#include "hwio/device/device_session.h"
 #include "hwio/diag/check.h"
 #include "hwio/diag/environment.h"
 #include "hwio/diag/usb_access.h"
@@ -597,6 +598,34 @@ TEST_F(SetupWizardTest, FirmwareActionPerOutdatedProbe) {
     wizard().action(QStringLiteral("update-firmware:801000001"));
     EXPECT_NE(app().probeFirmware()->state(), hwio::gui::ProbeFirmwareViewModel::Idle);
     app().probeFirmware()->cancel();
+}
+
+// Plan 0060 B5 (ADR-0428): with a tab's console open on the probe, the `probe-firmware` check
+// reports the status that session read when it opened the probe, not "the J-Link is in use".
+TEST_F(SetupWizardTest, ProbeFirmwareOfTheOwnTabIsChecked) {
+    useScenario(outdatedScenario);
+    recreateApp();
+    hwio::gui::DeviceTabViewModel& tab = *app().currentTabViewModel();
+    ASSERT_TRUE(tab.configure(QStringLiteral("chester"), QStringLiteral("app"), 801000001,
+                              QStringLiteral("Test Probe")));
+    tab.connectDevice();
+    ASSERT_TRUE(waitFor([&] {
+        return tab.session() != nullptr && tab.session()->probeFirmwareNotice().has_value();
+    }));
+    ASSERT_TRUE(open(options(Platform::Linux)));
+    walkTo(QStringLiteral("probe"));
+    ASSERT_TRUE(waitFor([&] {
+        return checksDone() && setup()->checks()->status(QStringLiteral("probe-firmware")) !=
+                                   hwio::diag::CheckStatus::Pending;
+    }));
+    EXPECT_EQ(setup()->checks()->status(QStringLiteral("probe-firmware")),
+              hwio::diag::CheckStatus::Warning);
+    const hwio::diag::CheckResult* row = setup()->checks()->row(QStringLiteral("probe-firmware"));
+    ASSERT_NE(row, nullptr);
+    EXPECT_NE(row->result, "Not checked: the J-Link is in use");
+    ASSERT_TRUE(row->error.has_value());
+    EXPECT_EQ(row->error.value_or(hwio::Error{}).code, hwio::ErrorCode::ProbeFirmwareOutdated);
+    tab.disconnectDevice();
 }
 
 // ---- start-up (ADR-0071) -----------------------------------------------------------------------

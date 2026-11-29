@@ -936,10 +936,11 @@ void DeviceSession::drainEvents() {
                 },
                 [&](const Warning& item) {
                     flushBatch();
-                    m_probeFirmware = item.probeFirmware;
+                    // probeFirmwareNotice() was set by ProbeFirmwareRead, sent before it.
                     emit warning(item.error);
                 },
                 [&](detail::ProbeIdentified& identified) { m_probe = std::move(identified.probe); },
+                [&](detail::ProbeFirmwareRead& read) { m_probeFirmware = std::move(read.notice); },
                 [&](detail::ConsoleFileChanged& changed) {
                     m_consoleFile = std::move(changed.file);
                 },

@@ -271,10 +271,20 @@ Phase B (rc.6)
       session at once).
 - [ ] B3 `probe.not_found` with connected probes listed (D10). Tests: `Probe.NotFoundListsConnectedSerialNumbers`,
       network probes excluded, empty list unchanged (0047 path).
-- [ ] B4 Unknown firmware status presentation (D8). Tests: diag check `ProbeFirmwareUnknownIsSkipped`; CLI e2e
+- [x] B4 Unknown firmware status presentation (D8). Tests: diag check `ProbeFirmwareUnknownIsSkipped`; CLI e2e
       `UpdateFirmwareUnknownChecksum0` text and `verified:false`.
-- [ ] B5 GUI diagnostics via own session (D9). Tests: diag check with an `ownSessionFirmware` lookup → status
+      Done 2026-11-29 (`strnad/impl-0060-phase-b`): `jlink::JLinkProbe::updateFirmware()` returns
+      `FirmwareUpdateResult{before, verified}` and `device::FirmwareUpdate` gains `verified` (false when the status
+      was Unknown), so the CLI can tell "nothing to write" from "up to date"; `verified` is added to `--json` only
+      when false. Docs: `docs/*/troubleshooting.md` (`probe.firmware_outdated`), `docs/en/cli.md` (doctor example).
+- [x] B5 GUI diagnostics via own session (D9). Tests: diag check with an `ownSessionFirmware` lookup → status
       reported, not "in use"; GUI test with a fake-J-Link session open.
+      Done 2026-11-29: the lookup is `diag::EnvironmentContext::ownSessionFirmware` (the options struct the
+      checks take; there is no `CheckOptions`). The checks run on their own thread, so
+      `AppViewModel::diagEnvironment()` passes a copy (serial → status of each tab's session) taken on the GUI
+      thread. The worker reports every status through an internal event (`detail::ProbeFirmwareRead`); no new
+      `SessionEvent`. Tests `Environment.OwnSessionFirmwareIsReportedNotInUse`,
+      `SetupWizardTest.ProbeFirmwareOfTheOwnTabIsChecked`, `Session.ProbeFirmwareNoticeIsKeptForEveryStatus`.
 - [ ] ~~B7~~ (not done: D1 rejected 2026-11-24, "We will not use EDU in production") Waiting notice for a blocking J-Link open (D1, all OSes): watchdog thread design; fake scenario with a
       delayed Open (6 s) → notice on stderr once, for a session command and for `jlink info`.
 - [ ] B6 Translations (cs, de, pl, sk; `check_translations` 0 unfinished), docs, release notes rc.6.

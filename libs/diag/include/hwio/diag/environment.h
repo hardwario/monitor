@@ -7,9 +7,9 @@
 //   usb-access      Linux USB access to SEGGER devices (ADR-0072)              Failed / Skipped
 //   probe-holders   programs that may hold the probe (ADR-0073)                Warning
 //   probes          J-Link probes                                              Warning when none
-//   probe-firmware  firmware of the free probes                                Warning when
-//   outdated app-dirs        settings and log folders writable                          Failed when
-//   not
+//   probe-firmware  firmware of the free probes and of this process's own     Warning when
+//                   (plan 0060 B5); Skipped "Could not be verified" if Unknown outdated
+//   app-dirs        settings and log folders writable                          Failed when not
 // `probes` and `probe-firmware` need `jlink-software` (Skipped otherwise). The library copy loaded
 // by `jlink-software` (ADR-0030, own instance directory) is kept for `probes` and unloaded after
 // `probe-firmware` (or when the checks are destroyed).
@@ -31,6 +31,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -77,6 +78,12 @@ struct EnvironmentContext {
     // M5 (ADR-0088): the application's BLE thread; nullptr = the `bluetooth` check creates a
     // short-lived host.
     std::shared_ptr<ble::BleHost> ble;
+    // Plan 0060 B5 (ADR-0428): the firmware status that a session of this process read when it
+    // opened the probe with this serial number, nullopt when none did. `probe-firmware` asks it
+    // for a probe whose lock this process holds, instead of reporting the probe as in use. Called
+    // on the checks' thread, so it must not touch owner-thread objects (the GUI passes a copy
+    // taken on its thread). Empty = not asked (the CLI: another process).
+    std::function<std::optional<jlink::FirmwareStatus>(std::uint32_t)> ownSessionFirmware;
 };
 
 // The context of this user: the given CLI overrides, the environment, the settings, the default
