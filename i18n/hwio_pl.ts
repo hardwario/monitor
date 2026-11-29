@@ -9920,23 +9920,23 @@ Udostępnianie kończy się po 30 minutach bezczynności lub po 8 godzinach.</tr
         <translation>J-Link Software %1 jest za stary.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="120"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="85"/>
         <source>The J-Link %1 is a network J-Link; network J-Links are not supported for sessions yet.</source>
         <translation>J-Link %1 jest sieciowym J-Linkiem; sieciowe J-Linki nie są jeszcze obsługiwane w sesjach.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="123"/>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="137"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="87"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="143"/>
         <source>No J-Link probe with serial number %1 found.</source>
         <translation>Nie znaleziono programatora J-Link o numerze seryjnym %1.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="289"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="295"/>
         <source>The device has no power (%1 mV).</source>
         <translation>Urządzenie nie ma zasilania (%1 mV).</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="298"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="304"/>
         <source>Could not connect to the device&apos;s %1 MCU.</source>
         <translation>Nie można połączyć się z MCU %1 urządzenia.</translation>
     </message>

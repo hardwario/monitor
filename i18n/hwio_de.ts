@@ -9910,23 +9910,23 @@ Die Freigabe endet nach 30 Minuten ohne Aktivität oder nach 8 Stunden.</transla
         <translation>J-Link Software %1 ist zu alt.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="120"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="85"/>
         <source>The J-Link %1 is a network J-Link; network J-Links are not supported for sessions yet.</source>
         <translation>Der J-Link %1 ist ein Netzwerk-J-Link; Netzwerk-J-Links werden für Sitzungen noch nicht unterstützt.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="123"/>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="137"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="87"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="143"/>
         <source>No J-Link probe with serial number %1 found.</source>
         <translation>Kein J-Link-Programmieradapter mit der Seriennummer %1 gefunden.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="289"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="295"/>
         <source>The device has no power (%1 mV).</source>
         <translation>Das Gerät hat keine Stromversorgung (%1 mV).</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="298"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="304"/>
         <source>Could not connect to the device&apos;s %1 MCU.</source>
         <translation>Verbindung zur MCU %1 des Geräts fehlgeschlagen.</translation>
     </message>

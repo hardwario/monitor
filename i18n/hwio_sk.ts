@@ -9920,23 +9920,23 @@ Zdieľanie sa ukončí po 30 minútach bez aktivity alebo po 8 hodinách.</trans
         <translation>J-Link Software %1 je príliš starý.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="120"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="85"/>
         <source>The J-Link %1 is a network J-Link; network J-Links are not supported for sessions yet.</source>
         <translation>J-Link %1 je sieťový J-Link; sieťové J-Linky zatiaľ nie sú pre relácie podporované.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="123"/>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="137"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="87"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="143"/>
         <source>No J-Link probe with serial number %1 found.</source>
         <translation>Programátor J-Link so sériovým číslom %1 sa nenašiel.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="289"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="295"/>
         <source>The device has no power (%1 mV).</source>
         <translation>Zariadenie nemá napájanie (%1 mV).</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="298"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="304"/>
         <source>Could not connect to the device&apos;s %1 MCU.</source>
         <translation>K MCU %1 zariadenia sa nepodarilo pripojiť.</translation>
     </message>
