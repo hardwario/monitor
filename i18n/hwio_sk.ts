@@ -5142,283 +5142,283 @@
         <translation>Použite sprievodcu aktualizáciou, ktorý najprv zastaví aplikáciu: Nahrať FW › Aktualizovať firmvér LTE… v desktopovej aplikácii alebo `hwio chester lte flash --guided`.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1350"/>
+        <location filename="../libs/core/src/error.cpp" line="1352"/>
         <source>Cannot reach the support server.</source>
         <comment>remote.relay_unreachable message</comment>
         <translation>Server podpory je nedostupný.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1352"/>
+        <location filename="../libs/core/src/error.cpp" line="1354"/>
         <source>The network, a proxy or a firewall blocks the connection to the support server (wss://terminal.hardwario.com).</source>
         <comment>remote.relay_unreachable cause</comment>
         <translation>Sieť, proxy alebo firewall blokuje spojenie so serverom podpory (wss://terminal.hardwario.com).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1356"/>
+        <location filename="../libs/core/src/error.cpp" line="1358"/>
         <source>Check the internet connection or try another network.</source>
         <comment>remote.relay_unreachable suggestion</comment>
         <translation>Skontrolujte pripojenie k internetu alebo skúste inú sieť.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1362"/>
+        <location filename="../libs/core/src/error.cpp" line="1364"/>
         <source>The session code is not valid.</source>
         <comment>remote.code_invalid message</comment>
         <translation>Kód relácie nie je platný.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1364"/>
+        <location filename="../libs/core/src/error.cpp" line="1366"/>
         <source>The session code must be a number: 6 digits from HARDWARIO Monitor, up to 6 digits from the web Terminal.</source>
         <comment>remote.code_invalid cause</comment>
         <translation>Kód relácie musí byť číslo: 6 číslic z HARDWARIO Monitora, najviac 6 číslic z webového Terminálu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1368"/>
+        <location filename="../libs/core/src/error.cpp" line="1370"/>
         <source>Check the code and type it again.</source>
         <comment>remote.code_invalid suggestion</comment>
         <translation>Skontrolujte kód a zadajte ho znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1373"/>
+        <location filename="../libs/core/src/error.cpp" line="1375"/>
         <source>Another device is using this session code.</source>
         <comment>remote.code_collision message</comment>
         <translation>Tento kód relácie používa iné zariadenie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1375"/>
+        <location filename="../libs/core/src/error.cpp" line="1377"/>
         <source>Someone else shares a console under the same session code. The session was ended for safety.</source>
         <comment>remote.code_collision cause</comment>
         <translation>Niekto iný zdieľa konzolu pod rovnakým kódom relácie. Relácia bola z bezpečnostných dôvodov ukončená.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1379"/>
+        <location filename="../libs/core/src/error.cpp" line="1381"/>
         <source>Start sharing again to get a new code.</source>
         <comment>remote.code_collision suggestion</comment>
         <translation>Začnite zdieľať znova a získajte nový kód.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1384"/>
+        <location filename="../libs/core/src/error.cpp" line="1386"/>
         <source>The customer did not allow you to join.</source>
         <comment>remote.join_not_allowed message</comment>
         <translation>Zákazník vám nepovolil pripojiť sa.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1386"/>
+        <location filename="../libs/core/src/error.cpp" line="1388"/>
         <source>The customer ended the session instead of allowing you, or did not answer within 2 minutes.</source>
         <comment>remote.join_not_allowed cause</comment>
         <translation>Zákazník namiesto povolenia ukončil reláciu alebo neodpovedal do 2 minút.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1390"/>
+        <location filename="../libs/core/src/error.cpp" line="1392"/>
         <source>Ask the customer to share the console again and to allow you when you join.</source>
         <comment>remote.join_not_allowed suggestion</comment>
         <translation>Požiadajte zákazníka, aby znova zdieľal konzolu a povolil vás, keď sa pripojíte.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1397"/>
+        <location filename="../libs/core/src/error.cpp" line="1399"/>
         <source>The remote session ended.</source>
         <comment>remote.host_ended message</comment>
         <translation>Vzdialená relácia sa skončila.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1399"/>
+        <location filename="../libs/core/src/error.cpp" line="1401"/>
         <source>The customer ended sharing, or their device or HARDWARIO Monitor disconnected.</source>
         <comment>remote.host_ended cause</comment>
         <translation>Zákazník ukončil zdieľanie alebo sa odpojilo jeho zariadenie či HARDWARIO Monitor.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1403"/>
+        <location filename="../libs/core/src/error.cpp" line="1405"/>
         <source>Ask the customer to share the console again if you need more time.</source>
         <comment>remote.host_ended suggestion</comment>
         <translation>Ak potrebujete viac času, požiadajte zákazníka, aby znova zdieľal konzolu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1409"/>
+        <location filename="../libs/core/src/error.cpp" line="1411"/>
         <source>The customer denied the request.</source>
         <comment>remote.operation_denied message</comment>
         <translation>Zákazník požiadavku zamietol.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1411"/>
+        <location filename="../libs/core/src/error.cpp" line="1413"/>
         <source>The customer denied the operation, or did not answer within 60 seconds.</source>
         <comment>remote.operation_denied cause</comment>
         <translation>Zákazník operáciu zamietol alebo neodpovedal do 60 sekúnd.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1414"/>
+        <location filename="../libs/core/src/error.cpp" line="1416"/>
         <source>Ask the customer to allow the operation and try again.</source>
         <comment>remote.operation_denied suggestion</comment>
         <translation>Požiadajte zákazníka, aby operáciu povolil, a skúste to znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1420"/>
+        <location filename="../libs/core/src/error.cpp" line="1422"/>
         <source>The customer&apos;s application supports only the console.</source>
         <comment>remote.operation_unsupported_peer message</comment>
         <translation>Aplikácia zákazníka podporuje iba konzolu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1423"/>
+        <location filename="../libs/core/src/error.cpp" line="1425"/>
         <source>The customer uses the web Terminal, which cannot flash, erase, recover or reset the device remotely.</source>
         <comment>remote.operation_unsupported_peer cause</comment>
         <translation>Zákazník používa webový Terminál, ktorý nedokáže na diaľku nahrať, vymazať, obnoviť ani resetovať zariadenie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1427"/>
+        <location filename="../libs/core/src/error.cpp" line="1429"/>
         <source>Ask the customer to share the console from HARDWARIO Monitor.</source>
         <comment>remote.operation_unsupported_peer suggestion</comment>
         <translation>Požiadajte zákazníka, aby zdieľal konzolu z HARDWARIO Monitora.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1434"/>
+        <location filename="../libs/core/src/error.cpp" line="1436"/>
         <source>This firmware is not in the HARDWARIO catalog.</source>
         <comment>remote.firmware_not_in_catalog message</comment>
         <translation>Tento firmvér nie je v katalógu HARDWARIO.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1436"/>
+        <location filename="../libs/core/src/error.cpp" line="1438"/>
         <source>Remote flashing accepts only firmware from the HARDWARIO firmware catalog, identified by its ID.</source>
         <comment>remote.firmware_not_in_catalog cause</comment>
         <translation>Vzdialené nahrávanie prijíma iba firmvér z katalógu firmvéru HARDWARIO, identifikovaný jeho ID.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1440"/>
+        <location filename="../libs/core/src/error.cpp" line="1442"/>
         <source>Check the firmware ID, or ask the customer to flash a file locally.</source>
         <comment>remote.firmware_not_in_catalog suggestion</comment>
         <translation>Skontrolujte ID firmvéru alebo požiadajte zákazníka, aby nahral súbor lokálne.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1446"/>
+        <location filename="../libs/core/src/error.cpp" line="1448"/>
         <source>Unexpected data in the remote session.</source>
         <comment>remote.protocol_error message</comment>
         <translation>Neočakávané údaje vo vzdialenej relácii.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1448"/>
+        <location filename="../libs/core/src/error.cpp" line="1450"/>
         <source>The support server or the other participant sent data that HARDWARIO Monitor does not understand. It was ignored, or the session was ended for safety.</source>
         <comment>remote.protocol_error cause</comment>
         <translation>Server podpory alebo druhý účastník poslal údaje, ktorým HARDWARIO Monitor nerozumie. Boli ignorované alebo bola relácia z bezpečnostných dôvodov ukončená.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1453"/>
+        <location filename="../libs/core/src/error.cpp" line="1455"/>
         <source>Report the issue with a diagnostic report.</source>
         <comment>remote.protocol_error suggestion</comment>
         <translation>Nahláste problém s diagnostickou správou.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1458"/>
+        <location filename="../libs/core/src/error.cpp" line="1460"/>
         <source>The LTE firmware was updated, but the application was not written back.</source>
         <comment>remote.application_not_restored message</comment>
         <translation>Firmvér LTE bol aktualizovaný, ale aplikácia nebola zapísaná späť.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1461"/>
+        <location filename="../libs/core/src/error.cpp" line="1463"/>
         <source>The guided LTE update ended before the application was written back, or no copy of the application could be saved. The application MCU is empty.</source>
         <comment>remote.application_not_restored cause</comment>
         <translation>Riadená aktualizácia LTE skončila skôr, ako bola aplikácia zapísaná späť, alebo sa nepodarilo uložiť kópiu aplikácie. MCU aplikácie je prázdny.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1466"/>
+        <location filename="../libs/core/src/error.cpp" line="1468"/>
         <source>Flash an application: ask the customer to flash it, or ask to flash catalog firmware.</source>
         <comment>remote.application_not_restored suggestion</comment>
         <translation>Nahrajte aplikáciu: požiadajte zákazníka, aby ju nahral, alebo požiadajte o nahratie firmvéru z katalógu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1475"/>
+        <location filename="../libs/core/src/error.cpp" line="1477"/>
         <source>The LTE MCU reports too low supply voltage.</source>
         <comment>target.low_voltage message</comment>
         <translation>LTE MCU hlási príliš nízke napájacie napätie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1477"/>
+        <location filename="../libs/core/src/error.cpp" line="1479"/>
         <source>The CHESTER is not powered enough (battery, power supply) or the J-Link cable does not connect the supply reference.</source>
         <comment>target.low_voltage cause</comment>
         <translation>Zariadenie CHESTER nemá dostatočné napájanie (batéria, zdroj) alebo kábel J-Link neprepája referenciu napájania.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1481"/>
+        <location filename="../libs/core/src/error.cpp" line="1483"/>
         <source>Check the power supply or batteries of the CHESTER and the J-Link cable on the connector, then try again.</source>
         <comment>target.low_voltage suggestion</comment>
         <translation>Skontrolujte napájanie alebo batérie zariadenia CHESTER a kábel J-Link na konektore a potom to skúste znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1519"/>
+        <location filename="../libs/core/src/error.cpp" line="1521"/>
         <source>The customer&apos;s app did not pass the command to the device.</source>
         <comment>remote.command_not_delivered message</comment>
         <translation>Aplikácia zákazníka príkaz do zariadenia neodovzdala.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1522"/>
+        <location filename="../libs/core/src/error.cpp" line="1524"/>
         <source>You are not allowed in the session yet, too many commands were sent per second, or the session is busy.</source>
         <comment>remote.command_not_delivered cause</comment>
         <translation>V relácii ešte nemáte povolenie, bolo odoslaných príliš veľa príkazov za sekundu alebo je relácia zaneprázdnená.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1527"/>
+        <location filename="../libs/core/src/error.cpp" line="1529"/>
         <source>Wait a moment and try again.</source>
         <comment>remote.command_not_delivered suggestion</comment>
         <translation>Chvíľu počkajte a skúste to znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1534"/>
+        <location filename="../libs/core/src/error.cpp" line="1536"/>
         <source>The customer has not allowed you in the session yet.</source>
         <comment>remote.waiting_for_customer message</comment>
         <translation>Zákazník vás do relácie ešte nepustil.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1536"/>
+        <location filename="../libs/core/src/error.cpp" line="1538"/>
         <source>The customer&apos;s HARDWARIO Monitor asks the customer before support can send commands.</source>
         <comment>remote.waiting_for_customer cause</comment>
         <translation>HARDWARIO Monitor zákazníka sa zákazníka opýta, skôr než podpora môže posielať príkazy.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1541"/>
+        <location filename="../libs/core/src/error.cpp" line="1543"/>
         <source>Ask the customer to allow you, then try again.</source>
         <comment>remote.waiting_for_customer suggestion</comment>
         <translation>Požiadajte zákazníka, aby vás pustil, a skúste to znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1590"/>
+        <location filename="../libs/core/src/error.cpp" line="1592"/>
         <source>Check the power supply of the CHESTER and the J-Link cable on the LTE connector, then click Try again.</source>
         <comment>suggestion of an LTE update failure in the guided update (ADR-0383)</comment>
         <translation>Skontrolujte napájanie zariadenia CHESTER a kábel J-Link na konektore LTE a potom kliknite na Skúsiť znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1602"/>
+        <location filename="../libs/core/src/error.cpp" line="1604"/>
         <source>The output was closed.</source>
         <comment>cancelled message when the stdout was closed</comment>
         <translation>Výstup bol zatvorený.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1491"/>
+        <location filename="../libs/core/src/error.cpp" line="1493"/>
         <source>The customer&apos;s device has no such target, or this operation is not available on it remotely.</source>
         <comment>remote.target_unsupported message</comment>
         <translation>Zariadenie zákazníka taký cieľ nemá alebo táto operácia na ňom nie je na diaľku dostupná.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1495"/>
+        <location filename="../libs/core/src/error.cpp" line="1497"/>
         <source>The device or its firmware does not support it in a support session.</source>
         <comment>remote.target_unsupported cause</comment>
         <translation>Zariadenie alebo jeho firmvér ju v relácii vzdialenej podpory nepodporuje.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1498"/>
+        <location filename="../libs/core/src/error.cpp" line="1500"/>
         <source>Choose another operation or ask the customer to do it locally.</source>
         <comment>remote.target_unsupported suggestion</comment>
         <translation>Zvoľte inú operáciu alebo požiadajte zákazníka, aby ju vykonal lokálne.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1505"/>
+        <location filename="../libs/core/src/error.cpp" line="1507"/>
         <source>The customer&apos;s Monitor refused this command.</source>
         <comment>remote.command_refused message</comment>
         <translation>Monitor zákazníka tento príkaz odmietol.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1507"/>
+        <location filename="../libs/core/src/error.cpp" line="1509"/>
         <source>It would read or change the device&apos;s keys or identity, which is not possible in a support session.</source>
         <comment>remote.command_refused cause</comment>
         <translation>Čítal by alebo menil kľúče či identitu zariadenia, čo v relácii vzdialenej podpory nie je možné.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1511"/>
+        <location filename="../libs/core/src/error.cpp" line="1513"/>
         <source>Ask the customer to run it locally if it is really needed.</source>
         <comment>remote.command_refused suggestion</comment>
         <translation>Ak je naozaj potrebný, požiadajte zákazníka, aby ho spustil lokálne.</translation>
@@ -5478,19 +5478,19 @@
         <translation>Odpojte a znova pripojte napájanie dosky, skontrolujte spojenie a čip znova odomknite.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1338"/>
+        <location filename="../libs/core/src/error.cpp" line="1340"/>
         <source>A start address is needed for this .bin file.</source>
         <comment>firmware.bin_address_required message</comment>
         <translation>Pre tento súbor .bin je potrebná počiatočná adresa.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1340"/>
+        <location filename="../libs/core/src/error.cpp" line="1342"/>
         <source>A .bin file contains only bytes, not where they belong.</source>
         <comment>firmware.bin_address_required cause</comment>
         <translation>Súbor .bin obsahuje len bajty, nie informáciu, kam patria.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1344"/>
+        <location filename="../libs/core/src/error.cpp" line="1346"/>
         <source>Give the start address (for example 0x08000000).</source>
         <comment>firmware.bin_address_required suggestion</comment>
         <translation>Zadajte počiatočnú adresu (napríklad 0x08000000).</translation>
@@ -5517,7 +5517,7 @@
     </message>
     <message>
         <location filename="../libs/device/src/ble_session.cpp" line="300"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="696"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="701"/>
         <source>Wait for the console to reconnect.</source>
         <translation>Počkajte, kým sa konzola znova pripojí.</translation>
     </message>
@@ -5876,91 +5876,91 @@
         <translation>Prístupový kľúč je 123456, ak nebol zmenený pri konfigurácii zariadenia.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="368"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1636"/>
-        <location filename="../libs/diag/src/environment.cpp" line="297"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="373"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1641"/>
+        <location filename="../libs/diag/src/environment.cpp" line="299"/>
         <source>The J-Link firmware is newer than the J-Link library.</source>
         <translation>Firmvér J-Linku je novší ako knižnica J-Link.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="418"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1921"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="423"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1926"/>
         <source>RTT buffer &quot;%1&quot; not found; the device log is not shown.</source>
         <translation>Vyrovnávacia pamäť RTT &quot;%1&quot; sa nenašla; záznam zariadenia sa nezobrazí.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="679"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1655"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="684"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1660"/>
         <source>The device has no power (%1 mV).</source>
         <translation>Zariadenie nemá napájanie (%1 mV).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1535"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1614"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1715"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1719"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1815"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1886"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1540"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1619"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1720"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1724"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1820"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1891"/>
         <source>Cancelled</source>
         <translation>Zrušené</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1540"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1545"/>
         <source>Not checked</source>
         <translation>Neskontrolované</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1553"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1558"/>
         <source>Not checked: the time for the checks ran out</source>
         <translation>Neskontrolované: čas na kontroly vypršal</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1709"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1714"/>
         <source>Not measured by this J-Link</source>
         <translation>Tento J-Link napätie nemeria</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1736"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1741"/>
         <source>Only the debug port answers</source>
         <translation>Odpovedá len ladiaci port</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1747"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1752"/>
         <source>Connected (SWD %1 kHz)</source>
         <translation>Pripojené (SWD %1 kHz)</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1749"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1754"/>
         <source>Connected (SWD, automatic speed)</source>
         <translation>Pripojené (SWD, automatická rýchlosť)</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1829"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1834"/>
         <source>%1, not protected</source>
         <translation>%1, nechránené</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1851"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1856"/>
         <source>This MCU has no console</source>
         <translation>Tento MCU nemá konzolu</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1855"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1860"/>
         <source>Not checked: the MCU is protected</source>
         <translation>Neskontrolované: MCU je chránený</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1902"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1907"/>
         <source>Found</source>
         <translation>Nájdené</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="2197"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="2202"/>
         <source>Another program opened the J-Link after it was released.</source>
         <translation>Po uvoľnení J-Linku ho otvoril iný program.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="2200"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="2205"/>
         <source>Close the other program, then reacquire the J-Link.</source>
         <translation>Zatvorte druhý program a potom J-Link znova prevezmite.</translation>
     </message>
@@ -6349,9 +6349,9 @@
 <context>
     <name>hwio::diag</name>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1577"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1582"/>
         <location filename="../libs/diag/src/check.cpp" line="236"/>
-        <location filename="../libs/diag/src/environment.cpp" line="204"/>
+        <location filename="../libs/diag/src/environment.cpp" line="205"/>
         <source>The check &quot;%1&quot; did not finish in time.</source>
         <translation>Kontrola „%1“ sa nedokončila včas.</translation>
     </message>
@@ -6363,161 +6363,161 @@
     </message>
     <message>
         <location filename="../libs/diag/src/check.cpp" line="204"/>
-        <location filename="../libs/diag/src/environment.cpp" line="242"/>
-        <location filename="../libs/diag/src/environment.cpp" line="307"/>
+        <location filename="../libs/diag/src/environment.cpp" line="243"/>
+        <location filename="../libs/diag/src/environment.cpp" line="321"/>
         <source>Skipped: an earlier check did not pass</source>
         <translation>Preskočené: predchádzajúca kontrola neprešla</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="60"/>
+        <location filename="../libs/diag/src/environment.cpp" line="61"/>
         <source>J-Link Software</source>
         <translation>J-Link Software</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="61"/>
+        <location filename="../libs/diag/src/environment.cpp" line="62"/>
         <source>nRF Util</source>
         <translation>nRF Util</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="62"/>
+        <location filename="../libs/diag/src/environment.cpp" line="63"/>
         <source>USB access to J-Link</source>
         <translation>Prístup k J-Linku cez USB</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="63"/>
+        <location filename="../libs/diag/src/environment.cpp" line="64"/>
         <source>Other programs using J-Link</source>
         <translation>Iné programy používajúce J-Link</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="64"/>
+        <location filename="../libs/diag/src/environment.cpp" line="65"/>
         <source>J-Link probes</source>
         <translation>J-Linky</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="65"/>
+        <location filename="../libs/diag/src/environment.cpp" line="66"/>
         <source>Bluetooth</source>
         <translation>Bluetooth</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="69"/>
+        <location filename="../libs/diag/src/environment.cpp" line="70"/>
         <source>J-Link firmware</source>
         <translation>Firmvér J-Linku</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="70"/>
+        <location filename="../libs/diag/src/environment.cpp" line="71"/>
         <source>Settings and log folders</source>
         <translation>Priečinky nastavení a záznamov</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="126"/>
+        <location filename="../libs/diag/src/environment.cpp" line="127"/>
         <source>%1 — needed only for LTE modem firmware</source>
         <translation>%1 — potrebné len pre firmvér LTE modemu</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="135"/>
+        <location filename="../libs/diag/src/environment.cpp" line="136"/>
         <source>Not found — needed only for LTE modem firmware</source>
         <translation>Nenájdené — potrebné len pre firmvér LTE modemu</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="149"/>
+        <location filename="../libs/diag/src/environment.cpp" line="150"/>
         <source>%1, device %2</source>
         <translation>%1, device %2</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="162"/>
+        <location filename="../libs/diag/src/environment.cpp" line="163"/>
         <source>Not needed on this system</source>
         <translation>V tomto systéme nie je potrebné</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="169"/>
-        <location filename="../libs/diag/src/environment.cpp" line="200"/>
+        <location filename="../libs/diag/src/environment.cpp" line="170"/>
+        <location filename="../libs/diag/src/environment.cpp" line="201"/>
         <source>Could not be checked</source>
         <translation>Nedá sa skontrolovať</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="173"/>
-        <location filename="../libs/diag/src/environment.cpp" line="319"/>
+        <location filename="../libs/diag/src/environment.cpp" line="174"/>
+        <location filename="../libs/diag/src/environment.cpp" line="333"/>
         <source>No J-Link connected</source>
         <translation>Nie je pripojený žiadny J-Link</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="182"/>
+        <location filename="../libs/diag/src/environment.cpp" line="183"/>
         <source>Accessible to every account</source>
         <translation>Prístupné všetkým účtom</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="185"/>
+        <location filename="../libs/diag/src/environment.cpp" line="186"/>
         <source>Access granted</source>
         <translation>Prístup povolený</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="207"/>
+        <location filename="../libs/diag/src/environment.cpp" line="208"/>
         <source>Incomplete</source>
         <translation>Neúplné</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="211"/>
-        <location filename="../libs/diag/src/environment.cpp" line="253"/>
+        <location filename="../libs/diag/src/environment.cpp" line="212"/>
+        <location filename="../libs/diag/src/environment.cpp" line="254"/>
         <source>None found</source>
         <translation>Nič sa nenašlo</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="216"/>
+        <location filename="../libs/diag/src/environment.cpp" line="217"/>
         <source>%1 (PID %2) is running</source>
         <translation>%1 (PID %2) je spustený</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="225"/>
+        <location filename="../libs/diag/src/environment.cpp" line="226"/>
         <source>%1 (PID %2) is running and may be using the J-Link.</source>
         <translation>%1 (PID %2) je spustený a môže používať J-Link.</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="228"/>
+        <location filename="../libs/diag/src/environment.cpp" line="229"/>
         <source>Close %1 and try again.</source>
         <translation>Zatvorte %1 a skúste to znova.</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="268"/>
+        <location filename="../libs/diag/src/environment.cpp" line="269"/>
         <source>%1 found: %2</source>
         <translation>Nájdené %1: %2</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="363"/>
+        <location filename="../libs/diag/src/environment.cpp" line="396"/>
         <source>Could not be checked: %1</source>
         <translation>Nedá sa skontrolovať: %1</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="370"/>
+        <location filename="../libs/diag/src/environment.cpp" line="403"/>
         <source>Not checked: the J-Link is in use</source>
         <translation>Neskontrolované: J-Link sa používa</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="375"/>
-        <source>Not known</source>
-        <translation>Neznámy</translation>
+        <location filename="../libs/diag/src/environment.cpp" line="410"/>
+        <source>Could not be verified</source>
+        <translation>Nedá sa overiť</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="378"/>
+        <location filename="../libs/diag/src/environment.cpp" line="413"/>
         <source>Current (a J-Link in use was not checked)</source>
         <translation>Aktuálny (používaný J-Link nebol skontrolovaný)</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="382"/>
+        <location filename="../libs/diag/src/environment.cpp" line="417"/>
         <source>Current</source>
         <translation>Aktuálny</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="412"/>
+        <location filename="../libs/diag/src/environment.cpp" line="447"/>
         <source>Writable</source>
         <translation>Zapisovateľné</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="436"/>
+        <location filename="../libs/diag/src/environment.cpp" line="471"/>
         <source>Permission will be asked on first use</source>
         <translation>Oprávnenie sa vyžiada pri prvom použití</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="444"/>
+        <location filename="../libs/diag/src/environment.cpp" line="479"/>
         <source>Adapter ready</source>
         <translation>Adaptér pripravený</translation>
     </message>

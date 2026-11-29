@@ -323,6 +323,8 @@ V Linuxu jsou častou příčinou chybějící oprávnění k USB; viz [Přístu
 
 Jde o varování; J-Link dál funguje. Hlásí to také `hwio doctor`. V HARDWARIO Monitoru nabízí pruh nad konzolí **Odpojit a aktualizovat…**: karta se odpojí, stránka ukáže současný a nový firmware a po **Aktualizovat** se J-Link aktualizuje (asi 10–30 s; neodpojujte ho) a karta se znovu připojí. **Teď ne** skryje pruh pro tento J-Link do zavření aplikace. Když je firmware sondy novější než knihovna, zpráva zní „Firmware J-Linku je novější než knihovna J-Link.“ V takovém případě místo toho aktualizujte J-Link Software.
 
+Když firmware J-Linku nejde porovnat s firmwarem knihovny (stává se u některých J-Link EDU), `hwio doctor` ukáže „J-Link firmware: Could not be verified“ a diagnostika v HARDWARIO Monitoru **Nelze ověřit**: přeskočená kontrola, ne varování; J-Link dál funguje. `hwio jlink update-firmware` pak nechá rozhodnout knihovnu J-Link; když nemá co zapsat, příkaz napíše, že verzi nešlo porovnat. Když J-Link používá karta HARDWARIO Monitoru, diagnostika ukáže stav, který karta zjistila při připojení, místo „Nezkontrolováno: J-Link se používá“.
+
 <a id="probe.firmware_update_failed"></a>
 #### `probe.firmware_update_failed`
 
