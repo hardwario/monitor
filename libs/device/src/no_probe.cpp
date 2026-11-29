@@ -1,6 +1,7 @@
 #include "no_probe.h"
 
 #include "hwio/core/error.h"
+#include "hwio/core/localized_text.h"
 #include "hwio/core/usb_probe_scanner.h"
 
 #include <QString>
@@ -32,7 +33,7 @@ defaultUsbProbeScanner(const std::filesystem::path& sysfsRoot) {
 Error refineNoProbe(const Error& original, diag::IUsbProbeScanner& scanner) {
     Error refined = diag::noProbeError(scanner.scan());
     if (refined.code == ErrorCode::ProbeNotFound) {
-        refined.message = original.message;
+        setText(refined, ErrorText::Message, textOf(original, ErrorText::Message)); // ADR-0374
     }
     if (!original.detail.empty()) {
         refined.detail =
