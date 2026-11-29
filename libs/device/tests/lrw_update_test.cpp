@@ -4,6 +4,7 @@
 // writing the connector file): hold the app MCU, flash / erase / unlock the module, the unlock
 // confirmation of an RDP 1 module, cancel and retry rules.
 
+#include "fake_usb_probe_scanner.h"
 #include "hwio/core/error.h"
 #include "hwio/device/device_session.h"
 #include "hwio/device/lrw_update_procedure.h"
@@ -51,10 +52,12 @@ using namespace std::chrono_literals;
 class LrwUpdate : public ::testing::Test {
 protected:
     void SetUp() override {
-        m_registry = std::make_unique<SessionRegistry>(
-            hwio::device::RegistryOptions{.instanceRoot = root() / "instances",
-                                          .lockDirectory = root() / "locks",
-                                          .consoleDirectory = root() / "console"});
+        // Plan 0047: a fake USB scanner, so that no real scan runs (as the other session tests).
+        m_registry = std::make_unique<SessionRegistry>(hwio::device::RegistryOptions{
+            .instanceRoot = root() / "instances",
+            .lockDirectory = root() / "locks",
+            .consoleDirectory = root() / "console",
+            .usbScanner = std::make_shared<hwio::test::FakeUsbProbeScanner>()});
     }
     void TearDown() override {
         m_procedure.reset();

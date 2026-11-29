@@ -5,12 +5,13 @@
 
 #include "hwio/core/error.h"
 #include "hwio/core/json.h"
+#include "hwio/core/localized_text.h"
 #include "hwio/core/result.h"
 #include "usb_probe_cfgmgr.h"
 
-#include <QCoreApplication>
 #include <QString>
 #include <QtSystemDetection>
+#include <QtTranslation>
 
 #include <algorithm>
 #include <array>
@@ -20,6 +21,7 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <initializer_list>
 #include <ios>
 #include <limits>
 #include <memory>
@@ -142,19 +144,30 @@ bool driverBroken(const UsbProbeDevice& device) {
     return device.driver == Driver::Missing || device.driver == Driver::Problem;
 }
 
-// The translated short reason (%1 of the probe.driver_missing cause).
-QString shortReason(const UsbProbeDevice& device) {
+// A translatable text with its disambiguation (QT_TRANSLATE_NOOP3).
+struct SourceText {
+    const char* source;
+    const char* comment;
+};
+
+// The text in the UI language and in English (plan 0050, ADR-0374), context "hwio::core".
+LocalizedText coreText(SourceText text, std::initializer_list<TextArg> args = {}) {
+    return localizedText("hwio::core", text.source, args, text.comment);
+}
+
+// The short reason (%1 of the probe.driver_missing cause).
+LocalizedText shortReason(const UsbProbeDevice& device) {
     if (!device.problemCode) {
-        return QCoreApplication::translate("hwio::core", "no driver",
-                                           "probe.driver_missing reason");
+        return coreText(
+            QT_TRANSLATE_NOOP3("hwio::core", "no driver", "probe.driver_missing reason"));
     }
     if (*device.problemCode == cmProblemDisabled) {
-        return QCoreApplication::translate("hwio::core", "driver disabled",
-                                           "probe.driver_missing reason");
+        return coreText(
+            QT_TRANSLATE_NOOP3("hwio::core", "driver disabled", "probe.driver_missing reason"));
     }
-    return QCoreApplication::translate("hwio::core", "Windows problem code %1",
-                                       "probe.driver_missing reason")
-        .arg(*device.problemCode);
+    return coreText(
+        QT_TRANSLATE_NOOP3("hwio::core", "Windows problem code %1", "probe.driver_missing reason"),
+        {*device.problemCode});
 }
 
 std::string instanceIds(const std::vector<UsbProbeDevice>& devices) {
@@ -169,7 +182,7 @@ std::string instanceIds(const std::vector<UsbProbeDevice>& devices) {
 
 Error driverMissingError(const std::vector<UsbProbeDevice>& devices) {
     std::string detail;
-    std::optional<QString> reason; // of the first device with a broken driver
+    std::optional<LocalizedText> reason; // of the first device with a broken driver
     for (const UsbProbeDevice& device : devices) {
         if (!driverBroken(device)) {
             continue;
@@ -182,13 +195,13 @@ Error driverMissingError(const std::vector<UsbProbeDevice>& devices) {
     }
     Error error = makeError(ErrorCode::ProbeDriverMissing, std::move(detail));
     if (reason) {
-        error.cause = QCoreApplication::translate(
-                          "hwio::core",
-                          "The J-Link USB driver was not installed with the J-Link Software, or "
-                          "Windows reports a problem with it (%1).",
-                          "probe.driver_missing cause with the reason")
-                          .arg(*reason)
-                          .toStdString();
+        setText(error, ErrorText::Cause,
+                coreText(QT_TRANSLATE_NOOP3("hwio::core",
+                                            "The J-Link USB driver was not installed with the "
+                                            "J-Link Software, or Windows reports a problem with "
+                                            "it (%1).",
+                                            "probe.driver_missing cause with the reason"),
+                         {*reason}));
     }
     return error;
 }
@@ -200,12 +213,14 @@ Error noProbeError(const Result<std::vector<UsbProbeDevice>>& scan) {
     const std::vector<UsbProbeDevice>& devices = *scan;
     if (devices.empty()) {
         Error error = makeError(ErrorCode::ProbeNotFound);
-        error.suggestion +=
-            " " + QCoreApplication::translate("hwio::core",
-                                              "Use a cable that carries data and plug the J-Link "
-                                              "directly into the computer.",
-                                              "probe.not_found suggestion, no USB device")
-                      .toStdString();
+        const LocalizedText hint = coreText(QT_TRANSLATE_NOOP3(
+            "hwio::core",
+            "Use a cable that carries data and plug the J-Link directly into the computer.",
+            "probe.not_found suggestion, no USB device"));
+        const LocalizedText suggestion = textOf(error, ErrorText::Suggestion);
+        setText(error, ErrorText::Suggestion,
+                LocalizedText{.translated = suggestion.translated + u' ' + hint.translated,
+                              .english = suggestion.english + u' ' + hint.english});
         return error;
     }
     const bool anyWorking = std::ranges::any_of(
@@ -214,17 +229,16 @@ Error noProbeError(const Result<std::vector<UsbProbeDevice>>& scan) {
         return driverMissingError(devices);
     }
     Error error = makeError(ErrorCode::ProbeNotFound, instanceIds(devices));
-    error.cause =
-        QCoreApplication::translate(
-            "hwio::core", "The J-Link is connected, but the J-Link Software does not list it.",
-            "probe.not_found cause, device connected")
-            .toStdString();
-    error.suggestion = QCoreApplication::translate(
-                           "hwio::core",
-                           "Close other programs that use the J-Link, unplug it and plug it "
-                           "in again. If it stays, check it with SEGGER J-Link Commander.",
-                           "probe.not_found suggestion, device connected")
-                           .toStdString();
+    setText(error, ErrorText::Cause,
+            coreText(QT_TRANSLATE_NOOP3(
+                "hwio::core", "The J-Link is connected, but the J-Link Software does not list it.",
+                "probe.not_found cause, device connected")));
+    setText(error, ErrorText::Suggestion,
+            coreText(QT_TRANSLATE_NOOP3(
+                "hwio::core",
+                "Close other programs that use the J-Link, unplug it and plug it in again. If it "
+                "stays, check it with SEGGER J-Link Commander.",
+                "probe.not_found suggestion, device connected")));
     return error;
 }
 

@@ -51,6 +51,8 @@ TEST(NoProbeError, NoDeviceAddsTheDataCableHint) {
     EXPECT_EQ(error.suggestion, plain.suggestion +
                                     " Use a cable that carries data and plug the J-Link directly "
                                     "into the computer.");
+    // Plan 0050 (ADR-0374): the English texts (MCP) carry the same refinement.
+    EXPECT_EQ(error.suggestionEn, error.suggestion);
 }
 
 TEST(NoProbeError, MissingDriverWithoutCodeIsDriverMissing) {
@@ -61,6 +63,7 @@ TEST(NoProbeError, MissingDriverWithoutCodeIsDriverMissing) {
     EXPECT_EQ(error.message, "Windows sees a J-Link, but the SEGGER USB driver is not working.");
     EXPECT_EQ(error.cause, "The J-Link USB driver was not installed with the J-Link Software, or "
                            "Windows reports a problem with it (no driver).");
+    EXPECT_EQ(error.causeEn, error.cause); // ADR-0374
     EXPECT_TRUE(contains(error.suggestion, "Install USB Driver for J-Link")) << error.suggestion;
     EXPECT_TRUE(contains(error.detail, R"(USB\VID_1366&PID_1015\260012345)")) << error.detail;
     EXPECT_TRUE(contains(error.detail, "usbccgp")) << error.detail;
@@ -80,6 +83,7 @@ TEST(NoProbeError, ProblemCodesGiveTheShortReason) {
 
     const hwio::Error code43 = noProbeError(Scan(std::vector{device("c", Driver::Problem, 43)}));
     EXPECT_TRUE(contains(code43.cause, "(Windows problem code 43)")) << code43.cause;
+    EXPECT_EQ(code43.causeEn, code43.cause); // ADR-0374
 }
 
 TEST(NoProbeError, WorkingOrLinuxDeviceIsConnectedButNotListed) {
@@ -93,6 +97,8 @@ TEST(NoProbeError, WorkingOrLinuxDeviceIsConnectedButNotListed) {
         EXPECT_EQ(error.suggestion, "Close other programs that use the J-Link, unplug it and plug "
                                     "it in again. If it stays, check it with SEGGER J-Link "
                                     "Commander.");
+        EXPECT_EQ(error.causeEn, error.cause);           // ADR-0374
+        EXPECT_EQ(error.suggestionEn, error.suggestion); // ADR-0374
         EXPECT_TRUE(contains(error.detail, "1-4") && contains(error.detail, "1-5")) << error.detail;
     }
 }
