@@ -15,9 +15,9 @@ namespace hwio::mcp {
 
 namespace {
 
-constexpr std::array allCategories{ConsentCategory::Flash, ConsentCategory::Erase,
+constexpr std::array allCategories{ConsentCategory::Flash,       ConsentCategory::Erase,
                                    ConsentCategory::MemoryWrite, ConsentCategory::Uicr,
-                                   ConsentCategory::Connect};
+                                   ConsentCategory::Connect,     ConsentCategory::RemoteDevice};
 
 } // namespace
 
@@ -33,8 +33,22 @@ std::string_view consentCategoryId(ConsentCategory category) noexcept {
         return "uicr";
     case ConsentCategory::Connect:
         return "connect";
+    case ConsentCategory::RemoteDevice:
+        return "remote-device";
     }
     return "flash";
+}
+
+std::string_view consentGrantId(ConsentGrant grant) noexcept {
+    switch (grant) {
+    case ConsentGrant::Prompted:
+        return "prompted";
+    case ConsentGrant::Remembered:
+        return "remembered";
+    case ConsentGrant::Flag:
+        return "allowed_by_flag";
+    }
+    return "prompted";
 }
 
 std::optional<ConsentCategory> consentCategoryFromId(std::string_view id) noexcept {
@@ -63,7 +77,8 @@ ConsentRequest makeConsentRequest(const RequestContext& context, ConsentCategori
                           .tool = context.tool,
                           .deviceId = std::move(deviceId),
                           .categories = categories,
-                          .details = std::move(details)};
+                          .details = std::move(details),
+                          .remoteDevice = false};
 }
 
 } // namespace hwio::mcp

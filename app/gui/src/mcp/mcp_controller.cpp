@@ -16,9 +16,11 @@
 #include "hwio/mcp/tools/tools_context.h"
 #include "mcp/activity_model.h"
 #include "mcp/client_snippets.h"
+#include "mcp/consent_rules_model.h"
 #include "mcp/consent_view_model.h"
 #include "mcp/gui_consent_broker.h"
 #include "mcp/gui_device_provider.h"
+#include "mcp/gui_remote_device.h"
 #include "pages/firmware_services.h"
 #include "settings_store.h"
 #include "viewmodels/app_view_model.h"
@@ -26,6 +28,7 @@
 #include "viewmodels/device_tab_view_model.h"
 #include "viewmodels/error_info.h"
 #include "viewmodels/probe_firmware_view_model.h"
+#include "viewmodels/remote_join_view_model.h"
 
 #include <QCoreApplication>
 #include <QJSEngine>
@@ -75,8 +78,17 @@ QString categoryTitle(ConsentCategory category) {
         return McpController::tr("Write UICR / factory data");
     case ConsentCategory::Connect:
         return McpController::tr("Connect devices (opens a tab)");
+    case ConsentCategory::RemoteDevice:
+        return {}; // plan 0062: never a rule (not in GuiConsentBroker::categories)
     }
     return {};
+}
+
+// ADR-0164: the warning under a category ("" when none).
+QString categoryHint(ConsentCategory category) {
+    return category == ConsentCategory::MemoryWrite
+               ? McpController::tr("Writing memory can make the device run arbitrary code.")
+               : QString();
 }
 
 std::optional<ConsentCategory> categoryOf(const QString& id) {
@@ -93,6 +105,10 @@ void McpController::registerKeys(SettingsStore& settings) {
                    .type = QMetaType::Int,
                    .defaultValue = defaultPort,
                    .validator = validators::intRange(minPortValue, maxPortValue)},
+        SettingKey{.path = remoteSessionsKey,
+                   .type = QMetaType::Bool,
+                   .defaultValue = false,
+                   .validator = {}},
     };
     settings.registerKeys(keys);
     GuiConsentBroker::registerKeys(settings);
@@ -137,6 +153,15 @@ McpController::McpController(AppViewModel& app, Options options)
             }
         },
         this);
+    // Qt parent ownership: the Permissions rows are a child (QML reads them as a property).
+    m_rules = new ConsentRulesModel( // NOLINT(cppcoreguidelines-owning-memory)
+        *m_consent,
+        [](ConsentCategory category) {
+            return ConsentRulesModel::Texts{.title = categoryTitle(category),
+                                            .hint = categoryHint(category)};
+        },
+        this);
+    connect(&app, &AppViewModel::languageChanged, m_rules, &ConsentRulesModel::retranslate);
 
     m_activeTimer.setInterval(activeTick);
     connect(&m_activeTimer, &QTimer::timeout, this, &McpController::updateActiveClients);
@@ -153,7 +178,20 @@ McpController::McpController(AppViewModel& app, Options options)
             m_app->showToast(tr("The AI assistant cancelled the request"));
         }
     });
+    // Plan 0062 (ADR-0436): the session grants of remote tabs end with the client and with the
+    // remembered grants.
+    connect(m_consent.get(), &GuiConsentBroker::clientLeft, this, [this](const QString& clientKey) {
+        m_provider->revokeRemoteAi(toStdString(clientKey));
+    });
+    connect(m_consent.get(), &GuiConsentBroker::forgotAll, this,
+            [this] { m_provider->revokeRemoteAi({}); });
+    m_provider->setRemoteSessionsAllowed(remoteSessions());
     connect(m_settings, &SettingsStore::valueChanged, this, [this](const QString& key) {
+        if (key == remoteSessionsKey) {
+            m_provider->setRemoteSessionsAllowed(remoteSessions());
+            settingsChanged(); // signal
+            return;
+        }
         if (key == enabledKey || key == portKey) {
             settingsChanged(); // signal
             if (key == portKey) {
@@ -215,6 +253,23 @@ void McpController::setEnabled(bool enabled) {
     }
 }
 
+bool McpController::remoteSessions() const {
+    return !m_settings.isNull() && m_settings->value(remoteSessionsKey).toBool();
+}
+
+void McpController::setRemoteSessions(bool allowed) {
+    if (m_settings.isNull() || allowed == remoteSessions()) {
+        return;
+    }
+    if (const Status stored = m_settings->setValue(remoteSessionsKey, allowed); !stored) {
+        qCWarning(lcGui) << "MCP: mcp/remoteSessions not stored:"
+                         << toQString(stored.error().detail);
+        settingsChanged(); // signal: QML shows the stored value again
+        return;
+    }
+    qCInfo(lcGui) << "MCP: AI clients may use remote support sessions:" << allowed;
+}
+
 int McpController::port() const {
     return m_settings.isNull() ? defaultPort : m_settings->value(portKey).toInt();
 }
@@ -247,21 +302,32 @@ void McpController::setConsentRule(const QString& category, bool allow) {
     }
 }
 
-QVariantList McpController::rules() const {
-    QVariantList rows;
+void McpController::setAllConsentRules(bool allow) {
     for (const ConsentCategory category : GuiConsentBroker::categories) {
-        const std::string_view id = hwio::mcp::consentCategoryId(category);
-        rows.append(QVariantMap{{QStringLiteral("id"),
-                                 QString::fromLatin1(id.data(), static_cast<qsizetype>(id.size()))},
-                                {QStringLiteral("title"), categoryTitle(category)},
-                                // ADR-0164.
-                                {QStringLiteral("hint"),
-                                 category == ConsentCategory::MemoryWrite
-                                     ? tr("Writing memory can make the device run arbitrary code.")
-                                     : QString()},
-                                {QStringLiteral("allow"), m_consent->alwaysAllowed(category)}});
+        if (m_consent->alwaysAllowed(category) == allow) {
+            continue;
+        }
+        // A failure is logged and the other categories are still set (Ask for all stays as safe
+        // as it can be).
+        if (const Status stored = m_consent->setAlwaysAllowed(category, allow); !stored) {
+            qCWarning(lcGui) << "MCP: consent rule"
+                             << toQString(hwio::mcp::consentCategoryId(category))
+                             << "not stored:" << toQString(stored.error().detail);
+        }
     }
-    return rows;
+}
+
+int McpController::allRules() const {
+    const auto allowed = [this](ConsentCategory category) {
+        return m_consent->alwaysAllowed(category);
+    };
+    if (std::ranges::all_of(GuiConsentBroker::categories, allowed)) {
+        return AllRulesAllow;
+    }
+    if (std::ranges::none_of(GuiConsentBroker::categories, allowed)) {
+        return AllRulesAsk;
+    }
+    return AllRulesMixed;
 }
 
 QVariantList McpController::grants() const {
@@ -580,6 +646,11 @@ void McpController::shutdown() {
 }
 
 void McpController::cancelOperation(DeviceTabViewModel* tab) {
+    if (tab != nullptr && tab->isRemote()) {
+        // Plan 0062 (D12): stop waiting; the customer's Monitor finishes the operation.
+        tab->remoteJoin()->stopWaiting();
+        return;
+    }
     if (tab != nullptr &&
         tab->busyPage() ==
             QLatin1StringView(GuiDeviceProvider::busyPageId.data(),
@@ -623,6 +694,11 @@ QString McpController::describeDevice(const std::string& id, int& tabIndex) cons
     tabIndex = -1;
     if (DeviceTabViewModel* tab = m_provider->tabFor(id); tab != nullptr && !m_app.isNull()) {
         tabIndex = m_app->tabs()->indexOf(tab);
+        if (tab->isRemote()) {
+            // Plan 0062 (ADR-0434): never the tab title (it may carry the session code).
+            const GuiRemoteDevice* device = tab->remoteJoin()->remoteDevice();
+            return device != nullptr ? device->displayName(false) : QString();
+        }
         return tr("%1 (tab %2)").arg(tab->title(), QString::number(tabIndex + 1));
     }
     for (const hwio::mcp::tools::DeviceEntry& entry : m_provider->list()) {

@@ -27,25 +27,29 @@ set(HWIO_GUI_QML_FILES
     qml/components/Icon.qml
     qml/components/Illustration.qml
     qml/components/PhaseStepper.qml
-    qml/components/ShortcutOverlay.qml
+    qml/components/ProbeList.qml
+    qml/components/ShortcutsView.qml
     qml/components/StateDot.qml
     qml/components/StepSpinBox.qml
     qml/components/Toast.qml
+    qml/components/ViewFrame.qml
     qml/components/WarningBanner.qml
-    qml/components/WizardDialog.qml
     qml/components/WizardStepList.qml
+    qml/components/WizardView.qml
     qml/console/Banners.qml
     qml/console/ConsoleRow.qml
     qml/console/ConsoleSearchBar.qml
     qml/console/ConsoleView.qml
+    qml/console/DeviceInfoBar.qml
     qml/console/HistoryPopup.qml
     qml/console/ShellInput.qml
     qml/console/SuggestionList.qml
-    qml/dialogs/ProbeFirmwareDialog.qml
-    qml/dialogs/ReportDialog.qml
+    qml/dialogs/ProbeFirmwareView.qml
+    qml/dialogs/ReportView.qml
     qml/flash/FlashBar.qml
     qml/flash/FlashCard.qml
     qml/flash/KindCards.qml
+    qml/flash/LrwUpdateStep.qml
     qml/flash/LteUpdateStep.qml
     qml/flash/MaintenanceSection.qml
     qml/flash/OptionsCard.qml
@@ -59,11 +63,11 @@ set(HWIO_GUI_QML_FILES
     qml/pages/FlashPage.qml
     qml/pages/PlaceholderPage.qml
     qml/pages/SettingsPage.qml
-    qml/remote/JoinDialog.qml
+    qml/remote/JoinView.qml
     qml/remote/RemoteBanner.qml
     qml/remote/RemoteFlashCard.qml
     qml/remote/RemoteSessionDialogs.qml
-    qml/remote/ShareDialog.qml
+    qml/remote/ShareView.qml
     qml/settings/AboutSection.qml
     qml/settings/ExpertSection.qml
     qml/settings/GeneralSection.qml
@@ -75,16 +79,23 @@ set(HWIO_GUI_QML_FILES
     qml/settings/SettingsRow.qml
     qml/shell/AdvancedPopover.qml
     qml/shell/BleDeviceList.qml
+    qml/shell/ContentViewHost.qml
     qml/shell/CrashNoticeBanner.qml
     qml/shell/UpdateBanner.qml
     qml/shell/DeviceBar.qml
     qml/shell/DeviceTabBar.qml
     qml/shell/HelpMenu.qml
-    qml/shell/ModeChoiceDialog.qml
+    qml/components/ModeCards.qml
     qml/shell/NavRail.qml
     qml/shell/PageHost.qml
     qml/settings/ConsoleSection.qml
-    qml/shell/TabView.qml)
+    qml/shell/TabView.qml
+    qml/wizard/FirmwareSourceStep.qml
+    qml/wizard/FlashSummaryStep.qml
+    qml/wizard/PhaseProgressStep.qml
+    qml/wizard/ProbePickerStep.qml
+    qml/wizard/SetupStep.qml
+    qml/wizard/WizardErrorStep.qml)
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 file(GLOB HWIO_GUI_ICONS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS
@@ -118,12 +129,16 @@ qt_add_qml_module(hwio_gui
         src/mcp/client_name.h
         src/mcp/client_snippets.cpp
         src/mcp/client_snippets.h
+        src/mcp/consent_rules_model.cpp
+        src/mcp/consent_rules_model.h
         src/mcp/consent_view_model.cpp
         src/mcp/consent_view_model.h
         src/mcp/gui_consent_broker.cpp
         src/mcp/gui_consent_broker.h
         src/mcp/gui_device_provider.cpp
         src/mcp/gui_device_provider.h
+        src/mcp/gui_remote_device.cpp
+        src/mcp/gui_remote_device.h
         src/mcp/mcp_controller.cpp
         src/mcp/mcp_controller.h
         src/mcp/mcp_registration.cpp
@@ -145,6 +160,8 @@ qt_add_qml_module(hwio_gui
         src/settings_store.h
         src/single_instance.cpp
         src/single_instance.h
+        src/startup_check.cpp
+        src/startup_check.h
         src/system_preferences.cpp
         src/system_preferences.h
         src/update_service.cpp
@@ -205,10 +222,26 @@ qt_add_qml_module(hwio_gui
         src/viewmodels/update_view_model.h
         src/wizard/check_list_model.cpp
         src/wizard/check_list_model.h
+        src/wizard/connect_wizard.cpp
+        src/wizard/connect_wizard.h
+        src/wizard/diagnose_runner.cpp
+        src/wizard/diagnose_runner.h
+        src/wizard/flash_wizard.cpp
+        src/wizard/flash_wizard.h
+        src/wizard/lrw_update_wizard.cpp
+        src/wizard/lrw_update_wizard.h
         src/wizard/lte_update_wizard.cpp
         src/wizard/lte_update_wizard.h
+        src/wizard/probe_picker_step.cpp
+        src/wizard/probe_picker_step.h
         src/wizard/report_view_model.cpp
         src/wizard/report_view_model.h
+        src/wizard/setup_wizard.cpp
+        src/wizard/setup_wizard.h
+        src/wizard/troubleshooting_topics.cpp
+        src/wizard/troubleshooting_topics.h
+        src/wizard/troubleshooting_wizard.cpp
+        src/wizard/troubleshooting_wizard.h
         src/wizard/wizard.cpp
         src/wizard/wizard.h
         src/wizard/wizard_launcher.cpp

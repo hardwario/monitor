@@ -10,11 +10,14 @@ add_executable(hwio_device_tests
     completion_test.cpp
     console_file_sink_test.cpp
     console_log_test.cpp
+    fake_console_session.h
+    device_info_file_test.cpp
     device_session_test.cpp
     fake_library_test.cpp
     firmware_identity_test.cpp
     line_assembler_test.cpp
     lock_holder.h
+    lrw_update_test.cpp
     lte_update_test.cpp
     main.cpp
     diagnose_session_test.cpp
@@ -22,6 +25,7 @@ add_executable(hwio_device_tests
     pib_test.cpp
     probe_lock_test.cpp
     profile_test.cpp
+    stm32_profile_test.cpp
     scripted_api.h
     session_test_support.h
     target_session_test.cpp

@@ -1,5 +1,5 @@
 // Base components in light and dark (plan 0004, A3): HButton, HToolButton, ErrorPanel,
-// WarningBanner, Toast, ConfirmDialog, EmptyState, ShortcutOverlay, PhaseStepper.
+// WarningBanner, Toast, ConfirmDialog, EmptyState, ShortcutsView, PhaseStepper.
 import QtQuick
 import QtQuick.Controls
 import QtTest
@@ -84,7 +84,10 @@ TestCase {
     Component {
         id: overlayComponent
 
-        ShortcutOverlay {}
+        ShortcutsView {
+            width: 800
+            height: 560
+        }
     }
 
     function themes() {
@@ -180,10 +183,10 @@ TestCase {
         verify(wizard.enabled);
         compare(wizard.text, "Help me fix this");
         mouseClick(wizard);
-        tryVerify(() => AppViewModel.wizard.open);
-        compare(AppViewModel.wizard.wizardId, "connect-device");
-        AppViewModel.wizard.cancel(false);
-        tryVerify(() => !AppViewModel.wizard.open);
+        tryVerify(() => AppViewModel.currentTabViewModel.wizard.open);
+        compare(AppViewModel.currentTabViewModel.wizard.wizardId, "connect-device");
+        AppViewModel.currentTabViewModel.wizard.cancel(false);
+        tryVerify(() => !AppViewModel.currentTabViewModel.wizard.open);
         // Details: code and detail, collapsed at first.
         verify(!findChild(panel, "errorDetails").visible);
         mouseClick(findChild(panel, "errorDetailsToggle"));
@@ -208,10 +211,10 @@ TestCase {
                                             { error: testSupport.error("io.read_failed", false) });
         verify(!findChild(panel, "errorWizard").visible);
         compare(findChild(panel, "errorPrimary").text, "Retry");
-        // A wizard that is not registered (troubleshooting, plan 0009): the button is hidden.
+        // A wizard that is not registered (ble-pairing, ADR-0250): the button is hidden.
         const unregistered = createTemporaryObject(errorPanelComponent, testCase,
-                                                   { error: testSupport.defaultError("probe.open_failed") });
-        compare(unregistered.error.wizard, "troubleshooting");
+                                                   { error: testSupport.defaultError("ble.adapter_off") });
+        compare(unregistered.error.wizard, "ble-pairing");
         verify(!findChild(unregistered, "errorWizard").visible);
         const empty = createTemporaryObject(errorPanelComponent, testCase);
         verify(!empty.visible);
@@ -451,12 +454,14 @@ TestCase {
         compare(findChild(toasts, "toast").color, Theme.text);
     }
 
+    // Plan 0052 (ADR-0387): the keyboard shortcuts view; Esc closes it (AppViewModel.closeView).
     function test_shortcutOverlay() {
-        const overlay = createTemporaryObject(overlayComponent, testCase);
         AppViewModel.shortcutOverlayVisible = true;
-        tryVerify(() => overlay.opened);
+        compare(AppViewModel.overlayView, "shortcuts");
+        const overlay = createTemporaryObject(overlayComponent, testCase);
         verify(AppViewModel.shortcuts.groups.length >= 2);
-        verify(findChild(overlay.contentItem, "shortcutKeys") !== null);
+        verify(findChild(overlay, "shortcutKeys") !== null);
+        tryVerify(() => findChild(overlay, "shortcutsTitle").activeFocus);
         keyClick(Qt.Key_Escape);
         tryCompare(AppViewModel, "shortcutOverlayVisible", false);
     }

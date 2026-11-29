@@ -5,11 +5,11 @@
 //
 // Owns the GUI's application state: the SettingsStore, the PageRegistry (pages and settings
 // sections), the ShortcutRegistry, the SessionRegistry, the ProbeScanner worker, the device tabs
-// (≤ 8, restored Disconnected from ui/tabs, ADR-0061), the global page view models, the toasts
-// (≤ 3 visible) and the theme. Language switching is forwarded to the LanguageManager.
-// Amended by 0021 (ADR-0172): Settings opens as a tab after the device tabs (rail item, Ctrl+,,
-// "Open Settings" actions); currentTab may be its row; globalPage() is "settings" while it is
-// current.
+// (≤ 8; every start opens one Choose device tab, tabs are not saved: ADR-0388), the global page
+// view models, the toasts (≤ 3 visible) and the theme. Language switching is forwarded to the
+// LanguageManager. Amended by 0021 (ADR-0172): Settings opens as a tab after the device tabs (rail
+// item, Ctrl+,, "Open Settings" actions); currentTab may be its row; globalPage() is "settings"
+// while it is current.
 //
 // Ownership: created by main() (and the test runners) on the stack with the application object as
 // QObject parent, so that the QML singleton factory create() finds it as a direct child of the
@@ -29,6 +29,7 @@
 #include "viewmodels/page_list_model.h"
 #include "viewmodels/page_registry.h"
 #include "viewmodels/probe_firmware_view_model.h"
+#include "viewmodels/probe_picker_view_model.h"
 #include "viewmodels/shortcut_registry.h"
 #include "viewmodels/ui_mode_controller.h"
 #include "viewmodels/update_view_model.h"
@@ -113,15 +114,21 @@ class AppViewModel : public QObject {
     Q_PROPERTY(QString settingsSection READ settingsSection NOTIFY settingsSectionRequested)
     Q_PROPERTY(int windowWidth READ windowWidth WRITE setWindowWidth NOTIFY railCompactChanged)
     Q_PROPERTY(bool railCompact READ railCompact NOTIFY railCompactChanged) // width < 1100
+    // Plan 0052: the "shortcuts" content view is open (F1, Ctrl+/; tests).
     Q_PROPERTY(bool shortcutOverlayVisible READ shortcutOverlayVisible WRITE
                    setShortcutOverlayVisible NOTIFY shortcutOverlayVisibleChanged)
+    // Plan 0052 (ADR-0387): the content view shown over the page area of the current tab (or the
+    // Settings tab): "report", "probeFirmware", "join", "share", "shortcuts", or ""
+    // (none, or the open one belongs to another tab).
+    Q_PROPERTY(QString overlayView READ overlayView NOTIFY overlayViewChanged)
     Q_PROPERTY(hwio::gui::ShortcutRegistry* shortcuts READ shortcuts CONSTANT)
     Q_PROPERTY(hwio::gui::SettingsStore* settings READ settingsStore CONSTANT)
     Q_PROPERTY(QStringList toasts READ toasts NOTIFY toastsChanged)
     Q_PROPERTY(QString jlinkLibraryPath READ jlinkLibraryPath NOTIFY jlinkLibraryChanged)
     Q_PROPERTY(QString jlinkLibraryVersion READ jlinkLibraryVersion NOTIFY jlinkLibraryChanged)
-    // M4 (plan/features/0007): the open wizard, the launcher and the diagnostic report dialog.
-    Q_PROPERTY(hwio::gui::WizardViewModel* wizard READ wizard CONSTANT)
+    // M4 (plan/features/0007): the launcher and the diagnostic report. Plan 0052 (ADR-0386): the
+    // per-tab wizards are DeviceTabViewModel.wizard; globalWizard hosts the global ones (setup).
+    Q_PROPERTY(hwio::gui::WizardViewModel* globalWizard READ globalWizard CONSTANT)
     Q_PROPERTY(hwio::gui::WizardLauncher* launcher READ launcher CONSTANT)
     Q_PROPERTY(hwio::gui::ReportViewModel* report READ report CONSTANT)
     // Plan 0037 (ADR-0247): docs/<UI language>/index.md on GitHub at the release tag.
@@ -131,7 +138,7 @@ class AppViewModel : public QObject {
     Q_PROPERTY(bool crashedLastRun READ crashedLastRun NOTIFY crashedLastRunChanged)
     // Plan 0016 C2 (ADR-0116): the update banner and the update block of Settings > About.
     Q_PROPERTY(hwio::gui::UpdateViewModel* update READ update CONSTANT)
-    // Plan 0036: the J-Link firmware update (ProbeFirmwareDialog).
+    // Plan 0036: the J-Link firmware update (ProbeFirmwareView, plan 0052).
     Q_PROPERTY(hwio::gui::ProbeFirmwareViewModel* probeFirmware READ probeFirmware CONSTANT)
     // Plan 0045 (ADR-0359): the user mode Basic / Advanced / Expert and the first-start choice.
     Q_PROPERTY(hwio::gui::UiModeController* uiMode READ uiMode CONSTANT)
@@ -185,14 +192,32 @@ public:
     [[nodiscard]] int windowWidth() const noexcept { return m_windowWidth; }
     void setWindowWidth(int width);
     [[nodiscard]] bool railCompact() const noexcept { return m_windowWidth < railBreakpoint; }
-    [[nodiscard]] bool shortcutOverlayVisible() const noexcept { return m_shortcutOverlay; }
+    [[nodiscard]] bool shortcutOverlayVisible() const { return m_overlayId == shortcutsView(); }
     void setShortcutOverlayVisible(bool visible);
+    // Plan 0052 (ADR-0387): the content views. One at a time app-wide; it belongs to the tab (or
+    // the Settings tab) that was current when it opened. A tab switch closes it unless it runs an
+    // operation (the report collecting or saving: it stays with its tab and is shown on return;
+    // the J-Link firmware update: the switch is refused). The report and the J-Link firmware
+    // update open their views themselves (ReportViewModel::show, ProbeFirmwareViewModel), the mode
+    // choice while the mode is not chosen.
+    [[nodiscard]] QString overlayView() const;
+    // Opens `viewId` (one of the ids above) on the current tab. Another open view is closed first
+    // (as by closeView()); while it runs an operation the request is refused (false) and the
+    // running view is shown (its tab becomes current).
+    Q_INVOKABLE bool openView(const QString& viewId);
+    // × / Esc / Close: closes the open view; the report stops collecting, the J-Link firmware
+    // update is cancelled (not while it writes: refused), the mode choice stores the
+    // preselection.
+    Q_INVOKABLE void closeView();
+    [[nodiscard]] static QString shortcutsView() { return QStringLiteral("shortcuts"); }
     [[nodiscard]] ShortcutRegistry* shortcuts() const { return m_shortcuts; }
     [[nodiscard]] SettingsStore* settingsStore() const { return m_settings; }
     [[nodiscard]] QStringList toasts() const;
     [[nodiscard]] QString jlinkLibraryPath() const { return m_jlinkLibraryPath; }
     [[nodiscard]] QString jlinkLibraryVersion() const { return m_jlinkLibraryVersion; }
-    [[nodiscard]] WizardViewModel* wizard() const { return m_wizard; }
+    [[nodiscard]] WizardViewModel* globalWizard() const { return m_globalWizard; }
+    // Plan 0056: a wizard is open in the global instance or in any tab's (wizardsOpenChanged).
+    [[nodiscard]] bool anyWizardOpen() const;
     [[nodiscard]] WizardLauncher* launcher() const { return m_launcher; }
     [[nodiscard]] ReportViewModel* report() const { return m_report; }
     [[nodiscard]] QString documentationUrl() const;
@@ -212,6 +237,11 @@ public:
     [[nodiscard]] HistoryStore& historyStore() { return *m_history; }
     // Environment, the jlink/libraryPath setting and the search paths of this OS.
     [[nodiscard]] jlink::LocatorOptions locatorOptions() const;
+    // Plan 0035 (ADR-0252): the probe picker of a wizard's Embedded `probe-picker` step, in wizard
+    // mode, sharing the ProbeScanner, the "in use by tab N" lookup and the firmware-update
+    // reservation with the tabs' pickers. Qt parent ownership: `parent` (the wizard); one per open
+    // wizard: at most 9 (8 tabs + the global setup wizard, plan 0056).
+    [[nodiscard]] ProbePickerViewModel* makeProbePicker(QObject* parent);
 
     // --- tabs ---
     Q_INVOKABLE void newTab();
@@ -244,8 +274,8 @@ public:
     Q_INVOKABLE void closeGlobalPage();
     // 0021 (ADR-0172): opens the Settings tab (or switches to it) and scrolls to `sectionId`
     // ("general", "console", "jlink", "nrfutil", "about"; "" = the top). The tab exists only while
-    // it is open: not counted in the tab limit, not stored in ui/tabs. Plan 0045 (ADR-0361): a
-    // section (or the row `rowId`) hidden by the user mode is shown until Settings is left.
+    // it is open: not counted in the tab limit. Plan 0045 (ADR-0361): a section (or the row
+    // `rowId`) hidden by the user mode is shown until Settings is left.
     Q_INVOKABLE void openSettings(const QString& sectionId = {}, const QString& rowId = {});
     Q_INVOKABLE void closeSettings();
     // The Settings page scrolled to settingsSection: the request is done (review F8).
@@ -261,7 +291,7 @@ public:
     Q_INVOKABLE bool canQuit();
     // [Cancel and quit]: cancels the operations; quitRequested when all pages have finished.
     Q_INVOKABLE void cancelOperationsAndQuit();
-    // Saves the tab list (ui/tabs) and the window geometry (ui/windowGeometry).
+    // Saves the window geometry (ui/windowGeometry); tabs are not saved (ADR-0388).
     Q_INVOKABLE void saveState();
 
     // --- misc ---
@@ -303,12 +333,18 @@ signals:
     void settingsSectionRequested(const QString& sectionId);
     void railCompactChanged();
     void shortcutOverlayVisibleChanged();
+    void overlayViewChanged(); // plan 0052
     void toastsChanged();
     void jlinkLibraryChanged();
     void crashedLastRunChanged();
     void closeConfirmationNeeded(hwio::gui::DeviceTabViewModel* tab, const QString& text);
     void quitConfirmationNeeded(const QString& text);
     void quitRequested();
+    // Plan 0035: a tab changed its probe or closed, or a probe's firmware-update reservation
+    // changed; the wizards' pickers re-read the scanner (the tabs' pickers are updated directly).
+    void probeUsageChanged();
+    // Plan 0056: any wizard instance (global or a tab's) opened or closed.
+    void wizardsOpenChanged();
 
 private:
     struct Toast {
@@ -318,11 +354,9 @@ private:
 
     void registerShellShortcuts();
     void createGlobalPages();
-    void restoreTabs();
     [[nodiscard]] std::unique_ptr<DeviceTabViewModel> makeTab();
     DeviceTabViewModel* addTab(std::unique_ptr<DeviceTabViewModel> tab);
     void removeTab(int index);
-    void saveTabs();
     void saveGeometry();
     void retranslate();
     void onScan(const ProbeScan& scan);
@@ -336,6 +370,20 @@ private:
     // A wizard's hand-off (plan/features/0007): "open-console", "open-flash-page",
     // "open-settings[:<section>]".
     void onHandOff(const QString& action, DeviceTabViewModel* tab);
+    void onHandOffError(const ErrorInfo& error, DeviceTabViewModel* tab); // ADR-0297
+    // ADR-0300: opens the per-tab wizard `wizardId` on `tab` after the handing-off one has
+    // closed (the wizards' session passes to it); a failed open releases the session.
+    void openChainedWizard(const QString& wizardId, DeviceTabViewModel* tab,
+                           const ErrorInfo& context);
+    // Plan 0052: the open content view.
+    [[nodiscard]] bool overlayBusy() const; // it runs an operation
+    // The J-Link firmware update writes: tab changes are refused (with a toast, true).
+    [[nodiscard]] bool tabSwitchBlocked();
+    // The J-Link firmware update view is open (its probe is reserved): no connect / reconnect.
+    [[nodiscard]] bool probeFirmwareShown() const;
+    [[nodiscard]] bool overlayCurrent() const; // it belongs to the current tab
+    void setOverlay(const QString& viewId);    // "" = none; the owner is the current tab
+    void syncOverlay();                        // the report, the firmware update, the mode choice
     [[nodiscard]] QJsonArray tabsJson() const;
 
     AppOptions m_options;
@@ -354,7 +402,9 @@ private:
     // M4: filled by registerExtensions; the worker is joined before the registry goes away.
     WizardRegistry m_wizardRegistry;
     std::unique_ptr<DiagWorker> m_diagWorker;
-    WizardViewModel* m_wizard = nullptr;  // child; deleted first by the destructor
+    // Plan 0052: the global wizards' host (per-tab ones are the tabs'); child, deleted first by
+    // the destructor.
+    WizardViewModel* m_globalWizard = nullptr;
     WizardLauncher* m_launcher = nullptr; // child
     ReportViewModel* m_report = nullptr;  // child
     // Console histories (plan 0005): saved when destroyed, after the tabs.
@@ -368,10 +418,13 @@ private:
     int m_lastDeviceTab = 0; // the device tab to return to from the Settings tab
     QString m_settingsSection;
     int m_windowWidth = 1280;
-    bool m_shortcutOverlay = false;
+    // Plan 0052: the open content view and the tab it belongs to (m_overlayTab; or the Settings
+    // tab: m_overlayOnSettings).
+    QString m_overlayId;
+    QPointer<DeviceTabViewModel> m_overlayTab;
+    bool m_overlayOnSettings = false;
     bool m_reducedMotion = false;
     bool m_quitPending = false;
-    bool m_restoring = false;
     std::vector<Toast> m_visibleToasts;
     std::vector<QString> m_queuedToasts;
     std::uint64_t m_nextToastId = 1;
