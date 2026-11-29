@@ -936,9 +936,7 @@ void DeviceSession::drainEvents() {
                 },
                 [&](const Warning& item) {
                     flushBatch();
-                    if (item.probeFirmware) {
-                        m_probeFirmware = item.probeFirmware; // with the library firmware
-                    }
+                    // probeFirmwareNotice() was set by ProbeFirmwareRead, sent before it.
                     emit warning(item.error);
                 },
                 [&](detail::ProbeIdentified& identified) { m_probe = std::move(identified.probe); },
