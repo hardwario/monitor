@@ -316,12 +316,12 @@ FirmwareStatus JLinkProbe::firmwareStatus() {
     return *status;
 }
 
-Result<FirmwareStatus> JLinkProbe::updateFirmware() {
+Result<FirmwareUpdateResult> JLinkProbe::updateFirmware() {
     // "before" is read after a Normal open (automatic update disabled before and after Open), so
     // "up to date" never comes from an Open that may have updated the probe itself (review R24).
     const FirmwareStatus before = firmwareStatus();
     if (before == FirmwareStatus::Current) {
-        return before;
+        return FirmwareUpdateResult{.before = before};
     }
     const std::uint32_t serial = m_info.serialNumber;
     close();
@@ -353,8 +353,11 @@ Result<FirmwareStatus> JLinkProbe::updateFirmware() {
     }
     if (before == FirmwareStatus::Unknown) {
         // ADR-0261: the status cannot be compared, so neither can the result; the vendor call's
-        // return value decides (0 = the library had nothing to write: nothing was done).
-        return checksum == 0 ? FirmwareStatus::Current : FirmwareStatus::Unknown;
+        // return value decides (0 = the library had nothing to write: nothing was done). Plan
+        // 0060 B4 (ADR-0428): not verified, so that callers can say so.
+        return FirmwareUpdateResult{.before = checksum == 0 ? FirmwareStatus::Current
+                                                            : FirmwareStatus::Unknown,
+                                    .verified = false};
     }
     const FirmwareStatus after = firmwareStatus();
     if (after != FirmwareStatus::Current) {
@@ -364,7 +367,7 @@ Result<FirmwareStatus> JLinkProbe::updateFirmware() {
                                       serial, firmwareStatusId(before), firmwareStatusId(after),
                                       m_info.firmware))));
     }
-    return before;
+    return FirmwareUpdateResult{.before = before};
 }
 
 bool JLinkProbe::isNetworkProbe(std::uint32_t serialNumber) {
