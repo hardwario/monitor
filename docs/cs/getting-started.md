@@ -37,6 +37,10 @@ Pokud se nenajde žádná sonda, stránka ukáže **Nenalezen žádný programá
 J-Link Software. Zkontrolujte kabel USB a v Linuxu pravidlo udev ([Instalace](install.md#přístup-k-j-linku-přes-usb)).
 `hwio doctor` zkontroluje všechno.
 
+**Provést mě** na této stránce nebo **Nevíte, jak připojit? Provést mě** pod seznamem programátorů
+otevře průvodce připojením: pomůže vybrat programátor, připojit kabel a napájení, zkontroluje připojení a pak kartu
+připojí.
+
 ### Možnosti připojení
 
 **⋯** (**Pokročilé**) v liště zařízení obsahuje možnosti této sondy. HARDWARIO Monitor si je pamatuje podle sériového
@@ -62,7 +66,8 @@ probíhá operace, zeptá se aplikace před zavřením.
 Lišta vlevo přepíná stránky karty: **Konzole** (<kbd>Ctrl</kbd>+<kbd>1</kbd>) a **Nahrát FW**
 (<kbd>Ctrl</kbd>+<kbd>2</kbd>). **Nastavení** (<kbd>Ctrl</kbd>+<kbd>,</kbd>) se otevře ve vlastní kartě.
 
-Při dalším spuštění se karty obnoví, odpojené (**Nastavení → Obecné → Při spuštění obnovit karty**).
+Aplikace se vždy spustí s jednou kartou **Nové zařízení** (**Vyberte zařízení k připojení**); karty z minulého
+spuštění se znovu neotevírají.
 
 Současně běží jen jedno okno aplikace. Když ji spustíte znovu, přenese se otevřené okno do popředí.
 
@@ -75,7 +80,7 @@ Současně běží jen jedno okno aplikace. Když ji spustíte znovu, přenese s
 
 | Oddíl | Co obsahuje |
 |---|---|
-| **Obecné** | **Režim** (Základní, Pokročilý, Expertní), **Jazyk** (Podle systému, English, Čeština, Deutsch, Polski, Slovenčina), **Vzhled** (Podle systému, Světlý, Tmavý), **Při spuštění obnovit karty** |
+| **Obecné** | **Režim** (Základní, Pokročilý, Expertní), **Jazyk** (Podle systému, English, Čeština, Deutsch, Polski, Slovenčina), **Vzhled** (Podle systému, Světlý, Tmavý) |
 | **Konzole** | velikost písma, časové značky, zalamování řádků, návrhy příkazů, historie příkazů, soubory konzole a jejich složka |
 | **J-Link** | knihovna J-Link (**Automaticky** nebo **Vlastní cesta**) a výchozí možnosti připojení |
 | **nRF Util** | program nRF Util (**Automaticky** nebo **Vlastní cesta**), potřebný jen pro firmware modemu LTE |
@@ -89,13 +94,15 @@ Změny se projeví okamžitě.
 ### Režimy
 
 **Režim** určuje, kolik toho Nastavení ukazuje. Při prvním spuštění (a jednou po aktualizaci z verze 2.0.0-rc.3 nebo
-starší) se aplikace zeptá **Jak chcete HARDWARIO Monitor používat?**: vyberte režim a klikněte na **Pokračovat**.
-Předvybraný je **Pokročilý**; pokud jste ve starší verzi měli zapnutou volbu **Zobrazit odborné akce údržby**, je to
-**Expertní**. Zavřením dialogu zůstane předvybraný režim. Změnit ho můžete kdykoli v **Nastavení › Obecné › Režim**.
+starší) se v prvním kroku průvodce nastavením, **Vítejte**, aplikace zeptá **Jak chcete HARDWARIO Monitor používat?**:
+klikněte na režim, nebo ho vyberte pomocí <kbd>↑</kbd> / <kbd>↓</kbd>. Předvybraný je **Pokročilý**; pokud jste ve
+starší verzi měli zapnutou volbu **Zobrazit odborné akce údržby**, je to **Expertní**. Vybraný režim se uloží, ať krok
+opustíte jakkoli: **Další**, **Přeskočit nastavení**, **Zrušit**, **×** nebo <kbd>Esc</kbd>. Změnit ho můžete kdykoli v
+**Nastavení › Obecné › Režim**.
 
 | Zobrazeno | Základní | Pokročilý | Expertní |
 |---|---|---|---|
-| **Obecné**: Režim, Jazyk, Vzhled, Při spuštění obnovit karty | ✓ | ✓ | ✓ |
+| **Obecné**: Režim, Jazyk, Vzhled | ✓ | ✓ | ✓ |
 | **Konzole**: velikost písma, časové značky, zalamování řádků, soubory konzole, složka logů | ✓ | ✓ | ✓ |
 | **Konzole**: návrhy příkazů, načtení seznamu příkazů, **Pamatovat si příkazy**, **Vymazat historii** | | ✓ | ✓ |
 | **J-Link**: Knihovna, Výchozí rychlost, Automaticky znovu připojit | | ✓ | ✓ |
@@ -114,9 +121,37 @@ nastavení**), zobrazí se pro tuto návštěvu s poznámkou „Zobrazeno, proto
 **Nápověda** ve spodní části lišty:
 
 - **Klávesové zkratky (F1)**: všechny klávesové zkratky aplikace (také <kbd>Ctrl</kbd>+<kbd>/</kbd>).
+- **Průvodce nastavením…**: zkontroluje J-Link Software, přístup k USB (Linux), nRF Util a programátory.
+- **Připojit zařízení…**: průvodce připojením (programátor, kabel, napájení, živá kontrola, připojení).
+- **Řešit potíže s připojením…**: vyberte problém; průvodce spustí kontroly a provede vás krok za krokem.
+- **Nahrát firmware (s průvodcem)…**: nahraje aplikační firmware krok za krokem ([Nahrávání](flashing.md)).
+
+Tyto tři pracují s aktuální kartou zařízení (z karty Nastavení: s naposledy zobrazenou kartou zařízení). Pracují se
+zařízením připojeným k tomuto počítači: na kartě [relace podpory](remote-support.md#join-a-session) se neotevřou a
+oznámí to.
 - **Vytvořit diagnostickou zprávu…**: soubor zip pro podporu HARDWARIO ([Soukromí](privacy.md#diagnostická-zpráva)).
 - **Dokumentace ↗**: tyto stránky na GitHubu, pro nainstalovanou verzi aplikace a v jazyce aplikace (anglicky,
   pokud stránka není přeložená).
+
+<a id="guides-and-views"></a>
+<a id="průvodci-a-další-zobrazení"></a>
+### Průvodci a další zobrazení
+
+Průvodci (průvodce nastavením, průvodce připojením, průvodce řešením potíží, nahrávání s průvodcem a **Aktualizovat
+firmware LTE…**), diagnostická zpráva, klávesové zkratky, aktualizace firmwaru J-Linku, **Připojit se k relaci
+podpory…** a **Sdílet s podporou…** se otevřou v ploše stránky karty vedle lišty; karty a lišta zůstanou. **×** nebo
+<kbd>Esc</kbd> je zavře a vrátí se předchozí stránka. Přepnutí na jinou kartu je zavře také, kromě doby, kdy pracují
+(sběr diagnostické zprávy, zápis firmwaru J-Linku).
+
+Během průvodce můžete otevřít další stránky karty, například konzoli: **Průvodce** nahoře v liště (a malý odznak na
+kartě zařízení) vrátí průvodce tam, kde byl. Každá karta zařízení může mít vlastního průvodce.
+Když je otevřený průvodce připojením, průvodce řešením potíží nebo nahrávání s průvodcem, **Vybrat jiné zařízení** této
+karty počká, dokud ho nezavřete: zařízení karty vybírá průvodce. Připojení a odpojení zůstanou dostupné a průvodce je
+sleduje.
+
+Průvodce nastavením, dokud je otevřený, zakrývá plochu stránky všech karet. Průvodce, který běží v kartě, pokračuje pod
+ním (jeho odznak zůstane) a znovu se ukáže, až se průvodce nastavením zavře. Ostatní průvodci se spustí, až když je
+průvodce nastavením zavřený (**Nejprve dokončete nebo zavřete průvodce nastavením.**).
 
 Když něco selže, aplikace ukáže, co se stalo, pravděpodobnou příčinu (**Pravděpodobně:**) a co dělat
 (**Co dělat:**). **Podrobnosti** ukážou kód chyby; [Řešení problémů](troubleshooting.md) uvádí všechny kódy.
@@ -134,3 +169,6 @@ hwio doctor                           # check the installation
 ```
 
 Viz [Příkazová řádka](../en/cli.md).
+
+`hwio-monitor --version` vypíše verzi desktopové aplikace a `hwio-monitor --help` její volby; ani jedno neotevře
+okno. Ve Windows se text zobrazí v okně příkazového řádku nebo PowerShellu, ze kterého jste ji spustili.

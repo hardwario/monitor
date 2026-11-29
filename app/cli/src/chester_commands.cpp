@@ -9,6 +9,7 @@
 #include "flash_commands.h"
 #include "hwio/core/error.h"
 #include "hwio/core/json.h"
+#include "hwio/core/localized_text.h"
 #include "hwio/core/result.h"
 #include "hwio/core/settings.h"
 #include "hwio/device/command_history.h"
@@ -21,7 +22,9 @@
 #include "hwio/device/session_registry.h"
 #include "hwio/device/shell_query.h"
 #include "hwio/hw/jlink/rtt_channel.h"
+#include "info_file_commands.h"
 #include "jlink_commands.h"
+#include "lrw_commands.h"
 #include "output.h"
 #include "probe_options.h"
 #include "target_commands.h"
@@ -322,9 +325,11 @@ Result<CommandResult> info(const Context& context, const GlobalOptions& globals,
         device::parseInfoShow(answer ? answer->lines : std::vector<std::string>{});
     if (parsed.fields.empty()) {
         Error error = makeError(ErrorCode::Timeout, "info show: no fields in the answer");
-        error.message = "The device did not answer `info show`.";
-        error.cause = "The firmware has no `info show` command, or the shell is busy.";
-        error.suggestion = "Check the console with `hwio chester app console`.";
+        setUntranslatedText(error, ErrorText::Message, "The device did not answer `info show`.");
+        setUntranslatedText(error, ErrorText::Cause,
+                            "The firmware has no `info show` command, or the shell is busy.");
+        setUntranslatedText(error, ErrorText::Suggestion,
+                            "Check the console with `hwio chester app console`.");
         return std::unexpected(std::move(error));
     }
     QJsonObject data;
@@ -334,6 +339,57 @@ Result<CommandResult> info(const Context& context, const GlobalOptions& globals,
         human += (human.empty() ? "" : "\n") + field.key + ": " + field.value;
     }
     return CommandResult{.data = data, .humanText = std::move(human), .streamed = false};
+}
+
+// ---- info save (plan 0063, ADR-0440) ----------------------------------------------------------
+
+struct InfoSaveCommandOptions {
+    ProbeOptions probe;
+    InfoSaveOptions save;
+};
+
+// -n / --jlink-speed given after `save` win over those given after `info`.
+ProbeOptions mergedProbe(const ProbeOptions& info, const ProbeOptions& save) {
+    return ProbeOptions{.serialNumber = save.serialNumber ? save.serialNumber : info.serialNumber,
+                        .speed = save.speed ? save.speed : info.speed};
+}
+
+// The profile's information commands through silent queries, into one file (device_info_file.h).
+Result<CommandResult> infoSave(const Context& context, const GlobalOptions& globals,
+                               const ProbeOptions& group, const ProbeOptions& own,
+                               const InfoSaveOptions& options) {
+    if (const Status path = checkInfoSavePath(options); !path) {
+        return std::unexpected(path.error()); // before the device is touched
+    }
+    auto location = locateJLinkLibrary(globals);
+    if (!location) {
+        return std::unexpected(std::move(location).error());
+    }
+    device::SessionRegistry registry;
+    auto sessionOpts = appConsoleSessionOptions(group, own, chesterApp().defaultLatencyMs, false,
+                                                false, {}, false);
+    if (!sessionOpts) {
+        return std::unexpected(std::move(sessionOpts).error());
+    }
+    const std::optional<int> speed = sessionOpts->speedKhz;
+    warnAboutSlowSpeed(context, speed);
+    auto session = device::DeviceSession::open(registry, *location, std::move(*sessionOpts));
+    if (!session) {
+        return std::unexpected(std::move(session).error());
+    }
+    device::DeviceSession& device = **session;
+    if (const Status connected =
+            device::waitUntilConnected(device, device::connectTimeoutForSpeed(speed), context.stop);
+        !connected) {
+        device.close();
+        return std::unexpected(connected.error());
+    }
+    device::ShellQueryQueue queries;
+    queries.setSession(&device);
+    auto saved = saveDeviceInfo(context, device, queries, options);
+    queries.setSession(nullptr);
+    device.close();
+    return saved;
 }
 
 } // namespace
@@ -352,8 +408,9 @@ Result<std::optional<int>> parseJLinkSpeed(std::string_view text) {
     }
     if (!digits || kiloHertz < device::minSpeedKhz || kiloHertz > device::maxSpeedKhz) {
         Error invalid = makeError(ErrorCode::UsageInvalidArgument, std::string(text));
-        invalid.message = std::format("The J-Link speed must be auto or between {} and {} kHz.",
-                                      device::minSpeedKhz, device::maxSpeedKhz);
+        setUntranslatedText(invalid, ErrorText::Message,
+                            std::format("The J-Link speed must be auto or between {} and {} kHz.",
+                                        device::minSpeedKhz, device::maxSpeedKhz));
         return std::unexpected(std::move(invalid));
     }
     return std::optional<int>(kiloHertz);
@@ -445,7 +502,31 @@ void registerChesterCommands(CLI::App& app, CommandSlot& slot, const GlobalOptio
     CLI::App* infoCommand = appGroup->add_subcommand(
         "info", "Show what the device reports with `info show` (firmware name and version, ...)");
     addProbeOptions(*infoCommand, infoOptions->probe);
-    infoCommand->callback([&slot, &globals, group, infoOptions] {
+    // Plan 0063 (ADR-0440, D7): `info save [PATH]`.
+    auto saveOptions = std::make_shared<InfoSaveCommandOptions>();
+    CLI::App* saveCommand = infoCommand->add_subcommand(
+        "save", "Save `info show` and `config show` to a file named by the serial number "
+                "(secrets hidden unless --with-secrets)");
+    saveCommand
+        ->add_option("path", saveOptions->save.path,
+                     "File, or folder for <serial>_<date>_<time>.txt (default: the current "
+                     "folder)")
+        ->option_text("PATH");
+    saveCommand->add_flag(
+        "--with-secrets", saveOptions->save.withSecrets,
+        "Write the keys, passwords, claim token and passkey as the device "
+        "prints them (on Linux and macOS the file is readable by you only either way)");
+    addProbeOptions(*saveCommand, saveOptions->probe);
+    saveCommand->callback([&slot, &globals, group, infoOptions, saveOptions] {
+        slot.command = [&globals, group, infoOptions, saveOptions](const Context& context) {
+            return infoSave(context, globals, *group,
+                            mergedProbe(infoOptions->probe, saveOptions->probe), saveOptions->save);
+        };
+    });
+    infoCommand->callback([&slot, &globals, group, infoOptions, saveCommand] {
+        if (saveCommand->parsed()) {
+            return; // `info save`: its own command (CLI11 runs this callback after save's)
+        }
         slot.command = [&globals, group, infoOptions](const Context& context) {
             return info(context, globals, *group, *infoOptions);
         };
@@ -458,6 +539,7 @@ void registerChesterCommands(CLI::App& app, CommandSlot& slot, const GlobalOptio
     // M6 (plan/features/0013): status, halt, go, regs, zones, mem read|write, flash-write.
     registerTargetCommands(*appGroup, group, slot, globals, "app");
     registerLteCommands(*chester, slot, globals);
+    registerLrwCommands(*chester, slot, globals); // plan 0040
 }
 
 } // namespace hwio::cli

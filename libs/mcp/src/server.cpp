@@ -131,6 +131,24 @@ std::string resultCode(const hwio::Result<ToolResult>& result) {
     return "ok";
 }
 
+// The "consent" property of a consent-gated tool's output schema (plan 0050, ADR-0377).
+QJsonObject consentSchema() {
+    QJsonObject grant;
+    grant.insert(QStringLiteral("type"), QStringLiteral("string"));
+    grant.insert(QStringLiteral("enum"),
+                 QJsonArray{QStringLiteral("prompted"), QStringLiteral("remembered"),
+                            QStringLiteral("allowed_by_flag")});
+    QJsonObject schema;
+    schema.insert(QStringLiteral("type"), QStringLiteral("object"));
+    schema.insert(QStringLiteral("description"),
+                  QStringLiteral("How each consent category (flash, erase, memory-write, uicr, "
+                                 "connect) of this call was allowed: prompted (the user answered "
+                                 "a prompt), remembered (an earlier \"allow for this client\"), "
+                                 "allowed_by_flag (the server's --allow)."));
+    schema.insert(QStringLiteral("additionalProperties"), grant);
+    return schema;
+}
+
 } // namespace
 
 struct McpServer::Impl {
@@ -147,6 +165,7 @@ struct McpServer::Impl {
 
     struct Listen {
         QJsonValue id;
+        std::string clientKey; // plan 0062: RequestContext::clientKey of the listen request
         std::shared_ptr<IReplyChannel> channel;
         std::uint64_t connectionId = 0;
         bool resourcesListChanged = false;
@@ -174,6 +193,9 @@ struct McpServer::Impl {
     struct UpdateState {
         QElapsedTimer last;
         bool sent = false;
+        // Plan 0062 (ADR-0436): the recipients (client keys) of the next notification; empty =
+        // every subscriber. The latest call wins.
+        std::function<bool(std::string_view)> recipient;
         std::unique_ptr<QTimer> timer; // trailing notification; active = pending
     };
 
@@ -623,6 +645,7 @@ struct McpServer::Impl {
         const QJsonObject filter = filterValue.toObject();
         Listen entry;
         entry.id = in.message.id;
+        entry.clientKey = context.clientKey;
         entry.channel = in.reply;
         entry.connectionId = in.transport.connectionId;
         entry.resourcesListChanged =
@@ -660,7 +683,6 @@ struct McpServer::Impl {
         params.insert(QStringLiteral("notifications"), acknowledged);
         in.reply->notify(
             listenNotification(in.message.id, protocol::method::subscriptionsAcknowledged, params));
-        (void)context;
     }
 
     [[nodiscard]] static QJsonObject listenNotification(const QJsonValue& subscriptionId,
@@ -743,7 +765,14 @@ struct McpServer::Impl {
                                       static_cast<qsizetype>(spec.description.size())));
         tool.insert(QStringLiteral("inputSchema"), spec.inputSchema);
         if (!spec.outputSchema.isEmpty()) {
-            tool.insert(QStringLiteral("outputSchema"), spec.outputSchema);
+            QJsonObject schema = spec.outputSchema;
+            if (spec.consent != ConsentCategories()) {
+                // Plan 0050 (ADR-0377): how each requested category was allowed.
+                QJsonObject properties = schema.value(QStringLiteral("properties")).toObject();
+                properties.insert(QStringLiteral("consent"), consentSchema());
+                schema.insert(QStringLiteral("properties"), properties);
+            }
+            tool.insert(QStringLiteral("outputSchema"), schema);
         }
         QJsonObject annotations;
         annotations.insert(QStringLiteral("readOnlyHint"), spec.annotations.readOnlyHint);
@@ -816,8 +845,11 @@ struct McpServer::Impl {
         case ResourceReadResult::Status::Failed: {
             QJsonObject data;
             const Error error = read.error.value_or(makeError(ErrorCode::InternalUnexpected));
-            data.insert(QStringLiteral("error"), hwio::toJson(error));
-            replyError(in, rpcError(protocol::errc::internalError, toQString(error.message), data),
+            const QJsonObject json = hwio::toJson(error, hwio::ErrorLanguage::English); // ADR-0374
+            data.insert(QStringLiteral("error"), json);
+            replyError(in,
+                       rpcError(protocol::errc::internalError,
+                                json.value(QStringLiteral("message")).toString(), data),
                        ReplyStatus::Ok);
             return;
         }
@@ -913,11 +945,13 @@ struct McpServer::Impl {
         const auto prompt = spec->get(context, arguments);
         if (!prompt) {
             QJsonObject data;
-            data.insert(QStringLiteral("error"), hwio::toJson(prompt.error()));
-            replyError(
-                in,
-                rpcError(protocol::errc::internalError, toQString(prompt.error().message), data),
-                ReplyStatus::Ok);
+            const QJsonObject json =
+                hwio::toJson(prompt.error(), hwio::ErrorLanguage::English); // ADR-0374
+            data.insert(QStringLiteral("error"), json);
+            replyError(in,
+                       rpcError(protocol::errc::internalError,
+                                json.value(QStringLiteral("message")).toString(), data),
+                       ReplyStatus::Ok);
             return;
         }
         QJsonArray messages;
@@ -1099,14 +1133,24 @@ struct McpServer::Impl {
             result = std::unexpected(
                 makeError(ErrorCode::InternalUnexpected, "consent was not requested"));
         }
+        // Plan 0050 (ADR-0377): a successful consent-gated call says how it was allowed.
+        if (result && !result->isError) {
+            if (const QJsonObject grants = entry.call->consentJson(); !grants.isEmpty()) {
+                QJsonObject structured = result->structured;
+                structured.insert(QStringLiteral("consent"), grants);
+                result = toolResult(structured);
+            }
+        }
         const ToolResult toolResultValue = result ? *result : toolErrorResult(result.error());
         if (!entry.suppressReply && entry.reply->isOpen()) {
             entry.reply->complete(resultResponse(entry.id, decorate(toolResultJson(toolResultValue),
                                                                     entry.context, std::nullopt)),
                                   ReplyMeta{.status = ReplyStatus::Ok, .sessionId = std::nullopt});
         }
-        recordActivity(entry.context, entry.context.tool, entry.arguments, entry.call->deviceId(),
-                       resultCode(result), entry.started,
+        // Plan 0062 (ADR-0437): a handler may record other (redacted) arguments.
+        recordActivity(entry.context, entry.context.tool,
+                       entry.call->activityArguments().value_or(entry.arguments),
+                       entry.call->deviceId(), resultCode(result), entry.started,
                        std::chrono::milliseconds{entry.elapsed.elapsed()}, entry.spec->marker);
 
         graveyard.push_back(std::move(entry.call));
@@ -1424,11 +1468,13 @@ struct McpServer::Impl {
         }
     }
 
-    void notifyResourceUpdated(const QString& uri) {
+    void notifyResourceUpdated(const QString& uri,
+                               std::function<bool(std::string_view)> recipient) {
         if (stopped || !hasSubscribers(uri)) {
             return;
         }
         UpdateState& state = updates[uri];
+        state.recipient = std::move(recipient);
         const qint64 interval = limits.resourceUpdateInterval.count();
         if (!state.sent || state.last.elapsed() >= interval) {
             deliverUpdate(uri);
@@ -1458,9 +1504,14 @@ struct McpServer::Impl {
         }
         QJsonObject params;
         params.insert(QStringLiteral("uri"), uri);
+        const std::function<bool(std::string_view)> recipient = it->second.recipient;
+        const auto allowed = [&recipient](std::string_view clientKey) {
+            return !recipient || recipient(clientKey);
+        };
         std::vector<Delivery> deliveries;
         for (const auto& [id, session] : sessions) {
-            if (session.stream && session.subscriptions.contains(uri)) {
+            // A legacy session's client key is its id (RequestContext::clientKey).
+            if (session.stream && session.subscriptions.contains(uri) && allowed(session.id)) {
                 deliveries.push_back(Delivery{
                     .channel = session.stream,
                     .message =
@@ -1468,7 +1519,7 @@ struct McpServer::Impl {
             }
         }
         for (const auto& [key, entry] : listens) {
-            if (entry.uris.contains(uri)) {
+            if (entry.uris.contains(uri) && allowed(entry.clientKey)) {
                 deliveries.push_back(Delivery{
                     .channel = entry.channel,
                     .message =
@@ -1612,7 +1663,10 @@ ReplyStatus McpServer::endSession(const TransportInfo& transport) {
 
 void McpServer::stop() { m_impl->stop(); }
 
-void McpServer::notifyResourceUpdated(const QString& uri) { m_impl->notifyResourceUpdated(uri); }
+void McpServer::notifyResourceUpdated(const QString& uri,
+                                      std::function<bool(std::string_view)> recipient) {
+    m_impl->notifyResourceUpdated(uri, std::move(recipient));
+}
 
 void McpServer::notifyResourceListChanged() { m_impl->notifyResourceListChanged(); }
 

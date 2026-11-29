@@ -272,15 +272,16 @@ TestCase {
         AppViewModel.closeGlobalPage();
         verify(testSupport.setSetting("ui/mode", "advanced"));
 
-        // The first-start dialog (Advanced preselected).
+        // The first-start choice: the setup wizard's Welcome step with the mode cards (plan 0056,
+        // ADR-0392; Advanced preselected).
         verify(testSupport.resetUiMode());
-        const modeDialog = findChild(window, "modeChoiceDialog");
-        tryVerify(() => modeDialog.opened);
+        verify(AppViewModel.launcher.start("first-run-setup", -1));
+        tryVerify(() => find("setupModeCards") !== null);
         save("s07-mode-choice");
         window.width = 960;
         window.height = 600;
         save("s08-mode-choice-960x600");
-        modeDialog.accept();
-        tryVerify(() => !modeDialog.visible);
+        AppViewModel.globalWizard.cancel(true);
+        tryVerify(() => !AppViewModel.globalWizard.open);
     }
 }

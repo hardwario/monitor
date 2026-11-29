@@ -21,8 +21,10 @@ hwio jlink list                              # the connected J-Link probes
 hwio chester app console                     # the console of the application MCU
 hwio chester app command "info show"         # one shell command, print the answer
 hwio chester app info                        # firmware name and version, serial number, ...
+hwio chester app info save                   # info show + config show into <serial>_<date>_<time>.txt
 hwio chester app flash firmware.hex          # flash the application firmware
 hwio chester lte flash                       # flash the HARDWARIO LTE firmware
+hwio chester lrw flash                       # flash lora-modem to the LoRaWAN module (guided)
 hwio ble scan                                # CHESTER devices nearby
 hwio ble console -a F1:22:33:44:55:66        # the console over Bluetooth
 hwio --json chester app pib read | jq .data  # for scripts
@@ -110,15 +112,37 @@ after the command was echoed. Writes a console file per run unless `--console-fi
 | Command | Does |
 |---|---|
 | `hwio chester app info` | Shows what the device reports with `info show`: firmware name and version, product, hardware, serial number, … |
+| `hwio chester app info save [--with-secrets] [PATH]` | Saves the device information (`info show`, `config show`) to a text file, see below |
 | `hwio chester app pib read` | Reads the Product Information Block from the UICR |
 | `hwio chester app uicr read [--format hex\|bin] [--force] FILE` | Saves the UICR customer area (128 bytes) to FILE, or to stdout with `-` |
 | `hwio chester app catalog-info ID` | Shows the name, version, upload time and SHA-256 of a catalog firmware |
 | `hwio chester app check` | Checks the connection step by step: probe, power, connection, MCU type, console. Never writes to the device |
 
+<a id="device-information-file"></a>
+#### Device information file
+
+`hwio chester app info save` (and `hwio ble info save` over Bluetooth) asks the device `info show` and `config show`
+(not shown in a console) and writes the answers into one text file, the same file as **Save device information…** in
+the app ([Console](console.md#save-device-information)):
+
+- `PATH` omitted: the file `<serial number>_<YYYY-MM-DD_HHMMSS>.txt` in the current folder, for example
+  `2159018267_2026-11-25_141502.txt`; `PATH` a folder: that name in the folder; any other `PATH`: exactly that file.
+  An existing file is never replaced (`io.file_exists`, exit code 3).
+- Secrets (claim token, BLE passkey, LoRaWAN keys, LTE passwords) are written as `<redacted>`; `--with-secrets`
+  writes them as the device prints them. On Linux and macOS only your user can read the file either way.
+- A command without an answer within 10 s is written as `(no answer)`; the file is still written (exit code 0) and
+  the output names the command. A device without a serial number gets `unknown-<J-Link serial number or Bluetooth
+  address>_…`.
+- Output: the path written. With `--json`:
+  `{"path":"…/2159018267_2026-11-25_141502.txt","serial":"2159018267","commands":[{"command":"info show","answered":true,"lines":11},{"command":"config show","answered":true,"lines":24}]}`
+  (`serial` is `null` when the device reported none).
+
 ### Flashing
 
 ```sh
 hwio chester app flash [--halt] [--allow-uicr] [--no-cache] [HEX_FILE_OR_ID]
+hwio chester app flash --backup latest|PATH [--force]
+hwio chester app backups [--serial N]
 ```
 
 Flashes a HEX file, or a 32-digit firmware ID from the catalog. Without an argument it looks for the build output in
@@ -130,6 +154,13 @@ Block are kept ([Flashing](flashing.md#uicr-and-the-product-information-block)).
 | `--halt` | Leave the CPU halted after flashing |
 | `--allow-uicr` | Also program the image's UICR records (the PIB is kept) |
 | `--no-cache` | Download a catalog firmware even when it is in the cache |
+| `--backup latest\|PATH` | Flash an application copy saved by the guided LTE update: `latest` is the newest copy of the connected device (by the serial number in its PIB); `PATH` a copy's file (or its name in the backups folder) |
+| `--force` | With `--backup`: also flash a copy of another device (refused otherwise) |
+
+`hwio chester app backups` lists the application copies of the guided LTE update, newest first: time, serial number,
+size and path (`--json`: `directory`, `serial`, `backups[]` with `time`, `serial`, `path`, `size`). Without
+`--serial` it lists the copies of the connected device when a J-Link reaches it, else all copies. The backups folder
+keeps the newest 10 copies ([Privacy and stored data](privacy.md)).
 
 | Command | Does | Asks first |
 |---|---|---|
@@ -144,7 +175,7 @@ Block are kept ([Flashing](flashing.md#uicr-and-the-product-information-block)).
 |---|---|
 | `status` | Whether the CPU is halted, its core ID and the J-Link device |
 | `halt`, `go` | Halt the CPU or let it run, without a reset |
-| `regs` | The CPU registers (the CPU must be halted) |
+| `regs [--halt]` | The CPU registers. The CPU must be halted, or `--halt` halts it for the read and lets it run again |
 | `zones` | The memory zones the J-Link library reports |
 | `mem read [-l LEN] [-w 8\|16\|32] [-o FILE] ADDR` | Print memory as a hexdump (default 64 bytes, at most 16 MiB), or save the raw bytes to a new FILE |
 | `mem write [-i FILE] [-w 8\|16\|32] [--yes] ADDR [HEX]` | Write bytes (for example `0102aabb`) to RAM or peripheral registers, at most 64 KiB (asks first) |
@@ -170,13 +201,105 @@ The LTE MCU has no console. Modem firmware needs nRF Util.
 J-Link on the APP connector; it says what will happen and asks `Continue? [y/N]` (no: exit code 130, nothing
 changed), then saves a copy of the application, erases the application, asks you to move the J-Link
 to the LTE connector, updates the LTE MCU, asks you to move it back and writes the application back. Each step
-continues by itself as soon as the J-Link reaches the right MCU; the copy's path is printed at the end. When there is
+continues by itself as soon as the J-Link reaches the right MCU; the copy's path is printed at the end. Ctrl+C after
+the erase asks `Write the application back first? [Y/n]`: yes (or Enter, or the end of the input) waits for the J-Link
+on the APP connector, writes the copy back and ends with exit code 130 and "LTE firmware not updated. The application
+was written back."; `n` leaves the application MCU erased. When there is
 no copy to write back (an empty or unreadable application), the command ends with exit code 130 and the application
 MCU stays empty: flash an application with `hwio chester app flash`. It needs an
 interactive terminal (not with `--json`). Without `--guided` the command flashes only the LTE MCU, as py-hardwario's
 `hardwario chester lte flash` does, and leaves the application running; it first warns (human output only) that the
 application firmware can reset the LTE MCU during the update. When that happens the command fails with
-[`target.reset_during_update`](troubleshooting.md#target.reset_during_update): use `--guided`.
+[`target.reset_during_update`](troubleshooting.md#target.reset_during_update): use `--guided`. With `--guided` a
+failed step keeps its own error (the reset reason is only logged); too low supply voltage reported by nRF Util is
+[`target.low_voltage`](troubleshooting.md#target.low_voltage).
+
+<a id="lrw"></a>
+## CHESTER: LoRaWAN module (`hwio chester lrw`)
+
+The Murata Type ABZ module of a CHESTER with LoRaWAN ([LoRaWAN module](flashing.md#lorawan-module)). It has its own
+LoRaWAN connector and answers there only while the application MCU is stopped. It has no console.
+
+| Command | Does | Asks first |
+|---|---|---|
+| `hwio chester lrw info` | Shows DEV_ID, flash size and the read-out protection level (`rdp`) of the module; read only | no |
+| `hwio chester lrw flash [--address ADDR] [--no-cache] [--direct [--halt]] [FILE]` | Flashes lora-modem for CHESTER 1.4.1 (downloaded from [hardwario/lora-modem](https://github.com/hardwario/lora-modem) and SHA-256 verified, then cached) when no FILE is given, or a `.hex` / `.bin` file, and verifies it | only to unlock a protected module (guided) |
+| `hwio chester lrw erase [--yes] [--direct]` | Erases the whole module (flash and data EEPROM) | yes |
+| `hwio chester lrw unlock [--yes] [--direct]` | Removes read-out protection level 1; the module erases its flash and data EEPROM, and the original Murata firmware is lost | yes |
+| `hwio chester lrw reset [--halt]` | Resets the module (`--halt`: and keeps its CPU halted) | no |
+
+| Option | Meaning |
+|---|---|
+| `--address ADDR` | Start address of a `.bin` file (default: the flash start, `0x08000000`) |
+| `--no-cache` | Download the prepared firmware even when it is cached (no effect with a FILE) |
+| `--direct` | No guidance, for scripts: the application MCU is already stopped and the J-Link is on the LoRaWAN connector |
+| `--halt` | `flash`: leave the module halted after flashing (needs `--direct`); `reset`: keep it halted |
+| `--yes` | Do not ask for confirmation |
+
+Without `--direct`, `flash`, `erase` and `unlock` guide you as the app does: start with the J-Link on the APP
+connector; the command stops the application MCU (reset and halt), asks you to move the J-Link to the LoRaWAN
+connector, runs the operation, asks you to move it back and starts the application MCU again. Each step continues by
+itself as soon as the J-Link reaches the right MCU. A module with read-out protection level 1 (a factory module with
+the Murata firmware) is unlocked first after a question (`flash`) or with the erase (`erase`). The guided commands
+need an interactive terminal (not `--json`); in a script they fail with a usage error that names `--direct`. Ctrl+C
+cancels while the command waits for a cable; the application MCU then stays stopped until CHESTER is reset.
+
+`--direct`, `info` and `reset` connect to the module right away. Before them, stop the application MCU and move the
+cable yourself; afterwards start it again:
+
+```sh
+hwio chester app reset --halt              # J-Link on the APP connector: stop the application MCU
+# move the J-Link cable to the LoRaWAN connector
+hwio chester lrw info
+hwio chester lrw unlock --direct --yes     # a factory module (RDP 1) only
+hwio chester lrw flash --direct            # lora-modem for CHESTER 1.4.1
+hwio chester lrw flash --direct lora-modem.bin --address 0x08000000
+# move the J-Link cable back to the APP connector
+hwio chester app reset                     # the application runs again
+```
+
+When the module does not answer ([`target.connect_failed`](troubleshooting.md#target.connect_failed)), the
+application MCU is probably running: the error suggests `hwio chester app reset --halt`. The probe options (`-n`,
+`--jlink-speed`) work as for the other CHESTER commands. The chip of the module is also `stm32l0-cat5-192k` for
+[`hwio stm32`](#stm32).
+
+<a id="stm32"></a>
+## STM32 chips (`hwio stm32`)
+
+Flashes, erases, unlocks and resets an STM32L0 chip on the J-Link's SWD pins ([Flashing STM32
+chips](flashing.md#stm32-chips)). Every command except `chips` needs `--chip ID`, the chip you expect; when the
+connected chip is another, the command fails with [`target.wrong_chip`](troubleshooting.md#target.wrong_chip) and
+names the chip it found.
+
+| Command | Does | Asks first |
+|---|---|---|
+| `hwio stm32 chips` | Lists the chips that can be chosen: chip ID, name, DEV_ID, data EEPROM size and the chips each entry covers | no |
+| `hwio stm32 info --chip ID` | Shows DEV_ID, REV_ID, flash size and the read-out protection level (`rdp`) of the connected chip; read only, works on a protected chip too | no |
+| `hwio stm32 flash --chip ID [--address ADDR] [--erase-all [--yes]] [--allow-eeprom] [--halt] FILE` | Flashes a `.hex` or `.bin` file and verifies it | with `--erase-all` |
+| `hwio stm32 erase --chip ID [--yes]` | Erases the whole chip (flash and data EEPROM) | yes |
+| `hwio stm32 unlock --chip ID [--yes]` | Removes read-out protection level 1; the chip erases its flash and data EEPROM | yes |
+| `hwio stm32 reset --chip ID [--halt]` | Resets the chip (`--halt`: and keeps the CPU halted) | no |
+
+| Option of `flash` | Meaning |
+|---|---|
+| `--address ADDR` | Start address of a `.bin` file (default: the flash start, `0x08000000`) |
+| `--erase-all` | Erase the whole chip (flash and data EEPROM) first; otherwise only the written sectors are erased |
+| `--allow-eeprom` | Also program the file's data EEPROM records; without it a file that writes the data EEPROM is refused ([`firmware.out_of_range`](troubleshooting.md#firmware.out_of_range)) |
+| `--halt` | Leave the CPU halted after flashing |
+
+Chip IDs are those of `hwio stm32 chips`, for example `stm32l0-cat3-64k` (STM32L0 cat. 3, 64 KiB: STM32L051 / L052 /
+L053 / L062 / L063, the CHESTER-S1 controller) or `stm32l0-cat5-192k` (Murata Type ABZ). On a chip with read-out
+protection level 1, `flash` and `erase` fail with [`target.protected`](troubleshooting.md#target.protected):
+run `hwio stm32 unlock` first. Level 2 ([`target.permanently_protected`](troubleshooting.md#target.permanently_protected))
+cannot be removed. The probe options (`-n`, `--jlink-speed`) work as for the CHESTER commands.
+
+```sh
+hwio stm32 chips
+hwio stm32 info --chip stm32l0-cat3-64k
+hwio stm32 flash --chip stm32l0-cat3-64k firmware.hex
+hwio stm32 flash --chip stm32l0-cat3-64k --address 0x08000000 firmware.bin
+hwio stm32 unlock --chip stm32l0-cat5-192k --yes
+```
 
 ## Bluetooth LE (`hwio ble`)
 
@@ -185,6 +308,7 @@ application firmware can reset the LTE MCU during the update. When that happens 
 | `hwio ble scan [--timeout S] [--all] [--profile ID]` | Lists CHESTER devices nearby (5 s; `--all`: every device), strongest signal first. RSSI is the average over the scan; JSON also has `rssiLast`, the last measured value |
 | `hwio ble console (-a ID \| --name N) [--auto-reconnect] [--history-file PATH] [--console-file PATH]` | The console over Bluetooth |
 | `hwio ble command (-a ID \| --name N) [-t SECONDS] [--console-file PATH] COMMAND` | One command; ends at the prompt or after `-t` seconds (default 3) |
+| `hwio ble info save (-a ID \| --name N) [--with-secrets] [PATH]` | Saves the [device information file](#device-information-file) over Bluetooth |
 | `hwio ble pair (-a ID \| --name N)` | Asks the system to pair; it asks for the passkey (Linux, Windows) |
 
 `-a`/`--address ID` is the Bluetooth address (on macOS the device UUID shown by `hwio ble scan`); `--name N` is a part
@@ -256,10 +380,11 @@ that of the first failed check.
 
 ## Confirmations
 
-`erase --all`, `lte erase`, `recover`, `mem write`, `flash-write`, `jlink update-firmware` and
-`console history clear` ask `[y/N]` in a terminal. Without a terminal, or with `--json`, they do not ask: add
-`--yes`, otherwise they fail with [usage.confirmation_required](troubleshooting.md#usage.confirmation_required).
-`flash`, `erase` without `--all`, and `reset` never ask.
+`erase --all`, `lte erase`, `recover`, `stm32 erase`, `stm32 unlock`, `stm32 flash --erase-all`, `mem write`,
+`flash-write`, `jlink update-firmware` and `console history clear` ask `[y/N]` in a terminal. Without a terminal, or
+with `--json`, they do not ask: add `--yes`, otherwise they fail with
+[usage.confirmation_required](troubleshooting.md#usage.confirmation_required). `flash` (without `--erase-all`),
+`chester app erase` without `--all`, and `reset` never ask.
 
 <kbd>Ctrl</kbd>+<kbd>C</kbd> cancels a running command cleanly (exit code 130); the probe is released.
 
@@ -296,8 +421,8 @@ hwio --json chester app console < cmds.txt | jq -c 'select(.data.type=="line" an
 |---|---|
 | 0 | Success |
 | 1 | Internal error (a bug: please report it with the diagnostic report) |
-| 2 | Invalid arguments or options; a confirmation is needed (`--yes`); `ble pair` on macOS |
-| 3 | A file could not be read or written; settings |
+| 2 | Invalid arguments or options, an unknown command (also with `--help`); a confirmation is needed (`--yes`); `ble pair` on macOS |
+| 3 | A file was not found (for example the firmware file of `chester app flash` or `chester lte flash`), could not be read or written; settings |
 | 4 | J-Link Software or nRF Util missing or too old; Bluetooth adapter missing, off or not allowed |
 | 5 | J-Link probe not found, busy or with a firmware problem; Bluetooth device used by another program |
 | 6 | The device does not respond, has no power or no console, is protected; Bluetooth connection problems |
