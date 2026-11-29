@@ -138,6 +138,11 @@ constexpr std::array mappings{
     // Plan 0062 (ADR-0438): support's side only, never sent over the wire; rows for completeness.
     Mapping{.code = ErrorCode::RemoteCommandNotDelivered, .baseline = "timeout"},
     Mapping{.code = ErrorCode::RemoteWaitingForCustomer, .baseline = "remote.join_not_allowed"},
+    // Plan 0057 (ADR-0395, D3): an unlisted part of the target's family was target.wrong_family
+    // before (also on CHESTER, whose app / lte targets are shared); the generic Nordic families
+    // are not shared (ADR-0421), the row is for completeness.
+    Mapping{.code = ErrorCode::TargetUnknownPart, .baseline = "target.wrong_family"},
+    Mapping{.code = ErrorCode::TargetFamilyNotSupported, .baseline = "target.wrong_family"},
 };
 
 } // namespace

@@ -1,7 +1,9 @@
 # 0057 — Generic Nordic device (py-hardwario `device nrf51|nrf52|nrf53|nrf54h|nrf54l|nrf91`)
 
 - **Status:** In progress (approved 2026-11-23, Matej Strnad: "Approve as recommended" — all decisions D1 to D18 as
-  recommended; A1–A4 done 2026-11-23)
+  recommended; A1–A4 done 2026-11-23; 2026-11-29: `origin/main` after 2.0.0-rc.5 and pull request 24 (plan 0060
+  phase B) merged into the branch — the branch's new error texts use `setText()` (plan 0050), the `lrw` target and
+  STM32 parts use the part-range model, nothing else changed)
 - **Milestone:** 2.0.0 (step 1, proposed); step 2 per family after its hardware check (D5a–D5c)
 - **Author:** Matej Strnad (with Claude), 2026-11-23
 - **Related ADRs:** ADR-0006, ADR-0015, ADR-0016, ADR-0017, ADR-0024, ADR-0032, ADR-0034, ADR-0035, ADR-0036,

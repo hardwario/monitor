@@ -601,8 +601,8 @@ Result<jlink::ChipInfo> runErase(WorkflowContext& context, EraseScope scope) {
             return std::unexpected(forTarget(std::move(before).error(), profile, target));
         }
         log(context, "Erasing the code flash (UICR and the Product Information Block are kept)");
-        auto report = context.programmer->eraseCode(flashOf(target, context.part),
-                                                    context.progress, context.stop);
+        auto report = context.programmer->eraseCode(flashOf(target, context.part), context.progress,
+                                                    context.stop);
         if (report) {
             context.download = *report;
             erased = Status{};
