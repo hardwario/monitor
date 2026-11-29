@@ -34,6 +34,15 @@ enum class OpenMode : std::uint8_t {
     FirmwareUpdate, // used inside updateFirmware(): DisableAutoUpdateFW is not sent (review R11)
 };
 
+// JLinkProbe::updateFirmware(): the status before the update (Current: nothing was done) and
+// whether the result was verified. Plan 0060 B4 (ADR-0428): `verified` is false when the status
+// before was Unknown, so neither it nor the result could be compared (ADR-0261); `before` is then
+// Current when the library had nothing to write, Unknown when it wrote.
+struct FirmwareUpdateResult {
+    FirmwareStatus before = FirmwareStatus::Current;
+    bool verified = true;
+};
+
 struct ProbeTiming {
     int connectAttempts = 3;
     std::chrono::milliseconds connectRetryDelay{500};
@@ -105,8 +114,8 @@ public:
     // (Current: nothing was done). Errors: probe.firmware_update_failed (still not Current, or the
     // probe did not come back after the update), those of open(). ADR-0261: with Unknown before,
     // the status after is not compared; the vendor call's return value decides (0: nothing was
-    // done, returned as Current).
-    [[nodiscard]] Result<FirmwareStatus> updateFirmware();
+    // done, returned as Current) and the result is not verified (plan 0060 B4, ADR-0428).
+    [[nodiscard]] Result<FirmwareUpdateResult> updateFirmware();
 
     // Resets the target; `halt` = false lets the CPU run again. Errors: target.connect_failed.
     [[nodiscard]] Status reset(bool halt);

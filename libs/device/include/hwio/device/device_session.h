@@ -340,9 +340,10 @@ public:
     // The probe; serialNumber is 0 until the worker has opened it (connectionChanged is emitted
     // after it is set).
     [[nodiscard]] jlink::ProbeInfo probe() const;
-    // Plan 0036: the probe firmware notice of the last warning(), set before it is emitted: the
-    // status and firmware strings of probe.firmware_outdated, nullopt for every other warning.
-    // Owner thread.
+    // The probe firmware status the session read when it first opened the probe (plan 0060 B5,
+    // ADR-0428: every status, nullopt before that), with the probe's firmware string. For
+    // probe.firmware_outdated (plan 0036) it is set before warning() is emitted and also has the
+    // library firmware. Owner thread.
     [[nodiscard]] const std::optional<ProbeFirmwareNotice>& probeFirmwareNotice() const noexcept {
         return m_probeFirmware;
     }
@@ -406,7 +407,7 @@ private:
     std::atomic<bool> m_wakePending{false};
     ConnectionEvent m_connection;
     jlink::ProbeInfo m_probe;
-    std::optional<ProbeFirmwareNotice> m_probeFirmware; // plan 0036
+    std::optional<ProbeFirmwareNotice> m_probeFirmware; // plans 0036, 0060 B5
     std::filesystem::path m_consoleFile;
     std::uint64_t m_reportedDrops = 0;
     int m_holds = 0; // plan 0033: SessionHold objects alive
