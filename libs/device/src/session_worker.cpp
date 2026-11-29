@@ -412,7 +412,7 @@ private:
         return noProbeOr(std::move(error), probes && probes->empty());
     }
 
-    // Plan 0047 (ADR-0371): a probe.not_found with no probe listed is refined by one USB scan
+    // Plan 0047 (ADR-0441): a probe.not_found with no probe listed is refined by one USB scan
     // (probe.driver_missing or a probe.not_found with the likely cause); only then is it scanned.
     // A usb.access_denied (usbAccessOr) has already taken precedence.
     [[nodiscard]] Error noProbeOr(Error error, bool noneListed) {

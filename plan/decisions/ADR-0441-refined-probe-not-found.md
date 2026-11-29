@@ -1,4 +1,4 @@
-# ADR-0371 — An empty probe list is explained everywhere: probe.driver_missing and a refined probe.not_found
+# ADR-0441 — An empty probe list is explained everywhere: probe.driver_missing and a refined probe.not_found
 
 - **Status:** Accepted
 - **Date:** 2026-11-13

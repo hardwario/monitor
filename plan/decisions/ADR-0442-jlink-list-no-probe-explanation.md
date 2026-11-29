@@ -1,4 +1,4 @@
-# ADR-0372 — `hwio jlink list` explains an empty list without failing
+# ADR-0442 — `hwio jlink list` explains an empty list without failing
 
 - **Status:** Accepted
 - **Date:** 2026-11-16
@@ -6,7 +6,7 @@
 
 ## Context
 
-ADR-0371 refines every "no probe" message with the USB scan of ADR-0370. `hwio jlink list` does not
+ADR-0441 refines every "no probe" message with the USB scan of ADR-0370. `hwio jlink list` does not
 fail when the J-Link library lists no probe: it exits 0 with "No J-Link probe found." and an empty
 `probes` array. Plan 0047 keeps the exit codes unchanged.
 
@@ -20,7 +20,7 @@ fail when the J-Link library lists no probe: it exits 0 with "No J-Link probe fo
 
 (a). With no probe listed, the text output adds the refined cause and what to do under
 "No J-Link probe found."; `--json` adds `data.noProbe` = `{code, message, cause, suggestion}`
-(`probe.not_found` or `probe.driver_missing`, as in ADR-0371). The field is absent when probes are listed.
+(`probe.not_found` or `probe.driver_missing`, as in ADR-0441). The field is absent when probes are listed.
 
 ## Consequences
 

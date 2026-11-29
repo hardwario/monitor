@@ -245,7 +245,7 @@ CheckResult checkUsb(const Check& check, const EnvironmentContext& context, Shar
         QCoreApplication::translate("hwio::diag", "Not needed on this system").toStdString());
 }
 
-// Why the library lists no probe (plan 0047, ADR-0371): the Linux access error first (as
+// Why the library lists no probe (plan 0047, ADR-0441): the Linux access error first (as
 // DeviceSession's usbAccessOr), then the USB scan of usb-access (or an own one when absent).
 Error noProbeFound(const EnvironmentContext& context, SharedState& state) {
     if (state.usbAccessDenied) {

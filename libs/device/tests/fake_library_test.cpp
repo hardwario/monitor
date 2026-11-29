@@ -226,7 +226,7 @@ TEST_F(FakeLibrarySession, RegistryFreeProbeToolsInspectAndUpdate) {
     EXPECT_EQ(usbScanner().scanCount(), 0); // probe 5 is listed: not refined (plan 0047)
 }
 
-// Plan 0047 (ADR-0371): with no probe listed, the probe tools and a registry session (no test
+// Plan 0047 (ADR-0441): with no probe listed, the probe tools and a registry session (no test
 // hooks: RegistryOptions::usbScanner) refine probe.not_found by one USB scan.
 TEST_F(FakeLibrarySession, NoProbeListedIsRefined) {
     useScenario(R"({"probes": []})");

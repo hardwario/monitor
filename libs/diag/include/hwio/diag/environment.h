@@ -94,7 +94,7 @@ struct EnvironmentContext {
     std::filesystem::path usbDevRoot = "/dev";
     UsbCheckMode usbCheckMode = platformUsbCheckMode;
     // The J-Link USB presence scan of `usb-access` (Driver mode) and of `probes` when the library
-    // lists no probe (ADR-0371). nullptr = the platform scanner; on Linux and in tests the sysfs
+    // lists no probe (ADR-0441). nullptr = the platform scanner; on Linux and in tests the sysfs
     // scanner on usbSysfsRoot. Used on the checks' thread only.
     std::shared_ptr<IUsbProbeScanner> usbScanner;
     // Filled by the checks when set (diagnostic report).

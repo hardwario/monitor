@@ -159,7 +159,7 @@ TEST_F(FakeJLinkCli, JLinkListWithoutProbesIsEmpty) {
     const auto all = envelopes(result.out);
     ASSERT_EQ(all.size(), 1U);
     EXPECT_TRUE(data(all[0]).value(QStringLiteral("probes")).toArray().isEmpty());
-    // Plan 0047 D6 (ADR-0372): why, from the USB scan (the private sysfs tree has no device).
+    // Plan 0047 D6 (ADR-0442): why, from the USB scan (the private sysfs tree has no device).
     const QJsonObject noProbe = data(all[0]).value(QStringLiteral("noProbe")).toObject();
     EXPECT_EQ(noProbe.value(QStringLiteral("code")).toString(), QStringLiteral("probe.not_found"));
     EXPECT_FALSE(noProbe.value(QStringLiteral("message")).toString().isEmpty());

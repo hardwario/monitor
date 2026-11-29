@@ -140,7 +140,7 @@ TEST(MakeError, ProbeIoFailedCode) {
     EXPECT_EQ(error.wizard, hwio::WizardId::Troubleshooting);
 }
 
-// Plan 0047 (ADR-0371): Windows sees a J-Link, but its driver is missing; Probe category.
+// Plan 0047 (ADR-0441): Windows sees a J-Link, but its driver is missing; Probe category.
 TEST(MakeError, ProbeDriverMissingCode) {
     EXPECT_EQ(hwio::idOf(ErrorCode::ProbeDriverMissing), "probe.driver_missing");
     EXPECT_EQ(hwio::categoryOf(ErrorCode::ProbeDriverMissing), ErrorCategory::Probe);
