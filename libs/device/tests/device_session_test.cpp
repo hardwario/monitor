@@ -711,19 +711,19 @@ TEST_F(Session, OutdatedProbeFirmwareIsOneWarning) {
 // Plan 0060 B5 (ADR-0428): the session keeps the firmware status it read at open for every
 // status, also without a warning (Current), and an unrelated warning does not clear it.
 TEST_F(Session, ProbeFirmwareNoticeIsKeptForEveryStatus) {
+    target().set([](ScriptedTarget& t) { t.up.pop_back(); }); // an unrelated warning, after open
     Recorder* events = nullptr;
     auto session = openConnected(options(), events);
     ASSERT_TRUE(session);
-    ASSERT_TRUE(waitFor([&] { return session->probeFirmwareNotice().has_value(); }));
+    ASSERT_EQ(events->warnings.size(), 1U);
+    EXPECT_EQ(events->warnings[0].code, ErrorCode::TargetRttBufferNotFound);
+    EXPECT_TRUE(session->probeFirmwareNotice().has_value());
     const auto notice = session->probeFirmwareNotice().value_or(
         hwio::device::ProbeFirmwareNotice{.status = hwio::jlink::FirmwareStatus::Unknown,
                                           .probeFirmware = {},
                                           .libraryFirmware = {}});
     EXPECT_EQ(notice.status, hwio::jlink::FirmwareStatus::Current);
     EXPECT_EQ(notice.probeFirmware, "J-Link V1 compiled Oct  1 2024 10:00:00");
-    for (const hwio::Error& warning : events->warnings) {
-        EXPECT_NE(warning.code, ErrorCode::ProbeFirmwareOutdated);
-    }
 }
 
 TEST_F(Session, MissingLoggerIsAWarningAndTheConsoleWorks) {
