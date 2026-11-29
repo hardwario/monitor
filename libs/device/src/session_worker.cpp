@@ -345,6 +345,36 @@ private:
         return std::unexpected(std::move(lockError).value_or(makeError(ErrorCode::ProbeNotFound)));
     }
 
+    // After the first open: the probe firmware status. Plan 0060 B5 (ADR-0428): every status goes
+    // to the session (ProbeFirmwareRead; the GUI's diagnostics ask it for their own probe), before
+    // the probe.firmware_outdated warning for Outdated / Newer. Unknown is not reported as a
+    // warning: nothing is known to be wrong (review R11).
+    void reportProbeFirmware(const jlink::ProbeInfo& info) {
+        const jlink::FirmwareStatus status = m_probe->firmwareStatus();
+        const bool problem =
+            status == jlink::FirmwareStatus::Outdated || status == jlink::FirmwareStatus::Newer;
+        ProbeFirmwareNotice notice{
+            .status = status, .probeFirmware = info.firmware, .libraryFirmware = {}};
+        if (problem) {
+            // Plan 0036: both firmware strings for the GUI's banner.
+            auto embedded = m_api->embeddedFirmwareString(jlink::firmwareId(info.firmware));
+            notice.libraryFirmware = embedded ? *embedded : std::string();
+        }
+        emitEvent(ProbeFirmwareRead{.notice = notice});
+        if (!problem) {
+            return;
+        }
+        Error error =
+            makeError(ErrorCode::ProbeFirmwareOutdated,
+                      std::format("J-Link {} firmware: {}", info.serialNumber, info.firmware));
+        if (status == jlink::FirmwareStatus::Newer) {
+            setText(error, ErrorText::Message, "hwio::device",
+                    QT_TRANSLATE_NOOP("hwio::device",
+                                      "The J-Link firmware is newer than the J-Link library."));
+        }
+        warn(std::move(error), std::move(notice));
+    }
+
     [[nodiscard]] Status openProbe(const std::stop_token& stop) {
         if (!m_serial) {
             bool noneListed = false;
@@ -360,26 +390,7 @@ private:
         emitEvent(ProbeIdentified{.probe = *info});
         if (!m_firmwareChecked) {
             m_firmwareChecked = true;
-            const jlink::FirmwareStatus status = m_probe->firmwareStatus();
-            // Unknown is not reported: nothing is known to be wrong (review R11).
-            if (status == jlink::FirmwareStatus::Outdated ||
-                status == jlink::FirmwareStatus::Newer) {
-                Error error = makeError(
-                    ErrorCode::ProbeFirmwareOutdated,
-                    std::format("J-Link {} firmware: {}", info->serialNumber, info->firmware));
-                if (status == jlink::FirmwareStatus::Newer) {
-                    setText(
-                        error, ErrorText::Message, "hwio::device",
-                        QT_TRANSLATE_NOOP("hwio::device",
-                                          "The J-Link firmware is newer than the J-Link library."));
-                }
-                // Plan 0036: the status and both firmware strings for the GUI's banner.
-                auto embedded = m_api->embeddedFirmwareString(jlink::firmwareId(info->firmware));
-                ProbeFirmwareNotice notice{.status = status,
-                                           .probeFirmware = info->firmware,
-                                           .libraryFirmware = embedded ? *embedded : std::string()};
-                warn(std::move(error), std::move(notice));
-            }
+            reportProbeFirmware(*info);
         }
         if (!m_probeOnly) {
             // A probe-only session (a wizard's Diagnose) opens the console file only when it is

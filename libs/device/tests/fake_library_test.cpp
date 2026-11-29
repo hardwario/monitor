@@ -295,9 +295,11 @@ TEST_F(FakeLibrarySession, UnknownFirmwareStatusIsJudgedByTheVendorCall) {
     const auto updated = hwio::device::updateProbeFirmware(options, location(), 5U);
     ASSERT_TRUE(updated) << updated.error().detail;
     EXPECT_EQ(updated->before, hwio::jlink::FirmwareStatus::Unknown); // something was written
+    EXPECT_FALSE(updated->verified);                                  // plan 0060 B4
     const auto unchanged = hwio::device::updateProbeFirmware(options, location(), 6U);
     ASSERT_TRUE(unchanged) << unchanged.error().detail;
     EXPECT_EQ(unchanged->before, hwio::jlink::FirmwareStatus::Current); // nothing was done
+    EXPECT_FALSE(unchanged->verified);
 }
 
 // Plan 0036 (ADR-0257): a reserved serial number is refused by checkAvailable (so by

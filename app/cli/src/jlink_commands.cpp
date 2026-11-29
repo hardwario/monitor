@@ -188,13 +188,24 @@ Result<CommandResult> updateFirmware(const Context& context, const GlobalOptions
     data.insert(QStringLiteral("serialNumber"), static_cast<double>(update->serialNumber));
     data.insert(QStringLiteral("before"), toQString(jlink::firmwareStatusId(update->before)));
     data.insert(QStringLiteral("updated"), updated);
-    const std::string text =
-        updated ? std::format("The firmware of J-Link {} was {}. The probe restarts; wait a few "
-                              "seconds before using it.",
-                              update->serialNumber,
-                              update->before == jlink::FirmwareStatus::Newer ? "synchronized"
-                                                                             : "updated")
-                : std::format("The firmware of J-Link {} is up to date.", update->serialNumber);
+    if (!update->verified) {
+        // Plan 0060 B4 (ADR-0428): the status was Unknown, so nothing was compared (ADR-0261).
+        data.insert(QStringLiteral("verified"), false);
+    }
+    std::string text;
+    if (updated) {
+        text = std::format("The firmware of J-Link {} was {}. The probe restarts; wait a few "
+                           "seconds before using it.",
+                           update->serialNumber,
+                           update->before == jlink::FirmwareStatus::Newer ? "synchronized"
+                                                                          : "updated");
+    } else if (!update->verified) {
+        text = std::format("The J-Link library has no newer firmware for J-Link {} (its version "
+                           "could not be compared).",
+                           update->serialNumber);
+    } else {
+        text = std::format("The firmware of J-Link {} is up to date.", update->serialNumber);
+    }
     return CommandResult{.data = data, .humanText = text, .streamed = false};
 }
 

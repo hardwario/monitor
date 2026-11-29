@@ -152,11 +152,13 @@ Result<FirmwareUpdate> update(const RegistryOptions& options, const SessionRegis
     if (!open) {
         return std::unexpected(std::move(open).error());
     }
-    auto before = open->probe->updateFirmware();
-    if (!before) {
-        return std::unexpected(std::move(before).error());
+    auto result = open->probe->updateFirmware();
+    if (!result) {
+        return std::unexpected(std::move(result).error());
     }
-    return FirmwareUpdate{.serialNumber = open->info.serialNumber, .before = *before};
+    return FirmwareUpdate{.serialNumber = open->info.serialNumber,
+                          .before = result->before,
+                          .verified = result->verified};
 }
 
 } // namespace

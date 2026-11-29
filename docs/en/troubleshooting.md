@@ -350,6 +350,8 @@ On Linux, missing USB permissions are a common cause; see [USB access to the J-L
 
 This is a warning; the J-Link keeps working. `hwio doctor` reports it too. In HARDWARIO Monitor the banner above the console offers **Disconnect and update…**: the tab disconnects, a page shows the current and the new firmware and, after **Update**, the J-Link is updated (about 10–30 s; do not unplug it) and the tab connects again. **Not now** hides the banner for this J-Link until the app is closed. When the probe firmware is newer than the library, the message is "The J-Link firmware is newer than the J-Link library." In that case, update the J-Link Software instead.
 
+When the firmware of the J-Link cannot be compared with the library's, `hwio doctor` shows "J-Link firmware: Could not be verified" and the diagnostics in HARDWARIO Monitor show **Could not be verified**: a skipped check, not a warning; the J-Link keeps working. `hwio jlink update-firmware` then lets the J-Link library decide; when it has nothing to write, the command says that the version could not be compared. While a tab of HARDWARIO Monitor uses the J-Link, its diagnostics show the status the tab read when it connected, instead of "Not checked: the J-Link is in use".
+
 <a id="probe.firmware_update_failed"></a>
 #### `probe.firmware_update_failed`
 
