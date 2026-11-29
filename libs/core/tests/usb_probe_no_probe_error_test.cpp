@@ -1,5 +1,5 @@
 // noProbeError() / driverMissingError(): the refined error when the J-Link library lists no
-// probe (plan 0047 A3, ADR-0371).
+// probe (plan 0047 A3, ADR-0441).
 
 #include "hwio/core/error.h"
 #include "hwio/core/result.h"

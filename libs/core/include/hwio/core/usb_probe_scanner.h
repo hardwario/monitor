@@ -1,7 +1,7 @@
 #pragma once
 
 // J-Link USB presence: which SEGGER (VID 0x1366) USB devices are connected, and on Windows whether
-// their driver works (plan/features/0047-jlink-usb-presence-diagnostics.md, ADR-0370, ADR-0371).
+// their driver works (plan/features/0047-jlink-usb-presence-diagnostics.md, ADR-0370, ADR-0441).
 // In libs/core because libs/device (refined probe errors) and libs/diag (checks) both use it.
 //
 //   Linux:   <sysfsRoot>/bus/usb/devices (driver: NotApplicable, the kernel needs none)
@@ -66,7 +66,7 @@ public:
 [[nodiscard]] std::unique_ptr<IUsbProbeScanner>
 sysfsUsbProbeScanner(std::filesystem::path sysfsRoot = "/sys");
 
-// The error to report when the J-Link library lists no probe, refined by a USB scan (ADR-0371):
+// The error to report when the J-Link library lists no probe, refined by a USB scan (ADR-0441):
 //   scan failed / unavailable (macOS)        probe.not_found, default texts
 //   no SEGGER device                         probe.not_found, plus "use a data cable" hint
 //   a device with a Missing / Problem driver probe.driver_missing (when none is Working)

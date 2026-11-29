@@ -1,6 +1,6 @@
 #pragma once
 
-// Plan 0047 (ADR-0371): the refined probe.not_found / probe.driver_missing when the J-Link library
+// Plan 0047 (ADR-0441): the refined probe.not_found / probe.driver_missing when the J-Link library
 // lists no probe. Used by the session worker and the probe tools (libs/device only).
 
 #include "hwio/core/error.h"

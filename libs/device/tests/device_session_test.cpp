@@ -609,7 +609,7 @@ TEST_F(Session, NoProbeIsStopped) {
               ErrorCode::ProbeNotFound);
 }
 
-// Plan 0047 (ADR-0371): no probe listed -> one USB scan refines the error.
+// Plan 0047 (ADR-0441): no probe listed -> one USB scan refines the error.
 TEST_F(Session, NoProbeWithBrokenDriverIsDriverMissing) {
     target().set([](ScriptedTarget& t) { t.probes.clear(); });
     usbScanner().setResult(std::vector<hwio::diag::UsbProbeDevice>{

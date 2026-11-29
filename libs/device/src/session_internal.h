@@ -205,7 +205,7 @@ struct WorkerConfig {
     // M4 (ADR-0072): the trees checkUsbAccess() reads after a failed probe open (Linux).
     std::filesystem::path usbSysfsRoot = "/sys";
     std::filesystem::path usbDevRoot = "/dev";
-    // Plan 0047 (ADR-0371): the USB scan that refines probe.not_found when the library lists no
+    // Plan 0047 (ADR-0441): the USB scan that refines probe.not_found when the library lists no
     // probe; called on the worker thread only. nullptr = detail::defaultUsbProbeScanner(
     // usbSysfsRoot) (Windows / macOS: the platform scanner).
     std::shared_ptr<diag::IUsbProbeScanner> usbScanner;

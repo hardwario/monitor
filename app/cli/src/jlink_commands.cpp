@@ -97,7 +97,7 @@ Result<CommandResult> listProbes(const GlobalOptions& globals) {
         std::format("J-Link library {} ({})\n", jlink::formatLibraryVersion(list->libraryVersion),
                     toUtf8(location->path));
     if (rows.empty()) {
-        // Plan 0047 D6 (ADR-0372): the exit code stays 0; the USB scan (only when none is listed)
+        // Plan 0047 D6 (ADR-0442): the exit code stays 0; the USB scan (only when none is listed)
         // tells why and what to do. Test builds: $HWIO_TEST_USB_SYSFS_ROOT (libs/device).
         const Error noProbe =
             device::refineNoProbeError(registry.options(), makeError(ErrorCode::ProbeNotFound));

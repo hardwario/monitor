@@ -392,7 +392,7 @@ TEST_F(Environment, UsbDriverCheck) {
     EXPECT_EQ(scanner().scanCount(), 5);
 }
 
-// Plan 0047 (ADR-0371): `probes` explains an empty probe list with the USB scan.
+// Plan 0047 (ADR-0441): `probes` explains an empty probe list with the USB scan.
 TEST_F(Environment, NoProbeIsRefinedByTheUsbScan) {
     scenario(R"({"libraryVersion": 81000, "probes": []})");
     struct Row {

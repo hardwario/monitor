@@ -41,7 +41,7 @@ struct RegistryOptions {
     std::filesystem::path instanceRoot;     // J-Link library copies (ADR-0030)
     std::filesystem::path lockDirectory;    // probe locks (ADR-0058)
     std::filesystem::path consoleDirectory; // default console files and command history
-    // Plan 0047 (ADR-0371): the J-Link USB scan that refines probe.not_found when the library
+    // Plan 0047 (ADR-0441): the J-Link USB scan that refines probe.not_found when the library
     // lists no probe (sessions, probe tools, `hwio jlink list`). nullptr = the platform default
     // (usbProbeScanner()). Shared by the sessions' worker threads: an injected scanner must be
     // safe to call from several threads (the production scanners keep no state).
@@ -52,7 +52,7 @@ struct RegistryOptions {
     [[nodiscard]] static RegistryOptions defaults();
 };
 
-// Plan 0047 (ADR-0371): `error` (a probe.not_found) refined by one USB scan, for a caller that
+// Plan 0047 (ADR-0441): `error` (a probe.not_found) refined by one USB scan, for a caller that
 // knows the J-Link library lists no probe (`hwio jlink list`): diag::noProbeError() of the scan of
 // options.usbScanner, or of the platform default when it is nullptr (Windows: cfgmgr32, macOS:
 // none, elsewhere: sysfs on /sys; test builds: $HWIO_TEST_USB_SYSFS_ROOT). A refined

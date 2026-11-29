@@ -42,7 +42,7 @@ struct OpenProbe {
 };
 
 // The first listed probe that no session of this process uses and that is not locked; its lock.
-// Plan 0047 (ADR-0371): with no probe listed, probe.not_found is refined by one USB scan.
+// Plan 0047 (ADR-0441): with no probe listed, probe.not_found is refined by one USB scan.
 Result<ProbeLock> lockFirstFree(const SessionRegistry& registry, jlink::JLinkProbe& probe) {
     auto probes = probe.list();
     if (!probes) {

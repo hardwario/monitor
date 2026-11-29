@@ -5,7 +5,7 @@
 - **Author:** Matej Strnad, Claude
 - **Related ADRs:** ADR-0006 (vendor SDKs from the user's installation), ADR-0007 (errors), plan 0008 / 0009
   (setup and connect wizards, checks `usb-access` and `probes`), ADR-0370 (cfgmgr32 scan, no macOS scan),
-  ADR-0371 (refined errors everywhere, `probe.driver_missing`), ADR-0372 (`jlink list` `data.noProbe`)
+  ADR-0441 (refined errors everywhere, `probe.driver_missing`), ADR-0442 (`jlink list` `data.noProbe`)
 - **Depends on:** nothing new
 
 ## Context
@@ -41,7 +41,7 @@ Goals:
 - On Windows, the `usb-access` check finds SEGGER USB devices (VID 0x1366) through the OS device
   database and reports whether the J-Link driver is bound and working.
 - When the library lists no probe, the `probes` check and every `probe.not_found` (GUI connect error panel,
-  `hwio jlink list`, console, flash; ADR-0371) say which of the rows above applies, with a fitting cause and
+  `hwio jlink list`, console, flash; ADR-0441) say which of the rows above applies, with a fitting cause and
   what to do.
 - `docs/<lang>/troubleshooting.md`: a "J-Link USB driver (Windows)" section; the "No J-Link found" section
   links to it.
@@ -80,7 +80,7 @@ New error **`probe.driver_missing`** (`ErrorCode::ProbeDriverMissing`):
 - **Driver missing** (Windows): the `probes` check reports `probe.driver_missing` instead of `probe.not_found`.
 - **Device present with a working driver, library lists none**: cause "The J-Link is connected, but the
   J-Link Software does not list it.", what to do "Close other programs that use the J-Link, unplug it and
-  plug it in again. If it stays, check it with SEGGER J-Link Commander." Same code `probe.not_found` (ADR-0371).
+  plug it in again. If it stays, check it with SEGGER J-Link Commander." Same code `probe.not_found` (ADR-0441).
   Not on macOS: there is no USB scan (ADR-0370).
 
 The setup and connect wizards (plans 0008/0009) show these checks already; no new wizard pages.
@@ -89,15 +89,15 @@ The setup and connect wizards (plans 0008/0009) show these checks already; no ne
 
 No new command. `hwio doctor` and `hwio diag report` show the changed `usb-access` / `probes` results;
 `--json` gains the new error code `probe.driver_missing` in the check's `error.code`. `hwio jlink list`
-and every command that opens a probe report `probe.driver_missing` / the refined `probe.not_found` (ADR-0371). Exit codes unchanged (probe errors keep their
+and every command that opens a probe report `probe.driver_missing` / the refined `probe.not_found` (ADR-0441). Exit codes unchanged (probe errors keep their
 existing exit code).
 `hwio jlink list` with no probe listed keeps exit 0 and `probes: []`: the text adds the refined cause and
 what to do under "No J-Link probe found.", and `--json` adds `data.noProbe` = `{code, message, cause,
-suggestion}`, present only when the list is empty (D6, ADR-0372).
+suggestion}`, present only when the list is empty (D6, ADR-0442).
 
 ## Design
 
-### USB presence interface (libs/core, ADR-0371: libs/device uses it too)
+### USB presence interface (libs/core, ADR-0441: libs/device uses it too)
 
 ```cpp
 namespace hwio::diag {
@@ -145,11 +145,11 @@ std::unique_ptr<IUsbProbeScanner> platformUsbProbeScanner(); // Linux: sysfs, Wi
 - `probes` (reads the scan result from the shared state, so it depends on `usb-access`): when
   `enumerate()` returns an empty list, the result is picked from the table in Context: no device →
   `probe.not_found` (cable); driver missing/problem → `probe.driver_missing`; device working →
-  `probe.not_found` with the "connected but not listed" cause (ADR-0371).
+  `probe.not_found` with the "connected but not listed" cause (ADR-0441).
 - `ProbeDriverMissing` is added to `ErrorCode`, the error table (`libs/core/src/error.cpp`), the docs
   anchors test (`DocsAnchors.EveryErrorIdHasAnAnchorInEveryLanguage`) and all five docs languages.
 
-### Beyond the checks (ADR-0371)
+### Beyond the checks (ADR-0441)
 
 The places that turn an empty probe list into `probe.not_found` (`libs/device/src/session_worker.cpp`,
 `probe_tools.cpp`) ask an injected `IUsbProbeScanner` once when the list is empty and return the refined
@@ -167,18 +167,18 @@ Checks run on the diag check threads as today. The scanner is stateless and re-e
 | # | Question | Options | Decision (by user) | ADR |
 |---|---|---|---|---|
 | D1 | Windows API for the device database | cfgmgr32; SetupAPI; WMI / PowerShell | **cfgmgr32** (Matej Strnad, 2026-11-13) | ADR-0370 |
-| D2 | Where the refined "no probe" diagnosis appears | checks only; also every `probe.not_found` | **everywhere**: checks, GUI connect error, `hwio jlink list`, console, flash (2026-11-13) | ADR-0371 |
+| D2 | Where the refined "no probe" diagnosis appears | checks only; also every `probe.not_found` | **everywhere**: checks, GUI connect error, `hwio jlink list`, console, flash (2026-11-13) | ADR-0441 |
 | D3 | macOS | skip; presence via IOKit | **skip** (2026-11-13) | ADR-0370 |
-| D4 | "Connected but not listed" | `probe.not_found` with another cause; new `probe.not_listed` | **`probe.not_found`** with another cause and suggestion (2026-11-13) | ADR-0371 |
+| D4 | "Connected but not listed" | `probe.not_found` with another cause; new `probe.not_listed` | **`probe.not_found`** with another cause and suggestion (2026-11-13) | ADR-0441 |
 | D5 | Check title on Windows | "J-Link USB driver"; keep "USB access to J-Link" | **"J-Link USB driver"** (plan approval, 2026-11-16) | — (UI text) |
-| D6 | `hwio jlink list` with no probe | (a) exit 0, `probes: []`, refined text + `data.noProbe` {code, message, cause, suggestion} only when empty; (b) unchanged | **(a)** (Matej Strnad, 2026-11-16) | ADR-0372 |
+| D6 | `hwio jlink list` with no probe | (a) exit 0, `probes: []`, refined text + `data.noProbe` {code, message, cause, suggestion} only when empty; (b) unchanged | **(a)** (Matej Strnad, 2026-11-16) | ADR-0442 |
 
 ## Implementation steps
 
 - [x] A1 `IUsbProbeScanner`; Linux sysfs implementation moved behind it (no behaviour change); fake scanner for tests.
 - [x] A2 Windows cfgmgr32 scanner with the `ICfgMgr` wrapper; unit tests with a fake CM layer.
 - [x] A3 `usb-access` on Windows; `probes` refinement; `ProbeDriverMissing` error and texts.
-- [x] A4 Refined errors in libs/device for opens and lists (ADR-0371).
+- [x] A4 Refined errors in libs/device for opens and lists (ADR-0441).
 - [x] B1 Docs: troubleshooting section and `probe.driver_missing` anchor in en, cs, de, pl, sk;
       translations (0 unfinished).
 - [ ] C1 Manual check on Windows: no device; J-Link with the driver; J-Link with the driver uninstalled in

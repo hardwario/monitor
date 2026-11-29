@@ -156,7 +156,7 @@ enum class ErrorCode : std::uint8_t {
     // never sent over the wire)
     RemoteCommandNotDelivered,
     RemoteWaitingForCustomer,
-    // J-Link USB presence (plan/features/0047, ADR-0371)
+    // J-Link USB presence (plan/features/0047, ADR-0441)
     ProbeDriverMissing,
 };
 
