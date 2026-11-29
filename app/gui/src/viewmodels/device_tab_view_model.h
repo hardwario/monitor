@@ -42,6 +42,7 @@
 //
 // Ownership: child of DeviceTabListModel (Qt parent). GUI thread only.
 
+#include "hwio/core/localized_text.h"
 #include "hwio/core/result.h"
 #include "hwio/device/device_info.h"
 #include "hwio/device/device_info_watcher.h"
@@ -123,7 +124,9 @@ struct TabContext {
     std::function<void(const QString& text, const QString& toast)> copyToClipboard;
     // M4 (plan/features/0007): opens a wizard for this tab (AppViewModel's WizardLauncher); may be
     // empty.
-    std::function<void(const QString& wizardId, DeviceTabViewModel* tab)> openWizard;
+    // `fromRemote`: support's request on a shared tab (ADR-0363; plan 0056 D-6).
+    std::function<void(const QString& wizardId, DeviceTabViewModel* tab, bool fromRemote)>
+        openWizard;
     // Plan 0052: the registered wizards (embedded step controls) for the tab's WizardViewModel;
     // may be null (an empty registry).
     const WizardRegistry* wizards = nullptr; // outlives the tabs
@@ -209,7 +212,10 @@ public:
     [[nodiscard]] QObjectList pageViewModels() const { return m_pageViewModels; }
     [[nodiscard]] QString currentPage() const { return m_currentPage; }
     // ADR-0369: a status line in the console ("— text —", a marker kept in the log and its file).
-    void addStatusLine(const QString& text) { addMarker(QStringLiteral("— %1 —").arg(text)); }
+    void addStatusLine(const QString& text) {
+        const QString line = QStringLiteral("— %1 —").arg(text);
+        addMarker(LocalizedText{.translated = line, .english = line}); // remote: non-goal of 0050
+    }
     // A registered page the tab can use, or wizardPageId() while the wizard is open.
     void setCurrentPage(const QString& pageId);
     [[nodiscard]] QString busyPage() const;
@@ -245,8 +251,27 @@ public:
     // (DeviceSession::startConnection, RTT when the target has a console).
     // A Bluetooth tab: usage.invalid_argument ("needs a J-Link"), operations are J-Link only.
     [[nodiscard]] Status ensureSession(bool connectTarget = true);
+    // ADR-0300: the tab is the single owner of the probe-only session that wizards use.
+    // ensureWizardSession() = ensureSession(false); a session it opens is marked as the wizards'
+    // (wizardOwnsSession) and passes between wizards chained on this tab. The mark ends when the
+    // session is promoted (connectDevice / [Connect]) or released.
+    // releaseWizardSessionWhenIdle(): the last wizard on the tab has closed without a
+    // session-consuming hand-off: the wizards' session is closed as soon as the tab is not busy
+    // and no operation runs on it. keepWizardSession(): a wizard opened on the tab (cancels a
+    // pending release).
+    [[nodiscard]] Status ensureWizardSession();
+    [[nodiscard]] bool wizardOwnsSession() const noexcept { return m_wizardSession; }
+    void releaseWizardSessionWhenIdle();
+    void keepWizardSession();
+    // ADR-0300 per tab (plan 0056 D-8, ADR-0391): a hand-off to another per-tab wizard on this tab
+    // is pending (AppViewModel::openChainedWizard). While it is pending, the closing wizard leaves
+    // the page on the wizard view and keeps the wizards' session. Clearing it while no wizard is
+    // open (the chained open failed) restores the page and releases the session when idle.
+    void setWizardChainPending(bool pending);
+    [[nodiscard]] bool wizardChainPending() const noexcept { return m_wizardChainPending; }
     // M4 (plan/features/0007): opens the wizard `wizardId` for this tab (WizardLauncher).
-    Q_INVOKABLE void openWizard(const QString& wizardId);
+    // `fromRemote`: support's LTE update request (ADR-0363), opens while the setup wizard is open.
+    Q_INVOKABLE void openWizard(const QString& wizardId, bool fromRemote = false);
     [[nodiscard]] const device::DeviceProfile& profile() const;
     [[nodiscard]] QString consoleTargetId() const;
     // One log for all sessions of this tab (ADR-0063); passed as SessionOptions::consoleLog.
@@ -294,8 +319,13 @@ public:
     void connectDevice();
     void disconnectDevice();
     void reconnect();
-    // Back to the picker (closes the session, keeps the log).
+    // Back to the picker (closes the session, keeps the log). Plan 0056 (D-11, ADR-0391): refused
+    // with a toast while a wizard that works on this tab's device (localDeviceOnly: connect,
+    // troubleshooting, flash) is open on the tab; that wizard calls chooseAnotherProbeForWizard().
     void chooseAnotherProbe();
+    void chooseAnotherProbeForWizard();
+    // The D-11 toast.
+    [[nodiscard]] static QString wizardOwnsDeviceText();
     [[nodiscard]] bool isBusy() const noexcept { return m_busy.has_value(); }
     // 0021: the silent shell queries of this tab (one at a time; ADR-0175).
     [[nodiscard]] device::ShellQueryQueue& shellQueries() const { return *m_queries; }
@@ -320,7 +350,7 @@ public:
     [[nodiscard]] const std::string& openedByKey() const noexcept { return m_openedByKey; }
     void setOpenedBy(const QString& client, std::string clientKey = {});
     // ADR-0260: the user changed the device or an option of an AI tab: openedBy is cleared (no
-    // badge, saved in ui/tabs, the AI can no longer close it). No-op for a user's tab.
+    // badge, the AI can no longer close it). No-op for a user's tab.
     void handOverToUser();
     [[nodiscard]] bool aiCommandActive() const noexcept { return m_aiCommandActive; }
     void setAiCommandActive(bool active);
@@ -341,7 +371,7 @@ signals:
     // session() changed (new, replaced, released, shutdown): pages reconnect their handlers and
     // drop their pointers to the old session, which is deleted after this signal.
     void sessionChanged();
-    void configurationChanged(); // profile, target or probe changed (ui/tabs is saved)
+    void configurationChanged(); // profile, target or probe changed
     void closeReady();           // the busy page finished after cancelBusy(true)
     void tabActivationRequested(int tabIndex);
     // 0021: deviceInfo changed; deviceInfoQueried when `info show` of the current attach answered
@@ -376,11 +406,18 @@ private:
     // The session stopped with an error (fatal); see sessionFailed() in the .cpp (S18).
     [[nodiscard]] bool sessionFailed() const;
     void releaseSession();
+    void tryReleaseWizardSession();
     void onConnectionChanged(const device::ConnectionEvent& event);
-    void addMarker(const QString& text);
+    // A marker in both channels: the translated text for the GUI and console files, the English
+    // one for MCP (ConsoleLine::textEn, ADR-0374).
+    void addMarker(const LocalizedText& text);
+    // localizedText() in this class's tr() context.
+    [[nodiscard]] static LocalizedText markerText(const char* source,
+                                                  std::initializer_list<TextArg> args = {});
     void updateState();
     void resetInfoWatcher();
     void onWizardOpenChanged(); // plan 0052
+    void onWizardClosed();      // plan 0056: page restore and session release (ADR-0300)
 
     TabContext m_context;
     ProbePickerViewModel* m_picker = nullptr;         // child
@@ -413,6 +450,11 @@ private:
     std::vector<std::unique_ptr<device::ConsoleSession>> m_retiredSessions;
     std::optional<BusyState> m_busy;
     bool m_closePending = false;
+    bool m_wizardSession = false;        // ADR-0300: m_session was opened for wizards
+    bool m_releaseWizardSession = false; // ADR-0300: close it when idle
+    bool m_wizardChainPending = false;   // ADR-0300 / plan 0056 D-8: a chained open is queued
+    bool m_shuttingDown = false;         // shutdown() runs: no release (the session closes)
+    QMetaObject::Connection m_releaseWatch;
     State m_state = ChoosingDevice;
     bool m_hasError = false;
     device::ShellQueryQueue* m_queries = nullptr; // child

@@ -63,6 +63,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -1834,8 +1835,15 @@ protected:
     // has them yet) and the test-only overrides that make `file` of `http` the designated firmware
     // of the next download (read when the download starts).
     [[nodiscard]] static QByteArray uniqueModuleHex() {
-        return QByteArray::fromStdString(hwio::firmware::test::toHex(
-            image(0x08000000, 1024, static_cast<std::uint8_t>(QUuid::createUuid().data1))));
+        // The whole UUID, not one byte of it: with 256 possible files a file of an earlier test
+        // was in the cache now and then (0 downloads instead of 1).
+        std::vector<std::byte> data(1024, std::byte{0x3C});
+        const QByteArray id = QUuid::createUuid().toRfc4122();
+        std::ranges::transform(id, data.begin(), [](char c) { return static_cast<std::byte>(c); });
+        std::vector<Segment> segments;
+        segments.push_back(Segment{.address = 0x08000000, .data = std::move(data)});
+        return QByteArray::fromStdString(
+            hwio::firmware::test::toHex(*FirmwareImage::fromSegments(std::move(segments))));
     }
     [[nodiscard]] static QByteArray uniqueLteBundle(std::size_t applicationBytes = 4096) {
         const QByteArray modem = hwio::firmware::test::zipBytes(
@@ -2140,6 +2148,42 @@ TEST_F(LrwFlashTest, AProtectedModuleAsksForTheUnlockInTheWizard) {
     EXPECT_TRUE(wizard->procedure()->unlocked());
     moveCableLater("app");
     ASSERT_TRUE(reachLrw(*wizard, LrwStep::Done));
+}
+
+// ADR-0421 (plan 0059 D-19): the host's real operations refuse the LoRaWAN module from a remote
+// session - every kind, although the profile has the target - and still accept the application.
+TEST_F(LrwFlashTest, TheModuleIsNotOperatedFromARemoteSession) {
+    namespace tunnel = hwio::remote::tunnel;
+    startLrwBoard();
+    ASSERT_TRUE(tab().ensureSession(false));
+    ASSERT_NE(tab().session(), nullptr);
+    const hwio::remote::DeviceSessionOperations operations(*tab().session(), {}, nullptr);
+    const tunnel::OpTarget lrw = tunnel::targetFromId("lrw").value_or(tunnel::OpTarget::App);
+    ASSERT_EQ(tunnel::targetId(lrw), "lrw");
+    for (const tunnel::OpKind kind : {tunnel::OpKind::Flash, tunnel::OpKind::Erase,
+                                      tunnel::OpKind::Recover, tunnel::OpKind::Reset}) {
+        tunnel::OpRequest request{.id = "1", .kind = kind, .target = lrw};
+        if (kind == tunnel::OpKind::Flash) {
+            request.firmwareId = randomId().toStdString();
+        }
+        const hwio::Status refused = operations.validate(request);
+        ASSERT_FALSE(refused.has_value()) << static_cast<int>(kind);
+        EXPECT_EQ(refused.error().code, hwio::ErrorCode::RemoteTargetUnsupported)
+            << static_cast<int>(kind);
+        EXPECT_EQ(refused.error().detail, "the lrw target is not offered remotely");
+    }
+    // A target the device does not have is the other refusal; the application is accepted.
+    const tunnel::OpTarget unknown = tunnel::targetFromId("nope").value_or(tunnel::OpTarget::App);
+    ASSERT_EQ(tunnel::targetId(unknown), "nope");
+    const hwio::Status missing =
+        operations.validate({.id = "2", .kind = tunnel::OpKind::Reset, .target = unknown});
+    ASSERT_FALSE(missing.has_value());
+    EXPECT_EQ(missing.error().code, hwio::ErrorCode::RemoteTargetUnsupported);
+    EXPECT_EQ(missing.error().detail, "the device has no nope target");
+    EXPECT_TRUE(
+        operations
+            .validate({.id = "3", .kind = tunnel::OpKind::Reset, .target = tunnel::OpTarget::App})
+            .has_value());
 }
 
 TEST_F(LrwFlashTest, MaintenanceOfTheModuleOpensTheGuidedWizard) {

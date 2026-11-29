@@ -11,6 +11,7 @@
 #include "hwio/core/bounded_queue.h"
 #include "hwio/core/error.h"
 #include "hwio/core/json.h"
+#include "hwio/core/localized_text.h"
 #include "hwio/core/log.h"
 #include "hwio/core/result.h"
 #include "hwio/core/version.h"
@@ -46,6 +47,7 @@
 #include <QStringLiteral>
 #include <QtContainerFwd>
 #include <QtLogging>
+#include <QtTranslation>
 
 #include <algorithm>
 #include <array>
@@ -57,6 +59,7 @@
 #include <filesystem>
 #include <format>
 #include <functional>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <span>
@@ -368,10 +371,10 @@ private:
                     ErrorCode::ProbeFirmwareOutdated,
                     std::format("J-Link {} firmware: {}", info->serialNumber, info->firmware));
                 if (status == jlink::FirmwareStatus::Newer) {
-                    error.message =
-                        QCoreApplication::translate(
-                            "hwio::device", "The J-Link firmware is newer than the J-Link library.")
-                            .toStdString();
+                    setText(
+                        error, ErrorText::Message, "hwio::device",
+                        QT_TRANSLATE_NOOP("hwio::device",
+                                          "The J-Link firmware is newer than the J-Link library."));
                 }
                 // Plan 0036: the status and both firmware strings for the GUI's banner.
                 auto embedded = m_api->embeddedFirmwareString(jlink::firmwareId(info->firmware));
@@ -421,11 +424,10 @@ private:
         if (!layout->loggerUp && !names.logger.empty() && !m_loggerWarned) {
             m_loggerWarned = true;
             Error error = makeError(ErrorCode::TargetRttBufferNotFound, "continuing without logs");
-            error.message = QCoreApplication::translate("hwio::device",
-                                                        "RTT buffer \"%1\" not found; the device "
-                                                        "log is not shown.")
-                                .arg(toQString(names.logger))
-                                .toStdString();
+            setText(error, ErrorText::Message, "hwio::device",
+                    QT_TRANSLATE_NOOP("hwio::device", "RTT buffer \"%1\" not found; the device "
+                                                      "log is not shown."),
+                    {toQString(names.logger)});
             warn(std::move(error));
         }
         m_attached = true;
@@ -683,10 +685,9 @@ private:
             // reports 0 never trips this.
             Error error = makeError(ErrorCode::TargetNoPower,
                                     std::format("VTref {} mV", status->targetMillivolts));
-            error.message =
-                QCoreApplication::translate("hwio::device", "The device has no power (%1 mV).")
-                    .arg(status->targetMillivolts)
-                    .toStdString();
+            setText(error, ErrorText::Message, "hwio::device",
+                    QT_TRANSLATE_NOOP("hwio::device", "The device has no power (%1 mV)."),
+                    {status->targetMillivolts});
             report(ConnectionState::Disconnected, std::move(error));
         }
         return m_powered;
@@ -701,9 +702,8 @@ private:
         // Only when the session will really re-attach by itself (review R35); otherwise the
         // default suggestion "Reconnect the console (F4)." stays.
         if (m_config.autoReconnect && !m_halted && !m_suspended && !m_fatal) {
-            error.suggestion =
-                QCoreApplication::translate("hwio::device", "Wait for the console to reconnect.")
-                    .toStdString();
+            setText(error, ErrorText::Suggestion, "hwio::device",
+                    QT_TRANSLATE_NOOP("hwio::device", "Wait for the console to reconnect."));
         }
         return error;
     }
@@ -1141,6 +1141,16 @@ private:
         return {};
     }
 
+    // keepChip() and the download report of runFlash() / runErase() (plan 0050, ADR-0376).
+    template <class T>
+    static Status keepChipAndDownload(const Result<T>& chip, const WorkflowContext& context,
+                                      OperationResult& result) {
+        if (chip) {
+            result.download = context.download;
+        }
+        return keepChip(chip, result);
+    }
+
     // `armed`: the reset reason was cleared before an earlier step (LTE bundle); otherwise it is
     // cleared here for a target that has one (H5, ADR-0273).
     [[nodiscard]] Status runFlashStep(OperationRun& run, const firmware::FirmwareImage& image,
@@ -1155,7 +1165,8 @@ private:
             return prepared;
         }
         return explainFailure(run.target, armed, run.command.flash.guided,
-                              keepChip(runFlash(run.context, image, run.command.flash), result),
+                              keepChipAndDownload(runFlash(run.context, image, run.command.flash),
+                                                  run.context, result),
                               run.stop);
     }
 
@@ -1169,10 +1180,10 @@ private:
             if (Status prepared = prepareOperation(run, true); !prepared) {
                 return prepared;
             }
-            return keepChip(runErase(run.context, command.kind == OperationKind::EraseCode
-                                                      ? EraseScope::Code
-                                                      : EraseScope::All),
-                            result);
+            return keepChipAndDownload(
+                runErase(run.context, command.kind == OperationKind::EraseCode ? EraseScope::Code
+                                                                               : EraseScope::All),
+                run.context, result);
         }
         case OperationKind::Recover: {
             if (Status prepared = prepareOperation(run, false); !prepared) {
@@ -1310,7 +1321,7 @@ private:
         case OperationKind::WriteMemory:
             return runWriteMemory(run.context, command.address, command.data, command.width);
         case OperationKind::ReadRegisters: {
-            auto registers = runReadRegisters(run.context);
+            auto registers = runReadRegisters(run.context, command.haltIfRunning);
             if (!registers) {
                 return std::unexpected(std::move(registers).error());
             }
@@ -1326,8 +1337,9 @@ private:
             return {};
         }
         case OperationKind::WriteFlash:
-            return keepChip(runWriteFlash(run.context, *command.image, command.flash.allowUicr),
-                            result);
+            return keepChipAndDownload(
+                runWriteFlash(run.context, *command.image, command.flash.allowUicr), run.context,
+                result);
         default:
             break;
         }
@@ -1369,7 +1381,8 @@ private:
                                .targetStatus = std::nullopt,
                                .registers = {},
                                .zones = {},
-                               .familyMatch = std::nullopt};
+                               .familyMatch = std::nullopt,
+                               .download = std::nullopt};
         if (m_suspended) {
             result.status = std::unexpected(notConnected("operation not run (suspended)"));
             finishOperation(command, reporter, std::move(result));
@@ -1400,7 +1413,8 @@ private:
                 .connectedDevice = {},
                 .cpuHalted = false,
                 .foundChip = std::nullopt,
-                .part = nullptr},
+                .part = nullptr,
+                .download = std::nullopt},
             .programmer = std::nullopt};
         Status outcome = executeOperation(run, result);
         if (!outcome && run.context.foundChip) {
@@ -1467,16 +1481,29 @@ private:
         Clock::TimePoint deadline;
         std::chrono::milliseconds budget{0};
         bool timedOut = false;
+        // ADR-0296: the index (in diagnoseStepIds) of the last step that runs; later steps are
+        // neither run nor reported.
+        std::size_t lastStep = diagnoseStepIds.size() - 1;
+
+        [[nodiscard]] bool runs(std::string_view stepId) const {
+            // An iterator, not a pointer, in the MSVC STL.
+            // NOLINTNEXTLINE(readability-qualified-auto)
+            const auto it = std::ranges::find(diagnoseStepIds, stepId);
+            return std::cmp_less_equal(std::distance(diagnoseStepIds.begin(), it), lastStep);
+        }
     };
 
     // Reports one finished step (event + result list), in order.
     void finishStep(DiagnoseRun& run, DiagnoseStep step) {
+        if (!run.runs(step.id)) {
+            return; // after the stop point (ADR-0296): not reported
+        }
         if (step.status == diag::CheckStatus::Failed) {
             run.failed = true;
         }
+        const int steps = static_cast<int>(run.lastStep) + 1;
         const int index = static_cast<int>(run.result->checks.size()) + 1;
-        run.reporter->step(std::min(index + 1, static_cast<int>(diagnoseStepIds.size())),
-                           static_cast<int>(diagnoseStepIds.size()));
+        run.reporter->step(std::min(index + 1, steps), steps);
         flashLog(std::format("Diagnose {}: {} {}", step.id, diag::checkStatusId(step.status),
                              step.error ? step.error->detail : std::string()));
         if (run.result->checks.size() < maxDiagnoseSteps) {
@@ -1558,10 +1585,9 @@ private:
                                                  std::string detail) {
         Error error =
             makeError(ErrorCode::DiagCheckTimeout, std::format("{}: {}", id, std::move(detail)));
-        error.message =
-            QCoreApplication::translate("hwio::diag", "The check \"%1\" did not finish in time.")
-                .arg(toQString(stepTitle(target, id)))
-                .toStdString();
+        setText(error, ErrorText::Message, "hwio::diag",
+                QT_TRANSLATE_NOOP("hwio::diag", "The check \"%1\" did not finish in time."),
+                {toQString(stepTitle(target, id))});
         return error;
     }
 
@@ -1618,10 +1644,9 @@ private:
                 makeError(ErrorCode::ProbeFirmwareOutdated,
                           std::format("J-Link {} firmware: {}", info.serialNumber, info.firmware));
             if (firmware == jlink::FirmwareStatus::Newer) {
-                error.message =
-                    QCoreApplication::translate(
-                        "hwio::device", "The J-Link firmware is newer than the J-Link library.")
-                        .toStdString();
+                setText(error, ErrorText::Message, "hwio::device",
+                        QT_TRANSLATE_NOOP("hwio::device",
+                                          "The J-Link firmware is newer than the J-Link library."));
             }
             finishTimed(run,
                         problemStep("probe", diag::CheckStatus::Warning, std::move(error),
@@ -1638,10 +1663,9 @@ private:
 
     [[nodiscard]] static Error noPowerError(int millivolts) {
         Error error = makeError(ErrorCode::TargetNoPower, std::format("VTref {} mV", millivolts));
-        error.message =
-            QCoreApplication::translate("hwio::device", "The device has no power (%1 mV).")
-                .arg(millivolts)
-                .toStdString();
+        setText(error, ErrorText::Message, "hwio::device",
+                QT_TRANSLATE_NOOP("hwio::device", "The device has no power (%1 mV)."),
+                {millivolts});
         return error;
     }
 
@@ -1768,7 +1792,8 @@ private:
             .connectedDevice = m_connectedDevice,
             .cpuHalted = false,
             .foundChip = std::nullopt,
-            .part = nullptr};
+            .part = nullptr,
+            .download = std::nullopt};
     }
 
     // Step 4: FICR part and family, protection. Returns true when the MCU is protected.
@@ -1904,11 +1929,11 @@ private:
             if (!layout.loggerUp) {
                 Error error = makeError(ErrorCode::TargetRttBufferNotFound,
                                         std::format("logger buffer \"{}\"", target.rttLogger));
-                error.message =
-                    QCoreApplication::translate(
-                        "hwio::device", "RTT buffer \"%1\" not found; the device log is not shown.")
-                        .arg(toQString(target.rttLogger))
-                        .toStdString();
+                setText(
+                    error, ErrorText::Message, "hwio::device",
+                    QT_TRANSLATE_NOOP("hwio::device",
+                                      "RTT buffer \"%1\" not found; the device log is not shown."),
+                    {toQString(target.rttLogger)});
                 finishStep(run,
                            problemStep("rtt-buffers", diag::CheckStatus::Warning, std::move(error),
                                        found.join(QStringLiteral(", ")).toStdString()));
@@ -1918,6 +1943,29 @@ private:
         }
         finishTimed(run, okStep("rtt-buffers", found.join(QStringLiteral(", "))), started,
                     buffersStepBudget);
+    }
+
+    // The steps of a Diagnose run in order. ADR-0296: a step group after the stop point never runs
+    // ("power" is not a stop point, so power and connect run together).
+    void runDiagnoseSteps(DiagnoseRun& run, bool keepRtt) {
+        m_diagnoseIdentity.reset();
+        diagnoseProbe(run);
+        if (run.runs("connect")) {
+            if (!run.failed && !run.cancelled) {
+                diagnosePowerAndConnect(run);
+            } else {
+                for (const std::string_view id : {"power", "connect"}) {
+                    (void)skipIfDone(run, id);
+                }
+            }
+        }
+        if (run.runs("identify")) {
+            const bool isProtected = diagnoseIdentify(run);
+            if (run.runs("rtt")) {
+                diagnoseRtt(run, isProtected, keepRtt);
+            }
+        }
+        m_diagnoseIdentity.reset();
     }
 
     void runDiagnose(const OperationCommand& command, const std::stop_token& sessionStop) {
@@ -1938,7 +1986,6 @@ private:
                                    [this, id = command.id](const OperationProgress& progress) {
                                        emitProgress(id, progress);
                                    });
-        reporter.step(1, static_cast<int>(diagnoseStepIds.size()));
         flashLog(std::format("Operation diagnose on {} started", target.id));
         OperationResult result{.kind = command.kind,
                                .status = {},
@@ -1949,7 +1996,8 @@ private:
                                .targetStatus = std::nullopt,
                                .registers = {},
                                .zones = {},
-                               .familyMatch = std::nullopt};
+                               .familyMatch = std::nullopt,
+                               .download = std::nullopt};
         if (m_suspended) {
             result.status = std::unexpected(notConnected("diagnose not run (suspended)"));
             finishOperation(command, reporter, std::move(result));
@@ -1976,18 +2024,13 @@ private:
                         .reporter = &reporter,
                         .deadline = clock().now() + budget,
                         .budget = budget};
-        m_diagnoseIdentity.reset();
-        diagnoseProbe(run);
-        if (!run.failed && !run.cancelled) {
-            diagnosePowerAndConnect(run);
-        } else {
-            for (const std::string_view id : {"power", "connect"}) {
-                (void)skipIfDone(run, id);
-            }
+        if (!command.diagnoseLastStep.empty()) {
+            // NOLINTNEXTLINE(readability-qualified-auto)
+            const auto last = std::ranges::find(diagnoseStepIds, command.diagnoseLastStep);
+            run.lastStep = static_cast<std::size_t>(std::distance(diagnoseStepIds.begin(), last));
         }
-        const bool isProtected = diagnoseIdentify(run);
-        diagnoseRtt(run, isProtected, keepRtt);
-        m_diagnoseIdentity.reset();
+        reporter.step(1, static_cast<int>(run.lastStep) + 1);
+        runDiagnoseSteps(run, keepRtt);
         if (run.cancelled) {
             result.status = fail(ErrorCode::Cancelled);
         }
@@ -2162,14 +2205,13 @@ private:
             if (error.code == ErrorCode::ProbeOpenFailed) {
                 Error taken =
                     makeError(ErrorCode::ProbeInUseByOtherProcess, std::move(error.detail));
-                taken.cause =
-                    QCoreApplication::translate(
-                        "hwio::device", "Another program opened the J-Link after it was released.")
-                        .toStdString();
-                taken.suggestion =
-                    QCoreApplication::translate(
-                        "hwio::device", "Close the other program, then reacquire the J-Link.")
-                        .toStdString();
+                setText(
+                    taken, ErrorText::Cause, "hwio::device",
+                    QT_TRANSLATE_NOOP("hwio::device",
+                                      "Another program opened the J-Link after it was released."));
+                setText(taken, ErrorText::Suggestion, "hwio::device",
+                        QT_TRANSLATE_NOOP("hwio::device",
+                                          "Close the other program, then reacquire the J-Link."));
                 error = std::move(taken);
             }
             report(ConnectionState::Stopped, std::move(error), true);

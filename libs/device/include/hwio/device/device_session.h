@@ -147,6 +147,13 @@ inline constexpr int maxLatencyMs = 1000;
 
 class DeviceSession;
 
+// Plan 0049 (ADR-0372): the options of DeviceSession::readRegisters().
+struct ReadRegistersOptions {
+    // Halt the core if it runs, read, then let it run again; an already halted core stays halted
+    // (ADR-0372). Without it a running core gives target.not_halted.
+    bool haltIfRunning = false;
+};
+
 // Plan 0033 (D4, ADR-0234): while a SessionHold exists the session's RTT is detached (the console
 // reports Stopped without an error), it never re-attaches by itself and reconnect() is ignored;
 // operations still run (on the console target nothing is restored or attached after them, the
@@ -260,8 +267,12 @@ public:
     // or the denied range), and those above.
     [[nodiscard]] Result<OperationId> writeMemory(std::string_view targetId, std::uint32_t address,
                                                   std::vector<std::byte> data, AccessWidth width);
-    // Result: registers (<= maxRegisters). Worker error: target.not_halted.
-    [[nodiscard]] Result<OperationId> readRegisters(std::string_view targetId);
+    // Result: registers (<= maxRegisters). Worker error: target.not_halted (a running core
+    // without options.haltIfRunning). Plan 0049 (ADR-0372): with haltIfRunning a running core is
+    // halted for the read and let run again afterwards, also when the read failed (the first
+    // error wins); the session's halt state (review S7) does not change.
+    [[nodiscard]] Result<OperationId> readRegisters(std::string_view targetId,
+                                                    ReadRegistersOptions options = {});
     // Result: zones (<= maxMemoryZones; empty when the library reports none).
     [[nodiscard]] Result<OperationId> memoryZones(std::string_view targetId);
     // Raw bytes into flash (1..maxWriteFlashBytes): reset + halt, program (the flash loader keeps
@@ -277,7 +288,12 @@ public:
     // an attached session the RTT steps check the running attachment; another target is switched
     // to and back (TargetSwitch). Total about diagnoseBudget (a blocking vendor call may exceed
     // it; the step is then a Warning diag.check_timeout).
-    [[nodiscard]] Result<OperationId> diagnose(std::string_view targetId);
+    // ADR-0296: `lastStep` (a diagnoseStepIds id, "" = all) is the last step that runs: later
+    // steps are neither run nor reported (`checks` and the diagnoseStep signals end with it).
+    // "power" is not a stop point (its reading may wait for the connect, plan 0007 notes): a
+    // usage.invalid_argument, like an unknown id.
+    [[nodiscard]] Result<OperationId> diagnose(std::string_view targetId,
+                                               std::string_view lastStep = {});
     // M4 (ADR-0069): promotes a probe-only session (state ProbeOpen) to a normal one: connects the
     // target, attaches RTT when `attachRtt`, then power polling and auto-reconnect per
     // SessionOptions. The probe and its ProbeLock stay held. A second call before the session has

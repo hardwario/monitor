@@ -1,5 +1,6 @@
 #include "hwio/core/error.h"
 
+#include "hwio/core/localized_text.h"
 #include "hwio/core/result.h"
 
 #include <QCoreApplication>
@@ -161,6 +162,10 @@ consteval bool isEnumerator(ErrorCode code) {
     case ErrorCode::RemoteProtocolError:
     case ErrorCode::RemoteApplicationNotRestored:
     case ErrorCode::TargetLowVoltage:
+    case ErrorCode::RemoteTargetUnsupported:
+    case ErrorCode::RemoteCommandRefused:
+    case ErrorCode::RemoteCommandNotDelivered:
+    case ErrorCode::RemoteWaitingForCustomer:
     case ErrorCode::TargetUnknownPart:
     case ErrorCode::TargetFamilyNotSupported:
         return true;
@@ -807,7 +812,9 @@ constexpr std::array defaultTexts{
                                          "Allow Bluetooth for HARDWARIO Monitor (or your terminal) "
                                          "in System Settings → Privacy & Security → Bluetooth.",
                                          "ble.permission_denied suggestion"),
-        .wizard = WizardId::FirstRunSetup,
+        // ADR-0250: no wizard until the setup wizard's Bluetooth step (plan 0032) exists; 0032
+        // restores WizardId::FirstRunSetup.
+        .wizard = std::nullopt,
     },
     DefaultTexts{
         .code = ErrorCode::BleStackUnavailable,
@@ -1325,7 +1332,9 @@ constexpr std::array defaultTexts{
         .suggestion = QT_TRANSLATE_NOOP3(
             "hwio::core", "Power-cycle the board, check the connection and unlock again.",
             "target.unlock_failed suggestion"),
-        .wizard = WizardId::Troubleshooting,
+        // No wizard: the troubleshooting topics are about nRF Recover, not STM32 unlock (plan 0039
+        // names none for this code).
+        .wizard = std::nullopt,
     },
     // Plan 0039 (ADR-0280 D5): a .bin file has no addresses.
     DefaultTexts{
@@ -1479,6 +1488,63 @@ constexpr std::array defaultTexts{
                                          "target.low_voltage suggestion"),
         .wizard = WizardId::Troubleshooting,
     },
+    // Plan 0059 (ADR-0414): a request for a target or operation the customer's device does not
+    // offer in a support session.
+    DefaultTexts{
+        .code = ErrorCode::RemoteTargetUnsupported,
+        .message = QT_TRANSLATE_NOOP3("hwio::core",
+                                      "The customer's device has no such target, or this "
+                                      "operation is not available on it remotely.",
+                                      "remote.target_unsupported message"),
+        .cause = QT_TRANSLATE_NOOP3(
+            "hwio::core", "The device or its firmware does not support it in a support session.",
+            "remote.target_unsupported cause"),
+        .suggestion = QT_TRANSLATE_NOOP3(
+            "hwio::core", "Choose another operation or ask the customer to do it locally.",
+            "remote.target_unsupported suggestion"),
+    },
+    // Plan 0059 (ADR-0416): the host refused a remote command line (keys or identity).
+    DefaultTexts{
+        .code = ErrorCode::RemoteCommandRefused,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "The customer's Monitor refused this command.",
+                                      "remote.command_refused message"),
+        .cause = QT_TRANSLATE_NOOP3("hwio::core",
+                                    "It would read or change the device's keys or identity, which "
+                                    "is not possible in a support session.",
+                                    "remote.command_refused cause"),
+        .suggestion = QT_TRANSLATE_NOOP3(
+            "hwio::core", "Ask the customer to run it locally if it is really needed.",
+            "remote.command_refused suggestion"),
+    },
+    // Plan 0062 (ADR-0438): the customer's Monitor did not pass an AI client's command to the
+    // device (no echo within 5 s). Support's side only.
+    DefaultTexts{
+        .code = ErrorCode::RemoteCommandNotDelivered,
+        .message = QT_TRANSLATE_NOOP3("hwio::core",
+                                      "The customer's app did not pass the command to the device.",
+                                      "remote.command_not_delivered message"),
+        .cause = QT_TRANSLATE_NOOP3(
+            "hwio::core",
+            "You are not allowed in the session yet, too many commands were sent per second, or "
+            "the session is busy.",
+            "remote.command_not_delivered cause"),
+        .suggestion = QT_TRANSLATE_NOOP3("hwio::core", "Wait a moment and try again.",
+                                         "remote.command_not_delivered suggestion"),
+    },
+    // Plan 0062 (ADR-0438): a command before the customer allowed support in the session.
+    DefaultTexts{
+        .code = ErrorCode::RemoteWaitingForCustomer,
+        .message =
+            QT_TRANSLATE_NOOP3("hwio::core", "The customer has not allowed you in the session yet.",
+                               "remote.waiting_for_customer message"),
+        .cause = QT_TRANSLATE_NOOP3(
+            "hwio::core",
+            "The customer's HARDWARIO Monitor asks the customer before support can send commands.",
+            "remote.waiting_for_customer cause"),
+        .suggestion =
+            QT_TRANSLATE_NOOP3("hwio::core", "Ask the customer to allow you, then try again.",
+                               "remote.waiting_for_customer suggestion"),
+    },
     // Plan 0057 (ADR-0395, D3): a chip of the target's family whose FICR part this version does
     // not list. The device layer names the part ("The chip reports part 0x52850, ...").
     DefaultTexts{
@@ -1544,6 +1610,9 @@ Error makeError(ErrorCode code, std::string detail) {
                  .message = translate(texts.message),
                  .cause = translate(texts.cause),
                  .suggestion = translate(texts.suggestion),
+                 .messageEn = texts.message.source,
+                 .causeEn = texts.cause.source,
+                 .suggestionEn = texts.suggestion.source,
                  .detail = std::move(detail),
                  .wizard = texts.wizard};
 }
@@ -1551,22 +1620,22 @@ Error makeError(ErrorCode code, std::string detail) {
 Error withGuidedLteSuggestion(Error error) {
     if (error.code == ErrorCode::FirmwareModemUpdateFailed ||
         error.code == ErrorCode::TargetLowVoltage) {
-        error.suggestion =
-            QCoreApplication::translate(
-                "hwio::core",
-                "Check the power supply of the CHESTER and the J-Link cable on the "
-                "LTE connector, then click Try again.",
-                "suggestion of an LTE update failure in the guided update (ADR-0383)")
-                .toStdString();
+        // Both languages (plan 0050, ADR-0374).
+        constexpr SourceText guided = QT_TRANSLATE_NOOP3(
+            "hwio::core",
+            "Check the power supply of the CHESTER and the J-Link cable on the "
+            "LTE connector, then click Try again.",
+            "suggestion of an LTE update failure in the guided update (ADR-0383)");
+        setText(error, ErrorText::Suggestion, "hwio::core", guided.source, {}, guided.comment);
     }
     return error;
 }
 
 Error outputClosedError(std::string detail) {
     Error error = makeError(ErrorCode::Cancelled, std::move(detail));
-    error.message = QCoreApplication::translate("hwio::core", "The output was closed.",
-                                                "cancelled message when the stdout was closed")
-                        .toStdString();
+    constexpr SourceText outputClosed = QT_TRANSLATE_NOOP3(
+        "hwio::core", "The output was closed.", "cancelled message when the stdout was closed");
+    setText(error, ErrorText::Message, "hwio::core", outputClosed.source, {}, outputClosed.comment);
     return error;
 }
 
@@ -1614,10 +1683,15 @@ std::string_view categoryId(ErrorCategory category) noexcept {
 
 std::unexpected<Error> fail(ErrorCode code, std::string message, std::string cause,
                             std::string suggestion, std::string detail) {
+    // The texts are used for both languages (ADR-0374): callers pass English-only texts (tests,
+    // tools without translations); translated texts go through hwio::setText().
     return std::unexpected<Error>(Error{.code = code,
-                                        .message = std::move(message),
-                                        .cause = std::move(cause),
-                                        .suggestion = std::move(suggestion),
+                                        .message = message,
+                                        .cause = cause,
+                                        .suggestion = suggestion,
+                                        .messageEn = std::move(message),
+                                        .causeEn = std::move(cause),
+                                        .suggestionEn = std::move(suggestion),
                                         .detail = std::move(detail),
                                         .wizard = std::nullopt});
 }

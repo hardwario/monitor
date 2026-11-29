@@ -68,7 +68,9 @@ foreach(_test IN LISTS _hwio_gui_qml_tests)
         LABELS "qml"
         # No desktop input-method plugin (IBus over D-Bus) in tests: it starts uninstrumented Qt
         # threads that TSan reports. Older Qt reads QT_IM_MODULE, newer Qt QT_IM_MODULES.
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_IM_MODULE=none;QT_IM_MODULES=none;TSAN_OPTIONS=suppressions=${PROJECT_SOURCE_DIR}/tools/sanitizers/tsan-qml.supp:halt_on_error=1:second_deadlock_stack=1${_hwio_gui_test_ble}")
+        # QT_FORCE_STDERR_LOGGING: on Windows Qt Test's plain logger otherwise writes only to the
+        # debugger output (OutputDebugString), so a failing test showed no Qt Test log in ctest.
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;QT_IM_MODULE=none;QT_IM_MODULES=none;TSAN_OPTIONS=suppressions=${PROJECT_SOURCE_DIR}/tools/sanitizers/tsan-qml.supp:halt_on_error=1:second_deadlock_stack=1${_hwio_gui_test_ble}")
 endforeach()
 
 add_executable(hwio_gui_tests
@@ -88,6 +90,7 @@ add_executable(hwio_gui_tests
     viewmodels/mcp_gui_test_support.h
     viewmodels/mcp_models_test.cpp
     viewmodels/mcp_provider_test.cpp
+    viewmodels/mcp_remote_test.cpp
     viewmodels/page_registry_test.cpp
     viewmodels/probe_firmware_view_model_test.cpp
     viewmodels/probe_picker_test.cpp
@@ -99,6 +102,11 @@ add_executable(hwio_gui_tests
     viewmodels/ui_mode_controller_test.cpp
     viewmodels/update_service_test.cpp
     viewmodels/wizard_test.cpp
+    wizard/connect_wizard_test.cpp
+    wizard/flash_wizard_test.cpp
+    wizard/setup_wizard_test.cpp
+    wizard/troubleshooting_wizard_test.cpp
+    wizard/wizard_coverage_test.cpp
     ${HWIO_GUI_TEST_SUPPORT})
 hwio_apply_target_defaults(hwio_gui_tests)
 target_include_directories(hwio_gui_tests PRIVATE
@@ -108,8 +116,11 @@ target_include_directories(hwio_gui_tests PRIVATE
     # mcp_test_support.h (plan 0014 tests: RecordingReplyChannel)
     "${PROJECT_SOURCE_DIR}/libs/mcp/tests"
     # hex_builder.h, zip_builder.h, http_fixture.h (plan 0006 tests)
-    "${PROJECT_SOURCE_DIR}/libs/firmware/tests")
-target_link_libraries(hwio_gui_tests PRIVATE hwio_gui hwio::miniz Qt6::Test GTest::gmock)
+    "${PROJECT_SOURCE_DIR}/libs/firmware/tests"
+    # fake_console.h (plan 0062: the in-process customer's Monitor of mcp_remote_test)
+    "${PROJECT_SOURCE_DIR}/libs/remote/tests")
+target_link_libraries(hwio_gui_tests PRIVATE hwio_gui hwio::miniz Qt6::Test GTest::gmock
+    hwio_remote_fake_relay) # plan 0062: the fake relay of mcp_remote_test
 target_compile_definitions(hwio_gui_tests PRIVATE
     "HWIO_FAKE_JLINK_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink>\""
     "HWIO_FAKE_JLINK_INCOMPLETE_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink_incomplete>\""

@@ -155,3 +155,15 @@ add_test(NAME target_memory_check_detects
 set_tests_properties(target_memory_check_detects PROPERTIES
     PASS_REGULAR_EXPRESSION "target_memory_check: 3 problem\\(s\\)"
     LABELS "cmake")
+# Plan 0060 A3 (D11): `hwio-monitor --version` / `--help` print and exit before any window.
+if(TARGET hwio-monitor)
+    add_test(NAME gui_version_check
+        COMMAND "${CMAKE_COMMAND}" "-DHWIO_GUI=$<TARGET_FILE:hwio-monitor>"
+            "-DHWIO_CLI=$<TARGET_FILE:hwio>"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/check_gui_version.cmake")
+    set_tests_properties(gui_version_check PROPERTIES
+        PASS_REGULAR_EXPRESSION "gui_version_check: --version and --help OK"
+        FAIL_REGULAR_EXPRESSION "gui_version_check: (hwio|unexpected)"
+        TIMEOUT 180
+        LABELS "cmake")
+endif()

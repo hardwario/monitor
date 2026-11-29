@@ -38,6 +38,10 @@ Jeśli nie znaleziono żadnej sondy, strona wyświetla **No J-Link probe found**
 Software. Sprawdź kabel USB, a w systemie Linux regułę udev ([Instalacja](install.md#dostęp-usb-do-j-link)).
 `hwio doctor` sprawdza to wszystko.
 
+**Poprowadź mnie** na tej stronie lub **Nie wiesz, jak połączyć? Poprowadź mnie** pod listą programatorów
+otwiera kreator połączenia: pomaga wybrać programator, podłączyć kabel i zasilanie, sprawdza połączenie, a potem łączy
+kartę.
+
 ### Opcje połączenia
 
 **⋯** (**Advanced**, zaawansowane) na pasku urządzenia zawiera opcje tej sondy. HARDWARIO Monitor zapamiętuje je
@@ -64,7 +68,8 @@ Pasek boczny po lewej stronie przełącza strony karty: **Console** (konsola, <k
 **Flash** (wgrywanie, <kbd>Ctrl</kbd>+<kbd>2</kbd>). **Settings** (ustawienia, <kbd>Ctrl</kbd>+<kbd>,</kbd>)
 otwiera się jako osobna karta.
 
-Przy następnym uruchomieniu karty zostają przywrócone, rozłączone (**Settings → General → Reopen tabs at start**).
+Aplikacja zawsze uruchamia się z jedną kartą **New device** (**Choose a device to connect**); karty z poprzedniej
+sesji nie są ponownie otwierane.
 
 Jednocześnie działa tylko jedno okno aplikacji. Ponowne uruchomienie aplikacji przenosi otwarte okno na wierzch.
 
@@ -77,7 +82,7 @@ Jednocześnie działa tylko jedno okno aplikacji. Ponowne uruchomienie aplikacji
 
 | Sekcja | Zawartość |
 |---|---|
-| **General** | **Mode** (Basic, Advanced, Expert), **Language** (System, English, Čeština, Deutsch, Polski, Slovenčina), **Theme** (System, Light, Dark), **Reopen tabs at start** |
+| **General** | **Mode** (Basic, Advanced, Expert), **Language** (System, English, Čeština, Deutsch, Polski, Slovenčina), **Theme** (System, Light, Dark) |
 | **Console** | rozmiar czcionki, znaczniki czasu, zawijanie wierszy, podpowiedzi poleceń, historia poleceń, pliki konsoli i ich folder |
 | **J-Link** | biblioteka J-Link (**Automatic** lub **Custom path**) i domyślne opcje połączenia |
 | **nRF Util** | program nRF Util (**Automatic** lub **Custom path**), potrzebny tylko do firmware modemu LTE |
@@ -91,14 +96,15 @@ Zmiany obowiązują natychmiast. W polskim interfejsie tryby nazywają się **Po
 ### Tryby
 
 **Mode** (tryb) decyduje, ile pokazują ustawienia. Przy pierwszym uruchomieniu (i jeden raz po aktualizacji z wersji
-2.0.0-rc.3 lub starszej) aplikacja pyta **How do you want to use HARDWARIO Monitor?**: wybierz tryb i kliknij
-**Continue**. Wstępnie wybrany jest **Advanced**; jeśli w starszej wersji było włączone **Show expert maintenance
-actions**, jest to **Expert**. Zamknięcie pytania zachowuje wstępnie wybrany tryb. Zmienisz go w dowolnej chwili w
-**Settings › General › Mode**.
+2.0.0-rc.3 lub starszej) pierwszy krok kreatora konfiguracji, **Witaj**, pyta **Jak chcesz używać HARDWARIO Monitor?**:
+kliknij tryb lub wybierz go klawiszami <kbd>↑</kbd> / <kbd>↓</kbd>. Wstępnie wybrany jest **Advanced**; jeśli w starszej
+wersji było włączone **Show expert maintenance actions**, jest to **Expert**. Wybrany tryb zostaje zapisany niezależnie
+od tego, jak opuścisz ten krok: **Dalej**, **Pomiń konfigurację**, **Anuluj**, **×** lub <kbd>Esc</kbd>. Zmienisz go w
+dowolnej chwili w **Settings › General › Mode**.
 
 | Wyświetlane | Basic | Advanced | Expert |
 |---|---|---|---|
-| **General**: Mode, Language, Theme, Reopen tabs at start | ✓ | ✓ | ✓ |
+| **General**: Mode, Language, Theme | ✓ | ✓ | ✓ |
 | **Console**: rozmiar czcionki, znaczniki czasu, zawijanie wierszy, pliki konsoli, folder dzienników | ✓ | ✓ | ✓ |
 | **Console**: podpowiedzi poleceń, odczyt listy poleceń, **Remember commands**, **Clear history** | | ✓ | ✓ |
 | **J-Link**: Library, Default speed, Auto-reconnect | | ✓ | ✓ |
@@ -117,22 +123,40 @@ Settings**), jest ono wyświetlane podczas tej wizyty z uwagą „Shown because 
 **Help** (pomoc) na dole paska bocznego:
 
 - **Keyboard shortcuts (F1)**: wszystkie skróty klawiaturowe aplikacji (także <kbd>Ctrl</kbd>+<kbd>/</kbd>).
+- **Kreator konfiguracji…**: sprawdza J-Link Software, dostęp do USB (Linux), nRF Util i programatory.
+- **Połącz urządzenie…**: kreator połączenia (programator, kabel, zasilanie, sprawdzenie na żywo, połączenie).
+- **Rozwiązywanie problemów z połączeniem…**: wybierz problem; kreator uruchomi sprawdzenia i poprowadzi Cię krok
+  po kroku.
+- **Wgraj firmware (z kreatorem)…**: wgrywa firmware aplikacji krok po kroku ([Wgrywanie](flashing.md)).
+
+Te trzy działają na bieżącej karcie urządzenia (z karty ustawień: na ostatnio wyświetlonej karcie urządzenia). Działają
+z urządzeniem podłączonym do tego komputera: na karcie [sesji wsparcia](remote-support.md#join-a-session) się nie
+otwierają i informują o tym.
 - **Create diagnostic report…**: plik zip dla wsparcia technicznego HARDWARIO
   ([Prywatność](privacy.md#raport-diagnostyczny)).
 - **Documentation ↗**: te strony w serwisie GitHub, dla zainstalowanej wersji aplikacji i w języku aplikacji
   (po angielsku, jeśli strona nie jest przetłumaczona).
 
+<a id="guides-and-views"></a>
 <a id="kreatory-i-inne-widoki"></a>
 ### Kreatory i inne widoki
 
-Kreatory (na przykład **Update LTE firmware…**), raport diagnostyczny, skróty klawiaturowe, aktualizacja firmware
-J-Linka, **Join support session…** i **Share with support…** otwierają się w obszarze strony karty, obok paska
-bocznego; karty i pasek boczny pozostają. **×** lub <kbd>Esc</kbd> je zamyka i wraca poprzednia strona. Przełączenie
-na inną kartę również je zamyka, z wyjątkiem czasu, gdy pracują (zbieranie raportu, zapis firmware J-Linka).
+Kreatory (kreator konfiguracji, kreator połączenia, kreator rozwiązywania problemów, wgrywanie z kreatorem i **Update
+LTE firmware…**), raport diagnostyczny, skróty klawiaturowe, aktualizacja firmware J-Linka, **Join support session…** i
+**Share with support…** otwierają się w obszarze strony karty, obok paska bocznego; karty i pasek boczny pozostają.
+**×** lub <kbd>Esc</kbd> je zamyka i wraca poprzednia strona. Przełączenie na inną kartę również je zamyka, z wyjątkiem
+czasu, gdy pracują (zbieranie raportu, zapis firmware J-Linka).
 
 Podczas działania kreatora możesz otwierać inne strony karty, na przykład konsolę: **Wizard** (kreator) na górze paska
 bocznego (oraz mała plakietka na karcie urządzenia) przywraca kreator tam, gdzie był. Każda karta urządzenia może mieć
 własny kreator.
+Gdy otwarty jest kreator połączenia, kreator rozwiązywania problemów lub wgrywanie z kreatorem, **Wybierz inne
+urządzenie** tej karty czeka, aż go zamkniesz: urządzenie karty wybiera kreator. Połączenie i rozłączenie pozostają
+dostępne, a kreator za nimi podąża.
+
+Kreator konfiguracji, dopóki jest otwarty, zakrywa obszar strony wszystkich kart. Kreator działający w karcie pracuje
+dalej pod nim (jego plakietka pozostaje) i pojawia się ponownie po zamknięciu kreatora konfiguracji. Inne kreatory
+uruchamiają się dopiero po zamknięciu kreatora konfiguracji (**Najpierw zakończ lub zamknij kreator konfiguracji.**).
 
 Gdy coś się nie powiedzie, aplikacja pokazuje, co się stało, prawdopodobną przyczynę (**Probably:**) i co należy
 zrobić (**What to do:**). **Details** pokazuje kod błędu; [Rozwiązywanie problemów](troubleshooting.md) zawiera
@@ -151,3 +175,6 @@ hwio doctor                           # check the installation
 ```
 
 Zobacz [Wiersz poleceń](../en/cli.md).
+
+`hwio-monitor --version` wypisuje wersję aplikacji desktopowej, a `hwio-monitor --help` jej opcje; żadne z nich nie
+otwiera okna. W systemie Windows tekst pojawia się w oknie wiersza poleceń lub PowerShell, z którego ją uruchomiono.

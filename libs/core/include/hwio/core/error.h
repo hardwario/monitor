@@ -149,6 +149,13 @@ enum class ErrorCode : std::uint8_t {
     RemoteApplicationNotRestored,
     // rc.4 issue #9 (plan/features/0051-rc4-issues-5-11.md, ADR-0383): nRF Util LOW_VOLTAGE
     TargetLowVoltage,
+    // Plan 0059 (ADR-0414, ADR-0416): remote sessions for every device profile
+    RemoteTargetUnsupported,
+    RemoteCommandRefused,
+    // Plan 0062 (ADR-0438): an AI client's command on a joined remote tab (support's side only;
+    // never sent over the wire)
+    RemoteCommandNotDelivered,
+    RemoteWaitingForCustomer,
     // Generic Nordic chips (plan/features/0057-generic-nordic-device.md, ADR-0395, ADR-0397)
     TargetUnknownPart,
     TargetFamilyNotSupported,
@@ -478,6 +485,18 @@ inline constexpr std::array errorTable{
     ErrorInfo{.code = ErrorCode::TargetLowVoltage,
               .id = "target.low_voltage",
               .category = ErrorCategory::Target},
+    ErrorInfo{.code = ErrorCode::RemoteTargetUnsupported,
+              .id = "remote.target_unsupported",
+              .category = ErrorCategory::Usage},
+    ErrorInfo{.code = ErrorCode::RemoteCommandRefused,
+              .id = "remote.command_refused",
+              .category = ErrorCategory::Usage},
+    ErrorInfo{.code = ErrorCode::RemoteCommandNotDelivered,
+              .id = "remote.command_not_delivered",
+              .category = ErrorCategory::Timeout},
+    ErrorInfo{.code = ErrorCode::RemoteWaitingForCustomer,
+              .id = "remote.waiting_for_customer",
+              .category = ErrorCategory::Cancelled},
     ErrorInfo{.code = ErrorCode::TargetUnknownPart,
               .id = "target.unknown_part",
               .category = ErrorCategory::Target},
@@ -508,7 +527,13 @@ struct Error {
     std::string message;    // what happened (translated, UTF-8)
     std::string cause;      // why it probably happened (translated, UTF-8)
     std::string suggestion; // what the user should do (translated, UTF-8)
-    std::string detail;     // technical detail: codes, paths, versions (not translated)
+    // Plan 0050 (ADR-0374): the same three texts in English (the source text with the same
+    // arguments), sent over MCP (ADR-0103). Set together with the translated text by makeError()
+    // and hwio::setText() (localized_text.h); never set only one of a pair.
+    std::string messageEn;
+    std::string causeEn;
+    std::string suggestionEn;
+    std::string detail; // technical detail: codes, paths, versions (not translated)
     std::optional<WizardId> wizard;
 
     // ADR-0177: hwio::Error is the error type of every meta-registered Result<T> (signal
@@ -517,8 +542,9 @@ struct Error {
 };
 
 // Error with the default texts of `code`, translated into the current process language
-// (context "hwio::core", ADR-0027). The texts have no placeholders; values such as paths go into
-// `detail`. Call sites that know more use the full hwio::fail(code, message, cause, ...).
+// (context "hwio::core", ADR-0027), and their English source (messageEn, ..., ADR-0374). The texts
+// have no placeholders; values such as paths go into `detail`. Call sites that know more replace
+// a text with hwio::setText() (localized_text.h), which sets both languages.
 [[nodiscard]] Error makeError(ErrorCode code, std::string detail = {});
 
 // ADR-0383: the suggestion of an LTE update failure inside the guided update (GUI wizard,

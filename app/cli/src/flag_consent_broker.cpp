@@ -2,6 +2,7 @@
 
 #include "hwio/core/error.h"
 #include "hwio/core/json.h"
+#include "hwio/core/localized_text.h"
 #include "hwio/core/log.h"
 #include "hwio/core/result.h"
 #include "hwio/mcp/consent.h"
@@ -50,13 +51,16 @@ Result<ConsentCategories> parseAllowList(std::string_view list) {
             categories |= allDestructiveCategories();
         } else if (!item.empty()) {
             const std::optional<ConsentCategory> category = hwio::mcp::consentCategoryFromId(item);
-            if (!category || *category == ConsentCategory::Connect) {
+            // Plan 0062 (ADR-0436): remote-device is never an --allow item.
+            if (!category || *category == ConsentCategory::Connect ||
+                *category == ConsentCategory::RemoteDevice) {
                 Error error = makeError(ErrorCode::UsageInvalidArgument, std::string(item));
-                error.message =
+                setUntranslatedText(
+                    error, ErrorText::Message,
                     std::format("Unknown --allow item \"{}\". Use flash, erase, memory-write, "
                                 "uicr or all, separated by commas.",
-                                item);
-                error.cause.clear();
+                                item));
+                clearText(error, ErrorText::Cause);
                 return std::unexpected(std::move(error));
             }
             categories |= *category;
@@ -74,8 +78,23 @@ FlagConsentBroker::request(hwio::mcp::ConsentRequest request,
                            std::function<void(hwio::mcp::ConsentDecision)> done) {
     ConsentCategories missing = request.categories & ~m_allowed;
     missing &= ~ConsentCategories(ConsentCategory::Connect); // always allowed in the CLI
+    // Plan 0062 (ADR-0436, D14): a customer's device is never allowed by a flag (the CLI holds
+    // no remote session in rc.5; refused in case one is ever offered).
+    if (request.remoteDevice || request.categories.testFlag(ConsentCategory::RemoteDevice)) {
+        qCInfo(hwio::log::lcMcp).noquote()
+            << "MCP consent: tool" << toQString(request.tool) << "refused on a customer's device";
+        Error error = makeError(ErrorCode::McpToolNotAllowed);
+        setUntranslatedText(
+            error, ErrorText::Message,
+            std::format("The tool {} cannot work with a customer's device here.", request.tool));
+        setUntranslatedText(error, ErrorText::Suggestion,
+                            "Use the MCP server of HARDWARIO Monitor (the application) for a "
+                            "remote support session.");
+        done(std::unexpected(std::move(error)));
+        return {};
+    }
     if (missing == ConsentCategories()) {
-        done(hwio::mcp::ConsentDecision{});
+        done(hwio::mcp::ConsentGrant::Flag); // ADR-0377: "allowed_by_flag"
         return {};
     }
     std::string items;
@@ -86,8 +105,10 @@ FlagConsentBroker::request(hwio::mcp::ConsentRequest request,
                                        << "refused; not allowed:" << toQString(items);
     // MCP error texts are plain English (ADR-0103, review R12); std::format, no %n expansion.
     Error error = makeError(ErrorCode::McpToolNotAllowed);
-    error.message = std::format("The tool {} is not allowed by this server.", request.tool);
-    error.suggestion = std::format("Start the server with --allow {} (or --allow all).", items);
+    setUntranslatedText(error, ErrorText::Message,
+                        std::format("The tool {} is not allowed by this server.", request.tool));
+    setUntranslatedText(error, ErrorText::Suggestion,
+                        std::format("Start the server with --allow {} (or --allow all).", items));
     done(std::unexpected(std::move(error)));
     return {};
 }

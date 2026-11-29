@@ -26,16 +26,19 @@
 #include "update_service.h"
 #include "viewmodels/device_tab_list_model.h"
 #include "viewmodels/device_tab_view_model.h"
+#include "viewmodels/error_info.h"
 #include "viewmodels/flash_view_model.h"
 #include "viewmodels/history_store.h"
 #include "viewmodels/page_list_model.h"
 #include "viewmodels/page_registry.h"
 #include "viewmodels/probe_firmware_view_model.h"
+#include "viewmodels/probe_picker_view_model.h"
 #include "viewmodels/remote_join_view_model.h"
 #include "viewmodels/settings_view_model.h"
 #include "viewmodels/shortcut_registry.h"
 #include "viewmodels/ui_mode_controller.h"
 #include "viewmodels/update_view_model.h"
+#include "wizard.h"
 #include "wizard_launcher.h"
 #include "wizard_view_model.h"
 #include "workers/diag_worker.h"
@@ -50,7 +53,6 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QJsonParseError>
 #include <QJsonValue>
 #include <QKeySequence>
 #include <QList>
@@ -59,6 +61,7 @@
 #include <QMetaType>
 #include <QNetworkAccessManager>
 #include <QObject>
+#include <QPointer>
 #include <QQmlEngine>
 #include <QRect>
 #include <QScreen>
@@ -94,8 +97,6 @@ namespace {
 
 const QString themeKey = QStringLiteral("ui/theme");
 const QString geometryKey = QStringLiteral("ui/windowGeometry");
-const QString restoreTabsKey = QStringLiteral("ui/restoreTabs");
-const QString tabsKey = QStringLiteral("ui/tabs");
 const QString lastTransportKey = QStringLiteral("ui/lastTransport");
 
 constexpr int minWindowWidth = 960;
@@ -119,15 +120,10 @@ void logFailure(const char* what, const Status& status) {
 // Plan 0052 (ADR-0387): the content views.
 const QString reportView = QStringLiteral("report");
 const QString probeFirmwareView = QStringLiteral("probeFirmware");
-const QString modeChoiceView = QStringLiteral("modeChoice");
 
 bool knownView(const QString& viewId) {
-    static const QStringList ids{reportView,
-                                 probeFirmwareView,
-                                 QStringLiteral("join"),
-                                 QStringLiteral("share"),
-                                 modeChoiceView,
-                                 AppViewModel::shortcutsView()};
+    static const QStringList ids{reportView, probeFirmwareView, QStringLiteral("join"),
+                                 QStringLiteral("share"), AppViewModel::shortcutsView()};
     return ids.contains(viewId);
 }
 
@@ -154,8 +150,15 @@ AppViewModel::AppViewModel(AppOptions options, QObject* parent)
           [this](const QString& text) { copyToClipboard(text); })), // ADR-0202
       m_launcher(new WizardLauncher( // NOLINT(cppcoreguidelines-owning-memory)
           m_wizardRegistry, *m_globalWizard,
-          [this](int index) { return index < 0 ? currentTabViewModel() : m_tabs->at(index); },
-          this)),
+          [this](int index) {
+              if (index >= 0) {
+                  return m_tabs->at(index);
+              }
+              // Plan 0056 (D-12): from the Settings tab, the last device tab.
+              DeviceTabViewModel* current = currentTabViewModel();
+              return current != nullptr ? current : m_tabs->at(m_lastDeviceTab);
+          },
+          [this](const QString& text) { showToast(text); }, this)),
       m_report(new ReportViewModel( // NOLINT(cppcoreguidelines-owning-memory)
           *m_diagWorker,
           ReportViewModel::Hooks{.environment = [this] { return diagEnvironment(); },
@@ -239,7 +242,8 @@ AppViewModel::AppViewModel(AppOptions options, QObject* parent)
         for (int i = 0; i < m_tabs->count(); ++i) {
             m_tabs->at(i)->picker()->updateFromScanner();
         }
-        syncOverlay(); // plan 0052: its content view
+        probeUsageChanged(); // signal
+        syncOverlay();       // plan 0052: its content view
         checkQuit();
     });
     // ADR-0261: a failed update cancels a pending quit (the error stays on screen).
@@ -248,6 +252,8 @@ AppViewModel::AppViewModel(AppOptions options, QObject* parent)
 
     connect(m_scanner.get(), &ProbeScanner::scanned, this, &AppViewModel::onScan);
     connect(m_globalWizard, &WizardViewModel::handOff, this, &AppViewModel::onHandOff);
+    connect(m_globalWizard, &WizardViewModel::openChanged, this, &AppViewModel::wizardsOpenChanged);
+    connect(m_globalWizard, &WizardViewModel::handOffError, this, &AppViewModel::onHandOffError);
     // Plan 0052 (ADR-0387): the content views of the report, the J-Link firmware update and the
     // mode choice follow their view models; a global wizard closes a content view.
     connect(m_report, &ReportViewModel::changed, this, &AppViewModel::syncOverlay);
@@ -270,7 +276,8 @@ AppViewModel::AppViewModel(AppOptions options, QObject* parent)
         m_jlinkLibraryPath = toQString(toUtf8(location->path));
     }
 
-    restoreTabs();
+    // Plan 0053 (ADR-0388): every start opens one Choose device tab; tabs are not restored.
+    (void)addTab(makeTab());
     // Plan 0052 (ADR-0359, ADR-0387): the mode choice before the first tab is used.
     syncOverlay();
 }
@@ -357,9 +364,7 @@ void AppViewModel::registerShellKeys(SettingsStore& store) {
                    .type = QMetaType::QString,
                    .defaultValue = QString(),
                    .validator = validators::maxLength(1024)},
-        SettingKey{
-            .path = restoreTabsKey, .type = QMetaType::Bool, .defaultValue = true, .validator = {}},
-        // Plan 0045 (ADR-0359): the user mode; "" = not chosen yet (the first-start dialog).
+        // Plan 0045 (ADR-0359): the user mode; "" = not chosen yet (the setup wizard asks it).
         SettingKey{.path = UiModeController::modeKey,
                    .type = QMetaType::QString,
                    .defaultValue = QString(),
@@ -372,10 +377,6 @@ void AppViewModel::registerShellKeys(SettingsStore& store) {
                    .type = QMetaType::Bool,
                    .defaultValue = false,
                    .validator = {}},
-        SettingKey{.path = tabsKey,
-                   .type = QMetaType::QString,
-                   .defaultValue = QString(),
-                   .validator = validators::maxLength(4096)},
         // Plan 0044 (ADR-0330): the remote support relay; "" = https://terminal.hardwario.com.
         SettingKey{.path = toQString(remote::relayUrlSetting.path),
                    .type = QMetaType::QString,
@@ -621,7 +622,6 @@ void AppViewModel::setCurrentTab(int index) {
         if (page != globalPage()) {
             globalPageChanged(); // signal: the Settings tab became current or was left
         }
-        saveTabs();
         // Plan 0052: a content view of another tab closes unless it runs an operation (then it
         // stays with its tab and is shown again on return).
         if (!m_overlayId.isEmpty() && !overlayCurrent() && !overlayBusy()) {
@@ -639,6 +639,18 @@ QString AppViewModel::globalPage() const {
 }
 
 DeviceTabViewModel* AppViewModel::currentTabViewModel() const { return m_tabs->at(m_currentTab); }
+
+bool AppViewModel::anyWizardOpen() const {
+    if (m_globalWizard->isOpen()) {
+        return true;
+    }
+    for (int i = 0; i < m_tabs->count(); ++i) {
+        if (m_tabs->at(i)->wizard()->isOpen()) {
+            return true;
+        }
+    }
+    return false;
+}
 
 void AppViewModel::setWindowWidth(int width) {
     if (width == m_windowWidth) {
@@ -754,8 +766,6 @@ void AppViewModel::closeView() {
     } else if (viewId == probeFirmwareView && m_probeFirmware != nullptr &&
                m_probeFirmware->state() != ProbeFirmwareViewModel::Idle) {
         m_probeFirmware->cancel();
-    } else if (viewId == modeChoiceView && !m_uiMode->chosen()) {
-        m_uiMode->chooseMode(static_cast<int>(m_uiMode->mode())); // Esc keeps the preselection
     }
 }
 
@@ -778,11 +788,6 @@ void AppViewModel::syncOverlay() {
         } else if (!active && m_overlayId == probeFirmwareView) {
             setOverlay(QString());
         }
-    }
-    if (!m_uiMode->chosen() && m_overlayId != modeChoiceView && m_tabs->count() > 0) {
-        (void)openView(modeChoiceView);
-    } else if (m_uiMode->chosen() && m_overlayId == modeChoiceView) {
-        setOverlay(QString());
     }
 }
 
@@ -821,8 +826,8 @@ std::unique_ptr<DeviceTabViewModel> AppViewModel::makeTab() {
     context.copyToClipboard = [this](const QString& text, const QString& toast) {
         copyToClipboard(text, toast);
     };
-    context.openWizard = [this](const QString& wizardId, DeviceTabViewModel* tab) {
-        (void)m_launcher->openForTab(wizardId, tab);
+    context.openWizard = [this](const QString& wizardId, DeviceTabViewModel* tab, bool fromRemote) {
+        (void)m_launcher->openForTab(wizardId, tab, ErrorInfo(), fromRemote);
     };
     context.wizards = &m_wizardRegistry;
     context.probeFirmware = m_probeFirmware;
@@ -846,11 +851,11 @@ DeviceTabViewModel* AppViewModel::addTab(std::unique_ptr<DeviceTabViewModel> tab
         m_currentTab = m_tabs->settingsRow();
     }
     connect(raw, &DeviceTabViewModel::configurationChanged, this, [this] {
-        saveTabs();
         // Other pickers show "In use (tab N)" for this probe now.
         for (int i = 0; i < m_tabs->count(); ++i) {
             m_tabs->at(i)->picker()->updateFromScanner();
         }
+        probeUsageChanged(); // signal
     });
     connect(raw, &DeviceTabViewModel::tabActivationRequested, this, &AppViewModel::setCurrentTab);
     connect(raw, &DeviceTabViewModel::closeReady, this, [this, raw] {
@@ -863,6 +868,7 @@ DeviceTabViewModel* AppViewModel::addTab(std::unique_ptr<DeviceTabViewModel> tab
     // wizard view.
     WizardViewModel* wizard = raw->wizard();
     connect(wizard, &WizardViewModel::handOff, this, &AppViewModel::onHandOff);
+    connect(wizard, &WizardViewModel::handOffError, this, &AppViewModel::onHandOffError);
     const auto showWizard = [this, raw] {
         if (!raw->wizard()->isOpen()) {
             return;
@@ -876,6 +882,7 @@ DeviceTabViewModel* AppViewModel::addTab(std::unique_ptr<DeviceTabViewModel> tab
         raw->setCurrentPage(DeviceTabViewModel::wizardPageId());
     };
     connect(wizard, &WizardViewModel::openChanged, this, showWizard);
+    connect(wizard, &WizardViewModel::openChanged, this, &AppViewModel::wizardsOpenChanged);
     connect(wizard, &WizardViewModel::raiseRequested, this, showWizard);
     return raw;
 }
@@ -1005,10 +1012,10 @@ void AppViewModel::removeTab(int index) {
         m_overlayTab = m_overlayOnSettings ? nullptr : currentTabViewModel();
         overlayViewChanged(); // signal
     }
-    saveTabs();
     for (int i = 0; i < m_tabs->count(); ++i) {
         m_tabs->at(i)->picker()->updateFromScanner();
     }
+    probeUsageChanged(); // signal
 }
 
 void AppViewModel::nextTab() {
@@ -1120,6 +1127,18 @@ void AppViewModel::reconnect() const {
     }
 }
 
+ProbePickerViewModel* AppViewModel::makeProbePicker(QObject* parent) {
+    // Qt parent ownership: `parent` (the wizard).
+    auto* picker = new ProbePickerViewModel( // NOLINT(cppcoreguidelines-owning-memory)
+        m_scanner.get(), [this](std::uint32_t serial) { return tabUsingProbe(serial, nullptr); },
+        parent);
+    picker->setReservedCheck([this](std::uint32_t serial) { return m_registry->reserved(serial); });
+    picker->setWizardMode(true);
+    connect(this, &AppViewModel::probeUsageChanged, picker,
+            &ProbePickerViewModel::updateFromScanner);
+    return picker;
+}
+
 int AppViewModel::tabUsingProbe(std::uint32_t serial, const DeviceTabViewModel* self) const {
     for (int i = 0; i < m_tabs->count(); ++i) {
         const DeviceTabViewModel* tab = m_tabs->at(i);
@@ -1152,162 +1171,7 @@ QString AppViewModel::bleOtherProgram(const QString& deviceId) const {
         .arg(use.otherProcess->pid);
 }
 
-// ---- restore and save (ADR-0061) --------------------------------------------------------------
-
-namespace {
-
-// One entry of ui/tabs.
-struct Entry {
-    QString profile;
-    QString target;
-    std::uint32_t serial = 0;
-    // Plan 0012 (ADR-0083): Bluetooth entries {transport: "ble", profile, id, name}.
-    QString bleId;
-    QString bleName;
-};
-
-// nullopt: an invalid entry or a device already in `known` (the whole list is then ignored).
-std::optional<Entry> parseSavedTab(const QJsonObject& object, const std::vector<Entry>& known) {
-    // An entry without a transport is a J-Link tab (written before plan 0012).
-    const QString transport =
-        object.value(QStringLiteral("transport")).toString(DeviceTabViewModel::jlinkTransport());
-    if (transport == DeviceTabViewModel::bleTransport()) {
-        Entry entry{.profile = object.value(QStringLiteral("profile")).toString(),
-                    .target = {},
-                    .serial = 0,
-                    .bleId = object.value(QStringLiteral("id")).toString(),
-                    .bleName = object.value(QStringLiteral("name")).toString()};
-        const bool duplicate = std::ranges::any_of(known, [&entry](const Entry& other) {
-            return !other.bleId.isEmpty() &&
-                   ble::sameDeviceId(toStdString(other.bleId), toStdString(entry.bleId));
-        });
-        if (entry.bleId.isEmpty() || duplicate) {
-            return std::nullopt;
-        }
-        return entry;
-    }
-    if (transport != DeviceTabViewModel::jlinkTransport()) {
-        return std::nullopt;
-    }
-    const double serial = object.value(QStringLiteral("sn")).toDouble(0);
-    const bool duplicate = std::ranges::any_of(known, [serial](const Entry& other) {
-        return other.bleId.isEmpty() && other.serial == static_cast<std::uint32_t>(serial);
-    });
-    if (serial < 1 || serial > 4294967295.0 || duplicate) {
-        return std::nullopt;
-    }
-    return Entry{.profile = object.value(QStringLiteral("profile")).toString(),
-                 .target = object.value(QStringLiteral("target")).toString(),
-                 .serial = static_cast<std::uint32_t>(serial),
-                 .bleId = {},
-                 .bleName = {}};
-}
-
-// The entries of a ui/tabs value; false when the list is invalid (it is then ignored).
-bool parseSavedTabs(const QString& stored, std::vector<Entry>& entries, int& current) {
-    QJsonParseError parseError{};
-    const QJsonDocument document = QJsonDocument::fromJson(stored.toUtf8(), &parseError);
-    const QJsonArray tabs = document.object().value(QStringLiteral("tabs")).toArray();
-    if (parseError.error != QJsonParseError::NoError || !document.isObject() ||
-        !std::cmp_less_equal(tabs.size(), DeviceTabListModel::maxTabs)) {
-        return false;
-    }
-    current = document.object().value(QStringLiteral("current")).toInt(0);
-    for (const auto value : tabs) {
-        std::optional<Entry> entry = parseSavedTab(value.toObject(), entries);
-        if (!entry) {
-            return false;
-        }
-        entries.push_back(std::move(*entry));
-    }
-    return true;
-}
-
-} // namespace
-
-void AppViewModel::restoreTabs() {
-    m_restoring = true;
-    std::vector<Entry> entries;
-    int current = 0;
-    const QString stored = m_settings->value(tabsKey).toString();
-    bool valid = true;
-    if (m_settings->value(restoreTabsKey).toBool() && !stored.isEmpty()) {
-        valid = parseSavedTabs(stored, entries, current);
-    }
-
-    if (valid) {
-        for (const Entry& entry : entries) {
-            if (!entry.bleId.isEmpty() && !m_ble) {
-                continue; // Bluetooth off (AppOptions): the tab is left out
-            }
-            std::unique_ptr<DeviceTabViewModel> tab = makeTab();
-            const bool configured =
-                entry.bleId.isEmpty()
-                    ? tab->configure(entry.profile, entry.target, entry.serial)
-                    : tab->configureBle(entry.profile, entry.bleId, entry.bleName);
-            if (!configured) {
-                valid = false;
-                break;
-            }
-            (void)addTab(std::move(tab));
-        }
-    }
-    if (!valid) {
-        qCWarning(lcGui) << "The saved tab list is invalid and was ignored:" << stored;
-        while (m_tabs->count() > 0) {
-            m_tabs->take(0)->shutdown();
-        }
-        current = 0;
-    }
-    if (m_tabs->count() == 0) {
-        (void)addTab(makeTab()); // first start: one Choose device tab
-    }
-    m_currentTab = std::clamp(current, 0, m_tabs->count() - 1);
-    m_lastDeviceTab = m_currentTab;
-    m_restoring = false;
-}
-
-void AppViewModel::saveTabs() {
-    if (m_restoring || m_settings->readOnly()) {
-        return;
-    }
-    QJsonArray tabs;
-    int current = 0;
-    for (int i = 0; i < m_tabs->count(); ++i) {
-        const DeviceTabViewModel* tab = m_tabs->at(i);
-        const std::optional<std::uint32_t> serial = tab->probeSerial();
-        const bool ble = tab->isBle() && !tab->bleDeviceId().isEmpty();
-        // Plan 0014 (ADR-0244): tabs an AI assistant opened are not restored.
-        if (tab->choosing() || (!serial && !ble) || !tab->openedBy().isEmpty()) {
-            continue;
-        }
-        if (i == m_currentTab || (m_currentTab == m_tabs->settingsRow() && i == m_lastDeviceTab)) {
-            current = static_cast<int>(tabs.size());
-        }
-        if (ble) {
-            tabs.append(
-                QJsonObject{{QStringLiteral("transport"), DeviceTabViewModel::bleTransport()},
-                            {QStringLiteral("profile"), tab->profileId()},
-                            {QStringLiteral("id"), tab->bleDeviceId()},
-                            {QStringLiteral("name"), tab->bleDeviceName()}});
-            continue;
-        }
-        tabs.append(QJsonObject{{QStringLiteral("transport"), DeviceTabViewModel::jlinkTransport()},
-                                {QStringLiteral("profile"), tab->profileId()},
-                                {QStringLiteral("target"), tab->consoleTargetId()},
-                                {QStringLiteral("sn"), static_cast<double>(*serial)}});
-    }
-    const QJsonObject root{{QStringLiteral("current"), current}, {QStringLiteral("tabs"), tabs}};
-    const QString text = QString::fromUtf8(QJsonDocument(root).toJson(QJsonDocument::Compact));
-    if (text != m_settings->value(tabsKey).toString()) {
-        logFailure("ui/tabs", m_settings->setValue(tabsKey, text));
-    }
-}
-
-void AppViewModel::saveState() {
-    saveTabs();
-    saveGeometry();
-}
+void AppViewModel::saveState() { saveGeometry(); }
 
 void AppViewModel::attachWindow(QWindow* window) {
     m_window = window;
@@ -1598,6 +1462,12 @@ void AppViewModel::onHandOff(const QString& action, DeviceTabViewModel* tab) {
     if (const int index = m_tabs->indexOf(tab); index >= 0) {
         setCurrentTab(index);
     }
+    if (action.startsWith(QStringLiteral("open-wizard:"))) {
+        // Plan 0010 (0035): "open-wizard:<id>" opens another wizard on the same tab once the
+        // handing-off wizard has closed (it emits finished() right after the hand-off).
+        openChainedWizard(action.mid(action.indexOf(QLatin1Char(':')) + 1), tab, ErrorInfo());
+        return;
+    }
     if (action == QStringLiteral("open-console")) {
         if (tab->state() == DeviceTabViewModel::Disconnected) {
             tab->connectDevice(); // also promotes a wizard's probe-only session
@@ -1615,6 +1485,51 @@ void AppViewModel::onHandOff(const QString& action, DeviceTabViewModel* tab) {
             }
         }
     }
+}
+
+void AppViewModel::onHandOffError(const ErrorInfo& error, DeviceTabViewModel* tab) {
+    // ADR-0297: the wizard the error names opens with the error as context (its start step or
+    // topic), once the handing-off wizard has closed.
+    const QString wizardId = error.wizard();
+    qCInfo(lcGui).noquote() << "Wizard hand-off:" << wizardId << "for" << error.code();
+    if (wizardId.isEmpty() || !m_wizardRegistry.has(wizardId)) {
+        return;
+    }
+    if (tab != nullptr) {
+        if (const int index = m_tabs->indexOf(tab); index >= 0) {
+            setCurrentTab(index);
+        }
+    }
+    openChainedWizard(wizardId, tab, error);
+}
+
+void AppViewModel::openChainedWizard(const QString& wizardId, DeviceTabViewModel* tab,
+                                     const ErrorInfo& context) {
+    const WizardDescriptor* descriptor = m_wizardRegistry.find(wizardId);
+    if (descriptor == nullptr) {
+        return;
+    }
+    // ADR-0300 (plan 0056 D-8: per tab): a per-tab wizard on the same tab takes over the wizards'
+    // session and the wizard view; a global one (setup) does not, so the closing wizard's tab
+    // restores its page and releases the session.
+    if (descriptor->perTab && tab != nullptr) {
+        tab->setWizardChainPending(true);
+    }
+    QMetaObject::invokeMethod(
+        this,
+        [this, wizardId, context, hadTab = tab != nullptr,
+         target = QPointer<DeviceTabViewModel>(tab)] {
+            if (hadTab && target.isNull()) {
+                return; // review 0009 F6: the source tab is gone: nothing opens
+            }
+            DeviceTabViewModel* on = target.isNull() ? currentTabViewModel() : target.data();
+            (void)m_launcher->openForTab(wizardId, on, context);
+            if (!target.isNull()) {
+                // Opened: nothing more; failed: the page comes back, the session is released.
+                target->setWizardChainPending(false);
+            }
+        },
+        Qt::QueuedConnection);
 }
 
 void AppViewModel::retranslate() {

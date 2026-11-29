@@ -14,6 +14,10 @@
 // broker live as long as the controller. Remembered grants are forgotten whenever the server stops
 // and when the token is regenerated (ADR-0241).
 //
+// Plan 0062: mcp/remoteSessions is passed to the provider (GuiDeviceProvider::
+// setRemoteSessionsAllowed); the broker's clientLeft / forgotAll end the grants of remote tabs
+// (GuiDeviceProvider::revokeRemoteAi). The prompt names a remote tab without the session code.
+//
 // Active clients: the client keys seen (activity entries, consent requests, at most
 // maxTrackedClients) within activeWindow, at least 1 while a call runs; re-evaluated every second
 // while listening.
@@ -27,6 +31,7 @@
 
 #include "hwio/core/error.h"
 #include "mcp/activity_model.h"
+#include "mcp/consent_rules_model.h"
 #include "mcp/consent_view_model.h"
 #include "mcp/gui_consent_broker.h"
 #include "viewmodels/device_tab_view_model.h"
@@ -72,6 +77,9 @@ class McpController : public QObject {
     QML_SINGLETON
 
     Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY settingsChanged)
+    // Plan 0062 (ADR-0433): "AI clients may use remote support sessions" (default off).
+    Q_PROPERTY(
+        bool remoteSessions READ remoteSessions WRITE setRemoteSessions NOTIFY settingsChanged)
     Q_PROPERTY(int port READ port WRITE setPort NOTIFY settingsChanged)
     Q_PROPERTY(State state READ state NOTIFY stateChanged)
     Q_PROPERTY(QString stateText READ stateText NOTIFY stateChanged)
@@ -87,8 +95,10 @@ class McpController : public QObject {
     Q_PROPERTY(QVariantList snippets READ snippets NOTIFY tokenChanged)
     // [{client (with the version), categories, text ("Allowed until disconnect: …")}]
     Q_PROPERTY(QVariantList grants READ grants NOTIFY grantsChanged)
-    // [{id, title, hint, allow}] in the settings order (ADR-0101)
-    Q_PROPERTY(QVariantList rules READ rules NOTIFY rulesChanged)
+    // The rows of Permissions, in the settings order (ADR-0101, ADR-0390).
+    Q_PROPERTY(hwio::gui::ConsentRulesModel* rules READ rules CONSTANT)
+    // The All row (ADR-0390): AllRulesMixed, AllRulesAsk or AllRulesAllow.
+    Q_PROPERTY(int allRules READ allRules NOTIFY rulesChanged)
     Q_PROPERTY(hwio::gui::ActivityModel* activity READ activity CONSTANT)
     Q_PROPERTY(hwio::gui::ConsentViewModel* consent READ consent CONSTANT)
     Q_PROPERTY(int minPort READ minPort CONSTANT)
@@ -105,6 +115,14 @@ public:
     };
     Q_ENUM(State)
 
+    // allRules: whether all consent categories agree (unscoped: QML compares the int property).
+    enum AllRules : quint8 { // NOLINT(cppcoreguidelines-use-enum-class)
+        AllRulesMixed,
+        AllRulesAsk,
+        AllRulesAllow
+    };
+    Q_ENUM(AllRules)
+
     static constexpr int defaultPort = 47800; // ADR-0102
     static constexpr int minPortValue = 1024;
     static constexpr int maxPortValue = 65535;
@@ -114,6 +132,8 @@ public:
     static constexpr std::size_t maxTrackedClients = 64;    // oldest dropped
     static inline const QString enabledKey = QStringLiteral("mcp/enabled");
     static inline const QString portKey = QStringLiteral("mcp/port");
+    // Plan 0062 (ADR-0433): AI clients may use joined remote support tabs (bool, default false).
+    static inline const QString remoteSessionsKey = QStringLiteral("mcp/remoteSessions");
 
     struct Options {
         GuiConsentBroker::Options consent;
@@ -140,6 +160,9 @@ public:
     void setEnabled(bool enabled);
     [[nodiscard]] int port() const;
     void setPort(int port);
+    // Off: remote tabs do not exist for AI clients and every remote grant ends (GuiDeviceProvider).
+    [[nodiscard]] bool remoteSessions() const;
+    void setRemoteSessions(bool allowed);
     [[nodiscard]] State state() const noexcept { return m_state; }
     [[nodiscard]] QString stateText() const;
     [[nodiscard]] QString summary() const;
@@ -150,7 +173,8 @@ public:
     [[nodiscard]] QString maskedToken() const;
     [[nodiscard]] QVariantList snippets() const;
     [[nodiscard]] QVariantList grants() const;
-    [[nodiscard]] QVariantList rules() const;
+    [[nodiscard]] ConsentRulesModel* rules() const noexcept { return m_rules; }
+    [[nodiscard]] int allRules() const;
     [[nodiscard]] ActivityModel* activity() const noexcept { return m_activity; }
     [[nodiscard]] ConsentViewModel* consent() const noexcept { return m_consentView; }
     [[nodiscard]] static int minPort() noexcept { return minPortValue; }
@@ -166,9 +190,12 @@ public:
     // "ask" | "allow" for a category id ("flash", "erase", "memory-write", "uicr", "connect").
     Q_INVOKABLE [[nodiscard]] QString consentRule(const QString& category) const;
     Q_INVOKABLE void setConsentRule(const QString& category, bool allow);
+    // Every category at once (the All row, ADR-0390); writes only the categories that differ.
+    Q_INVOKABLE void setAllConsentRules(bool allow);
     Q_INVOKABLE void revokeGrant(int row);
     Q_INVOKABLE void copySnippet(int row);
-    // The device bar's Cancel of a running AI operation (ADR-0244).
+    // The device bar's Cancel of a running AI operation (ADR-0244). Plan 0062 (D12): on a remote
+    // tab, Stop waiting (RemoteJoinViewModel::stopWaiting).
     Q_INVOKABLE static void cancelOperation(hwio::gui::DeviceTabViewModel* tab);
 
     // Stops the server at once, denies pending prompts and forgets grants (quit). Idempotent.
@@ -219,6 +246,7 @@ private:
     QTimer m_drainTimer;
     ActivityModel* m_activity = nullptr;       // child
     ConsentViewModel* m_consentView = nullptr; // child
+    ConsentRulesModel* m_rules = nullptr;      // child
     // Destroyed in reverse order: the HTTP server, the server, the tools, the broker, the provider.
     std::unique_ptr<GuiDeviceProvider> m_provider;
     std::unique_ptr<GuiConsentBroker> m_consent;

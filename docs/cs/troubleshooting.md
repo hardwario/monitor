@@ -9,6 +9,11 @@ Tato stránka vám pomůže, když něco nefunguje. Začíná nejčastějšími 
 Každá chyba má krátkou zprávu, pravděpodobnou příčinu a doporučení.
 
 - **Desktopová aplikace (`hwio-monitor`):** panel chyby ukazuje zprávu, **Pravděpodobně:** (příčinu) a **Co dělat:** (doporučení) a tlačítko pro další krok, například **Znovu připojit**, **Otevřít nastavení** nebo **Zkusit znovu**. **Podrobnosti** ukážou kód chyby (například `probe.not_found`) a technické podrobnosti; **Kopírovat** je zkopíruje. **Další informace ↗** otevře popis kódu chyby na této stránce.
+- **Pomozte mi to vyřešit** v panelu chyby otevře průvodce pro danou chybu: průvodce připojením, průvodce nastavením,
+  nahrávání s průvodcem nebo téma řešení potíží pro danou chybu. **Nápověda** › **Řešit potíže s připojením…** nabídne
+  časté problémy. Průvodci se otevřou v ploše stránky karty ([Průvodci a další
+  zobrazení](getting-started.md#guides-and-views)); na kartě relace podpory nejsou průvodce připojením, průvodce řešením
+  potíží a nahrávání s průvodcem k dispozici.
 - **CLI (`hwio`):** chyba se vypíše na stderr. CLI vypisuje vždy anglicky:
 
   ```text
@@ -47,7 +52,7 @@ Kódy chyb: [`dependency.jlink_not_found`](#dependency.jlink_not_found), [`depen
 
 ### Oprávnění USB v Linuxu
 
-V Linuxu potřebuje váš uživatelský účet přístup k J-Linku přes USB. Balíček `.deb` k tomu instaluje pravidlo udev; u jiných instalací ho nainstalujte sami podle [Přístup k J-Linku přes USB](install.md#přístup-k-j-linku-přes-usb). Potom J-Link odpojte a znovu připojte a spusťte `hwio doctor`. Některé texty chyb zmiňují průvodce nastavením; ten zatím není k dispozici, postupujte proto podle stránky o instalaci.
+V Linuxu potřebuje váš uživatelský účet přístup k J-Linku přes USB. Balíček `.deb` k tomu instaluje pravidlo udev; u jiných instalací ho nainstalujte sami podle [Přístup k J-Linku přes USB](install.md#přístup-k-j-linku-přes-usb). Potom J-Link odpojte a znovu připojte a spusťte `hwio doctor`. V desktopové aplikaci použijte **Nápověda** › **Průvodce nastavením…**: zkontroluje přístup přes USB a ukáže příkazy pro pravidlo.
 
 Kódy chyb: [`usb.access_denied`](#usb.access_denied), [`usb.world_accessible`](#usb.world_accessible).
 
@@ -109,7 +114,7 @@ Kódy chyb: [`target.reset_during_update`](#target.reset_during_update), [`targe
 
 HARDWARIO Monitor se k serveru podpory `terminal.hardwario.com` připojuje přes `wss` (HTTPS, port 443). Firewall nebo proxy, které blokují WebSockety, znemožní sdílení i připojení k relaci. Pokud stejný kód relace používá někdo jiný (velmi vzácné), sdílení se z bezpečnostních důvodů ukončí: zahajte ho znovu a dostanete nový kód. Kdo se připojí a do 2 minut nedostane povolení (nebo je odmítnut), musí zákazníka požádat, aby sdílení zahájil znovu. Viz [Vzdálená podpora](remote-support.md).
 
-Kódy chyb: [`remote.relay_unreachable`](#remote.relay_unreachable), [`remote.code_invalid`](#remote.code_invalid), [`remote.code_collision`](#remote.code_collision), [`remote.join_not_allowed`](#remote.join_not_allowed), [`remote.host_ended`](#remote.host_ended), [`remote.operation_denied`](#remote.operation_denied), [`remote.operation_unsupported_peer`](#remote.operation_unsupported_peer), [`remote.firmware_not_in_catalog`](#remote.firmware_not_in_catalog), [`remote.protocol_error`](#remote.protocol_error), [`remote.application_not_restored`](#remote.application_not_restored).
+Kódy chyb: [`remote.relay_unreachable`](#remote.relay_unreachable), [`remote.code_invalid`](#remote.code_invalid), [`remote.code_collision`](#remote.code_collision), [`remote.join_not_allowed`](#remote.join_not_allowed), [`remote.host_ended`](#remote.host_ended), [`remote.operation_denied`](#remote.operation_denied), [`remote.operation_unsupported_peer`](#remote.operation_unsupported_peer), [`remote.firmware_not_in_catalog`](#remote.firmware_not_in_catalog), [`remote.protocol_error`](#remote.protocol_error), [`remote.application_not_restored`](#remote.application_not_restored), [`remote.target_unsupported`](#remote.target_unsupported), [`remote.command_refused`](#remote.command_refused), [`remote.command_not_delivered`](#remote.command_not_delivered), [`remote.waiting_for_customer`](#remote.waiting_for_customer).
 
 <a id="lte-modem-firmware-needs-nrf-util"></a>
 ### Firmware modemu LTE potřebuje nRF Util
@@ -346,7 +351,7 @@ Nastává, když se během běhu konzole ztratí spojení USB s J-Linkem. Automa
 - **Pravděpodobně:** Chybí pravidlo udev pro zařízení SEGGER.
 - **Co dělat:** Nainstalujte pravidlo udev zobrazené v průvodci nastavením a potom J-Link znovu připojte. Pravidlo dává přístup jen uživateli přihlášenému přímo u tohoto počítače; uživatelé připojení jen přes SSH potřebují vlastní pravidlo udev.
 
-Jen Linux. Průvodce nastavením zmíněný v textu zatím není k dispozici: nainstalujte pravidlo udev podle [Přístup k J-Linku přes USB](install.md#přístup-k-j-linku-přes-usb) a potom to zkontrolujte příkazem `hwio doctor`.
+Jen Linux. V desktopové aplikaci otevře **Pomozte mi to vyřešit** nebo **Nápověda** › **Průvodce nastavením…** průvodce nastavením v kroku Přístup přes USB s příkazy; bez aplikace nainstalujte pravidlo udev podle [Přístup k J-Linku přes USB](install.md#přístup-k-j-linku-přes-usb) a potom to zkontrolujte příkazem `hwio doctor`.
 
 <a id="probe.held_by_program"></a>
 #### `probe.held_by_program`
@@ -376,7 +381,7 @@ Zařízení Bluetooth se zamykají stejně jako J-Linky. Zpráva může uvádět
 - **Pravděpodobně:** Pravidlo udev, obvykle /etc/udev/rules.d/99-jlink.rules ze SEGGER J-Link Software, zpřístupňuje programátor všem účtům.
 - **Co dělat:** Odstraňte toto pravidlo (nebo jeho MODE="0666"), nainstalujte pravidlo zobrazené v průvodci nastavením a potom J-Link znovu připojte. Aktualizace J-Link Software může pravidlo nainstalovat znovu.
 
-Varování z `hwio doctor` v Linuxu. Průvodce nastavením zmíněný v textu zatím není k dispozici: nainstalujte pravidlo podle [Přístup k J-Linku přes USB](install.md#přístup-k-j-linku-přes-usb).
+Varování z `hwio doctor` v Linuxu. V desktopové aplikaci ukáže **Nápověda** › **Průvodce nastavením…** příkazy v kroku Přístup přes USB; bez aplikace nainstalujte pravidlo podle [Přístup k J-Linku přes USB](install.md#přístup-k-j-linku-přes-usb).
 
 <a id="category-target"></a>
 ### Cílové zařízení (návratový kód 6)
@@ -641,7 +646,7 @@ Zpráva může uvádět zařízení, například „Spojení Bluetooth s `<name>
 - **Pravděpodobně:** Registry lze číst jen při zastaveném jádru.
 - **Co dělat:** Nejprve zastavte jádro.
 
-Pochází z `hwio chester app regs` (nebo `lte regs`) a ze serveru MCP (`hwio mcp`). Nejprve zastavte jádro příkazem `hwio chester app halt`.
+Pochází z `hwio chester app regs` (nebo `lte regs`) a ze serveru MCP (`hwio mcp`). Použijte `hwio chester app regs --halt`: zastaví CPU jen na dobu čtení a pak ho nechá znovu běžet (v MCP `read_registers` s `halt: true`). Předchozí `hwio chester app halt` nepomůže, protože při připojení dalšího příkazu CPU opět běží.
 
 <a id="target.address_out_of_range"></a>
 #### `target.address_out_of_range`
@@ -924,7 +929,7 @@ Pochází z kontroly aktualizací, když je odpověď z GitHubu větší, než j
 - **Pravděpodobně:** Cesta je chybná nebo byl soubor přesunut či smazán.
 - **Co dělat:** Zkontrolujte cestu k souboru (viz Podrobnosti).
 
-Cesta je v **Podrobnosti**. U serveru MCP (`hwio mcp`) může zpráva znít "The `<what>` `<dir>` does not exist." u volby se složkou, například `--dump-dir`.
+Cesta je v **Podrobnosti**. U serveru MCP (`hwio mcp`) může zpráva znít "The `<what>` `<dir>` does not exist." u volby se složkou, například `--dump-dir`. U `hwio chester app flash` a `hwio chester lte flash` jmenuje soubor firmwaru, který neexistuje, například "The file `<path>` does not exist."
 
 <a id="io.read_failed"></a>
 #### `io.read_failed`
@@ -1046,6 +1051,44 @@ Zpráva obvykle přesně uvádí, která hodnota je chybná, například chybná
 - **Co dělat:** Požádejte zákazníka, aby konzoli sdílel z aplikace HARDWARIO Monitor.
 
 Také když zákazník sdílí konzoli přes Bluetooth, která flashování nemá.
+
+<a id="remote.target_unsupported"></a>
+#### `remote.target_unsupported`
+
+**Zařízení zákazníka takový cíl nemá, nebo tato operace na něm není vzdáleně dostupná.**
+
+- **Pravděpodobně:** Zařízení nebo jeho firmware ji v relaci vzdálené podpory nepodporuje.
+- **Co dělat:** Zvolte jinou operaci, nebo požádejte zákazníka, aby ji provedl lokálně.
+
+Podpora se starší verzí HARDWARIO Monitor místo toho vidí `remote.operation_denied`.
+
+<a id="remote.command_refused"></a>
+#### `remote.command_refused`
+
+**Monitor zákazníka tento příkaz odmítl.**
+
+- **Pravděpodobně:** Četl by nebo měnil klíče či identitu zařízení, což v relaci vzdálené podpory není možné.
+- **Co dělat:** Pokud je opravdu potřeba, požádejte zákazníka, aby jej spustil lokálně.
+
+<a id="remote.command_not_delivered"></a>
+#### `remote.command_not_delivered`
+
+**Aplikace zákazníka příkaz do zařízení nepředala.**
+
+- **Pravděpodobně:** Ještě nemáte v relaci povolení, bylo odesláno příliš mnoho příkazů za sekundu, nebo je relace zaneprázdněná.
+- **Co dělat:** Chvíli počkejte a zkuste to znovu.
+
+Tuto chybu dostane jen klient AI, který pracuje se zařízením zákazníka přes váš HARDWARIO Monitor.
+
+<a id="remote.waiting_for_customer"></a>
+#### `remote.waiting_for_customer`
+
+**Zákazník vás do relace ještě nepustil.**
+
+- **Pravděpodobně:** HARDWARIO Monitor zákazníka se zákazníka zeptá, než podpora může posílat příkazy.
+- **Co dělat:** Požádejte zákazníka, aby vás pustil, a zkuste to znovu.
+
+Tuto chybu dostane jen klient AI, který pracuje se zařízením zákazníka přes váš HARDWARIO Monitor.
 
 <a id="usage.confirmation_required"></a>
 #### `usage.confirmation_required`

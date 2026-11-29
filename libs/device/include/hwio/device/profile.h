@@ -8,12 +8,14 @@
 // Adding a device = one new file in src/profiles/ + one registration line in profile.cpp + tests.
 
 #include "hwio/core/error.h"
+#include "hwio/core/localized_text.h"
 #include "hwio/core/result.h"
 #include "hwio/firmware/designated_firmware.h"
 #include "hwio/firmware/firmware_image.h"
 #include "hwio/hw/jlink/programmer.h"
 
 #include <QString>
+#include <QtTranslation>
 
 #include <cstddef>
 #include <cstdint>
@@ -201,6 +203,23 @@ struct TargetProfile {
     // index is used if its size is non-zero. nullopt = by name only (CHESTER).
     std::optional<int> rttTerminalIndexFallback = std::nullopt;
     std::optional<int> rttLoggerIndexFallback = std::nullopt;
+    // ---- plan 0059 (ADR-0416) ----
+    // Shell output lines whose first words are one of these (words as in sensitiveCommandPrefixes)
+    // carry a secret without a "key:" (STICKER debug `config secret-key <hex>`). The console file,
+    // the shell query log and a remote session's relay show "<prefix> <redacted>", whoever typed
+    // the command (matchSensitiveOutputPrefix).
+    // NOLINTNEXTLINE(readability-redundant-member-init): keeps designated initializers optional
+    std::span<const std::string_view> sensitiveOutputPrefixes = {};
+    // A remote support session (RemoteHost) does not pass a remote command line to the device when
+    // (refusedFromRemote): refuseRemoteSensitive and the line is a sensitiveCommandPrefixes command
+    // with an argument (it sets a secret); it is a remoteRefusedSetters command with an argument;
+    // or it is a remoteRefusedCommands command (with or without arguments). Reading a secret
+    // (no argument) passes; its output is redacted. Empty for CHESTER (its behaviour unchanged).
+    bool refuseRemoteSensitive = false;
+    // NOLINTNEXTLINE(readability-redundant-member-init): keeps designated initializers optional
+    std::span<const std::string_view> remoteRefusedSetters = {};
+    // NOLINTNEXTLINE(readability-redundant-member-init): keeps designated initializers optional
+    std::span<const std::string_view> remoteRefusedCommands = {};
 };
 
 // A URL for one UI language (ADR-0167): `language` is a BCP 47 primary language subtag ("en",
@@ -238,6 +257,11 @@ struct DeviceProfile {
     // language; English first (the fallback). Empty = no link. firmwareCatalogUrl stays the
     // download base (ADR-0037).
     std::span<const LocalizedUrl> firmwareDocsUrl;
+    // Plan 0063 (ADR-0440): the read-only shell commands whose answers make the device information
+    // file (silent queries on the console target, in this order, at most
+    // DeviceInfoCollector::maxCommands). Empty = the device has no such file.
+    // NOLINTNEXTLINE(readability-redundant-member-init): keeps designated initializers optional
+    std::span<const std::string_view> infoFileCommands = {};
 };
 
 // Plan 0033 (ADR-0233): the target a J-Link console tab of `profile` always uses - the first
@@ -267,6 +291,11 @@ public:
     findByAdvertisement(std::string_view name, std::span<const std::string> serviceUuids) noexcept;
 };
 
+// Plan 0059 (ADR-0415): the neutral console profile "generic" (one console target "app", no
+// prompt assumption, no sensitive rules, nothing to flash) for a remote support tab whose host
+// names a profile this build does not know. Not in ProfileRegistry.
+[[nodiscard]] const DeviceProfile& genericConsoleProfile() noexcept;
+
 // nullptr when the profile has no target with this id.
 [[nodiscard]] const TargetProfile* findTarget(const DeviceProfile& profile,
                                               std::string_view id) noexcept;
@@ -289,6 +318,22 @@ sensitiveOutputKeysOf(std::string_view profileId, std::string_view targetId) noe
 // `keys`: the key as printed (without ANSI codes, trimmed), else nullopt.
 [[nodiscard]] std::optional<std::string>
 matchSensitiveOutput(std::string_view line, std::span<const std::string_view> keys);
+
+// Plan 0059 (ADR-0416): the prefix of `prefixes` whose words are the first words of the output
+// `line` (ANSI codes ignored), nullopt when none matches. The line is shown as
+// "<prefix> <redacted>".
+[[nodiscard]] std::optional<std::string_view>
+matchSensitiveOutputPrefix(std::string_view line, std::span<const std::string_view> prefixes);
+
+// Plan 0062 (ADR-0437): `line` starts with one of `prefixes` (as matchSensitiveCommand) and has
+// more words than that prefix: it sets the secret value.
+[[nodiscard]] bool setsSensitiveValue(std::string_view line,
+                                      std::span<const std::string_view> prefixes) noexcept;
+
+// Plan 0059 (ADR-0416): a remote command `line` that a remote support session does not pass to
+// the device on `target` (TargetProfile::refuseRemoteSensitive, remoteRefusedSetters,
+// remoteRefusedCommands; words matched as matchSensitiveCommand).
+[[nodiscard]] bool refusedFromRemote(const TargetProfile& target, std::string_view line) noexcept;
 
 // The part of `target` with this FICR part number, nullptr when it is not one of its parts.
 [[nodiscard]] const ChipPart* findPart(const TargetProfile& target, std::uint32_t part) noexcept;
@@ -336,6 +381,8 @@ designatedFirmwareOf(const TargetProfile& target) noexcept;
 
 // The translated display name of `target` (ADR-0027), e.g. "application".
 [[nodiscard]] QString targetDisplayName(const TargetProfile& target);
+// The same with its English source (an argument of hwio::setText(), ADR-0374).
+[[nodiscard]] LocalizedText targetDisplayNameText(const TargetProfile& target);
 // The display name of `profile` for the UI: product names stay as they are ("CHESTER"); a
 // generic device name is translated ("STM32 chip", context "hwio::device", plan 0039).
 [[nodiscard]] QString profileDisplayName(const DeviceProfile& profile);

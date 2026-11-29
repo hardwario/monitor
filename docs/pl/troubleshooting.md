@@ -9,6 +9,11 @@ Ta strona pomaga, gdy coś nie działa. Zaczyna się od najczęstszych problemó
 Każdy błąd ma krótki komunikat, prawdopodobną przyczynę i sugestię.
 
 - **Aplikacja desktopowa (`hwio-monitor`):** panel błędu pokazuje komunikat, **Probably:** (przyczynę) i **What to do:** (sugestię) oraz przycisk następnego kroku, na przykład **Reconnect**, **Open Settings** lub **Retry**. **Details** pokazuje kod błędu (na przykład `probe.not_found`) i szczegóły techniczne; **Copy** je kopiuje. **Learn more ↗** otwiera opis kodu błędu na tej stronie.
+- **Pomóż mi to rozwiązać** w panelu błędu otwiera kreator dla danego błędu: kreator połączenia, kreator konfiguracji,
+  wgrywanie z kreatorem lub temat rozwiązywania problemów dla danego błędu. **Pomoc** › **Rozwiązywanie problemów z
+  połączeniem…** wyświetla częste problemy. Kreatory otwierają się w obszarze strony karty ([Kreatory i inne
+  widoki](getting-started.md#guides-and-views)); na karcie sesji wsparcia kreator połączenia, kreator rozwiązywania
+  problemów i wgrywanie z kreatorem nie są dostępne.
 - **CLI (`hwio`):** błąd jest wypisywany na stderr:
 
   ```text
@@ -47,7 +52,7 @@ Kody błędów: [`dependency.jlink_not_found`](#dependency.jlink_not_found), [`d
 
 ### Uprawnienia USB w systemie Linux
 
-W systemie Linux Twoje konto użytkownika potrzebuje dostępu do J-Link przez USB. Pakiet `.deb` instaluje w tym celu regułę udev; w przypadku innych instalacji zainstaluj ją samodzielnie zgodnie z opisem w sekcji [Dostęp USB do J-Link](install.md#dostęp-usb-do-j-link). Następnie odłącz i ponownie podłącz J-Link i uruchom `hwio doctor`. Niektóre teksty błędów wspominają o kreatorze konfiguracji (setup wizard); nie jest on jeszcze dostępny, więc postępuj zgodnie ze stroną instalacji.
+W systemie Linux Twoje konto użytkownika potrzebuje dostępu do J-Link przez USB. Pakiet `.deb` instaluje w tym celu regułę udev; w przypadku innych instalacji zainstaluj ją samodzielnie zgodnie z opisem w sekcji [Dostęp USB do J-Link](install.md#dostęp-usb-do-j-link). Następnie odłącz i ponownie podłącz J-Link i uruchom `hwio doctor`. W aplikacji desktopowej **Pomoc** › **Kreator konfiguracji…** sprawdza dostęp USB i pokazuje polecenia dla reguły.
 
 Kody błędów: [`usb.access_denied`](#usb.access_denied), [`usb.world_accessible`](#usb.world_accessible).
 
@@ -110,7 +115,7 @@ Kody błędów: [`target.reset_during_update`](#target.reset_during_update), [`t
 
 HARDWARIO Monitor łączy się z serwerem wsparcia `terminal.hardwario.com` przez `wss` (HTTPS, port 443). Zapora sieciowa lub proxy blokujące WebSockety uniemożliwia udostępnianie i dołączanie. Jeśli ktoś inny używa tego samego kodu sesji (bardzo rzadko), udostępnianie zostaje ze względów bezpieczeństwa zakończone: uruchom je ponownie, aby otrzymać nowy kod. Uczestnik, któremu nie zezwolono w ciągu 2 minut (lub któremu odmówiono), musi poprosić klienta o ponowne udostępnienie. Zobacz [Zdalne wsparcie](remote-support.md).
 
-Kody błędów: [`remote.relay_unreachable`](#remote.relay_unreachable), [`remote.code_invalid`](#remote.code_invalid), [`remote.code_collision`](#remote.code_collision), [`remote.join_not_allowed`](#remote.join_not_allowed), [`remote.host_ended`](#remote.host_ended), [`remote.operation_denied`](#remote.operation_denied), [`remote.operation_unsupported_peer`](#remote.operation_unsupported_peer), [`remote.firmware_not_in_catalog`](#remote.firmware_not_in_catalog), [`remote.protocol_error`](#remote.protocol_error), [`remote.application_not_restored`](#remote.application_not_restored).
+Kody błędów: [`remote.relay_unreachable`](#remote.relay_unreachable), [`remote.code_invalid`](#remote.code_invalid), [`remote.code_collision`](#remote.code_collision), [`remote.join_not_allowed`](#remote.join_not_allowed), [`remote.host_ended`](#remote.host_ended), [`remote.operation_denied`](#remote.operation_denied), [`remote.operation_unsupported_peer`](#remote.operation_unsupported_peer), [`remote.firmware_not_in_catalog`](#remote.firmware_not_in_catalog), [`remote.protocol_error`](#remote.protocol_error), [`remote.application_not_restored`](#remote.application_not_restored), [`remote.target_unsupported`](#remote.target_unsupported), [`remote.command_refused`](#remote.command_refused), [`remote.command_not_delivered`](#remote.command_not_delivered), [`remote.waiting_for_customer`](#remote.waiting_for_customer).
 
 <a id="lte-modem-firmware-needs-nrf-util"></a>
 ### Firmware modemu LTE wymaga nRF Util
@@ -347,7 +352,7 @@ Występuje, gdy połączenie USB z J-Link zostanie utracone podczas działania k
 - **Probably:** The udev rule for SEGGER devices is missing.
 - **What to do:** Install the udev rule shown in the setup wizard, then reconnect the J-Link. The rule gives access only to the user logged in at this computer; users connected only over SSH need their own udev rule.
 
-Tylko Linux. Kreator konfiguracji (setup wizard) wspomniany w tekście nie jest jeszcze dostępny: zainstaluj regułę udev zgodnie z opisem w sekcji [Dostęp USB do J-Link](install.md#dostęp-usb-do-j-link), a następnie uruchom `hwio doctor`, aby to sprawdzić.
+Tylko Linux. W aplikacji desktopowej **Pomóż mi to rozwiązać** lub **Pomoc** › **Kreator konfiguracji…** otwiera kreator konfiguracji w kroku Dostęp USB z poleceniami; bez aplikacji zainstaluj regułę udev zgodnie z opisem w sekcji [Dostęp USB do J-Link](install.md#dostęp-usb-do-j-link), a następnie uruchom `hwio doctor`, aby to sprawdzić.
 
 <a id="probe.held_by_program"></a>
 #### `probe.held_by_program`
@@ -377,7 +382,7 @@ Urządzenia Bluetooth są blokowane tak jak J-Link. Komunikat może podawać naz
 - **Probably:** A udev rule, usually /etc/udev/rules.d/99-jlink.rules from the SEGGER J-Link Software, makes the probe accessible to all accounts.
 - **What to do:** Remove that rule (or its MODE="0666"), install the rule shown in the setup wizard, then reconnect the J-Link. A J-Link Software update may install the rule again.
 
-Ostrzeżenie z `hwio doctor` w systemie Linux. Kreator konfiguracji (setup wizard) wspomniany w tekście nie jest jeszcze dostępny: zainstaluj regułę zgodnie z opisem w sekcji [Dostęp USB do J-Link](install.md#dostęp-usb-do-j-link).
+Ostrzeżenie z `hwio doctor` w systemie Linux. W aplikacji desktopowej **Pomoc** › **Kreator konfiguracji…** pokazuje polecenia w kroku Dostęp USB; bez aplikacji zainstaluj regułę zgodnie z opisem w sekcji [Dostęp USB do J-Link](install.md#dostęp-usb-do-j-link).
 
 <a id="category-target"></a>
 ### Cel (kod wyjścia 6)
@@ -642,7 +647,7 @@ Komunikat może podawać nazwę urządzenia, np. „The Bluetooth connection to 
 - **Probably:** Registers can be read only while the core is halted.
 - **What to do:** Halt the core first.
 
-Pochodzi z `hwio chester app regs` (lub `lte regs`) i serwera MCP (`hwio mcp`). Najpierw zatrzymaj rdzeń poleceniem `hwio chester app halt`.
+Pochodzi z `hwio chester app regs` (lub `lte regs`) i serwera MCP (`hwio mcp`). Użyj `hwio chester app regs --halt`: zatrzymuje CPU tylko na czas odczytu, a potem pozwala mu dalej działać (w MCP `read_registers` z `halt: true`). Wcześniejsze `hwio chester app halt` nie pomoże, bo CPU znów działa, gdy następne polecenie się połączy.
 
 <a id="target.address_out_of_range"></a>
 #### `target.address_out_of_range`
@@ -925,7 +930,7 @@ Pochodzi ze sprawdzania aktualizacji, gdy odpowiedź z GitHub jest większa niż
 - **Probably:** The path is wrong or the file was moved or deleted.
 - **What to do:** Check the file path (see Details).
 
-Ścieżka znajduje się w **Details**. W przypadku serwera MCP (`hwio mcp`) komunikat może brzmieć „The `<what>` `<dir>` does not exist.” dla opcji folderu, takiej jak `--dump-dir`.
+Ścieżka znajduje się w **Details**. W przypadku serwera MCP (`hwio mcp`) komunikat może brzmieć „The `<what>` `<dir>` does not exist.” dla opcji folderu, takiej jak `--dump-dir`. W przypadku `hwio chester app flash` i `hwio chester lte flash` podaje plik firmware, który nie istnieje, na przykład „The file `<path>` does not exist.”
 
 <a id="io.read_failed"></a>
 #### `io.read_failed`
@@ -1047,6 +1052,44 @@ Komunikat zwykle dokładnie wskazuje, która wartość jest nieprawidłowa, na p
 - **What to do:** Ask the customer to share the console from HARDWARIO Monitor.
 
 Występuje też wtedy, gdy klient udostępnia konsolę przez Bluetooth, która nie obsługuje wgrywania firmware.
+
+<a id="remote.target_unsupported"></a>
+#### `remote.target_unsupported`
+
+**The customer's device has no such target, or this operation is not available on it remotely.**
+
+- **Probably:** The device or its firmware does not support it in a support session.
+- **What to do:** Choose another operation or ask the customer to do it locally.
+
+Wsparcie ze starszą wersją HARDWARIO Monitor widzi zamiast tego `remote.operation_denied`.
+
+<a id="remote.command_refused"></a>
+#### `remote.command_refused`
+
+**The customer's Monitor refused this command.**
+
+- **Probably:** It would read or change the device's keys or identity, which is not possible in a support session.
+- **What to do:** Ask the customer to run it locally if it is really needed.
+
+<a id="remote.command_not_delivered"></a>
+#### `remote.command_not_delivered`
+
+**The customer's app did not pass the command to the device.**
+
+- **Probably:** You are not allowed in the session yet, too many commands were sent per second, or the session is busy.
+- **What to do:** Wait a moment and try again.
+
+Ten błąd otrzymuje tylko klient AI, który pracuje z urządzeniem klienta przez Twój HARDWARIO Monitor.
+
+<a id="remote.waiting_for_customer"></a>
+#### `remote.waiting_for_customer`
+
+**The customer has not allowed you in the session yet.**
+
+- **Probably:** The customer's HARDWARIO Monitor asks the customer before support can send commands.
+- **What to do:** Ask the customer to allow you, then try again.
+
+Ten błąd otrzymuje tylko klient AI, który pracuje z urządzeniem klienta przez Twój HARDWARIO Monitor.
 
 <a id="usage.confirmation_required"></a>
 #### `usage.confirmation_required`

@@ -2,6 +2,7 @@
 
 #include "hwio/core/error.h"
 #include "hwio/core/json.h"
+#include "hwio/core/localized_text.h"
 #include "hwio/core/log.h"
 #include "hwio/core/result.h"
 #include "hwio/device/console_line.h"
@@ -20,6 +21,7 @@
 #include "hwio/mcp/tool_call.h"
 #include "hwio/mcp/tools/device_provider.h"
 #include "hwio/mcp/tools/tools_context.h"
+#include "remote_support.h"
 
 #include <QByteArray>
 #include <QCoreApplication>
@@ -92,8 +94,9 @@ QJsonValue seqJson(std::uint64_t seq) { return {static_cast<qint64>(seq)}; }
 QJsonObject connectionJson(const hwio::device::ConnectionEvent& event) {
     QJsonObject json;
     json.insert(QStringLiteral("state"), qs(hwio::device::connectionStateId(event.state)));
-    json.insert(QStringLiteral("error"), event.error ? QJsonValue(hwio::toJson(*event.error))
-                                                     : QJsonValue(QJsonValue::Null));
+    json.insert(QStringLiteral("error"),
+                event.error ? QJsonValue(hwio::toJson(*event.error, hwio::ErrorLanguage::English))
+                            : QJsonValue(QJsonValue::Null));
     json.insert(QStringLiteral("target_mv"), event.targetMillivolts
                                                  ? QJsonValue(*event.targetMillivolts)
                                                  : QJsonValue(QJsonValue::Null));
@@ -143,7 +146,7 @@ QJsonObject deviceStatusJson(const std::string& id, const DeviceRef& ref) {
     }
     const hwio::device::ConsoleSession& session = *ref.console;
     const hwio::device::ConsoleLog& log = session.log();
-    json.insert(QStringLiteral("connection"), connectionJson(session.connection()));
+    json.insert(QStringLiteral("connection"), deviceConnectionJson(ref, session.connection()));
     json.insert(QStringLiteral("terminal_total"), seqJson(log.total(hwio::device::Channel::Shell)));
     json.insert(QStringLiteral("terminal_buffered"),
                 static_cast<qint64>(log.size(hwio::device::Channel::Shell)));
@@ -159,6 +162,121 @@ QJsonObject deviceStatusJson(const std::string& id, const DeviceRef& ref) {
                 kind ? QJsonValue(qs(hwio::device::operationKindId(*kind)))
                      : QJsonValue(QJsonValue::Null));
     json.insert(QStringLiteral("paused_by_operation"), pausedByOperation(ref));
+    if (ref.isRemote) {
+        json.insert(QStringLiteral("remote"), true);
+        json.insert(QStringLiteral("note"), qs(remoteNote));
+    }
+    return json;
+}
+
+bool visibleTo(const DeviceRef& ref, std::string_view clientKey) {
+    return !ref.isRemote || (!ref.remote.isNull() && ref.remote->aiAllowed(clientKey));
+}
+
+QJsonObject remoteEntryJson(const DeviceEntry& entry, const DeviceRef& ref, bool allowed) {
+    QJsonObject remote;
+    remote.insert(QStringLiteral("owner"), QStringLiteral("customer"));
+    QJsonObject json;
+    json.insert(QStringLiteral("id"), qs(entry.id));
+    json.insert(QStringLiteral("kind"), QStringLiteral("remote"));
+    json.insert(QStringLiteral("state"), QStringLiteral("open"));
+    json.insert(QStringLiteral("owner"), QJsonValue(QJsonValue::Null));
+    json.insert(QStringLiteral("opened_by_mcp"), false);
+    if (!allowed || ref.remote.isNull() || !ref.alive()) {
+        // ADR-0436: nothing of the customer's session before support's Allow.
+        json.insert(QStringLiteral("display_name"), qs(remoteNamelessName));
+        json.insert(QStringLiteral("profile"), QJsonValue(QJsonValue::Null));
+        json.insert(QStringLiteral("connection"), QJsonValue(QJsonValue::Null));
+    } else {
+        const RemoteInfo info = ref.remote->info();
+        json.insert(QStringLiteral("display_name"), visibleText(ref, qs(entry.displayName)));
+        json.insert(QStringLiteral("profile"), entry.profileId.empty()
+                                                   ? QJsonValue(QJsonValue::Null)
+                                                   : QJsonValue(qs(entry.profileId)));
+        json.insert(QStringLiteral("connection"),
+                    deviceConnectionJson(ref, ref.console->connection()));
+        remote.insert(QStringLiteral("host"), qs(remoteHostId(info.host)));
+        remote.insert(QStringLiteral("join"), qs(remoteJoinId(info.join)));
+        remote.insert(QStringLiteral("commands"), info.commands);
+        QJsonArray operations;
+        for (const RemoteTargetOffer& offer : info.operations) {
+            QJsonObject item;
+            if (!offer.target.empty()) {
+                item.insert(QStringLiteral("target"), qs(offer.target));
+            }
+            QJsonArray kinds;
+            for (const RemoteOperationKind kind : offer.kinds) {
+                kinds.append(qs(remoteOperationKindId(kind)));
+            }
+            item.insert(QStringLiteral("kinds"), kinds);
+            if (offer.catalog) {
+                item.insert(QStringLiteral("catalog"), true);
+            }
+            if (!offer.prepared.empty()) {
+                QJsonArray prepared;
+                for (const RemotePreparedFirmware& firmware : offer.prepared) {
+                    prepared.append(QJsonObject{{QStringLiteral("id"), qs(firmware.id)},
+                                                {QStringLiteral("name"), qs(firmware.name)},
+                                                {QStringLiteral("version"), qs(firmware.version)}});
+                }
+                item.insert(QStringLiteral("prepared"), prepared);
+            }
+            operations.append(item);
+        }
+        remote.insert(QStringLiteral("operations"), operations);
+    }
+    remote.insert(QStringLiteral("secrets"), QStringLiteral("hidden"));
+    remote.insert(QStringLiteral("note"), qs(remoteNote));
+    json.insert(QStringLiteral("remote"), remote);
+    return json;
+}
+
+hwio::device::ConsoleLine visibleLine(const DeviceRef& ref, const hwio::device::ConsoleLine& line) {
+    if (!ref.isRemote) {
+        return line;
+    }
+    hwio::device::ConsoleLine hidden = line;
+    hidden.text = ref.remote.isNull() ? std::string() : ref.remote->hiddenText(line);
+    hidden.textEn.clear();
+    return hidden;
+}
+
+QString visibleText(const DeviceRef& ref, const QString& text) {
+    if (!ref.isRemote) {
+        return text;
+    }
+    // A marker line: the redaction rules do not apply, the session code is replaced.
+    hwio::device::ConsoleLine line;
+    line.dir = hwio::device::Direction::Marker;
+    line.text = text.toStdString();
+    return qs(visibleLine(ref, line).text);
+}
+
+QString visibleCommand(const DeviceRef& ref, const std::string& command) {
+    if (!ref.isRemote) {
+        return qs(command);
+    }
+    hwio::device::ConsoleLine line;
+    line.channel = hwio::device::Channel::Shell;
+    line.dir = hwio::device::Direction::In;
+    line.text = command;
+    return qs(visibleLine(ref, line).text);
+}
+
+QJsonObject deviceConnectionJson(const DeviceRef& ref, const hwio::device::ConnectionEvent& event) {
+    QJsonObject json = connectionJson(event);
+    if (!ref.isRemote || !event.error) {
+        return json;
+    }
+    QJsonObject error = json.value(QStringLiteral("error")).toObject();
+    error.remove(QStringLiteral("detail"));
+    for (const char* key : {"message", "cause", "suggestion"}) {
+        const QString name = QString::fromLatin1(key);
+        if (error.contains(name)) {
+            error.insert(name, visibleText(ref, error.value(name).toString()));
+        }
+    }
+    json.insert(QStringLiteral("error"), error);
     return json;
 }
 
@@ -171,17 +289,35 @@ QJsonObject deviceStatusSchema() {
                      {"log_buffered", typed("integer")},
                      {"buffer_size", typed("integer")},
                      {"busy_operation", nullable("string")},
-                     {"paused_by_operation", typed("boolean")}},
+                     {"paused_by_operation", typed("boolean")},
+                     {"remote", typed("boolean")},
+                     {"note", typed("string")}},
                     {QStringLiteral("id")});
 }
 
-QJsonObject devicesJson(IDeviceProvider& provider) {
+QJsonObject devicesJson(IDeviceProvider& provider, std::string_view clientKey, BleListing listing) {
     QJsonArray devices;
+    qint64 hidden = 0;
     for (const DeviceEntry& entry : provider.list()) {
+        if (entry.kind == "remote") { // plan 0062
+            const auto ref = provider.find(entry.id);
+            if (ref && ref->isRemote && ref->alive()) {
+                devices.append(remoteEntryJson(entry, *ref, visibleTo(*ref, clientKey)));
+            }
+            continue;
+        }
+        // ADR-0373: the same rule as `hwio ble scan` (the scanner's profile match); open devices
+        // and J-Link probes are always listed.
+        if (listing == BleListing::Profiled && entry.kind == "ble" && entry.profileId.empty() &&
+            entry.state != DeviceEntry::State::Open) {
+            ++hidden;
+            continue;
+        }
         devices.append(deviceEntryJson(entry));
     }
     QJsonObject json;
     json.insert(QStringLiteral("devices"), devices);
+    json.insert(QStringLiteral("ble_hidden"), hidden);
     return json;
 }
 
@@ -193,7 +329,8 @@ QJsonObject deviceEntrySchema() {
                      {"state", typed("string")},
                      {"owner", nullable("object")},
                      {"connection", nullable("object")},
-                     {"opened_by_mcp", typed("boolean")}},
+                     {"opened_by_mcp", typed("boolean")},
+                     {"remote", typed("object", "a customer's device in a support session")}},
                     {QStringLiteral("id"), QStringLiteral("state")});
 }
 
@@ -201,7 +338,7 @@ QJsonObject terminalLineJson(const hwio::device::ConsoleLine& line) {
     QJsonObject json;
     json.insert(QStringLiteral("seq"), seqJson(line.seq));
     json.insert(QStringLiteral("dir"), qs(hwio::device::directionId(line.dir)));
-    json.insert(QStringLiteral("text"), qs(line.text));
+    json.insert(QStringLiteral("text"), qs(hwio::device::englishText(line))); // ADR-0374
     json.insert(QStringLiteral("time"), isoTime(line.time));
     return json;
 }
@@ -212,7 +349,7 @@ QJsonObject logLineJson(const hwio::device::ConsoleLine& line) {
     const auto level = hwio::device::levelId(line.level);
     json.insert(QStringLiteral("level"),
                 level ? QJsonValue(qs(*level)) : QJsonValue(QJsonValue::Null));
-    json.insert(QStringLiteral("text"), qs(line.text));
+    json.insert(QStringLiteral("text"), qs(hwio::device::englishText(line))); // ADR-0374
     json.insert(QStringLiteral("time"), isoTime(line.time));
     return json;
 }
@@ -322,6 +459,32 @@ QJsonObject objectOf(std::initializer_list<std::pair<const char*, QJsonObject>> 
     return json;
 }
 
+void insertDownload(QJsonObject& json,
+                    const std::optional<hwio::device::DownloadReport>& download) {
+    if (!download) {
+        return;
+    }
+    if (download->unchanged) {
+        json.insert(QStringLiteral("unchanged"), *download->unchanged);
+    }
+    if (download->affectedBytes) {
+        json.insert(QStringLiteral("affected_bytes"),
+                    static_cast<qint64>(*download->affectedBytes));
+    }
+}
+
+QJsonObject withDownload(QJsonObject schema) {
+    QJsonObject properties = schema.value(QStringLiteral("properties")).toObject();
+    properties.insert(QStringLiteral("unchanged"),
+                      typed("boolean", "true: the flash already held these bytes; J-Link "
+                                       "programmed nothing (only when J-Link said so)"));
+    properties.insert(QStringLiteral("affected_bytes"),
+                      typed("integer", "bytes of the flash ranges J-Link changed (only when "
+                                       "J-Link said so)"));
+    schema.insert(QStringLiteral("properties"), properties);
+    return schema;
+}
+
 QJsonObject connectionSchema() {
     return objectOf({{"state", typed("string")},
                      {"error", nullable("object")},
@@ -342,8 +505,9 @@ QJsonObject withNumberEnum(QJsonObject schema, const QString& name, const QJsonA
 
 hwio::mcp::Schema deviceArgument() {
     return hwio::mcp::Schema::string(
-               QStringLiteral("Device id from list_devices (\"jlink:<serial>\" or \"ble:<id>\"). "
-                              "May be left out when exactly one device is connected."))
+               QStringLiteral("Device id from list_devices (\"jlink:<serial>\", \"ble:<id>\" or "
+                              "\"remote:<n>\"). May be left out when exactly one device is "
+                              "connected."))
         .minLength(1)
         .maxLength(160);
 }
@@ -371,7 +535,7 @@ hwio::Error capabilityMissing(const std::string& id) {
 
 hwio::Error invalidArgument(const QString& message, std::string detail) {
     hwio::Error error = makeError(ErrorCode::UsageInvalidArgument, std::move(detail));
-    error.message = utf8(message);
+    setUntranslatedText(error, ErrorText::Message, utf8(message));
     return error;
 }
 

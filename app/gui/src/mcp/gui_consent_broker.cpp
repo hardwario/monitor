@@ -92,6 +92,12 @@ Status GuiConsentBroker::setAlwaysAllowed(hwio::mcp::ConsentCategory category, b
 }
 
 bool GuiConsentBroker::covered(const hwio::mcp::ConsentRequest& request) const {
+    // Plan 0062 (ADR-0436): a customer's device is asked every time; neither a rule nor a client
+    // grant covers it (the session grant of RemoteDevice is kept by the remote tab).
+    if (request.remoteDevice ||
+        request.categories.testFlag(hwio::mcp::ConsentCategory::RemoteDevice)) {
+        return false;
+    }
     hwio::mcp::ConsentCategories granted;
     for (const Grant& grant : m_grants) {
         if (grant.clientKey == request.clientKey) {
@@ -111,7 +117,8 @@ GuiConsentBroker::request(hwio::mcp::ConsentRequest request,
     request.client.version = clientDisplayUtf8(request.client.version); // review M4
     clientSeen(toQString(request.clientKey));                           // signal
     if (covered(request)) {
-        done({});
+        // ADR-0377: an earlier "Allow for this client" (or an "always allow" rule) covers it.
+        done(hwio::mcp::ConsentGrant::Remembered);
         return {};
     }
     if (m_queue.size() > m_options.maxQueued) { // the shown one + maxQueued waiting
@@ -181,10 +188,16 @@ void GuiConsentBroker::answer(std::uint64_t promptId, Answer answer) {
             std::unexpected(makeError(ErrorCode::McpConsentDenied, prompt->request.tool)));
         return;
     case Answer::AllowOnce:
-        finishCurrent({});
+        finishCurrent(hwio::mcp::ConsentGrant::Prompted);
         return;
     case Answer::AllowForClient: {
         const hwio::mcp::ConsentRequest& request = prompt->request;
+        // Plan 0062 (ADR-0436): a customer's device is never remembered for a client.
+        if (request.remoteDevice ||
+            request.categories.testFlag(hwio::mcp::ConsentCategory::RemoteDevice)) {
+            finishCurrent(hwio::mcp::ConsentGrant::Prompted);
+            return;
+        }
         const auto it = std::ranges::find(m_grants, request.clientKey, &Grant::clientKey);
         if (it == m_grants.end()) {
             m_grants.push_back(Grant{.clientKey = request.clientKey,
@@ -207,7 +220,10 @@ void GuiConsentBroker::answer(std::uint64_t promptId, Answer answer) {
         }
         showNext();
         for (Prompt& next : allowed) {
-            next.done({}); // may queue another request
+            // ADR-0377: the answered prompt was prompted; the waiting ones are allowed by its
+            // remembered answer.
+            next.done(next.id == promptId ? hwio::mcp::ConsentGrant::Prompted
+                                          : hwio::mcp::ConsentGrant::Remembered); // may queue
         }
         return;
     }
@@ -220,6 +236,7 @@ void GuiConsentBroker::clientGone(std::string_view clientKey) {
     if (removed > 0) {
         grantsChanged(); // signal
     }
+    clientLeft(QString::fromStdString(std::string(clientKey))); // signal (plan 0062)
 }
 
 void GuiConsentBroker::revoke(std::size_t index) {
@@ -234,6 +251,7 @@ void GuiConsentBroker::forgetAll() {
         m_grants.clear();
         grantsChanged(); // signal
     }
+    forgotAll(); // signal (plan 0062)
 }
 
 void GuiConsentBroker::denyAll() {

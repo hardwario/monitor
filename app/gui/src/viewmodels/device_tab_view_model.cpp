@@ -3,6 +3,7 @@
 #include "gui_log.h"
 #include "hwio/core/error.h"
 #include "hwio/core/json.h"
+#include "hwio/core/localized_text.h"
 #include "hwio/core/result.h"
 #include "hwio/core/version.h"
 #include "hwio/device/ble_session.h"
@@ -28,6 +29,7 @@
 #include "viewmodels/probe_picker_view_model.h"
 #include "viewmodels/remote_join_view_model.h"
 #include "viewmodels/remote_share_view_model.h"
+#include "wizard/wizard.h"
 #include "wizard/wizard_registry.h"
 #include "wizard/wizard_view_model.h"
 #include "workers/ble_service.h"
@@ -43,12 +45,14 @@
 #include <QVariantMap>
 #include <QtContainerFwd>
 #include <QtCore/qnamespace.h>
+#include <QtTranslation>
 
 #include <chrono>
 #include <cstdint>
 #include <expected>
 #include <filesystem>
 #include <functional>
+#include <initializer_list>
 #include <memory>
 #include <optional>
 #include <string>
@@ -124,6 +128,12 @@ DeviceTabViewModel::DeviceTabViewModel(TabContext context, QObject* parent)
     // Plan 0044: sharing this console / the joiner state (children, Qt parent ownership).
     m_remoteShare = new RemoteShareViewModel(this); // NOLINT(cppcoreguidelines-owning-memory)
     m_remoteJoin = new RemoteJoinViewModel(this);   // NOLINT(cppcoreguidelines-owning-memory)
+    // ADR-0429: the device bar's Leave session / Join again follows the join state and a running
+    // remote operation.
+    connect(m_remoteJoin, &RemoteJoinViewModel::changed, m_connection,
+            &ConnectionViewModel::stateChanged);
+    connect(m_remoteJoin, &RemoteJoinViewModel::operationChanged, m_connection,
+            &ConnectionViewModel::stateChanged);
     createWizard();
 
     if (m_context.pages != nullptr) {
@@ -261,9 +271,19 @@ void DeviceTabViewModel::setCurrentPage(const QString& pageId) {
 
 void DeviceTabViewModel::onWizardOpenChanged() {
     if (m_wizard->isOpen()) {
+        keepWizardSession();            // ADR-0300: a wizard opened on the tab
         setCurrentPage(wizardPageId()); // the wizard view replaces the page area
         return;
     }
+    if (m_wizardChainPending || m_shuttingDown) {
+        // Plan 0056 (D-8): the next wizard of the chain opens on the next event-loop turn; the
+        // page stays on the wizard view (no flicker) and the wizards' session is kept.
+        return;
+    }
+    onWizardClosed();
+}
+
+void DeviceTabViewModel::onWizardClosed() {
     // Closed: the page shown before it, unless a hand-off chose another page meanwhile.
     if (m_currentPage == wizardPageId()) {
         QString page = m_pageBeforeWizard;
@@ -274,6 +294,19 @@ void DeviceTabViewModel::onWizardOpenChanged() {
         currentPageChanged(); // signal
     }
     m_pageBeforeWizard.clear();
+    // ADR-0300: the last wizard on the tab closed without a hand-off to another per-tab wizard:
+    // the wizards' probe-only session is released when idle (a promoted session is not theirs).
+    releaseWizardSessionWhenIdle();
+}
+
+void DeviceTabViewModel::setWizardChainPending(bool pending) {
+    if (m_wizardChainPending == pending) {
+        return;
+    }
+    m_wizardChainPending = pending;
+    if (!pending && !m_shuttingDown && !m_wizard->isOpen()) {
+        onWizardClosed(); // the chained open failed
+    }
 }
 
 QString DeviceTabViewModel::busyPage() const { return m_busy ? m_busy->pageId : QString(); }
@@ -327,9 +360,9 @@ bool DeviceTabViewModel::configure(const QString& profileId, const QString& requ
         qCWarning(lcGui) << "Tab: unknown configuration" << profileId << requestedTarget << serial;
         return false;
     }
-    // ADR-0233 (plan 0033): a J-Link tab always uses the profile's console target; a tab saved
-    // with another target (ui/tabs of rc.2) opens on it. Plan 0039 (ADR-0274): a profile without
-    // a console (STM32 chip) keeps the chosen chip.
+    // ADR-0233 (plan 0033): a J-Link tab always uses the profile's console target; a request for
+    // another target opens on it. Plan 0039 (ADR-0274): a profile without a console (STM32 chip)
+    // keeps the chosen chip.
     const QString targetId = toQString(device::tabTargetId(*profile, toStdString(requestedTarget)));
     if (targetId != requestedTarget) {
         qCInfo(lcGui) << "Tab: target" << requestedTarget << "->" << targetId << "(ADR-0233)";
@@ -426,6 +459,7 @@ bool DeviceTabViewModel::configureRemote(const QString& code, const QUrl& relay)
         return false;
     }
     releaseSession();
+    m_remoteJoin->setLeft(false); // ADR-0429: another session
     m_profile = profile;
     m_targetId = toQString(device::consoleTargetId(*profile));
     m_serial.reset();
@@ -444,7 +478,7 @@ bool DeviceTabViewModel::configureRemote(const QString& code, const QUrl& relay)
     m_picker->setActive(false);
     m_blePicker->setActive(false);
     titleChanged();         // signal
-    configurationChanged(); // signal (a remote tab is never saved in ui/tabs)
+    configurationChanged(); // signal
     updateState();
     return true;
 }
@@ -485,12 +519,65 @@ Status DeviceTabViewModel::promoteSession() {
     const device::TargetProfile* target =
         m_profile != nullptr ? device::findTarget(*m_profile, toStdString(m_targetId)) : nullptr;
     const bool attachRtt = target != nullptr && !target->rttTerminal.empty();
-    return m_session->startConnection(attachRtt);
+    Status promoted = m_session->startConnection(attachRtt);
+    if (promoted) {
+        // ADR-0300: a promoted session is the tab's connection, no longer the wizards'.
+        m_wizardSession = false;
+        m_releaseWizardSession = false;
+    }
+    return promoted;
 }
 
-void DeviceTabViewModel::openWizard(const QString& wizardId) {
+Status DeviceTabViewModel::ensureWizardSession() {
+    const device::DeviceSession* before = m_session.get();
+    if (Status status = ensureSession(false); !status) {
+        return status;
+    }
+    if (m_session && m_session.get() != before) {
+        m_wizardSession = true; // opened probe-only for the wizards (ADR-0300)
+    }
+    return {};
+}
+
+void DeviceTabViewModel::keepWizardSession() {
+    m_releaseWizardSession = false;
+    disconnect(m_releaseWatch);
+}
+
+void DeviceTabViewModel::releaseWizardSessionWhenIdle() {
+    if (!m_wizardSession) {
+        return;
+    }
+    m_releaseWizardSession = true;
+    disconnect(m_releaseWatch);
+    if (m_session) {
+        // Queued: the operation has ended (runningOperation() is empty) when it is delivered.
+        m_releaseWatch = connect(
+            m_session.get(), &device::DeviceSession::operationFinished, this,
+            [this] { tryReleaseWizardSession(); }, Qt::QueuedConnection);
+    }
+    tryReleaseWizardSession();
+}
+
+void DeviceTabViewModel::tryReleaseWizardSession() {
+    if (!m_releaseWizardSession) {
+        return;
+    }
+    if (!m_wizardSession || !m_session) {
+        keepWizardSession(); // nothing (left) to release
+        return;
+    }
+    if (isBusy() || m_session->runningOperation().has_value()) {
+        return; // when idle (busyChanged / operationFinished call again)
+    }
+    keepWizardSession();
+    qCInfo(lcGui) << "Releasing the wizards' probe-only session";
+    disconnectDevice();
+}
+
+void DeviceTabViewModel::openWizard(const QString& wizardId, bool fromRemote) {
     if (m_context.openWizard) {
-        m_context.openWizard(wizardId, this);
+        m_context.openWizard(wizardId, this, fromRemote);
     }
 }
 
@@ -606,8 +693,16 @@ Status DeviceTabViewModel::openRemoteSession() {
                             .consoleLog = m_consoleLog});
     connect(m_remoteSession.get(), &remote::RemoteConsoleSession::transcriptReplaced, this,
             &DeviceTabViewModel::consoleReplaced);
-    connect(m_remoteSession.get(), &remote::RemoteConsoleSession::hostHelloReceived, this,
-            &DeviceTabViewModel::titleChanged);
+    connect(m_remoteSession.get(), &remote::RemoteConsoleSession::hostHelloReceived, this, [this] {
+        // Plan 0059 (ADR-0415): the console rules of the host's profile (CHESTER for an older
+        // host; the neutral console profile for one this build does not know).
+        if (m_remoteSession && &m_remoteSession->profile() != m_profile) {
+            m_profile = &m_remoteSession->profile();
+            m_targetId = toQString(device::consoleTargetId(*m_profile));
+            configurationChanged(); // signal
+        }
+        titleChanged(); // signal
+    });
     connect(m_remoteSession.get(), &remote::RemoteConsoleSession::joinStateChanged, this,
             &DeviceTabViewModel::titleChanged);
     adoptSession(*m_remoteSession);
@@ -654,6 +749,8 @@ void DeviceTabViewModel::releaseSession() {
         return;
     }
     session->disconnect(this);
+    m_wizardSession = false; // ADR-0300
+    keepWizardSession();
     m_queries->setSession(nullptr);
     resetInfoWatcher();
     m_connection->setPairingPending(false);
@@ -700,7 +797,9 @@ void DeviceTabViewModel::connectDevice() {
     if (Status status = openSession(); !status) {
         qCInfo(lcGui) << "Connect failed:" << toQString(idOf(status.error().code))
                       << toQString(status.error().detail);
-        addMarker(tr("— disconnected: %1 —").arg(ConnectionViewModel::shortCause(status.error())));
+        addMarker(
+            markerText(QT_TRANSLATE_NOOP("hwio::gui::DeviceTabViewModel", "— disconnected: %1 —"),
+                       {ConnectionViewModel::shortCauseText(status.error())}));
         m_connection->setOpenError(std::move(status).error());
         updateState();
     }
@@ -711,10 +810,18 @@ void DeviceTabViewModel::disconnectDevice() {
         return;
     }
     const bool hadSession = consoleSession() != nullptr;
+    const bool leaving = hadSession && isRemote();
+    if (leaving) {
+        m_remoteJoin->setLeft(true); // ADR-0429: before releaseSession() re-attaches the view model
+    }
     releaseSession();
     m_connection->setOpenError(std::nullopt);
-    if (hadSession) {
-        addMarker(tr("— disconnected —"));
+    if (leaving) {
+        addMarker(markerText(
+            QT_TRANSLATE_NOOP("hwio::gui::DeviceTabViewModel", "— you left the session —")));
+    } else if (hadSession) {
+        addMarker(
+            markerText(QT_TRANSLATE_NOOP("hwio::gui::DeviceTabViewModel", "— disconnected —")));
     }
     updateState();
 }
@@ -734,7 +841,25 @@ void DeviceTabViewModel::reconnect() {
     connectDevice();
 }
 
+QString DeviceTabViewModel::wizardOwnsDeviceText() {
+    return tr("Close the wizard first: it works on this tab's device.");
+}
+
 void DeviceTabViewModel::chooseAnotherProbe() {
+    if (m_wizard->isOpen() && m_context.wizards != nullptr) {
+        const WizardDescriptor* open = m_context.wizards->find(m_wizard->wizardId());
+        if (open != nullptr && open->localDeviceOnly) {
+            // Plan 0056 (D-11): the wizard owns the tab's device choice.
+            if (m_context.showToast) {
+                m_context.showToast(wizardOwnsDeviceText());
+            }
+            return;
+        }
+    }
+    chooseAnotherProbeForWizard();
+}
+
+void DeviceTabViewModel::chooseAnotherProbeForWizard() {
     if (isBusy()) {
         return;
     }
@@ -761,20 +886,24 @@ void DeviceTabViewModel::onConnectionChanged(const device::ConnectionEvent& even
     case device::ConnectionState::Connected:
         m_connection->setPairingPending(false);
         if (isBle()) {
-            addMarker(tr("— connected (Bluetooth) —"));
+            addMarker(markerText(
+                QT_TRANSLATE_NOOP("hwio::gui::DeviceTabViewModel", "— connected (Bluetooth) —")));
         } else if (isRemote()) {
-            addMarker(tr("— connected (remote) —"));
+            addMarker(markerText(
+                QT_TRANSLATE_NOOP("hwio::gui::DeviceTabViewModel", "— connected (remote) —")));
         } else {
-            addMarker(tr("— connected —"));
+            addMarker(
+                markerText(QT_TRANSLATE_NOOP("hwio::gui::DeviceTabViewModel", "— connected —")));
         }
         consoleAttached(); // signal (`info show`: m_infoWatcher, plan 0028)
         break;
     case device::ConnectionState::Disconnected:
     case device::ConnectionState::Stopped:
-        addMarker(
-            event.error
-                ? tr("— disconnected: %1 —").arg(ConnectionViewModel::shortCause(*event.error))
-                : tr("— disconnected —"));
+        addMarker(event.error ? markerText(QT_TRANSLATE_NOOP("hwio::gui::DeviceTabViewModel",
+                                                             "— disconnected: %1 —"),
+                                           {ConnectionViewModel::shortCauseText(*event.error)})
+                              : markerText(QT_TRANSLATE_NOOP("hwio::gui::DeviceTabViewModel",
+                                                             "— disconnected —")));
         break;
     case device::ConnectionState::Connecting:
     case device::ConnectionState::ProbeOpen: // a wizard's probe-only session (ADR-0069)
@@ -872,13 +1001,20 @@ void DeviceTabViewModel::resetInfoWatcher() {
     }
 }
 
-void DeviceTabViewModel::addMarker(const QString& text) {
-    m_consoleLog->appendMarker(device::Channel::Shell, toStdString(text));
+void DeviceTabViewModel::addMarker(const LocalizedText& text) {
+    m_consoleLog->appendMarker(device::Channel::Shell, toStdString(text.translated),
+                               toStdString(text.english));
     // Plan 0012 (ADR-0082): a Bluetooth console has no log channel; its pane stays hidden while
     // the channel is empty, so the markers go to the shell only.
     if (!isBle() && !isRemote()) {
-        m_consoleLog->appendMarker(device::Channel::Log, toStdString(text));
+        m_consoleLog->appendMarker(device::Channel::Log, toStdString(text.translated),
+                                   toStdString(text.english));
     }
+}
+
+LocalizedText DeviceTabViewModel::markerText(const char* source,
+                                             std::initializer_list<TextArg> args) {
+    return localizedText("hwio::gui::DeviceTabViewModel", source, args);
 }
 
 void DeviceTabViewModel::setBusy(const QString& pageId, QString busyText, QString confirmText,
@@ -895,7 +1031,8 @@ void DeviceTabViewModel::setBusy(const QString& pageId, QString busyText, QStrin
                        .cancel = std::move(cancel),
                        .cancelled = false};
     if (!wasBusy) {
-        addMarker(tr("— paused: %1 —").arg(m_busy->text));
+        addMarker(markerText(QT_TRANSLATE_NOOP("hwio::gui::DeviceTabViewModel", "— paused: %1 —"),
+                             {m_busy->text}));
     }
     busyChanged(); // signal
     m_connection->refresh();
@@ -908,11 +1045,12 @@ void DeviceTabViewModel::clearBusy(const QString& pageId) {
     }
     m_busy.reset();
     if (!m_closePending) {
-        addMarker(tr("— resumed —"));
+        addMarker(markerText(QT_TRANSLATE_NOOP("hwio::gui::DeviceTabViewModel", "— resumed —")));
     }
     busyChanged(); // signal
     m_connection->refresh();
     updateState();
+    tryReleaseWizardSession(); // ADR-0300: the wizards' session may be released now
     if (m_closePending) {
         // Queued: the page may call clearBusy() inside one of the session's signals.
         QMetaObject::invokeMethod(this, [this] { closeReady(); }, Qt::QueuedConnection);
@@ -952,7 +1090,7 @@ void DeviceTabViewModel::handOverToUser() {
     m_openedBy.clear();
     m_openedByKey.clear();
     aiStateChanged();       // signal
-    configurationChanged(); // signal: ui/tabs is saved with this tab now
+    configurationChanged(); // signal
 }
 
 void DeviceTabViewModel::setAiCommandActive(bool active) {
@@ -988,6 +1126,8 @@ void DeviceTabViewModel::copyToClipboard(const QString& text, const QString& toa
 void DeviceTabViewModel::shutdown() {
     // Plan 0052 (review V2): the tab's wizard closes first (its operation is cancelled) while the
     // session still exists.
+    m_shuttingDown = true;
+    m_wizardChainPending = false;
     if (m_wizard != nullptr) {
         m_wizard->tabClosing(this);
     }

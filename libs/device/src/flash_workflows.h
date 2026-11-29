@@ -65,6 +65,8 @@ struct WorkflowContext {
     // protected chip whose FICR cannot be read). Its flash / RAM (flashOf() / ramOf()) bound what
     // the workflows do on the chip.
     const ChipPart* part = nullptr;
+    // Plan 0050 (ADR-0376): set by runFlash() / runErase(Code) from the programmer's download.
+    std::optional<jlink::DownloadReport> download;
 };
 
 // The image split into the bytes for the code flash and the target's UICR records.
