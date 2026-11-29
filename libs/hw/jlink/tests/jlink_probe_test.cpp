@@ -300,7 +300,8 @@ TEST_F(FirmwareUpdate, OutdatedIsUpdatedAndVerified) {
     ASSERT_TRUE(probe().open(111U));
     const auto before = probe().updateFirmware();
     ASSERT_TRUE(before) << before.error().detail;
-    EXPECT_EQ(*before, FirmwareStatus::Outdated);
+    EXPECT_EQ(before->before, FirmwareStatus::Outdated);
+    EXPECT_TRUE(before->verified);
     EXPECT_EQ(probe().firmwareStatus(), FirmwareStatus::Current);
 }
 
@@ -318,7 +319,7 @@ TEST_F(FirmwareUpdate, UnknownIsUpdatedAndVerified) {
     ASSERT_TRUE(probe().open(111U));
     const auto before = probe().updateFirmware();
     ASSERT_TRUE(before) << before.error().detail;
-    EXPECT_EQ(*before, FirmwareStatus::Unknown);
+    EXPECT_EQ(before->before, FirmwareStatus::Unknown);
 }
 
 // ADR-0261 (replaces "still Unknown after the update fails"): an Unknown status cannot be
@@ -328,12 +329,14 @@ TEST_F(FirmwareUpdate, UnknownIsJudgedByTheVendorCall) {
     ASSERT_TRUE(probe().open(111U));
     const auto written = probe().updateFirmware(); // checksum 0x1234: something was written
     ASSERT_TRUE(written) << written.error().detail;
-    EXPECT_EQ(*written, FirmwareStatus::Unknown);
+    EXPECT_EQ(written->before, FirmwareStatus::Unknown);
+    EXPECT_FALSE(written->verified); // plan 0060 B4
 
     ON_CALL(api(), updateFirmwareIfNewer()).WillByDefault(Return(std::uint32_t{0}));
     const auto nothing = probe().updateFirmware(); // 0: nothing to write
     ASSERT_TRUE(nothing) << nothing.error().detail;
-    EXPECT_EQ(*nothing, FirmwareStatus::Current);
+    EXPECT_EQ(nothing->before, FirmwareStatus::Current);
+    EXPECT_FALSE(nothing->verified); // plan 0060 B4: "no newer firmware", not "up to date"
 }
 
 TEST_F(FirmwareUpdate, NewerIsSynchronizedAfterInvalidating) {
@@ -347,7 +350,7 @@ TEST_F(FirmwareUpdate, NewerIsSynchronizedAfterInvalidating) {
     ASSERT_TRUE(probe().open(111U));
     const auto before = probe().updateFirmware();
     ASSERT_TRUE(before) << before.error().detail;
-    EXPECT_EQ(*before, FirmwareStatus::Newer);
+    EXPECT_EQ(before->before, FirmwareStatus::Newer);
 }
 
 // Review R24: "up to date" comes only from the Normal open (automatic update disabled); the probe
@@ -361,7 +364,7 @@ TEST_F(FirmwareUpdate, CurrentFirmwareIsNotUpdated) {
     ASSERT_TRUE(probe().open(111U));
     const auto before = probe().updateFirmware();
     ASSERT_TRUE(before);
-    EXPECT_EQ(*before, FirmwareStatus::Current);
+    EXPECT_EQ(before->before, FirmwareStatus::Current);
 }
 
 // Review R24: the status "before" is read after the Normal open; only then is the probe reopened
@@ -387,7 +390,7 @@ TEST_F(FirmwareUpdate, StatusBeforeIsReadAfterANormalOpen) {
     ASSERT_TRUE(probe().open(111U));
     const auto before = probe().updateFirmware();
     ASSERT_TRUE(before) << before.error().detail;
-    EXPECT_EQ(*before, FirmwareStatus::Outdated);
+    EXPECT_EQ(before->before, FirmwareStatus::Outdated);
 }
 
 // Review R12: sessions use USB probes only; a network J-Link's serial number is not supported.
