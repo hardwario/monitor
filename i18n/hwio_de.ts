@@ -5508,43 +5508,61 @@
         <translation>Geben Sie die Startadresse an (zum Beispiel 0x08000000).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="161"/>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="165"/>
         <source>no driver</source>
         <comment>probe.driver_missing reason</comment>
         <translation>kein Treiber</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="165"/>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="169"/>
         <source>driver disabled</source>
         <comment>probe.driver_missing reason</comment>
         <translation>Treiber deaktiviert</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="167"/>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="172"/>
         <source>Windows problem code %1</source>
         <comment>probe.driver_missing reason</comment>
         <translation>Windows-Problemcode %1</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="198"/>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="202"/>
         <source>The J-Link USB driver was not installed with the J-Link Software, or Windows reports a problem with it (%1).</source>
         <comment>probe.driver_missing cause with the reason</comment>
         <translation>Der J-Link-USB-Treiber wurde nicht mit der J-Link Software installiert, oder Windows meldet ein Problem damit (%1).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="215"/>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="227"/>
+        <source>No J-Link with serial number %1 is connected.</source>
+        <comment>probe.not_found message, other J-Links connected</comment>
+        <translation>Es ist kein J-Link mit der Seriennummer %1 angeschlossen.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="231"/>
+        <source>Connected J-Links: %1.</source>
+        <comment>probe.not_found cause, other J-Links connected</comment>
+        <translation>Angeschlossene J-Links: %1.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="235"/>
+        <source>Use one of these serial numbers, or connect the J-Link %1.</source>
+        <comment>probe.not_found suggestion, other J-Links connected</comment>
+        <translation>Verwenden Sie eine dieser Seriennummern oder schließen Sie den J-Link %1 an.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="249"/>
         <source>Use a cable that carries data and plug the J-Link directly into the computer.</source>
         <comment>probe.not_found suggestion, no USB device</comment>
         <translation>Verwenden Sie ein Kabel, das Daten überträgt, und schließen Sie den J-Link direkt am Computer an.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="232"/>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="266"/>
         <source>The J-Link is connected, but the J-Link Software does not list it.</source>
         <comment>probe.not_found cause, device connected</comment>
         <translation>Der J-Link ist angeschlossen, wird aber von der J-Link Software nicht aufgelistet.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="236"/>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="270"/>
         <source>Close other programs that use the J-Link, unplug it and plug it in again. If it stays, check it with SEGGER J-Link Commander.</source>
         <comment>probe.not_found suggestion, device connected</comment>
         <translation>Schließen Sie andere Programme, die den J-Link verwenden, trennen Sie ihn und schließen Sie ihn wieder an. Bleibt das Problem bestehen, prüfen Sie ihn mit SEGGER J-Link Commander.</translation>
@@ -9892,23 +9910,23 @@ Die Freigabe endet nach 30 Minuten ohne Aktivität oder nach 8 Stunden.</transla
         <translation>J-Link Software %1 ist zu alt.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="105"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="120"/>
         <source>The J-Link %1 is a network J-Link; network J-Links are not supported for sessions yet.</source>
         <translation>Der J-Link %1 ist ein Netzwerk-J-Link; Netzwerk-J-Links werden für Sitzungen noch nicht unterstützt.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="108"/>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="122"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="123"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="137"/>
         <source>No J-Link probe with serial number %1 found.</source>
         <translation>Kein J-Link-Programmieradapter mit der Seriennummer %1 gefunden.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="274"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="289"/>
         <source>The device has no power (%1 mV).</source>
         <translation>Das Gerät hat keine Stromversorgung (%1 mV).</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="283"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="298"/>
         <source>Could not connect to the device&apos;s %1 MCU.</source>
         <translation>Verbindung zur MCU %1 des Geräts fehlgeschlagen.</translation>
     </message>
