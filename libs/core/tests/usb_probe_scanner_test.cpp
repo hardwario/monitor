@@ -68,7 +68,8 @@ TEST_F(UsbProbeScannerSysfs, EmptyTreeHasNoDevices) {
 
 TEST_F(UsbProbeScannerSysfs, ListsSeggerDevicesOnly) {
     addEntry("1-2", "1366", true, "1015", "000801234567");
-    addEntry("1-2:1.0", "1366", false); // interface
+    // An interface entry ("1-2:1.0" in sysfs; ':' is not allowed in a Windows file name).
+    addEntry("1-2_1.0", "1366", false);
     addEntry("1-3", "0483");
     addEntry("2-1", "1366", true, "0105", "ABC");
     const auto devices = scanSorted();
