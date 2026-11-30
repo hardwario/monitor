@@ -40,7 +40,9 @@ target_link_libraries(hwio_core
 
 # Crash handler (ADR-0123, plan/features/0015 B1): the platform part.
 if(WIN32)
-    target_sources(hwio_core PRIVATE src/crash_handler_win.cpp)
+    # Plan 0065 (ADR-0446): the portable ZIP's marker next to the executable.
+    target_sources(hwio_core PRIVATE src/crash_handler_win.cpp src/portable_marker.h
+        src/portable_marker_win.cpp)
     target_compile_definitions(hwio_core PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
     # MiniDumpWriteDump: dbghelp is a Windows system library (not a vendor SDK).
     target_link_libraries(hwio_core PRIVATE dbghelp)

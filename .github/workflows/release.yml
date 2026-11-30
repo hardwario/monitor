@@ -1,5 +1,5 @@
-# HARDWARIO Monitor v2 - release (plan/features/0015 F2, plan/features/0031, ADR-0125, ADR-0120,
-# ADR-0123, ADR-0224, ADR-0231, ADR-0443).
+# HARDWARIO Monitor v2 - release (plan/features/0015 F2, plan/features/0031, plan/features/0065,
+# ADR-0125, ADR-0120, ADR-0123, ADR-0224, ADR-0231, ADR-0443, ADR-0444).
 #
 # A pushed tag v2.X.Y (or v2.X.Y-<pre-release>) builds, signs and checksums the packages and
 # creates a DRAFT GitHub release with the notes of packaging/release-notes/<tag>.md (plan 0034 B3,
@@ -17,17 +17,19 @@
 #   sign-macos    bundle signed with the Developer ID (temporary keychain), the app notarized and
 #                 stapled, then the DMG built from it, signed, notarized and stapled
 #   sign-windows  executables signed with Azure Artifact Signing (OIDC), the MSI built from the
-#                 signed tree (CPack WIX, no install scripts), the MSI signed
-#   publish       every package present, SHA256SUMS, build provenance attestations, draft release
+#                 signed tree (CPack WIX, no install scripts), the MSI signed; the portable ZIP built
+#                 from the same signed tree (cmake -E tar) and checked against it (plan 0065, ADR-0444)
+#   publish       every package present (five, the portable ZIP included), SHA256SUMS, build
+#                 provenance attestations, draft release
 #
 # ADR-0224: the build jobs run the compiler and every dependency's build code and never see a
 # signing secret or an OIDC token. Only the two sign jobs run in the environment `signing` (it
 # admits release tags v* only); they run this repository's packaging scripts and packaging tools
-# (create-dmg, CPack, WiX), never a compiler. Hand-over: unsigned-* artifacts from the build jobs to
-# the sign jobs; release-* artifacts go into the release. The debug symbol archives are workflow
-# artifacts debug-symbols-<os> (90 days), not release assets (ADR-0443). Variables, secrets and the
-# Azure federated credential are in packaging/README.md. Every third-party action is pinned by its
-# full commit SHA (tag in the comment), as in ci.yml.
+# (create-dmg, CPack, WiX, cmake -E tar; ADR-0444), never a compiler. Hand-over: unsigned-*
+# artifacts from the build jobs to the sign jobs; release-* artifacts go into the release. The debug
+# symbol archives are workflow artifacts debug-symbols-<os> (90 days), not release assets
+# (ADR-0443). Variables, secrets and the Azure federated credential are in packaging/README.md.
+# Every third-party action is pinned by its full commit SHA (tag in the comment), as in ci.yml.
 name: Release
 
 on:
@@ -354,7 +356,7 @@ jobs:
           if-no-files-found: error
 
   sign-windows:
-    name: sign-windows (Artifact Signing, MSI)
+    name: sign-windows (Artifact Signing, MSI, portable ZIP)
     needs: [gate, windows]
     if: github.ref_type == 'tag'
     # The build job's image: CPackConfig.cmake holds absolute paths of that job's workspace and of
@@ -367,6 +369,7 @@ jobs:
       id-token: write # OIDC login to Azure (Artifact Signing, ADR-0120)
     env:
       MSI_NAME: hwio-monitor-${{ needs.gate.outputs.version }}-windows-x64.msi
+      ZIP_NAME: hwio-monitor-${{ needs.gate.outputs.version }}-windows-x64-portable.zip
     steps:
       # The packaging scripts and the WiX sources (template, features.wxs, icon in LFS).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -417,6 +420,17 @@ jobs:
       - name: MSI from the signed tree
         shell: pwsh
         run: packaging/windows/build-msi.ps1 -BuildDir build/windows-package -Tree build/windows-install -OutDir build/packages
+      # Plan 0065 (ADR-0444, ADR-0446): the same signed tree with the marker file `portable` and
+      # README.txt in one top folder. build-zip.ps1 copies the tree into a staging folder under
+      # build/packages, so the tree itself never gets the marker (it refuses a tree that has one).
+      - name: Portable ZIP from the signed tree
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.gate.outputs.version }}
+        run: |
+          $zip = packaging/windows/build-zip.ps1 -Tree build/windows-install -Version $env:VERSION -OutDir build/packages | Select-Object -Last 1
+          $zip
+          if ((Split-Path -Leaf $zip) -ne $env:ZIP_NAME) { throw "Unexpected ZIP name: $zip (expected $env:ZIP_NAME)" }
       - name: Sign the MSI
         uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
         with:
@@ -461,10 +475,18 @@ jobs:
           # ICE38/43/57: per-user checks, not for this perMachine MSI (as in ci.yml).
           wix msi validate -sice ICE38 -sice ICE43 -sice ICE57 $msi
           if ($LASTEXITCODE -ne 0) { throw "wix msi validate failed: $msi" }
+      # After the verification above: hwio-monitor.exe and hwio.exe in the ZIP have the SHA-256 of the
+      # signed and verified ones in the tree, and the ZIP holds the tree's files plus the marker and
+      # README.txt (check-zip.ps1). The ZIP itself carries no signature (SHA256SUMS, attestation).
+      - name: The portable ZIP holds the signed executables
+        shell: pwsh
+        run: packaging/windows/check-zip.ps1 -Zip "build/packages/$env:ZIP_NAME" -Tree build/windows-install
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-windows
-          path: build/packages/${{ env.MSI_NAME }}
+          path: |
+            build/packages/${{ env.MSI_NAME }}
+            build/packages/${{ env.ZIP_NAME }}
           if-no-files-found: error
 
   publish:
@@ -499,7 +521,8 @@ jobs:
           ls -l
           missing=0
           for f in "hwio-monitor-$v-x86_64.AppImage" "hardwario-monitor_${v}_amd64.deb" \
-                   "hwio-monitor-$v-macos-universal.dmg" "hwio-monitor-$v-windows-x64.msi"; do
+                   "hwio-monitor-$v-macos-universal.dmg" "hwio-monitor-$v-windows-x64.msi" \
+                   "hwio-monitor-$v-windows-x64-portable.zip"; do
             if [ ! -f "$f" ]; then echo "::error::missing $f"; missing=1; fi
           done
           exit $missing

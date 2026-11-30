@@ -14,6 +14,7 @@ Nejnovější vydání stáhněte ze [stránky vydání][releases].
 | Systém | Soubor |
 |---|---|
 | Windows 10 22H2 nebo novější, 64bitový | `hwio-monitor-<version>-windows-x64.msi` |
+| Windows 10 22H2 nebo novější, 64bitový, bez instalace ([přenosný ZIP](#windows-without-installing-portable-zip)) | `hwio-monitor-<version>-windows-x64-portable.zip` |
 | macOS 13.3 nebo novější, Apple silicon i Intel | `hwio-monitor-<version>-macos-universal.dmg` |
 | Ubuntu 24.04 nebo novější, Debian 13 nebo novější | `hardwario-monitor_<version>_amd64.deb` |
 | Ubuntu 22.04 nebo novější a další linuxové distribuce s glibc 2.35 nebo novější, x86-64 | `hwio-monitor-<version>-x86_64.AppImage` |
@@ -45,6 +46,45 @@ Tichá instalace, například se zástupcem na ploše:
 ```bat
 msiexec /i hwio-monitor-<version>-windows-x64.msi /qn ADDDESKTOPSHORTCUT=1
 ```
+
+<a id="windows-without-installing-portable-zip"></a>
+## Windows bez instalace (přenosný ZIP)
+
+Bez oprávnění správce, pro vyzkoušení vydání vedle nainstalované verze nebo pro HARDWARIO Monitor na USB disku
+použijte `hwio-monitor-<version>-windows-x64-portable.zip`. **SEGGER J-Link Software se i tak instaluje zvlášť a jeho
+instalátor jednou vyžaduje oprávnění správce** (viz [SEGGER J-Link Software](#segger-j-link-software)). Bez něj
+přenosná kopie funguje přes Bluetooth, připojí se k relaci vzdálené podpory a zobrazí dokumentaci, ale nemá konzoli
+přes J-Link a nemůže nahrávat firmware; co chybí, vysvětlí průvodce nastavením.
+
+1. Rozbalte ZIP (v Průzkumníku **Extrahovat vše**, 7-Zip nebo `tar -xf`). Obsahuje jednu složku
+   `hwio-monitor-<version>-windows-x64`.
+2. Spusťte `hwio-monitor.exe` v této složce.
+3. `hwio.exe` spouštějte s celou cestou, nebo složku přidejte do své proměnné `PATH`. Celou cestu ukazuje
+   **Nastavení → O aplikaci → Příkazový řádek**.
+
+Čím se liší od nainstalované aplikace:
+
+- Nemá položku v nabídce Start, zástupce na ploše ani položku pro odinstalaci a `hwio` není v cestě `PATH`.
+  **Nastavení → O aplikaci** ukazuje za verzí `(zip)`.
+- **Extrahovat vše** označí rozbalené soubory jako stažené, takže dokud je vydání nové, může první spuštění zobrazit
+  varování SmartScreen jako u instalátoru: zvolte **Další informace → Přesto spustit**. `hwio-monitor.exe` a
+  `hwio.exe` jsou podepsané společností HARDWARIO a.s. Samotný ZIP podepsat nelze: ověřte ho souborem `SHA256SUMS`
+  (v PowerShellu ukáže kontrolní součet `Get-FileHash <soubor>`) nebo příkazem
+  `gh attestation verify <soubor> --repo hardwario/monitor`.
+- Nastavení, logy, soubory konzole, mezipaměť firmwaru a token MCP zůstávají ve vašem profilu Windows, ve stejných
+  složkách jako u nainstalované aplikace ([Co se kde ukládá](privacy.md#co-se-kde-ukládá)). Přenosná a nainstalovaná
+  kopie je sdílejí. Nic z toho necestuje s USB diskem: každý počítač má svoje.
+- Na jednoho uživatele běží jedno okno HARDWARIO Monitor, ať je z kterékoli kopie: spuštění přenosné kopie, když běží
+  nainstalovaná aplikace (nebo naopak), přenese do popředí běžící okno. Nejprve zavřete druhý HARDWARIO Monitor.
+  `hwio.exe` funguje vedle běžící aplikace jako obvykle.
+- **Aktualizace:** upozornění na aktualizaci a **Zkontrolovat nyní** fungují jako v nainstalované aplikaci;
+  **Stáhnout** otevře stránku vydání. Nový ZIP rozbalte do **nové** složky a starou složku smažte. Nerozbalujte ho
+  přes starou složku: mohly by v ní zůstat soubory staré verze. Vaše data zůstávají, kde jsou.
+- AI asistenta nastaveného s celou cestou k `hwio.exe` je třeba nastavit znovu, když se složka přesune nebo USB disk
+  dostane jiné písmeno jednotky (aktuální cestu ukazuje **Nastavení → AI asistenti**).
+- **Odstranění:** smažte složku. Vaše data zůstanou v `%APPDATA%\HARDWARIO` a `%LOCALAPPDATA%\HARDWARIO\Monitor`;
+  pokud chcete, smažte i tyto dvě složky.
+- Nemažte soubor `portable` ve složce: podle něj HARDWARIO Monitor pozná, že je přenosnou kopií.
 
 ## macOS
 

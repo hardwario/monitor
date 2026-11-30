@@ -519,7 +519,7 @@ QString SettingsViewModel::aboutText() const {
     QStringList lines;
     // Plan 0016: the version line shows the package kind (plan 0015).
     lines.append(QStringLiteral("HARDWARIO Monitor %1 (%2)")
-                     .arg(AppViewModel::version(), toQString(buildInfo().packageKind)));
+                     .arg(AppViewModel::version(), toQString(hwio::packageKind())));
     lines.append(tr("Build: %1").arg(AppViewModel::buildInfo()));
     lines.append(tr("J-Link Software: %1")
                      .arg(toolLine(status->jlinkVersion(), status->jlinkPath(),
