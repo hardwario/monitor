@@ -88,5 +88,8 @@ Soubor nastavení, logy a soubory konzole sdílí aplikace a `hwio`. Soubory kon
 uživatel (Linux, macOS). Příkazy, které obsahují tajné údaje, se do historie neukládají a v souborech konzole se
 zapisují jako `<redacted>` ([Konzole](console.md#historie-příkazů)).
 
+Přenosná kopie pro Windows ([Instalace](install.md#windows-without-installing-portable-zip)) používá stejné složky;
+po smazání její složky zůstanou zachované.
+
 Odinstalace HARDWARIO Monitor tyto složky nesmaže; pokud chcete, smažte je sami. Jen historii příkazů smažete takto:
 **Nastavení → Konzole → Vymazat historii**, nebo `hwio console history clear`.

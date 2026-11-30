@@ -1,13 +1,13 @@
 #pragma once
 
 // Paths of this installation for Settings > About (plan/features/0016 C2, ADR-0119, ADR-0122),
-// by the package kind (BuildInfo::packageKind, plan 0015):
+// by the package kind of this copy (hwio::packageKind(), plan 0015, plan 0065):
 //   licences   deb / appimage: <bin>/../licenses; macos-bundle: Contents/Resources/licenses;
-//              msi: <install dir>/licenses; dev: <bin>/../licenses when installed with
+//              msi / zip: <folder>/licenses; dev: <bin>/../licenses when installed with
 //              `cmake --install`, otherwise the source and build tree files.
 //   CLI        deb: /usr/bin/hwio; appimage: "<$APPIMAGE>" hwio; macos-bundle:
-//              Contents/MacOS/hwio; msi: <install dir>\hwio.exe (on PATH); dev: the build tree's
-//              hwio.
+//              Contents/MacOS/hwio; msi: <install dir>\hwio.exe (on PATH); zip (portable):
+//              <folder>\hwio.exe (not on PATH); dev: the build tree's hwio.
 // The layout is the one of cmake/HWioPackaging.cmake (install rules). GUI thread
 // (QCoreApplication).
 
@@ -32,7 +32,17 @@ namespace hwio::gui {
 // written as `'\''`. Nothing inside single quotes is special (", $, `, \, spaces).
 [[nodiscard]] QString shellQuote(const QString& text);
 
-// The CLI is on PATH (deb: /usr/bin, msi: the installer's PATH entry).
+// The CLI is on PATH (deb: /usr/bin, msi: the installer's PATH entry; never the portable zip).
 [[nodiscard]] bool cliOnPath();
+
+namespace detail {
+
+// The rules above for one package kind and executable folder (`binDir`); the functions above
+// call them with this copy's kind and QCoreApplication::applicationDirPath(). For unit tests.
+[[nodiscard]] QString licencesDir(const QString& kind, const QString& binDir);
+[[nodiscard]] QString cliCommand(const QString& kind, const QString& binDir);
+[[nodiscard]] bool cliOnPath(const QString& kind);
+
+} // namespace detail
 
 } // namespace hwio::gui

@@ -250,17 +250,36 @@ function(_hwio_add_installed_tree_tests)
         # slower one (2026-11-24).
         TIMEOUT 600
         RUN_SERIAL TRUE)
+    if(APPLE OR WIN32)
+        set_tests_properties(Packaging.InstalledTreeSelfTest PROPERTIES
+            FIXTURES_SETUP hwio_installed_tree)
+    endif()
     if(APPLE)
         # ADR-0126 / plan 0015 D2: the installed bundle signed ad hoc, inside-out, with the
         # hardened runtime; the entitlements of both binaries are checked (sign-and-notarize.sh).
-        set_tests_properties(Packaging.InstalledTreeSelfTest PROPERTIES
-            FIXTURES_SETUP hwio_installed_tree)
         add_test(NAME Packaging.MacosSignatureAndEntitlements
             COMMAND "${PROJECT_SOURCE_DIR}/packaging/macos/sign-and-notarize.sh" sign
                 "${_prefix}/${HWIO_MACOS_BUNDLE_DIR}" -)
         set_tests_properties(Packaging.MacosSignatureAndEntitlements PROPERTIES
             LABELS "package"
             FIXTURES_REQUIRED hwio_installed_tree
+            RUN_SERIAL TRUE)
+    endif()
+    if(WIN32)
+        # Plan 0065 (ADR-0446): the installed tree copied to a sibling folder (with a space) plus
+        # the marker file "portable" reports the package kind "zip" and passes --self-test.
+        add_test(NAME Packaging.PortableTreeSelfTest
+            COMMAND "${CMAKE_COMMAND}"
+                "-DHWIO_BUILD_DIR=${PROJECT_BINARY_DIR}"
+                "-DHWIO_PREFIX=${_prefix}"
+                "-DHWIO_BIN_DIR=${_bin}"
+                "-DHWIO_PACKAGE_KIND=${HWIO_PACKAGE_KIND}"
+                "-DHWIO_PORTABLE_DIR=${PROJECT_BINARY_DIR}/portable tree"
+                -P "${PROJECT_SOURCE_DIR}/cmake/HWioInstalledTreeTest.cmake")
+        set_tests_properties(Packaging.PortableTreeSelfTest PROPERTIES
+            LABELS "package"
+            FIXTURES_REQUIRED hwio_installed_tree
+            TIMEOUT 600
             RUN_SERIAL TRUE)
     endif()
     add_test(NAME Packaging.LicenceTableCoversCpmDependencies

@@ -1,6 +1,6 @@
 # ADR-0117 — Windows installer is a per-machine MSI built with WiX
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by ADR-0444 (a portable ZIP is the second Windows package)
 - **Date:** 2026-10-19
 - **Decided by:** Matej Strnad (M7 planning session)
 

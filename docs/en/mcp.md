@@ -31,7 +31,9 @@ claude mcp add --transport stdio hwio -- hwio mcp --allow flash    # also allow 
 ```
 
 Use the full path of `hwio`: **Settings → About → Command line** in the app shows it (Windows:
-`C:\Program Files\HARDWARIO\Monitor\hwio.exe`; macOS: `/Applications/HARDWARIO Monitor.app/Contents/MacOS/hwio`).
+`C:\Program Files\HARDWARIO\Monitor\hwio.exe`, or `hwio.exe` in the folder of the
+[portable ZIP](install.md#windows-without-installing-portable-zip), which changes when you move the folder; macOS:
+`/Applications/HARDWARIO Monitor.app/Contents/MacOS/hwio`).
 
 **Over HTTP** (one server for several clients, or a client that only speaks HTTP):
 

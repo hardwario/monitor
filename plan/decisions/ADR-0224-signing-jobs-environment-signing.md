@@ -1,6 +1,6 @@
 # ADR-0224 - Signing runs in separate jobs in the environment `signing`
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by ADR-0444 (`sign-windows` also builds the portable ZIP with `cmake -E tar`)
 - **Date:** 2026-11-03
 - **Decided by:** Pavel Hübner (HARDWARIO's convention for signing in GitHub Actions, 2026-10-20; applied to this
   repository in plan 0031)
