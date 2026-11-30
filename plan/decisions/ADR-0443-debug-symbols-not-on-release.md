@@ -1,7 +1,7 @@
-# ADR-0370 — Debug symbols are not release assets
+# ADR-0443 — Debug symbols are not release assets
 
 - **Status:** Accepted (supersedes ADR-0232; amends ADR-0125)
-- **Date:** 2026-11-13
+- **Date:** 2026-11-13 (amended 2026-11-30; numbered ADR-0370 on its branch until main took that number)
 - **Decided by:** Matej Strnad (rc.4 release review)
 
 ## Context
@@ -27,7 +27,11 @@ Option 2.
 - v2.0.0-rc.4 (already published) had its three archives deleted by hand and `SHA256SUMS` replaced with a
   list of the four packages. The new `SHA256SUMS` is therefore not covered by that run's attestation; the
   packages themselves still are.
-- Releases up to v2.0.0-rc.3 keep their archives.
+- Amended 2026-11-30 (Matej Strnad: "remove debug symbols from all releases"): v2.0.0-rc.2 and v2.0.0-rc.5
+  (published with the archives, because this change was not merged before the rc.5 tag) had their three
+  archives deleted and `SHA256SUMS` replaced the same way. No published release carries symbol archives;
+  there is no v2.0.0-rc.3 release on GitHub. The archives of rc.2 and rc.5 remain workflow artifacts of their
+  release runs until 2027-02-01 and 2027-02-27.
 
 ## Consequences
 

@@ -1,5 +1,5 @@
 # HARDWARIO Monitor v2 - release (plan/features/0015 F2, plan/features/0031, ADR-0125, ADR-0120,
-# ADR-0123, ADR-0224, ADR-0231, ADR-0370).
+# ADR-0123, ADR-0224, ADR-0231, ADR-0443).
 #
 # A pushed tag v2.X.Y (or v2.X.Y-<pre-release>) builds, signs and checksums the packages and
 # creates a DRAFT GitHub release with the notes of packaging/release-notes/<tag>.md (plan 0034 B3,
@@ -25,7 +25,7 @@
 # admits release tags v* only); they run this repository's packaging scripts and packaging tools
 # (create-dmg, CPack, WiX), never a compiler. Hand-over: unsigned-* artifacts from the build jobs to
 # the sign jobs; release-* artifacts go into the release. The debug symbol archives are workflow
-# artifacts debug-symbols-<os> (90 days), not release assets (ADR-0370). Variables, secrets and the
+# artifacts debug-symbols-<os> (90 days), not release assets (ADR-0443). Variables, secrets and the
 # Azure federated credential are in packaging/README.md. Every third-party action is pinned by its
 # full commit SHA (tag in the comment), as in ci.yml.
 name: Release
