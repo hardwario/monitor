@@ -62,5 +62,5 @@ it. Nothing in this repository creates tags or publishes releases by itself.
 
 - The debug symbols of a release are not release assets: they are the workflow artifacts
   `debug-symbols-{linux,macos,windows}` of the release run (Actions › the run › Artifacts), kept 90 days
-  (ADR-0370); crash dumps are symbolized with them (ADR-0123).
+  (ADR-0443); crash dumps are symbolized with them (ADR-0123).
 - If a release must be withdrawn: unpublish it (back to draft) on GitHub; never delete or move a tag.
