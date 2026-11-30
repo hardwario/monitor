@@ -21,6 +21,7 @@
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -77,5 +78,17 @@ sysfsUsbProbeScanner(std::filesystem::path sysfsRoot = "/sys");
 // probe.driver_missing for the devices with a Missing / Problem driver in `devices` (the
 // usb-access check on Windows and noProbeError()).
 [[nodiscard]] Error driverMissingError(const std::vector<UsbProbeDevice>& devices);
+
+// At most this many connected serial numbers are named by serialNotConnectedError().
+inline constexpr std::size_t maxListedSerialNumbers = 8;
+
+// Plan 0060 B3 (D10): probe.not_found for a serial number (`-n`) that is not connected while
+// other J-Links are listed, the case noProbeError() (no probe listed at all) does not cover.
+// The message names `serialNumber`, the cause lists `connected` (USB J-Links only, at most
+// maxListedSerialNumbers, then "…"), the suggestion offers them. Texts translated (context
+// "hwio::core") with their English copies (ADR-0374). `connected` is not empty.
+[[nodiscard]] Error serialNotConnectedError(std::uint32_t serialNumber,
+                                            std::span<const std::uint32_t> connected,
+                                            std::string detail = {});
 
 } // namespace hwio::diag

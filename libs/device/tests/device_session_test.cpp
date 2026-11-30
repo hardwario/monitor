@@ -655,7 +655,8 @@ TEST_F(Session, BySerialWithOtherProbesListedIsNotScanned) {
     ASSERT_TRUE(waitFor([&] { return events.reached(ConnectionState::Stopped); }));
     const hwio::Error error = events.connections.back().error.value_or(hwio::Error{});
     EXPECT_EQ(error.code, ErrorCode::ProbeNotFound);
-    EXPECT_EQ(error.suggestion, hwio::makeError(ErrorCode::ProbeNotFound).suggestion);
+    // Plan 0060 B3 (D10): the listed J-Links are named instead (JLinkProbe::open()).
+    EXPECT_EQ(error.suggestion, "Use one of these serial numbers, or connect the J-Link 123.");
     EXPECT_EQ(usbScanner().scanCount(), 0);
 }
 

@@ -5514,43 +5514,61 @@
         <translation>Zadajte počiatočnú adresu (napríklad 0x08000000).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="161"/>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="165"/>
         <source>no driver</source>
         <comment>probe.driver_missing reason</comment>
         <translation>žiadny ovládač</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="165"/>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="169"/>
         <source>driver disabled</source>
         <comment>probe.driver_missing reason</comment>
         <translation>ovládač je zakázaný</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="167"/>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="172"/>
         <source>Windows problem code %1</source>
         <comment>probe.driver_missing reason</comment>
         <translation>kód problému Windows %1</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="198"/>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="202"/>
         <source>The J-Link USB driver was not installed with the J-Link Software, or Windows reports a problem with it (%1).</source>
         <comment>probe.driver_missing cause with the reason</comment>
         <translation>Ovládač USB pre J-Link nebol nainštalovaný s J-Link Software, alebo Windows hlási problém s ním (%1).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="215"/>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="227"/>
+        <source>No J-Link with serial number %1 is connected.</source>
+        <comment>probe.not_found message, other J-Links connected</comment>
+        <translation>Programátor J-Link so sériovým číslom %1 nie je pripojený.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="231"/>
+        <source>Connected J-Links: %1.</source>
+        <comment>probe.not_found cause, other J-Links connected</comment>
+        <translation>Pripojené J-Linky: %1.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="235"/>
+        <source>Use one of these serial numbers, or connect the J-Link %1.</source>
+        <comment>probe.not_found suggestion, other J-Links connected</comment>
+        <translation>Použite jedno z týchto sériových čísel alebo pripojte J-Link %1.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="249"/>
         <source>Use a cable that carries data and plug the J-Link directly into the computer.</source>
         <comment>probe.not_found suggestion, no USB device</comment>
         <translation>Použite kábel, ktorý prenáša dáta, a pripojte J-Link priamo k počítaču.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="232"/>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="266"/>
         <source>The J-Link is connected, but the J-Link Software does not list it.</source>
         <comment>probe.not_found cause, device connected</comment>
         <translation>J-Link je pripojený, ale J-Link Software ho nevypisuje.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="236"/>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="270"/>
         <source>Close other programs that use the J-Link, unplug it and plug it in again. If it stays, check it with SEGGER J-Link Commander.</source>
         <comment>probe.not_found suggestion, device connected</comment>
         <translation>Zatvorte ostatné programy, ktoré J-Link používajú, odpojte ho a znova pripojte. Ak problém pretrváva, skontrolujte ho programom SEGGER J-Link Commander.</translation>
@@ -9902,23 +9920,23 @@ Zdieľanie sa ukončí po 30 minútach bez aktivity alebo po 8 hodinách.</trans
         <translation>J-Link Software %1 je príliš starý.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="105"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="85"/>
         <source>The J-Link %1 is a network J-Link; network J-Links are not supported for sessions yet.</source>
         <translation>J-Link %1 je sieťový J-Link; sieťové J-Linky zatiaľ nie sú pre relácie podporované.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="108"/>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="122"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="87"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="143"/>
         <source>No J-Link probe with serial number %1 found.</source>
         <translation>Programátor J-Link so sériovým číslom %1 sa nenašiel.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="274"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="295"/>
         <source>The device has no power (%1 mV).</source>
         <translation>Zariadenie nemá napájanie (%1 mV).</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="283"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="304"/>
         <source>Could not connect to the device&apos;s %1 MCU.</source>
         <translation>K MCU %1 zariadenia sa nepodarilo pripojiť.</translation>
     </message>
