@@ -37,6 +37,10 @@ If no probe is found, the page says **No J-Link probe found** and whether the J-
 USB cable, and on Linux the udev rule ([Installing](install.md#usb-access-to-the-j-link)). `hwio doctor` checks all of
 it.
 
+**Guide me** on that page, or **Not sure how to connect? Guide me** below the probe list, opens the Connect
+wizard: it helps you choose the probe, connect the cable and the power, checks the connection and then connects the
+tab.
+
 ### Connection options
 
 **⋯** (**Advanced**) in the device bar holds the options of this probe. HARDWARIO Monitor remembers them per probe
@@ -61,7 +65,8 @@ Each device is a tab; up to 8 can be open. <kbd>Ctrl</kbd>+<kbd>T</kbd> or **+**
 The rail on the left switches the pages of the tab: **Console** (<kbd>Ctrl</kbd>+<kbd>1</kbd>) and **Flash**
 (<kbd>Ctrl</kbd>+<kbd>2</kbd>). **Settings** (<kbd>Ctrl</kbd>+<kbd>,</kbd>) opens as a tab of its own.
 
-At the next start the tabs come back, disconnected (**Settings → General → Reopen tabs at start**).
+The app always starts with one **New device** tab (**Choose a device to connect**); the tabs of the last session are
+not reopened.
 
 Only one window of the app runs at a time. Starting it again brings the open window to the front.
 
@@ -74,7 +79,7 @@ Only one window of the app runs at a time. Starting it again brings the open win
 
 | Section | What is there |
 |---|---|
-| **General** | **Mode** (Basic, Advanced, Expert), **Language** (System, English, Čeština, Deutsch, Polski, Slovenčina), **Theme** (System, Light, Dark), **Reopen tabs at start** |
+| **General** | **Mode** (Basic, Advanced, Expert), **Language** (System, English, Čeština, Deutsch, Polski, Slovenčina), **Theme** (System, Light, Dark) |
 | **Console** | font size, timestamps, line wrap, command suggestions, command history, console files and their folder |
 | **J-Link** | the J-Link library (**Automatic** or **Custom path**) and the default connection options |
 | **nRF Util** | the nRF Util program (**Automatic** or **Custom path**), needed only for the LTE modem firmware |
@@ -88,13 +93,14 @@ Changes apply immediately.
 ### Modes
 
 The **Mode** decides how much Settings shows. At the first start (and once after updating from 2.0.0-rc.3 or older)
-the app asks **How do you want to use HARDWARIO Monitor?**: choose a mode and click **Continue**. **Advanced** is
-preselected; if you had **Show expert maintenance actions** on in an older version, **Expert** is. Closing the dialog
-keeps the preselected mode. Change it at any time in **Settings › General › Mode**.
+the first step of the setup wizard, **Welcome**, asks **How do you want to use HARDWARIO Monitor?**: click a mode, or
+select it with <kbd>↑</kbd> / <kbd>↓</kbd>. **Advanced** is preselected; if you had **Show expert maintenance
+actions** on in an older version, **Expert** is. The selected mode is stored when you leave the step in any way:
+**Next**, **Skip setup**, **Cancel**, **×** or <kbd>Esc</kbd>. Change it at any time in **Settings › General › Mode**.
 
 | Shown | Basic | Advanced | Expert |
 |---|---|---|---|
-| **General**: Mode, Language, Theme, Reopen tabs at start | ✓ | ✓ | ✓ |
+| **General**: Mode, Language, Theme | ✓ | ✓ | ✓ |
 | **Console**: font size, timestamps, line wrap, console files, log folder | ✓ | ✓ | ✓ |
 | **Console**: command suggestions, reading the command list, **Remember commands**, **Clear history** | | ✓ | ✓ |
 | **J-Link**: Library, Default speed, Auto-reconnect | | ✓ | ✓ |
@@ -113,9 +119,34 @@ for that visit with the note "Shown because it was needed."; the mode does not c
 **Help** at the bottom of the rail:
 
 - **Keyboard shortcuts (F1)**: every shortcut of the app (also <kbd>Ctrl</kbd>+<kbd>/</kbd>).
+- **Setup wizard…**: checks the J-Link Software, USB access (Linux), nRF Util and the probes.
+- **Connect a device…**: the Connect wizard (probe, cable, power, a live check, connect).
+- **Troubleshoot connection…**: choose the problem; the wizard runs checks and guides you step by step.
+- **Flash firmware (guided)…**: flashes application firmware step by step ([Flashing](flashing.md)).
+
+These three work on the current device tab (from the Settings tab: on the device tab shown last). They work with a
+device connected to this computer: on a [support session](remote-support.md#join-a-session) tab they do not
+open and say so.
 - **Create diagnostic report…**: a zip file for HARDWARIO support ([Privacy](privacy.md#diagnostic-report)).
 - **Documentation ↗**: these pages on GitHub, for the installed version of the app and in the app language (English
   where a page is not translated).
+
+<a id="guides-and-views"></a>
+### Guides and other views
+
+Guides (the setup, Connect, Troubleshooting and guided flash wizards and **Update LTE firmware…**), the diagnostic
+report, the keyboard shortcuts, the J-Link firmware update, **Join support session…** and **Share with support…** open
+in the page area of the tab, next to the rail; the tabs and the rail stay. **×** or <kbd>Esc</kbd> closes them and the page shown before comes back. Switching to
+another tab closes them too, except while they work (the report collecting, the J-Link firmware being written).
+
+While a guide runs you can open the other pages of the tab, for example the console: **Wizard** at the top of the rail
+(and a small badge on the device tab) brings the guide back where it was. Every device tab can run its own guide.
+While the Connect, Troubleshooting or guided flash wizard is open, **Choose another device** of that tab waits until
+you close it: the wizard chooses the tab's device. Connect and disconnect stay available, and the wizard follows them.
+
+The setup wizard covers the page area of every tab while it is open. A guide that runs in a tab goes on underneath
+(its badge stays) and is shown again when the setup wizard closes. Other guides start only after the setup wizard is
+closed (**Finish or close the setup wizard first.**).
 
 When something fails, the app shows what happened, the probable cause (**Probably:**) and what to do
 (**What to do:**). **Details** shows the error code; [Troubleshooting](troubleshooting.md) lists every code.
@@ -133,3 +164,6 @@ hwio doctor                           # check the installation
 ```
 
 See [Command line](cli.md).
+
+`hwio-monitor --version` prints the version of the desktop app and `hwio-monitor --help` its options; neither opens
+a window. On Windows the text appears in the Command Prompt or PowerShell window you started it from.

@@ -33,6 +33,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstddef>
+#include <expected>
 #include <filesystem>
 #include <memory>
 #include <optional>
@@ -63,7 +64,8 @@ TEST(McpAllowList, ParsesItemsAndAll) {
 }
 
 TEST(McpAllowList, UnknownItemIsAUsageError) {
-    for (const char* list : {"flash,format", "connect", "FLASH", "memory_write"}) {
+    for (const char* list : {"flash,format", "connect", "FLASH", "memory_write", "remote-device",
+                             "all,remote-device"}) {
         const auto parsed = parseAllowList(list);
         ASSERT_FALSE(parsed) << list;
         EXPECT_EQ(parsed.error().code, hwio::ErrorCode::UsageInvalidArgument);
@@ -79,12 +81,15 @@ hwio::mcp::ConsentDecision decide(FlagConsentBroker& broker, ConsentCategories c
     const auto cancel = broker.request(std::move(request),
                                        [&decision](auto answer) { decision = std::move(answer); });
     EXPECT_FALSE(cancel);
-    return decision.value_or(hwio::mcp::ConsentDecision{});
+    return decision.value_or(
+        std::unexpected(hwio::makeError(hwio::ErrorCode::InternalUnexpected, "no answer")));
 }
 
 TEST(FlagConsentBroker, DecidesFromTheFlags) {
     FlagConsentBroker broker(ConsentCategory::Flash);
     EXPECT_TRUE(decide(broker, ConsentCategory::Flash));
+    EXPECT_EQ(decide(broker, ConsentCategory::Flash).value_or(hwio::mcp::ConsentGrant::Prompted),
+              hwio::mcp::ConsentGrant::Flag);              // ADR-0377: "allowed_by_flag"
     EXPECT_TRUE(decide(broker, ConsentCategory::Connect)); // always allowed in the CLI
     const auto erase = decide(broker, ConsentCategory::Erase, "erase");
     ASSERT_FALSE(erase);
@@ -121,6 +126,22 @@ TEST(FlagConsentBroker, DecidesFromTheFlags) {
     FlagConsentBroker all(hwio::cli::allDestructiveCategories());
     EXPECT_TRUE(decide(all, ConsentCategories(ConsentCategory::Flash) | ConsentCategory::Erase |
                                 ConsentCategory::MemoryWrite | ConsentCategory::Uicr));
+    EXPECT_FALSE(hwio::cli::allDestructiveCategories().testFlag(ConsentCategory::RemoteDevice));
+
+    // Plan 0062 (ADR-0436): a customer's device is never allowed by a flag, not even when the
+    // broker was given the category.
+    FlagConsentBroker remote(ConsentCategories(ConsentCategory::RemoteDevice) |
+                             ConsentCategory::Flash);
+    const auto device = decide(remote, ConsentCategory::RemoteDevice, "read_log");
+    ASSERT_FALSE(device);
+    EXPECT_EQ(device.error().code, hwio::ErrorCode::McpToolNotAllowed);
+    std::optional<hwio::mcp::ConsentDecision> flash;
+    hwio::mcp::ConsentRequest request;
+    request.tool = "flash";
+    request.categories = ConsentCategory::Flash;
+    request.remoteDevice = true;
+    (void)remote.request(std::move(request), [&flash](auto answer) { flash = std::move(answer); });
+    EXPECT_FALSE(flash.value_or(hwio::mcp::ConsentGrant::Flag).has_value());
 }
 
 // Delivers `parts` one per read call, then the end of input.
@@ -140,8 +161,20 @@ StdinLineReader::ReadFunction chunks(std::vector<std::string> parts) {
 
 TEST(StdinLineSource, DeliversLinesOverlongMarkersAndTheEnd) {
     std::atomic<int> wakeups{0};
-    StdinLineSource source(8, 4, 0, chunks({"one\n", "much too long line\n", "two\r\n"}));
+    // The reader thread starts in the constructor: it reads nothing until the wake-up is set, or
+    // it could queue everything first and never call it.
+    std::atomic<bool> wakeupSet{false};
+    StdinLineSource source(
+        8, 4, 0,
+        [&wakeupSet, read = chunks({"one\n", "much too long line\n", "two\r\n"})](
+            std::span<char> buffer, std::size_t& count) mutable {
+            while (!wakeupSet.load()) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            }
+            return read(buffer, count);
+        });
     source.setWakeup([&wakeups] { ++wakeups; });
+    wakeupSet = true;
     std::vector<hwio::mcp::ILineSource::Line> lines;
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
     while (!source.atEnd() && std::chrono::steady_clock::now() < deadline) {

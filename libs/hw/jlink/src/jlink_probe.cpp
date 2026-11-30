@@ -2,6 +2,7 @@
 
 #include "hwio/core/error.h"
 #include "hwio/core/json.h"
+#include "hwio/core/localized_text.h"
 #include "hwio/core/log.h"
 #include "hwio/core/result.h"
 #include "hwio/hw/jlink/clock.h"
@@ -13,6 +14,7 @@
 #include <QString>
 #include <QStringLiteral>
 #include <QtLogging>
+#include <QtTranslation>
 
 #include <algorithm>
 #include <array>
@@ -98,17 +100,14 @@ Result<ProbeInfo> JLinkProbe::open(std::optional<std::uint32_t> serialNumber, Op
         Error error =
             makeError(ErrorCode::ProbeNotFound, std::format("{} probe(s) listed", probes->size()));
         if (serialNumber) {
-            error.message =
-                isNetworkProbe(*serialNumber)
-                    ? QCoreApplication::translate("hwio::jlink",
-                                                  "The J-Link %1 is a network J-Link; network "
-                                                  "J-Links are not supported for sessions yet.")
-                          .arg(*serialNumber)
-                          .toStdString()
-                    : QCoreApplication::translate("hwio::jlink",
-                                                  "No J-Link probe with serial number %1 found.")
-                          .arg(*serialNumber)
-                          .toStdString();
+            setText(error, ErrorText::Message, "hwio::jlink",
+                    isNetworkProbe(*serialNumber)
+                        ? QT_TRANSLATE_NOOP("hwio::jlink",
+                                            "The J-Link %1 is a network J-Link; network "
+                                            "J-Links are not supported for sessions yet.")
+                        : QT_TRANSLATE_NOOP("hwio::jlink",
+                                            "No J-Link probe with serial number %1 found."),
+                    {*serialNumber});
         }
         return std::unexpected(std::move(error));
     }
@@ -119,10 +118,9 @@ Result<ProbeInfo> JLinkProbe::open(std::optional<std::uint32_t> serialNumber, Op
             makeError(ErrorCode::ProbeNotFound,
                       libraryDetail(std::format("JLINKARM_EMU_SelectByUSBSN({}) returned {}",
                                                 chosen->serialNumber, selected)));
-        error.message = QCoreApplication::translate("hwio::jlink",
-                                                    "No J-Link probe with serial number %1 found.")
-                            .arg(chosen->serialNumber)
-                            .toStdString();
+        setText(error, ErrorText::Message, "hwio::jlink",
+                QT_TRANSLATE_NOOP("hwio::jlink", "No J-Link probe with serial number %1 found."),
+                {chosen->serialNumber});
         return std::unexpected(std::move(error));
     }
     execCommands(mode == OpenMode::Normal ? std::span<const std::string_view>(beforeOpenCommands)
@@ -272,20 +270,18 @@ Status JLinkProbe::connect(std::string_view deviceName, int minTargetMillivolts,
         Error error = makeError(
             ErrorCode::TargetNoPower,
             libraryDetail(std::format("{}; VTref {} mV", lastFailure, status->targetMillivolts)));
-        error.message =
-            QCoreApplication::translate("hwio::jlink", "The device has no power (%1 mV).")
-                .arg(status->targetMillivolts)
-                .toStdString();
+        setText(error, ErrorText::Message, "hwio::jlink",
+                QT_TRANSLATE_NOOP("hwio::jlink", "The device has no power (%1 mV)."),
+                {status->targetMillivolts});
         return std::unexpected(std::move(error));
     }
     Error error = makeError(
         ErrorCode::TargetConnectFailed,
         libraryDetail(status ? std::format("{}; VTref {} mV", lastFailure, status->targetMillivolts)
                              : lastFailure));
-    error.message =
-        QCoreApplication::translate("hwio::jlink", "Could not connect to the device's %1 MCU.")
-            .arg(toQString(deviceName))
-            .toStdString();
+    setText(error, ErrorText::Message, "hwio::jlink",
+            QT_TRANSLATE_NOOP("hwio::jlink", "Could not connect to the device's %1 MCU."),
+            {toQString(deviceName)});
     return std::unexpected(std::move(error));
 }
 
@@ -320,12 +316,12 @@ FirmwareStatus JLinkProbe::firmwareStatus() {
     return *status;
 }
 
-Result<FirmwareStatus> JLinkProbe::updateFirmware() {
+Result<FirmwareUpdateResult> JLinkProbe::updateFirmware() {
     // "before" is read after a Normal open (automatic update disabled before and after Open), so
     // "up to date" never comes from an Open that may have updated the probe itself (review R24).
     const FirmwareStatus before = firmwareStatus();
     if (before == FirmwareStatus::Current) {
-        return before;
+        return FirmwareUpdateResult{.before = before};
     }
     const std::uint32_t serial = m_info.serialNumber;
     close();
@@ -357,8 +353,11 @@ Result<FirmwareStatus> JLinkProbe::updateFirmware() {
     }
     if (before == FirmwareStatus::Unknown) {
         // ADR-0261: the status cannot be compared, so neither can the result; the vendor call's
-        // return value decides (0 = the library had nothing to write: nothing was done).
-        return checksum == 0 ? FirmwareStatus::Current : FirmwareStatus::Unknown;
+        // return value decides (0 = the library had nothing to write: nothing was done). Plan
+        // 0060 B4 (ADR-0428): not verified, so that callers can say so.
+        return FirmwareUpdateResult{.before = checksum == 0 ? FirmwareStatus::Current
+                                                            : FirmwareStatus::Unknown,
+                                    .verified = false};
     }
     const FirmwareStatus after = firmwareStatus();
     if (after != FirmwareStatus::Current) {
@@ -368,7 +367,7 @@ Result<FirmwareStatus> JLinkProbe::updateFirmware() {
                                       serial, firmwareStatusId(before), firmwareStatusId(after),
                                       m_info.firmware))));
     }
-    return before;
+    return FirmwareUpdateResult{.before = before};
 }
 
 bool JLinkProbe::isNetworkProbe(std::uint32_t serialNumber) {

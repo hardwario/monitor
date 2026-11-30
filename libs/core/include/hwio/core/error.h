@@ -130,6 +130,11 @@ enum class ErrorCode : std::uint8_t {
     TargetOtherConnector,
     // rc.3 HIL H5 (plan/features/0033-rc2-feedback.md, ADR-0273)
     TargetResetDuringUpdate,
+    // rc.4 STM32 flashing (plan/features/0039-stm32-flashing.md, ADR-0275, ADR-0276, ADR-0280)
+    TargetWrongChip,
+    TargetPermanentlyProtected,
+    TargetUnlockFailed,
+    FirmwareBinAddressRequired,
     // Remote support session (plan/features/0044-remote-support-session.md, ADR-0334..0336)
     RemoteRelayUnreachable,
     RemoteCodeInvalid,
@@ -142,6 +147,15 @@ enum class ErrorCode : std::uint8_t {
     RemoteProtocolError,
     // ADR-0363: a remote LTE update that updated the LTE MCU but did not write the application back
     RemoteApplicationNotRestored,
+    // rc.4 issue #9 (plan/features/0051-rc4-issues-5-11.md, ADR-0383): nRF Util LOW_VOLTAGE
+    TargetLowVoltage,
+    // Plan 0059 (ADR-0414, ADR-0416): remote sessions for every device profile
+    RemoteTargetUnsupported,
+    RemoteCommandRefused,
+    // Plan 0062 (ADR-0438): an AI client's command on a joined remote tab (support's side only;
+    // never sent over the wire)
+    RemoteCommandNotDelivered,
+    RemoteWaitingForCustomer,
 };
 
 // Wizards the UI can offer to fix an error (M4). Serialized as kebab-case ids.
@@ -152,6 +166,7 @@ enum class WizardId : std::uint8_t {
     Troubleshooting,
     BlePairing,
     LteUpdate, // plan 0033 (ADR-0234): the guided LTE firmware update
+    LrwUpdate, // plan 0040 (ADR-0352): the guided LoRaWAN module operations (GUI)
 };
 
 struct ErrorInfo {
@@ -422,6 +437,18 @@ inline constexpr std::array errorTable{
     ErrorInfo{.code = ErrorCode::TargetResetDuringUpdate,
               .id = "target.reset_during_update",
               .category = ErrorCategory::Target},
+    ErrorInfo{.code = ErrorCode::TargetWrongChip,
+              .id = "target.wrong_chip",
+              .category = ErrorCategory::Target},
+    ErrorInfo{.code = ErrorCode::TargetPermanentlyProtected,
+              .id = "target.permanently_protected",
+              .category = ErrorCategory::Target},
+    ErrorInfo{.code = ErrorCode::TargetUnlockFailed,
+              .id = "target.unlock_failed",
+              .category = ErrorCategory::Target},
+    ErrorInfo{.code = ErrorCode::FirmwareBinAddressRequired,
+              .id = "firmware.bin_address_required",
+              .category = ErrorCategory::Firmware},
     ErrorInfo{.code = ErrorCode::RemoteRelayUnreachable,
               .id = "remote.relay_unreachable",
               .category = ErrorCategory::Network},
@@ -452,6 +479,21 @@ inline constexpr std::array errorTable{
     ErrorInfo{.code = ErrorCode::RemoteApplicationNotRestored,
               .id = "remote.application_not_restored",
               .category = ErrorCategory::Cancelled},
+    ErrorInfo{.code = ErrorCode::TargetLowVoltage,
+              .id = "target.low_voltage",
+              .category = ErrorCategory::Target},
+    ErrorInfo{.code = ErrorCode::RemoteTargetUnsupported,
+              .id = "remote.target_unsupported",
+              .category = ErrorCategory::Usage},
+    ErrorInfo{.code = ErrorCode::RemoteCommandRefused,
+              .id = "remote.command_refused",
+              .category = ErrorCategory::Usage},
+    ErrorInfo{.code = ErrorCode::RemoteCommandNotDelivered,
+              .id = "remote.command_not_delivered",
+              .category = ErrorCategory::Timeout},
+    ErrorInfo{.code = ErrorCode::RemoteWaitingForCustomer,
+              .id = "remote.waiting_for_customer",
+              .category = ErrorCategory::Cancelled},
 };
 
 // Compile-time checks of errorTable (ids unique and well-formed, index == enum value, every
@@ -476,7 +518,13 @@ struct Error {
     std::string message;    // what happened (translated, UTF-8)
     std::string cause;      // why it probably happened (translated, UTF-8)
     std::string suggestion; // what the user should do (translated, UTF-8)
-    std::string detail;     // technical detail: codes, paths, versions (not translated)
+    // Plan 0050 (ADR-0374): the same three texts in English (the source text with the same
+    // arguments), sent over MCP (ADR-0103). Set together with the translated text by makeError()
+    // and hwio::setText() (localized_text.h); never set only one of a pair.
+    std::string messageEn;
+    std::string causeEn;
+    std::string suggestionEn;
+    std::string detail; // technical detail: codes, paths, versions (not translated)
     std::optional<WizardId> wizard;
 
     // ADR-0177: hwio::Error is the error type of every meta-registered Result<T> (signal
@@ -485,9 +533,16 @@ struct Error {
 };
 
 // Error with the default texts of `code`, translated into the current process language
-// (context "hwio::core", ADR-0027). The texts have no placeholders; values such as paths go into
-// `detail`. Call sites that know more use the full hwio::fail(code, message, cause, ...).
+// (context "hwio::core", ADR-0027), and their English source (messageEn, ..., ADR-0374). The texts
+// have no placeholders; values such as paths go into `detail`. Call sites that know more replace
+// a text with hwio::setText() (localized_text.h), which sets both languages.
 [[nodiscard]] Error makeError(ErrorCode code, std::string detail = {});
+
+// ADR-0383: the suggestion of an LTE update failure inside the guided update (GUI wizard,
+// `--guided`, remote): firmware.modem_update_failed and target.low_voltage get "Check the power
+// supply of the CHESTER and the J-Link cable on the LTE connector, then click Try again." (never
+// "use the guided update"); every other error is returned unchanged.
+[[nodiscard]] Error withGuidedLteSuggestion(Error error);
 
 // `cancelled` because the reader of the result stream went away (e.g. `hwio ... --json | head`, a
 // closed stdout; review R32, R44): the default cause and suggestion of `cancelled` with the message

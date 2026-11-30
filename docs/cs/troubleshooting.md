@@ -9,6 +9,11 @@ Tato stránka vám pomůže, když něco nefunguje. Začíná nejčastějšími 
 Každá chyba má krátkou zprávu, pravděpodobnou příčinu a doporučení.
 
 - **Desktopová aplikace (`hwio-monitor`):** panel chyby ukazuje zprávu, **Pravděpodobně:** (příčinu) a **Co dělat:** (doporučení) a tlačítko pro další krok, například **Znovu připojit**, **Otevřít nastavení** nebo **Zkusit znovu**. **Podrobnosti** ukážou kód chyby (například `probe.not_found`) a technické podrobnosti; **Kopírovat** je zkopíruje. **Další informace ↗** otevře popis kódu chyby na této stránce.
+- **Pomozte mi to vyřešit** v panelu chyby otevře průvodce pro danou chybu: průvodce připojením, průvodce nastavením,
+  nahrávání s průvodcem nebo téma řešení potíží pro danou chybu. **Nápověda** › **Řešit potíže s připojením…** nabídne
+  časté problémy. Průvodci se otevřou v ploše stránky karty ([Průvodci a další
+  zobrazení](getting-started.md#guides-and-views)); na kartě relace podpory nejsou průvodce připojením, průvodce řešením
+  potíží a nahrávání s průvodcem k dispozici.
 - **CLI (`hwio`):** chyba se vypíše na stderr. CLI vypisuje vždy anglicky:
 
   ```text
@@ -47,7 +52,7 @@ Kódy chyb: [`dependency.jlink_not_found`](#dependency.jlink_not_found), [`depen
 
 ### Oprávnění USB v Linuxu
 
-V Linuxu potřebuje váš uživatelský účet přístup k J-Linku přes USB. Balíček `.deb` k tomu instaluje pravidlo udev; u jiných instalací ho nainstalujte sami podle [Přístup k J-Linku přes USB](install.md#přístup-k-j-linku-přes-usb). Potom J-Link odpojte a znovu připojte a spusťte `hwio doctor`. Některé texty chyb zmiňují průvodce nastavením; ten zatím není k dispozici, postupujte proto podle stránky o instalaci.
+V Linuxu potřebuje váš uživatelský účet přístup k J-Linku přes USB. Balíček `.deb` k tomu instaluje pravidlo udev; u jiných instalací ho nainstalujte sami podle [Přístup k J-Linku přes USB](install.md#přístup-k-j-linku-přes-usb). Potom J-Link odpojte a znovu připojte a spusťte `hwio doctor`. V desktopové aplikaci použijte **Nápověda** › **Průvodce nastavením…**: zkontroluje přístup přes USB a ukáže příkazy pro pravidlo.
 
 Kódy chyb: [`usb.access_denied`](#usb.access_denied), [`usb.world_accessible`](#usb.world_accessible).
 
@@ -80,9 +85,10 @@ Kódy chyb: [`target.rtt_not_found`](#target.rtt_not_found), [`target.rtt_buffer
 - Zkontrolujte kabely a napájení a potom flashujte znovu.
 - Pokud ověření selhává opakovaně, nastavte nižší rychlost J-Linku.
 - Pokud je MCU chráněný proti čtení, obnovte ho (recover). Obnovení smaže celý MCU, včetně UICR a bloku informací o produktu. Viz [Obnovení (recover)](flashing.md#obnovení-recover).
+- U čipu STM32: pokud je čip chráněný proti čtení (RDP úroveň 1), odemkněte ho; odemčení smaže celý čip, včetně datové EEPROM. Zkontrolujte, že jste zvolili správný čip. Viz [Flashování čipů STM32](flashing.md#stm32-chips).
 - Pokud firmware zapisuje také do UICR, povolte to záměrně: **Povolit zápis UICR** na stránce **Nahrát FW**, nebo `--allow-uicr` v CLI. Viz [UICR a blok informací o produktu](flashing.md#uicr-a-blok-informací-o-produktu).
 
-Kódy chyb: [`target.protected`](#target.protected), [`target.program_failed`](#target.program_failed), [`firmware.verify_failed`](#firmware.verify_failed), [`firmware.uicr_in_image`](#firmware.uicr_in_image), [`firmware.out_of_range`](#firmware.out_of_range), [`target.recover_failed`](#target.recover_failed).
+Kódy chyb: [`target.protected`](#target.protected), [`target.program_failed`](#target.program_failed), [`firmware.verify_failed`](#firmware.verify_failed), [`firmware.uicr_in_image`](#firmware.uicr_in_image), [`firmware.out_of_range`](#firmware.out_of_range), [`target.recover_failed`](#target.recover_failed), [`target.wrong_chip`](#target.wrong_chip), [`target.permanently_protected`](#target.permanently_protected), [`target.unlock_failed`](#target.unlock_failed), [`firmware.bin_address_required`](#firmware.bin_address_required).
 
 <a id="the-j-link-is-on-the-lte-connector"></a>
 ### J-Link je na konektoru LTE
@@ -96,14 +102,19 @@ Kód chyby: [`target.other_connector`](#target.other_connector).
 
 Obyčejná aktualizace LTE (`hwio chester lte flash`, nebo balíček, firmware modemu či aplikace pro MCU LTE) nechá aplikaci na aplikačním MCU běžet. Když MCU LTE chvíli neodpovídá, aplikační firmware CHESTER ho resetuje přes jeho resetovací pin a aktualizace se přeruší. Aplikace pak přečte důvod resetu MCU LTE a nahlásí **MCU LTE byl během aktualizace resetován.** Použijte místo toho průvodce: **Aktualizovat firmware LTE…** na stránce **Nahrát FW**, nebo `hwio chester lte flash --guided`. Průvodce uloží kopii aplikace, smaže ji, aktualizuje MCU LTE a aplikaci zapíše zpět. Viz [aktualizace firmwaru LTE](flashing.md#aktualizace-firmwaru-lte).
 
-Kód chyby: [`target.reset_during_update`](#target.reset_during_update).
+V průvodci aktualizací se aplikace nejdřív smaže, takže MCU LTE resetovat nemůže: neúspěšný krok tam ponechá svou
+vlastní chybu (důvod resetu se jen zapíše do logu). Když nRF Util ohlásí **LOW_VOLTAGE** (například „Failed to
+configure Coresight: LOW_VOLTAGE“), chyba je [`target.low_voltage`](#target.low_voltage): zkontrolujte napájení nebo
+baterie zařízení CHESTER a kabel J-Linku na konektoru LTE a potom klikněte na **Zkusit znovu**.
+
+Kódy chyb: [`target.reset_during_update`](#target.reset_during_update), [`target.low_voltage`](#target.low_voltage).
 
 <a id="remote-support-session-problems"></a>
 ### Problémy s relací vzdálené podpory
 
 HARDWARIO Monitor se k serveru podpory `terminal.hardwario.com` připojuje přes `wss` (HTTPS, port 443). Firewall nebo proxy, které blokují WebSockety, znemožní sdílení i připojení k relaci. Pokud stejný kód relace používá někdo jiný (velmi vzácné), sdílení se z bezpečnostních důvodů ukončí: zahajte ho znovu a dostanete nový kód. Kdo se připojí a do 2 minut nedostane povolení (nebo je odmítnut), musí zákazníka požádat, aby sdílení zahájil znovu. Viz [Vzdálená podpora](remote-support.md).
 
-Kódy chyb: [`remote.relay_unreachable`](#remote.relay_unreachable), [`remote.code_invalid`](#remote.code_invalid), [`remote.code_collision`](#remote.code_collision), [`remote.join_not_allowed`](#remote.join_not_allowed), [`remote.host_ended`](#remote.host_ended), [`remote.operation_denied`](#remote.operation_denied), [`remote.operation_unsupported_peer`](#remote.operation_unsupported_peer), [`remote.firmware_not_in_catalog`](#remote.firmware_not_in_catalog), [`remote.protocol_error`](#remote.protocol_error), [`remote.application_not_restored`](#remote.application_not_restored).
+Kódy chyb: [`remote.relay_unreachable`](#remote.relay_unreachable), [`remote.code_invalid`](#remote.code_invalid), [`remote.code_collision`](#remote.code_collision), [`remote.join_not_allowed`](#remote.join_not_allowed), [`remote.host_ended`](#remote.host_ended), [`remote.operation_denied`](#remote.operation_denied), [`remote.operation_unsupported_peer`](#remote.operation_unsupported_peer), [`remote.firmware_not_in_catalog`](#remote.firmware_not_in_catalog), [`remote.protocol_error`](#remote.protocol_error), [`remote.application_not_restored`](#remote.application_not_restored), [`remote.target_unsupported`](#remote.target_unsupported), [`remote.command_refused`](#remote.command_refused), [`remote.command_not_delivered`](#remote.command_not_delivered), [`remote.waiting_for_customer`](#remote.waiting_for_customer).
 
 <a id="lte-modem-firmware-needs-nrf-util"></a>
 ### Firmware modemu LTE potřebuje nRF Util
@@ -310,7 +321,9 @@ V Linuxu jsou častou příčinou chybějící oprávnění k USB; viz [Přístu
 - **Pravděpodobně:** Firmware J-Linku se liší od firmwaru dodávaného s J-Link Software.
 - **Co dělat:** Spusťte `hwio jlink update-firmware`.
 
-Jde o varování; J-Link dál funguje. Hlásí to také `hwio doctor`. V HARDWARIO Monitoru nabízí pruh nad konzolí **Odpojit a aktualizovat…**: karta se odpojí, dialog ukáže současný a nový firmware a po **Aktualizovat** se J-Link aktualizuje (asi 10–30 s; neodpojujte ho) a karta se znovu připojí. **Teď ne** skryje pruh pro tento J-Link do zavření aplikace. Když je firmware sondy novější než knihovna, zpráva zní „Firmware J-Linku je novější než knihovna J-Link.“ V takovém případě místo toho aktualizujte J-Link Software.
+Jde o varování; J-Link dál funguje. Hlásí to také `hwio doctor`. V HARDWARIO Monitoru nabízí pruh nad konzolí **Odpojit a aktualizovat…**: karta se odpojí, stránka ukáže současný a nový firmware a po **Aktualizovat** se J-Link aktualizuje (asi 10–30 s; neodpojujte ho) a karta se znovu připojí. **Teď ne** skryje pruh pro tento J-Link do zavření aplikace. Když je firmware sondy novější než knihovna, zpráva zní „Firmware J-Linku je novější než knihovna J-Link.“ V takovém případě místo toho aktualizujte J-Link Software.
+
+Když firmware J-Linku nejde porovnat s firmwarem knihovny, `hwio doctor` ukáže „J-Link firmware: Could not be verified“ a diagnostika v HARDWARIO Monitoru **Nelze ověřit**: přeskočená kontrola, ne varování; J-Link dál funguje. `hwio jlink update-firmware` pak nechá rozhodnout knihovnu J-Link; když nemá co zapsat, příkaz napíše, že verzi nešlo porovnat. Když J-Link používá karta HARDWARIO Monitoru, diagnostika ukáže stav, který karta zjistila při připojení, místo „Nezkontrolováno: J-Link se používá“.
 
 <a id="probe.firmware_update_failed"></a>
 #### `probe.firmware_update_failed`
@@ -340,7 +353,7 @@ Nastává, když se během běhu konzole ztratí spojení USB s J-Linkem. Automa
 - **Pravděpodobně:** Chybí pravidlo udev pro zařízení SEGGER.
 - **Co dělat:** Nainstalujte pravidlo udev zobrazené v průvodci nastavením a potom J-Link znovu připojte. Pravidlo dává přístup jen uživateli přihlášenému přímo u tohoto počítače; uživatelé připojení jen přes SSH potřebují vlastní pravidlo udev.
 
-Jen Linux. Průvodce nastavením zmíněný v textu zatím není k dispozici: nainstalujte pravidlo udev podle [Přístup k J-Linku přes USB](install.md#přístup-k-j-linku-přes-usb) a potom to zkontrolujte příkazem `hwio doctor`.
+Jen Linux. V desktopové aplikaci otevře **Pomozte mi to vyřešit** nebo **Nápověda** › **Průvodce nastavením…** průvodce nastavením v kroku Přístup přes USB s příkazy; bez aplikace nainstalujte pravidlo udev podle [Přístup k J-Linku přes USB](install.md#přístup-k-j-linku-přes-usb) a potom to zkontrolujte příkazem `hwio doctor`.
 
 <a id="probe.held_by_program"></a>
 #### `probe.held_by_program`
@@ -370,7 +383,7 @@ Zařízení Bluetooth se zamykají stejně jako J-Linky. Zpráva může uvádět
 - **Pravděpodobně:** Pravidlo udev, obvykle /etc/udev/rules.d/99-jlink.rules ze SEGGER J-Link Software, zpřístupňuje programátor všem účtům.
 - **Co dělat:** Odstraňte toto pravidlo (nebo jeho MODE="0666"), nainstalujte pravidlo zobrazené v průvodci nastavením a potom J-Link znovu připojte. Aktualizace J-Link Software může pravidlo nainstalovat znovu.
 
-Varování z `hwio doctor` v Linuxu. Průvodce nastavením zmíněný v textu zatím není k dispozici: nainstalujte pravidlo podle [Přístup k J-Linku přes USB](install.md#přístup-k-j-linku-přes-usb).
+Varování z `hwio doctor` v Linuxu. V desktopové aplikaci ukáže **Nápověda** › **Průvodce nastavením…** příkazy v kroku Přístup přes USB; bez aplikace nainstalujte pravidlo podle [Přístup k J-Linku přes USB](install.md#přístup-k-j-linku-přes-usb).
 
 <a id="category-target"></a>
 ### Cílové zařízení (návratový kód 6)
@@ -483,7 +496,17 @@ U CHESTER zní zpráva „J-Link je připojen k MCU LTE.“, příčina „Konzo
 - **Pravděpodobně:** Aplikační firmware na aplikačním MCU resetoval MCU LTE přes jeho resetovací pin, zatímco se MCU LTE aktualizoval.
 - **Co dělat:** Použijte průvodce aktualizací, který nejdřív zastaví aplikaci: Nahrát FW › Aktualizovat firmware LTE… v desktopové aplikaci, nebo `hwio chester lte flash --guided`.
 
-Po neúspěšném kroku aktualizace LTE byl v registru důvodu resetu MCU LTE nastaven bit resetovacího pinu. Podrobnosti obsahují původní chybu (například `target.program_failed` nebo `firmware.modem_update_failed`) a hodnotu registru. Viz [Aktualizace LTE selže: MCU LTE byl resetován](#the-lte-update-fails-the-lte-mcu-was-reset).
+Po neúspěšném kroku aktualizace LTE byl v registru důvodu resetu MCU LTE nastaven bit resetovacího pinu. Podrobnosti obsahují původní chybu (například `target.program_failed` nebo `firmware.modem_update_failed`) a hodnotu registru. Viz [Aktualizace LTE selže: MCU LTE byl resetován](#the-lte-update-fails-the-lte-mcu-was-reset). Hlásí ji jen obyčejná aktualizace LTE; v průvodci aktualizací zůstane původní chyba.
+
+<a id="target.low_voltage"></a>
+#### `target.low_voltage`
+
+**MCU LTE hlásí příliš nízké napájecí napětí.**
+
+- **Pravděpodobně:** Zařízení CHESTER nemá dostatečné napájení (baterie, zdroj) nebo kabel J-Linku nepropojuje referenci napájení.
+- **Co dělat:** Zkontrolujte napájení nebo baterie zařízení CHESTER a kabel J-Linku na konektoru a potom to zkuste znovu.
+
+nRF Util při nahrávání firmwaru modemu ohlásil LOW_VOLTAGE („Failed to configure Coresight: LOW_VOLTAGE“); jeho výstup je v **Podrobnosti**. V průvodci aktualizací zní doporučení „Zkontrolujte napájení zařízení CHESTER a kabel J-Linku na konektoru LTE a potom klikněte na Zkusit znovu.“
 
 <a id="target.protected"></a>
 #### `target.protected`
@@ -494,6 +517,8 @@ Po neúspěšném kroku aktualizace LTE byl v registru důvodu resetu MCU LTE na
 - **Co dělat:** Obnovte MCU (tím se vymaže) a pak do něj nahrajte firmware znovu.
 
 Obnovení (recover) ochranu odstraní, ale MCU úplně smaže, včetně bloku informací o produktu. Viz [Obnovení (recover)](flashing.md#obnovení-recover). U konkrétního MCU zní doporučení „Spusťte `hwio <profile> <target> recover` (vymaže MCU).“; v desktopové aplikaci použijte **Obnovit (recover)…** v části **Údržba** na stránce **Nahrát FW** (zobrazí se v režimu Expertní, **Nastavení › Obecné › Režim**, nebo jednou, když vás tam pošle průvodce řešením problémů).
+
+U čipu STM32 (RDP úroveň 1) zní zpráva „Čip je chráněný proti čtení (RDP úroveň 1). Odemčení smaže celý čip, včetně jeho datové EEPROM.“ a doporučení „Odemkněte čip (tím se smaže): `hwio stm32 unlock --chip <chip>`.“ V desktopové aplikaci stiskněte **Odemknout…** v chybě nebo **Odemknout (smazat)…** v části **Údržba**. Firmware v čipu se ztratí a předem ho nejde zálohovat. Viz [Flashování čipů STM32](flashing.md#stm32-chips).
 
 <a id="target.program_failed"></a>
 #### `target.program_failed`
@@ -623,7 +648,7 @@ Zpráva může uvádět zařízení, například „Spojení Bluetooth s `<name>
 - **Pravděpodobně:** Registry lze číst jen při zastaveném jádru.
 - **Co dělat:** Nejprve zastavte jádro.
 
-Pochází z `hwio chester app regs` (nebo `lte regs`) a ze serveru MCP (`hwio mcp`). Nejprve zastavte jádro příkazem `hwio chester app halt`.
+Pochází z `hwio chester app regs` (nebo `lte regs`) a ze serveru MCP (`hwio mcp`). Použijte `hwio chester app regs --halt`: zastaví CPU jen na dobu čtení a pak ho nechá znovu běžet (v MCP `read_registers` s `halt: true`). Předchozí `hwio chester app halt` nepomůže, protože při připojení dalšího příkazu CPU opět běží.
 
 <a id="target.address_out_of_range"></a>
 #### `target.address_out_of_range`
@@ -644,6 +669,36 @@ Pochází z `mem read`, `mem write` a ze serveru MCP (`hwio mcp`). Příčina m�
 - **Co dělat:** Zkontrolujte adresu a zkuste to znovu po resetu.
 
 Pochází z `mem read`, `mem write` a ze serveru MCP (`hwio mcp`).
+
+<a id="target.wrong_chip"></a>
+#### `target.wrong_chip`
+
+**Připojený čip není ten zvolený.**
+
+- **Pravděpodobně:** Programátor je připojený k jinému čipu, nebo byl zvolen jiný čip.
+- **Co dělat:** Zkontrolujte, že je kabel na správném konektoru, nebo zvolte nalezený čip.
+
+Čip STM32: jeho ID nebo velikost paměti flash neodpovídá zvolenému čipu. Zpráva uvádí nalezený čip, například „Připojený čip je `<found>` (ID `<0x447>`), ne zvolený `<chip>`.“, a doporučení uvádí jeho ID pro `--chip`. Když je nalezený čip v seznamu, desktopová aplikace nabídne **Použít &lt;nalezený čip&gt;**, které přepne čip karty. Viz [Flashování čipů STM32](flashing.md#stm32-chips).
+
+<a id="target.permanently_protected"></a>
+#### `target.permanently_protected`
+
+**Tento čip je trvale zamčený (RDP úroveň 2) a nelze ho přeprogramovat.**
+
+- **Pravděpodobně:** Jeho ochrana proti čtení byla nastavena na úroveň 2, kterou nelze vrátit.
+- **Co dělat:** Vyměňte čip nebo modul.
+
+RDP úroveň 2 čipu STM32 natrvalo vypne ladicí přístup; nemůže ji odstranit HARDWARIO Monitor ani žádný jiný nástroj.
+
+<a id="target.unlock_failed"></a>
+#### `target.unlock_failed`
+
+**Odemčení čipu selhalo.**
+
+- **Pravděpodobně:** Ochrana proti čtení nebyla odstraněna včas, nebo se ztratilo spojení.
+- **Co dělat:** Vypněte a zapněte napájení desky, zkontrolujte připojení a odemkněte čip znovu.
+
+Odemčení čeká až 60 s, než se čip smaže a vrátí se na RDP úroveň 0. Použijte **Odemknout (smazat)…** v části **Údržba** na stránce **Nahrát FW**, nebo `hwio stm32 unlock`. Viz [Flashování čipů STM32](flashing.md#stm32-chips).
 
 <a id="category-firmware"></a>
 ### Firmware (návratový kód 7)
@@ -724,7 +779,7 @@ Zobrazí se, když flashujete podle 32místného ID firmwaru. Zpráva může uv�
 - **Pravděpodobně:** Zip s firmwarem modemu je chybný, spojení bylo přerušeno nebo nRF Util ohlásil chybu (viz Podrobnosti).
 - **Co dělat:** Zkontrolujte kabel a napájení a nahrajte firmware modemu znovu.
 
-Firmware modemu LTE zapisuje nRF Util; jeho výstup je v **Podrobnosti**. Viz [Nordic nRF Util](install.md#nordic-nrf-util-jen-firmware-modemu-lte).
+Firmware modemu LTE zapisuje nRF Util; jeho výstup je v **Podrobnosti**. Viz [Nordic nRF Util](install.md#nordic-nrf-util-jen-firmware-modemu-lte). V průvodci aktualizací zní doporučení „Zkontrolujte napájení zařízení CHESTER a kabel J-Linku na konektoru LTE a potom klikněte na Zkusit znovu.“
 
 <a id="firmware.checksum_mismatch"></a>
 #### `firmware.checksum_mismatch`
@@ -735,6 +790,16 @@ Firmware modemu LTE zapisuje nRF Util; jeho výstup je v **Podrobnosti**. Viz [N
 - **Co dělat:** Zkuste to znovu; pokud se to opakuje, nahlaste to společnosti HARDWARIO.
 
 Stažený soubor neodpovídal kontrolnímu součtu z katalogu, proto nebyl použit. Desktopová aplikace může ukázat „Stažený soubor je poškozený. Zkuste to znovu.“
+
+<a id="firmware.bin_address_required"></a>
+#### `firmware.bin_address_required`
+
+**Pro tento soubor .bin je potřeba počáteční adresa.**
+
+- **Pravděpodobně:** Soubor .bin obsahuje jen bajty, ne to, kam patří.
+- **Co dělat:** Zadejte počáteční adresu (například 0x08000000).
+
+V desktopové aplikaci zadejte **Počáteční adresu** na kartě firmwaru; v CLI použijte `--address` (`hwio stm32 flash` má výchozí začátek paměti flash, `0x08000000`); přes MCP argument `address`.
 
 <a id="category-network"></a>
 ### Síť (návratový kód 8)
@@ -846,7 +911,7 @@ Pochází z kontroly aktualizací, když je odpověď z GitHubu větší, než j
 - **Pravděpodobně:** Cesta je chybná nebo byl soubor přesunut či smazán.
 - **Co dělat:** Zkontrolujte cestu k souboru (viz Podrobnosti).
 
-Cesta je v **Podrobnosti**. U serveru MCP (`hwio mcp`) může zpráva znít "The `<what>` `<dir>` does not exist." u volby se složkou, například `--dump-dir`.
+Cesta je v **Podrobnosti**. U serveru MCP (`hwio mcp`) může zpráva znít "The `<what>` `<dir>` does not exist." u volby se složkou, například `--dump-dir`. U `hwio chester app flash` a `hwio chester lte flash` jmenuje soubor firmwaru, který neexistuje, například "The file `<path>` does not exist."
 
 <a id="io.read_failed"></a>
 #### `io.read_failed`
@@ -968,6 +1033,44 @@ Zpráva obvykle přesně uvádí, která hodnota je chybná, například chybná
 - **Co dělat:** Požádejte zákazníka, aby konzoli sdílel z aplikace HARDWARIO Monitor.
 
 Také když zákazník sdílí konzoli přes Bluetooth, která flashování nemá.
+
+<a id="remote.target_unsupported"></a>
+#### `remote.target_unsupported`
+
+**Zařízení zákazníka takový cíl nemá, nebo tato operace na něm není vzdáleně dostupná.**
+
+- **Pravděpodobně:** Zařízení nebo jeho firmware ji v relaci vzdálené podpory nepodporuje.
+- **Co dělat:** Zvolte jinou operaci, nebo požádejte zákazníka, aby ji provedl lokálně.
+
+Podpora se starší verzí HARDWARIO Monitor místo toho vidí `remote.operation_denied`.
+
+<a id="remote.command_refused"></a>
+#### `remote.command_refused`
+
+**Monitor zákazníka tento příkaz odmítl.**
+
+- **Pravděpodobně:** Četl by nebo měnil klíče či identitu zařízení, což v relaci vzdálené podpory není možné.
+- **Co dělat:** Pokud je opravdu potřeba, požádejte zákazníka, aby jej spustil lokálně.
+
+<a id="remote.command_not_delivered"></a>
+#### `remote.command_not_delivered`
+
+**Aplikace zákazníka příkaz do zařízení nepředala.**
+
+- **Pravděpodobně:** Ještě nemáte v relaci povolení, bylo odesláno příliš mnoho příkazů za sekundu, nebo je relace zaneprázdněná.
+- **Co dělat:** Chvíli počkejte a zkuste to znovu.
+
+Tuto chybu dostane jen klient AI, který pracuje se zařízením zákazníka přes váš HARDWARIO Monitor.
+
+<a id="remote.waiting_for_customer"></a>
+#### `remote.waiting_for_customer`
+
+**Zákazník vás do relace ještě nepustil.**
+
+- **Pravděpodobně:** HARDWARIO Monitor zákazníka se zákazníka zeptá, než podpora může posílat příkazy.
+- **Co dělat:** Požádejte zákazníka, aby vás pustil, a zkuste to znovu.
+
+Tuto chybu dostane jen klient AI, který pracuje se zařízením zákazníka přes váš HARDWARIO Monitor.
 
 <a id="usage.confirmation_required"></a>
 #### `usage.confirmation_required`
