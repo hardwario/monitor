@@ -113,8 +113,85 @@ TEST_F(Probe, UnknownSerialNumberIsNotFound) {
     const auto info = probe().open(333U);
     ASSERT_FALSE(info);
     EXPECT_EQ(info.error().code, ErrorCode::ProbeNotFound);
-    EXPECT_EQ(info.error().message, "No J-Link probe with serial number 333 found.");
+    EXPECT_EQ(info.error().message, "No J-Link with serial number 333 is connected.");
     EXPECT_EQ(info.error().wizard, hwio::WizardId::ConnectDevice);
+}
+
+// Plan 0060 B3 (D10, feedback item 10): `-n` with a J-Link that is not connected while others
+// are: the cause lists the connected serial numbers, the suggestion offers them.
+TEST_F(Probe, NotFoundListsConnectedSerialNumbers) {
+    const auto info = probe().open(333U);
+    ASSERT_FALSE(info);
+    const hwio::Error& error = info.error();
+    EXPECT_EQ(error.code, ErrorCode::ProbeNotFound);
+    EXPECT_EQ(error.message, "No J-Link with serial number 333 is connected.");
+    EXPECT_EQ(error.cause, "Connected J-Links: 111, 222.");
+    EXPECT_EQ(error.suggestion, "Use one of these serial numbers, or connect the J-Link 333.");
+    // Both languages (ADR-0374): MCP sends the English texts.
+    EXPECT_EQ(error.messageEn, error.message);
+    EXPECT_EQ(error.causeEn, error.cause);
+    EXPECT_EQ(error.suggestionEn, error.suggestion);
+    EXPECT_EQ(error.wizard, hwio::WizardId::ConnectDevice);
+    EXPECT_EQ(error.detail, "2 probe(s) listed");
+}
+
+// Plan 0060 B3: at most eight serial numbers are listed, then "…" (the cause's period follows).
+TEST_F(Probe, NotFoundListsAtMostEightSerialNumbers) {
+    std::vector<ProbeInfo> ten;
+    for (std::uint32_t serial = 1; serial <= 10; ++serial) {
+        ten.push_back(ProbeInfo{.serialNumber = serial,
+                                .product = "Test Probe",
+                                .connection = hwio::jlink::Connection::Usb,
+                                .firmware = {}});
+    }
+    ON_CALL(api(), listProbes(_)).WillByDefault(Return(ten));
+    const auto info = probe().open(333U);
+    ASSERT_FALSE(info);
+    EXPECT_EQ(info.error().cause, "Connected J-Links: 1, 2, 3, 4, 5, 6, 7, 8, ….");
+}
+
+// Plan 0060 B3: network J-Links are not listed (sessions use USB J-Links only); with only network
+// J-Links in the list the error keeps its plain texts.
+TEST_F(Probe, NotFoundExcludesNetworkProbes) {
+    ON_CALL(api(), listProbes(_))
+        .WillByDefault(
+            Return(std::vector<ProbeInfo>{ProbeInfo{.serialNumber = 111,
+                                                    .product = "Test Probe",
+                                                    .connection = hwio::jlink::Connection::Usb,
+                                                    .firmware = {}},
+                                          ProbeInfo{.serialNumber = 444,
+                                                    .product = "Network Probe",
+                                                    .connection = hwio::jlink::Connection::Ip,
+                                                    .firmware = {}}}));
+    const auto info = probe().open(333U);
+    ASSERT_FALSE(info);
+    EXPECT_EQ(info.error().cause, "Connected J-Links: 111.");
+
+    ON_CALL(api(), listProbes(_))
+        .WillByDefault(
+            Return(std::vector<ProbeInfo>{ProbeInfo{.serialNumber = 444,
+                                                    .product = "Network Probe",
+                                                    .connection = hwio::jlink::Connection::Ip,
+                                                    .firmware = {}}}));
+    JLinkProbe other(api(), clock());
+    const auto onlyNetwork = other.open(333U);
+    ASSERT_FALSE(onlyNetwork);
+    const hwio::Error plain = hwio::makeError(ErrorCode::ProbeNotFound);
+    EXPECT_EQ(onlyNetwork.error().message, "No J-Link probe with serial number 333 found.");
+    EXPECT_EQ(onlyNetwork.error().cause, plain.cause);
+    EXPECT_EQ(onlyNetwork.error().suggestion, plain.suggestion);
+}
+
+// Plan 0060 B3: with no J-Link listed at all the error is unchanged here; libs/device refines it
+// with the USB scan (plan 0047, ADR-0441).
+TEST_F(Probe, NotFoundWithNoProbeListedIsUnchanged) {
+    ON_CALL(api(), listProbes(_)).WillByDefault(Return(std::vector<ProbeInfo>{}));
+    const auto info = probe().open(333U);
+    ASSERT_FALSE(info);
+    const hwio::Error plain = hwio::makeError(ErrorCode::ProbeNotFound);
+    EXPECT_EQ(info.error().message, "No J-Link probe with serial number 333 found.");
+    EXPECT_EQ(info.error().cause, plain.cause);
+    EXPECT_EQ(info.error().suggestion, plain.suggestion);
 }
 
 TEST_F(Probe, NoProbeIsNotFound) {
@@ -424,7 +501,7 @@ TEST_F(Probe, NetworkProbeCheckRunsOnlyOnTheFirstFailedOpen) {
     for (int attempt = 0; attempt < 3; ++attempt) {
         const auto info = probe().open(444U);
         ASSERT_FALSE(info);
-        EXPECT_EQ(info.error().message, "No J-Link probe with serial number 444 found.");
+        EXPECT_EQ(info.error().message, "No J-Link with serial number 444 is connected.");
     }
 }
 

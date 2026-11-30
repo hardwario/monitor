@@ -621,6 +621,22 @@ TEST_F(FakeJLinkCli, MissingProbeIsProbeError) {
 #endif
 }
 
+// Plan 0060 B3 (D10): `-n` with a J-Link that is not connected while another one is.
+TEST_F(FakeJLinkCli, OtherSerialNumberListsTheConnectedProbes) {
+    useScenario(R"({"probes": [{"serialNumber": 801053289}]})");
+    const RunResult result =
+        hwio({QStringLiteral("chester"), QStringLiteral("app"), QStringLiteral("-n"),
+              QStringLiteral("801040228"), QStringLiteral("command"), QStringLiteral("version")});
+    EXPECT_EQ(result.exitCode, 5);
+    EXPECT_NE(result.err.find("No J-Link with serial number 801040228 is connected."),
+              std::string::npos)
+        << result.err;
+    EXPECT_NE(result.err.find("Connected J-Links: 801053289."), std::string::npos) << result.err;
+    EXPECT_NE(result.err.find("Use one of these serial numbers, or connect the J-Link 801040228."),
+              std::string::npos)
+        << result.err;
+}
+
 // An unpowered board reads a low non-zero VTref; exactly 0 mV before a healthy reading is
 // target.connect_failed (review R21).
 TEST_F(FakeJLinkCli, NoPowerIsTargetError) {

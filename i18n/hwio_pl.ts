@@ -5514,43 +5514,61 @@
         <translation>Podaj adres początkowy (na przykład 0x08000000).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="161"/>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="165"/>
         <source>no driver</source>
         <comment>probe.driver_missing reason</comment>
         <translation>brak sterownika</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="165"/>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="169"/>
         <source>driver disabled</source>
         <comment>probe.driver_missing reason</comment>
         <translation>sterownik wyłączony</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="167"/>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="172"/>
         <source>Windows problem code %1</source>
         <comment>probe.driver_missing reason</comment>
         <translation>kod problemu Windows %1</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="198"/>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="202"/>
         <source>The J-Link USB driver was not installed with the J-Link Software, or Windows reports a problem with it (%1).</source>
         <comment>probe.driver_missing cause with the reason</comment>
         <translation>Sterownik USB J-Link nie został zainstalowany razem z J-Link Software lub Windows zgłasza z nim problem (%1).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="215"/>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="227"/>
+        <source>No J-Link with serial number %1 is connected.</source>
+        <comment>probe.not_found message, other J-Links connected</comment>
+        <translation>Programator J-Link o numerze seryjnym %1 nie jest podłączony.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="231"/>
+        <source>Connected J-Links: %1.</source>
+        <comment>probe.not_found cause, other J-Links connected</comment>
+        <translation>Podłączone J-Linki: %1.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="235"/>
+        <source>Use one of these serial numbers, or connect the J-Link %1.</source>
+        <comment>probe.not_found suggestion, other J-Links connected</comment>
+        <translation>Użyj jednego z tych numerów seryjnych lub podłącz J-Link %1.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="249"/>
         <source>Use a cable that carries data and plug the J-Link directly into the computer.</source>
         <comment>probe.not_found suggestion, no USB device</comment>
         <translation>Użyj kabla przesyłającego dane i podłącz J-Link bezpośrednio do komputera.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="232"/>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="266"/>
         <source>The J-Link is connected, but the J-Link Software does not list it.</source>
         <comment>probe.not_found cause, device connected</comment>
         <translation>J-Link jest podłączony, ale J-Link Software go nie wyświetla.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="236"/>
+        <location filename="../libs/core/src/usb_probe_scanner.cpp" line="270"/>
         <source>Close other programs that use the J-Link, unplug it and plug it in again. If it stays, check it with SEGGER J-Link Commander.</source>
         <comment>probe.not_found suggestion, device connected</comment>
         <translation>Zamknij inne programy używające J-Link, odłącz go i podłącz ponownie. Jeśli problem nie ustąpi, sprawdź go w SEGGER J-Link Commander.</translation>
@@ -9902,23 +9920,23 @@ Udostępnianie kończy się po 30 minutach bezczynności lub po 8 godzinach.</tr
         <translation>J-Link Software %1 jest za stary.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="105"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="85"/>
         <source>The J-Link %1 is a network J-Link; network J-Links are not supported for sessions yet.</source>
         <translation>J-Link %1 jest sieciowym J-Linkiem; sieciowe J-Linki nie są jeszcze obsługiwane w sesjach.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="108"/>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="122"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="87"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="143"/>
         <source>No J-Link probe with serial number %1 found.</source>
         <translation>Nie znaleziono programatora J-Link o numerze seryjnym %1.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="274"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="295"/>
         <source>The device has no power (%1 mV).</source>
         <translation>Urządzenie nie ma zasilania (%1 mV).</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="283"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="304"/>
         <source>Could not connect to the device&apos;s %1 MCU.</source>
         <translation>Nie można połączyć się z MCU %1 urządzenia.</translation>
     </message>
