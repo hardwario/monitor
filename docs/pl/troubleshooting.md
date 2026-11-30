@@ -9,6 +9,11 @@ Ta strona pomaga, gdy coś nie działa. Zaczyna się od najczęstszych problemó
 Każdy błąd ma krótki komunikat, prawdopodobną przyczynę i sugestię.
 
 - **Aplikacja desktopowa (`hwio-monitor`):** panel błędu pokazuje komunikat, **Probably:** (przyczynę) i **What to do:** (sugestię) oraz przycisk następnego kroku, na przykład **Reconnect**, **Open Settings** lub **Retry**. **Details** pokazuje kod błędu (na przykład `probe.not_found`) i szczegóły techniczne; **Copy** je kopiuje. **Learn more ↗** otwiera opis kodu błędu na tej stronie.
+- **Pomóż mi to rozwiązać** w panelu błędu otwiera kreator dla danego błędu: kreator połączenia, kreator konfiguracji,
+  wgrywanie z kreatorem lub temat rozwiązywania problemów dla danego błędu. **Pomoc** › **Rozwiązywanie problemów z
+  połączeniem…** wyświetla częste problemy. Kreatory otwierają się w obszarze strony karty ([Kreatory i inne
+  widoki](getting-started.md#guides-and-views)); na karcie sesji wsparcia kreator połączenia, kreator rozwiązywania
+  problemów i wgrywanie z kreatorem nie są dostępne.
 - **CLI (`hwio`):** błąd jest wypisywany na stderr:
 
   ```text
@@ -47,7 +52,7 @@ Kody błędów: [`dependency.jlink_not_found`](#dependency.jlink_not_found), [`d
 
 ### Uprawnienia USB w systemie Linux
 
-W systemie Linux Twoje konto użytkownika potrzebuje dostępu do J-Link przez USB. Pakiet `.deb` instaluje w tym celu regułę udev; w przypadku innych instalacji zainstaluj ją samodzielnie zgodnie z opisem w sekcji [Dostęp USB do J-Link](install.md#dostęp-usb-do-j-link). Następnie odłącz i ponownie podłącz J-Link i uruchom `hwio doctor`. Niektóre teksty błędów wspominają o kreatorze konfiguracji (setup wizard); nie jest on jeszcze dostępny, więc postępuj zgodnie ze stroną instalacji.
+W systemie Linux Twoje konto użytkownika potrzebuje dostępu do J-Link przez USB. Pakiet `.deb` instaluje w tym celu regułę udev; w przypadku innych instalacji zainstaluj ją samodzielnie zgodnie z opisem w sekcji [Dostęp USB do J-Link](install.md#dostęp-usb-do-j-link). Następnie odłącz i ponownie podłącz J-Link i uruchom `hwio doctor`. W aplikacji desktopowej **Pomoc** › **Kreator konfiguracji…** sprawdza dostęp USB i pokazuje polecenia dla reguły.
 
 Kody błędów: [`usb.access_denied`](#usb.access_denied), [`usb.world_accessible`](#usb.world_accessible).
 
@@ -80,9 +85,10 @@ Kody błędów: [`target.rtt_not_found`](#target.rtt_not_found), [`target.rtt_bu
 - Sprawdź kable i zasilanie, a następnie wgraj firmware ponownie.
 - Jeśli weryfikacja wciąż się nie udaje, ustaw niższą prędkość J-Link.
 - Jeśli MCU ma ochronę przed odczytem, wykonaj recover. Recover kasuje całe MCU, łącznie z UICR i blokiem informacji o produkcie (Product Information Block). Zobacz [Odzyskiwanie (Recover)](flashing.md#odzyskiwanie-recover).
+- W układzie STM32: jeśli układ ma ochronę przed odczytem (RDP poziom 1), odblokuj go; odblokowanie wymazuje cały układ, łącznie z EEPROM danych. Sprawdź, czy wybrano właściwy układ. Zobacz [Wgrywanie firmware do układów STM32](flashing.md#stm32-chips).
 - Jeśli firmware zapisuje także UICR, zezwól na to świadomie: **Allow writing UICR** na stronie **Flash** lub `--allow-uicr` w CLI. Zobacz [UICR i blok informacji o produkcie](flashing.md#uicr-i-blok-informacji-o-produkcie).
 
-Kody błędów: [`target.protected`](#target.protected), [`target.program_failed`](#target.program_failed), [`firmware.verify_failed`](#firmware.verify_failed), [`firmware.uicr_in_image`](#firmware.uicr_in_image), [`firmware.out_of_range`](#firmware.out_of_range), [`target.recover_failed`](#target.recover_failed).
+Kody błędów: [`target.protected`](#target.protected), [`target.program_failed`](#target.program_failed), [`firmware.verify_failed`](#firmware.verify_failed), [`firmware.uicr_in_image`](#firmware.uicr_in_image), [`firmware.out_of_range`](#firmware.out_of_range), [`target.recover_failed`](#target.recover_failed), [`target.wrong_chip`](#target.wrong_chip), [`target.permanently_protected`](#target.permanently_protected), [`target.unlock_failed`](#target.unlock_failed), [`firmware.bin_address_required`](#firmware.bin_address_required).
 
 <a id="the-j-link-is-on-the-lte-connector"></a>
 ### J-Link jest na złączu LTE
@@ -96,14 +102,20 @@ Kod błędu: [`target.other_connector`](#target.other_connector).
 
 Zwykła aktualizacja LTE (`hwio chester lte flash` albo pakiet, plik modemu lub aplikacji dla MCU LTE) pozostawia uruchomioną aplikację na MCU aplikacji. Gdy MCU LTE przez chwilę nie odpowiada, firmware aplikacji CHESTER resetuje go przez jego pin resetu i aktualizacja zostaje przerwana. Aplikacja odczytuje wtedy przyczynę resetu MCU LTE i zgłasza **The LTE MCU was reset during the update.** Użyj zamiast tego aktualizacji z przewodnikiem: **Update LTE firmware…** na stronie **Flash** albo `hwio chester lte flash --guided`. Przewodnik zachowuje kopię aplikacji, kasuje ją, aktualizuje MCU LTE i zapisuje aplikację z powrotem. Zobacz [aktualizację firmware LTE](flashing.md#aktualizacja-firmware-lte).
 
-Kod błędu: [`target.reset_during_update`](#target.reset_during_update).
+W aktualizacji z przewodnikiem aplikacja jest najpierw wymazywana, więc nie może zresetować MCU LTE: nieudany krok
+zachowuje tam swój własny błąd (przyczyna resetu jest tylko zapisywana w dzienniku). Gdy nRF Util zgłosi **LOW_VOLTAGE**
+(na przykład „Failed to configure Coresight: LOW_VOLTAGE”), błędem jest [`target.low_voltage`](#target.low_voltage):
+sprawdź zasilanie lub baterie CHESTER oraz kabel J-Link na złączu LTE, a następnie kliknij **Try again** (spróbuj
+ponownie).
+
+Kody błędów: [`target.reset_during_update`](#target.reset_during_update), [`target.low_voltage`](#target.low_voltage).
 
 <a id="remote-support-session-problems"></a>
 ### Problemy z sesją zdalnego wsparcia
 
 HARDWARIO Monitor łączy się z serwerem wsparcia `terminal.hardwario.com` przez `wss` (HTTPS, port 443). Zapora sieciowa lub proxy blokujące WebSockety uniemożliwia udostępnianie i dołączanie. Jeśli ktoś inny używa tego samego kodu sesji (bardzo rzadko), udostępnianie zostaje ze względów bezpieczeństwa zakończone: uruchom je ponownie, aby otrzymać nowy kod. Uczestnik, któremu nie zezwolono w ciągu 2 minut (lub któremu odmówiono), musi poprosić klienta o ponowne udostępnienie. Zobacz [Zdalne wsparcie](remote-support.md).
 
-Kody błędów: [`remote.relay_unreachable`](#remote.relay_unreachable), [`remote.code_invalid`](#remote.code_invalid), [`remote.code_collision`](#remote.code_collision), [`remote.join_not_allowed`](#remote.join_not_allowed), [`remote.host_ended`](#remote.host_ended), [`remote.operation_denied`](#remote.operation_denied), [`remote.operation_unsupported_peer`](#remote.operation_unsupported_peer), [`remote.firmware_not_in_catalog`](#remote.firmware_not_in_catalog), [`remote.protocol_error`](#remote.protocol_error), [`remote.application_not_restored`](#remote.application_not_restored).
+Kody błędów: [`remote.relay_unreachable`](#remote.relay_unreachable), [`remote.code_invalid`](#remote.code_invalid), [`remote.code_collision`](#remote.code_collision), [`remote.join_not_allowed`](#remote.join_not_allowed), [`remote.host_ended`](#remote.host_ended), [`remote.operation_denied`](#remote.operation_denied), [`remote.operation_unsupported_peer`](#remote.operation_unsupported_peer), [`remote.firmware_not_in_catalog`](#remote.firmware_not_in_catalog), [`remote.protocol_error`](#remote.protocol_error), [`remote.application_not_restored`](#remote.application_not_restored), [`remote.target_unsupported`](#remote.target_unsupported), [`remote.command_refused`](#remote.command_refused), [`remote.command_not_delivered`](#remote.command_not_delivered), [`remote.waiting_for_customer`](#remote.waiting_for_customer).
 
 <a id="lte-modem-firmware-needs-nrf-util"></a>
 ### Firmware modemu LTE wymaga nRF Util
@@ -310,7 +322,9 @@ W systemie Linux częstą przyczyną jest brak uprawnień USB; zobacz [Dostęp U
 - **Probably:** The J-Link firmware differs from the firmware bundled with the J-Link Software.
 - **What to do:** Run `hwio jlink update-firmware`.
 
-To jest ostrzeżenie; J-Link nadal działa. `hwio doctor` również je zgłasza. W HARDWARIO Monitor pasek nad konsolą oferuje **Rozłącz i zaktualizuj…**: karta się rozłącza, okno dialogowe pokazuje obecne i nowe firmware, a po **Aktualizuj** J-Link zostaje zaktualizowany (ok. 10–30 s; nie odłączaj go) i karta łączy się ponownie. **Nie teraz** ukrywa pasek dla tego J-Linka do zamknięcia aplikacji. Gdy firmware sondy jest nowsze niż biblioteka, komunikat brzmi „The J-Link firmware is newer than the J-Link library.” W takim przypadku zaktualizuj zamiast tego J-Link Software.
+To jest ostrzeżenie; J-Link nadal działa. `hwio doctor` również je zgłasza. W HARDWARIO Monitor pasek nad konsolą oferuje **Rozłącz i zaktualizuj…**: karta się rozłącza, strona pokazuje obecne i nowe firmware, a po **Aktualizuj** J-Link zostaje zaktualizowany (ok. 10–30 s; nie odłączaj go) i karta łączy się ponownie. **Nie teraz** ukrywa pasek dla tego J-Linka do zamknięcia aplikacji. Gdy firmware sondy jest nowsze niż biblioteka, komunikat brzmi „The J-Link firmware is newer than the J-Link library.” W takim przypadku zaktualizuj zamiast tego J-Link Software.
+
+Gdy firmware J-Linka nie da się porównać z firmware biblioteki (zdarza się w niektórych J-Link EDU), `hwio doctor` pokazuje „J-Link firmware: Could not be verified”, a diagnostyka w HARDWARIO Monitor **Nie można zweryfikować**: pominięte sprawdzenie, nie ostrzeżenie; J-Link nadal działa. `hwio jlink update-firmware` pozostawia wtedy decyzję bibliotece J-Link; gdy nie ma nic do zapisania, polecenie informuje, że wersji nie dało się porównać. Gdy J-Link jest używany przez kartę HARDWARIO Monitor, diagnostyka pokazuje stan odczytany przez kartę przy połączeniu zamiast „Nie sprawdzono: J-Link jest w użyciu”.
 
 <a id="probe.firmware_update_failed"></a>
 #### `probe.firmware_update_failed`
@@ -340,7 +354,7 @@ Występuje, gdy połączenie USB z J-Link zostanie utracone podczas działania k
 - **Probably:** The udev rule for SEGGER devices is missing.
 - **What to do:** Install the udev rule shown in the setup wizard, then reconnect the J-Link. The rule gives access only to the user logged in at this computer; users connected only over SSH need their own udev rule.
 
-Tylko Linux. Kreator konfiguracji (setup wizard) wspomniany w tekście nie jest jeszcze dostępny: zainstaluj regułę udev zgodnie z opisem w sekcji [Dostęp USB do J-Link](install.md#dostęp-usb-do-j-link), a następnie uruchom `hwio doctor`, aby to sprawdzić.
+Tylko Linux. W aplikacji desktopowej **Pomóż mi to rozwiązać** lub **Pomoc** › **Kreator konfiguracji…** otwiera kreator konfiguracji w kroku Dostęp USB z poleceniami; bez aplikacji zainstaluj regułę udev zgodnie z opisem w sekcji [Dostęp USB do J-Link](install.md#dostęp-usb-do-j-link), a następnie uruchom `hwio doctor`, aby to sprawdzić.
 
 <a id="probe.held_by_program"></a>
 #### `probe.held_by_program`
@@ -370,7 +384,7 @@ Urządzenia Bluetooth są blokowane tak jak J-Link. Komunikat może podawać naz
 - **Probably:** A udev rule, usually /etc/udev/rules.d/99-jlink.rules from the SEGGER J-Link Software, makes the probe accessible to all accounts.
 - **What to do:** Remove that rule (or its MODE="0666"), install the rule shown in the setup wizard, then reconnect the J-Link. A J-Link Software update may install the rule again.
 
-Ostrzeżenie z `hwio doctor` w systemie Linux. Kreator konfiguracji (setup wizard) wspomniany w tekście nie jest jeszcze dostępny: zainstaluj regułę zgodnie z opisem w sekcji [Dostęp USB do J-Link](install.md#dostęp-usb-do-j-link).
+Ostrzeżenie z `hwio doctor` w systemie Linux. W aplikacji desktopowej **Pomoc** › **Kreator konfiguracji…** pokazuje polecenia w kroku Dostęp USB; bez aplikacji zainstaluj regułę zgodnie z opisem w sekcji [Dostęp USB do J-Link](install.md#dostęp-usb-do-j-link).
 
 <a id="category-target"></a>
 ### Cel (kod wyjścia 6)
@@ -483,7 +497,17 @@ W CHESTER komunikat brzmi „The J-Link is connected to the LTE MCU.”, przyczy
 - **Probably:** The application firmware on the application MCU reset the LTE MCU through its reset pin while the LTE MCU was being updated.
 - **What to do:** Use the guided update, which stops the application first: Flash › Update LTE firmware… in the desktop app, or `hwio chester lte flash --guided`.
 
-Po nieudanym kroku aktualizacji LTE w rejestrze przyczyny resetu MCU LTE był ustawiony bit pinu resetu. Szczegóły zawierają pierwotny błąd (na przykład `target.program_failed` lub `firmware.modem_update_failed`) i wartość rejestru. Zobacz [Aktualizacja LTE kończy się błędem: MCU LTE został zresetowany](#the-lte-update-fails-the-lte-mcu-was-reset).
+Po nieudanym kroku aktualizacji LTE w rejestrze przyczyny resetu MCU LTE był ustawiony bit pinu resetu. Szczegóły zawierają pierwotny błąd (na przykład `target.program_failed` lub `firmware.modem_update_failed`) i wartość rejestru. Zobacz [Aktualizacja LTE kończy się błędem: MCU LTE został zresetowany](#the-lte-update-fails-the-lte-mcu-was-reset). Zgłasza go tylko zwykła aktualizacja LTE; w aktualizacji z przewodnikiem pozostaje pierwotny błąd.
+
+<a id="target.low_voltage"></a>
+#### `target.low_voltage`
+
+**The LTE MCU reports too low supply voltage.**
+
+- **Probably:** The CHESTER is not powered enough (battery, power supply) or the J-Link cable does not connect the supply reference.
+- **What to do:** Check the power supply or batteries of the CHESTER and the J-Link cable on the connector, then try again.
+
+nRF Util zgłosił LOW_VOLTAGE podczas programowania firmware modemu („Failed to configure Coresight: LOW_VOLTAGE”); jego wyjście znajduje się w **Details**. W aktualizacji z przewodnikiem sugestia brzmi „Check the power supply of the CHESTER and the J-Link cable on the LTE connector, then click Try again.”
 
 <a id="target.protected"></a>
 #### `target.protected`
@@ -494,6 +518,8 @@ Po nieudanym kroku aktualizacji LTE w rejestrze przyczyny resetu MCU LTE był us
 - **What to do:** Recover the MCU (this erases it), then flash it again.
 
 Recover usuwa ochronę, ale kasuje MCU całkowicie, łącznie z blokiem informacji o produkcie (Product Information Block). Zobacz [Odzyskiwanie (Recover)](flashing.md#odzyskiwanie-recover). Dla konkretnego MCU sugestia brzmi „Run `hwio <profile> <target> recover` (erases the MCU).”; w aplikacji desktopowej użyj **Recover…** w sekcji **Maintenance** na stronie **Flash** (wyświetlane w trybie Expert, **Settings › General › Mode**, lub jeden raz, gdy przewodnik rozwiązywania problemów tam skieruje).
+
+W układzie STM32 (RDP poziom 1) komunikat brzmi „The chip is read-out protected (RDP level 1). Unlocking erases the whole chip, including its data EEPROM.” a sugestia „Unlock the chip (this erases it): `hwio stm32 unlock --chip <chip>`.” W aplikacji desktopowej naciśnij **Unlock…** w komunikacie błędu lub **Unlock (erase)…** w sekcji **Maintenance**. Firmware w układzie zostaje utracone i nie da się go wcześniej zarchiwizować. Zobacz [Wgrywanie firmware do układów STM32](flashing.md#stm32-chips).
 
 <a id="target.program_failed"></a>
 #### `target.program_failed`
@@ -623,7 +649,7 @@ Komunikat może podawać nazwę urządzenia, np. „The Bluetooth connection to 
 - **Probably:** Registers can be read only while the core is halted.
 - **What to do:** Halt the core first.
 
-Pochodzi z `hwio chester app regs` (lub `lte regs`) i serwera MCP (`hwio mcp`). Najpierw zatrzymaj rdzeń poleceniem `hwio chester app halt`.
+Pochodzi z `hwio chester app regs` (lub `lte regs`) i serwera MCP (`hwio mcp`). Użyj `hwio chester app regs --halt`: zatrzymuje CPU tylko na czas odczytu, a potem pozwala mu dalej działać (w MCP `read_registers` z `halt: true`). Wcześniejsze `hwio chester app halt` nie pomoże, bo CPU znów działa, gdy następne polecenie się połączy.
 
 <a id="target.address_out_of_range"></a>
 #### `target.address_out_of_range`
@@ -644,6 +670,36 @@ Pochodzi z `mem read`, `mem write` i serwera MCP (`hwio mcp`). Przyczyna może t
 - **What to do:** Check the address and try again after a reset.
 
 Pochodzi z `mem read`, `mem write` i serwera MCP (`hwio mcp`).
+
+<a id="target.wrong_chip"></a>
+#### `target.wrong_chip`
+
+**The connected chip is not the selected one.**
+
+- **Probably:** The probe is connected to another chip, or a different chip was chosen.
+- **What to do:** Check that the cable is on the right connector, or choose the found chip.
+
+Układ STM32: jego identyfikator lub rozmiar pamięci flash nie odpowiada wybranemu układowi. Komunikat podaje znaleziony układ, na przykład „The connected chip is `<found>` (ID `<0x447>`), not the selected `<chip>`.”, a sugestia podaje jego identyfikator dla `--chip`. Gdy znaleziony układ jest na liście, aplikacja desktopowa oferuje **Use &lt;found chip&gt;**, co przełącza układ karty. Zobacz [Wgrywanie firmware do układów STM32](flashing.md#stm32-chips).
+
+<a id="target.permanently_protected"></a>
+#### `target.permanently_protected`
+
+**This chip is permanently locked (RDP level 2) and cannot be reprogrammed.**
+
+- **Probably:** Its read-out protection was set to level 2, which cannot be undone.
+- **What to do:** Replace the chip or the module.
+
+RDP poziom 2 układu STM32 trwale wyłącza dostęp debugowania; nie może go usunąć ani HARDWARIO Monitor, ani żadne inne narzędzie.
+
+<a id="target.unlock_failed"></a>
+#### `target.unlock_failed`
+
+**Unlocking the chip failed.**
+
+- **Probably:** The read-out protection was not removed in time, or the connection was lost.
+- **What to do:** Power-cycle the board, check the connection and unlock again.
+
+Odblokowanie czeka do 60 s, aż układ się wymaże i odpowie z RDP poziom 0. Użyj **Unlock (erase)…** w sekcji **Maintenance** na stronie **Flash** lub `hwio stm32 unlock`. Zobacz [Wgrywanie firmware do układów STM32](flashing.md#stm32-chips).
 
 <a id="category-firmware"></a>
 ### Firmware (kod wyjścia 7)
@@ -724,7 +780,7 @@ Pojawia się, gdy wgrywasz firmware według 32-znakowego identyfikatora. Komunik
 - **Probably:** The modem firmware zip is wrong, the connection was lost, or nRF Util reported an error (see Details).
 - **What to do:** Check the cable and power, then flash the modem firmware again.
 
-Firmware modemu LTE zapisuje nRF Util; jego wyjście znajduje się w **Details**. Zobacz [Nordic nRF Util](install.md#nordic-nrf-util-tylko-firmware-modemu-lte).
+Firmware modemu LTE zapisuje nRF Util; jego wyjście znajduje się w **Details**. Zobacz [Nordic nRF Util](install.md#nordic-nrf-util-tylko-firmware-modemu-lte). W aktualizacji z przewodnikiem sugestia brzmi „Check the power supply of the CHESTER and the J-Link cable on the LTE connector, then click Try again.”
 
 <a id="firmware.checksum_mismatch"></a>
 #### `firmware.checksum_mismatch`
@@ -735,6 +791,16 @@ Firmware modemu LTE zapisuje nRF Util; jego wyjście znajduje się w **Details**
 - **What to do:** Try again; if it repeats, report it to HARDWARIO.
 
 Pobrany plik nie odpowiadał sumie kontrolnej z katalogu, więc nie został użyty. Aplikacja desktopowa może wyświetlić „The downloaded file is damaged. Try again.”
+
+<a id="firmware.bin_address_required"></a>
+#### `firmware.bin_address_required`
+
+**A start address is needed for this .bin file.**
+
+- **Probably:** A .bin file contains only bytes, not where they belong.
+- **What to do:** Give the start address (for example 0x08000000).
+
+W aplikacji desktopowej podaj **Start address** na karcie firmware; w CLI użyj `--address` (`hwio stm32 flash` domyślnie używa początku pamięci flash, `0x08000000`); przez MCP argument `address`.
 
 <a id="category-network"></a>
 ### Sieć (kod wyjścia 8)
@@ -846,7 +912,7 @@ Pochodzi ze sprawdzania aktualizacji, gdy odpowiedź z GitHub jest większa niż
 - **Probably:** The path is wrong or the file was moved or deleted.
 - **What to do:** Check the file path (see Details).
 
-Ścieżka znajduje się w **Details**. W przypadku serwera MCP (`hwio mcp`) komunikat może brzmieć „The `<what>` `<dir>` does not exist.” dla opcji folderu, takiej jak `--dump-dir`.
+Ścieżka znajduje się w **Details**. W przypadku serwera MCP (`hwio mcp`) komunikat może brzmieć „The `<what>` `<dir>` does not exist.” dla opcji folderu, takiej jak `--dump-dir`. W przypadku `hwio chester app flash` i `hwio chester lte flash` podaje plik firmware, który nie istnieje, na przykład „The file `<path>` does not exist.”
 
 <a id="io.read_failed"></a>
 #### `io.read_failed`
@@ -968,6 +1034,44 @@ Komunikat zwykle dokładnie wskazuje, która wartość jest nieprawidłowa, na p
 - **What to do:** Ask the customer to share the console from HARDWARIO Monitor.
 
 Występuje też wtedy, gdy klient udostępnia konsolę przez Bluetooth, która nie obsługuje wgrywania firmware.
+
+<a id="remote.target_unsupported"></a>
+#### `remote.target_unsupported`
+
+**The customer's device has no such target, or this operation is not available on it remotely.**
+
+- **Probably:** The device or its firmware does not support it in a support session.
+- **What to do:** Choose another operation or ask the customer to do it locally.
+
+Wsparcie ze starszą wersją HARDWARIO Monitor widzi zamiast tego `remote.operation_denied`.
+
+<a id="remote.command_refused"></a>
+#### `remote.command_refused`
+
+**The customer's Monitor refused this command.**
+
+- **Probably:** It would read or change the device's keys or identity, which is not possible in a support session.
+- **What to do:** Ask the customer to run it locally if it is really needed.
+
+<a id="remote.command_not_delivered"></a>
+#### `remote.command_not_delivered`
+
+**The customer's app did not pass the command to the device.**
+
+- **Probably:** You are not allowed in the session yet, too many commands were sent per second, or the session is busy.
+- **What to do:** Wait a moment and try again.
+
+Ten błąd otrzymuje tylko klient AI, który pracuje z urządzeniem klienta przez Twój HARDWARIO Monitor.
+
+<a id="remote.waiting_for_customer"></a>
+#### `remote.waiting_for_customer`
+
+**The customer has not allowed you in the session yet.**
+
+- **Probably:** The customer's HARDWARIO Monitor asks the customer before support can send commands.
+- **What to do:** Ask the customer to allow you, then try again.
+
+Ten błąd otrzymuje tylko klient AI, który pracuje z urządzeniem klienta przez Twój HARDWARIO Monitor.
 
 <a id="usage.confirmation_required"></a>
 #### `usage.confirmation_required`

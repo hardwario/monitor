@@ -23,6 +23,7 @@
 
 #include <QByteArray>
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonValue>
 #include <QObject>
@@ -42,6 +43,7 @@
 #include <optional>
 #include <stop_token>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -200,6 +202,32 @@ TEST_F(ServerTest, CancellationIsScopedToTheConnection) {
     EXPECT_EQ(channel->messages.back().value(QStringLiteral("id")), QJsonValue(5));
 }
 
+// Plan 0050 (ADR-0377): a consent-gated result carries "consent"; its output schema lists it.
+TEST_F(ServerTest, ConsentGatedResultSaysHowItWasAllowed) {
+    consent.mode = FakeConsentBroker::Mode::Manual;
+    auto channel = std::make_shared<RecordingReplyChannel>(true, true);
+    server->handle(initialize(), channel, stdio());
+    server->handle(callTool(2, QStringLiteral("flash_fake"), {}, false), channel, stdio());
+    ASSERT_EQ(consent.requests.size(), 1U);
+    consent.decide(0, ConsentGrant::Remembered);
+    ASSERT_TRUE(runUntil([&] { return channel->messages.size() == 2U; }));
+    const QJsonObject result = channel->messages.back().value(QStringLiteral("result")).toObject();
+    const QJsonObject structured = result.value(QStringLiteral("structuredContent")).toObject();
+    EXPECT_EQ(structured.value(QStringLiteral("consent")).toObject(),
+              (QJsonObject{{QStringLiteral("flash"), QStringLiteral("remembered")}}));
+    EXPECT_TRUE(structured.value(QStringLiteral("flashed")).toBool());
+    // The text block is still the compact JSON of the structured content.
+    EXPECT_EQ(QJsonDocument::fromJson(result.value(QStringLiteral("content"))
+                                          .toArray()
+                                          .at(0)
+                                          .toObject()
+                                          .value(QStringLiteral("text"))
+                                          .toString()
+                                          .toUtf8())
+                  .object(),
+              structured);
+}
+
 TEST_F(ServerTest, CancellationBeforeStartWithdrawsTheConsentPrompt) {
     consent.mode = FakeConsentBroker::Mode::Manual;
     auto channel = std::make_shared<RecordingReplyChannel>(true, true);
@@ -342,6 +370,32 @@ TEST_F(ServerTest, LegacySubscriptionUpdatesAreThrottledPerResource) {
     server->notifyResourceUpdated(QStringLiteral("test://static"));
     runFor(200ms);
     EXPECT_EQ(channel->notifications.size(), 3U);
+}
+
+// Plan 0062 (ADR-0436): a notification only for the client keys the recipient filter accepts
+// (a legacy session's key is its session id).
+TEST_F(ServerTest, ResourceUpdateRecipientFilter) {
+    Limits limits;
+    limits.resourceUpdateInterval = 0ms;
+    makeServer(limits);
+    auto channel = std::make_shared<RecordingReplyChannel>(true, true);
+    server->handle(initialize(), channel, stdio());
+    server->handle(request(2, QStringLiteral("resources/subscribe"),
+                           {{QStringLiteral("uri"), QStringLiteral("test://static")}}, false),
+                   channel, stdio());
+    channel->notifications.clear();
+    std::vector<std::string> asked;
+    server->notifyResourceUpdated(QStringLiteral("test://static"), [&asked](std::string_view key) {
+        asked.emplace_back(key);
+        return false;
+    });
+    EXPECT_TRUE(channel->notifications.empty());
+    ASSERT_EQ(asked.size(), 1U);
+    EXPECT_FALSE(asked.front().empty());
+    const std::string key = asked.front();
+    server->notifyResourceUpdated(QStringLiteral("test://static"),
+                                  [key](std::string_view client) { return client == key; });
+    EXPECT_EQ(channel->notifications.size(), 1U);
 }
 
 TEST_F(ServerTest, ModernListenAcknowledgesAndDeliversWithSubscriptionId) {

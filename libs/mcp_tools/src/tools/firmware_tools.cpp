@@ -3,10 +3,12 @@
 // not cleared (the AI reads only new output with after_cursor).
 
 #include "hwio/core/error.h"
+#include "hwio/core/log.h"
 #include "hwio/core/result.h"
 #include "hwio/device/device_session.h"
 #include "hwio/device/operation.h"
 #include "hwio/device/profile.h"
+#include "hwio/firmware/designated_firmware.h"
 #include "hwio/firmware/firmware_cache.h"
 #include "hwio/firmware/firmware_catalog.h"
 #include "hwio/firmware/firmware_image.h"
@@ -25,10 +27,12 @@
 
 #include <QJsonObject>
 #include <QJsonValue>
+#include <QLoggingCategory>
 #include <QString>
 #include <QStringLiteral>
 #include <QtTypes>
 
+#include <cstddef>
 #include <expected>
 #include <filesystem>
 #include <memory>
@@ -58,14 +62,19 @@ constexpr const char* flashDescription =
     "the user's permission (flash; uicr with allow_uicr). The console history is NOT cleared: "
     "read only the new firmware's output with read_log / read_terminal "
     "after_cursor=log_cursor_end of the result, and use wait_for_connection to wait for the "
-    "console. Common images: build/merged.hex, build/zephyr/merged.hex. J-Link only.";
+    "console. Common images: build/merged.hex, build/zephyr/merged.hex. J-Link only. On a "
+    "customer's device (remote:<n>) only `catalog_id` or `prepared_id` (a prepared "
+    "firmware the device's remote.operations list) works; the customer is asked first and the "
+    "call waits for the customer's Monitor.";
 
 constexpr const char* flashLteDescription =
     "Update the LTE modem MCU (CHESTER target \"lte\"): `path` is an absolute path to a Nordic "
     "modem firmware zip (mfw_nrf91x...zip), an LTE bundle zip (modem.zip + application.hex) or "
     "an application .hex for the LTE MCU. Modem firmware updates take several minutes (typically "
     "3-10 min) and need nRF Util; progress is reported. Needs the user's permission (flash). "
-    "Afterwards read new output with after_cursor=log_cursor_end of the result. J-Link only.";
+    "Afterwards read new output with after_cursor=log_cursor_end of the result. J-Link only. On "
+    "a customer's device (remote:<n>) leave `path` out: the customer's HARDWARIO Monitor uses its "
+    "recommended LTE firmware after the customer agreed.";
 
 constexpr const char* eraseDescription =
     "Erase the flash of a target MCU. scope \"code\" keeps the UICR and the Product Information "
@@ -81,17 +90,17 @@ constexpr const char* recoverDescription =
     "the Product Information Block is lost). J-Link only.";
 
 QJsonObject operationOutputSchema() {
-    return objectOf({{"status", typed("string")},
-                     {"file", typed("string")},
-                     {"catalog_id", typed("string")},
-                     {"target", typed("string")},
-                     {"operation", typed("string")},
-                     {"duration", typed("number")},
-                     {"chip", nullable("string")},
-                     {"verified", typed("boolean")},
-                     {"log_cursor_end", typed("integer")},
-                     {"terminal_cursor_end", typed("integer")}},
-                    {QStringLiteral("status"), QStringLiteral("target")});
+    return withDownload(objectOf({{"status", typed("string")},
+                                  {"file", typed("string")},
+                                  {"catalog_id", typed("string")},
+                                  {"target", typed("string")},
+                                  {"operation", typed("string")},
+                                  {"duration", typed("number")},
+                                  {"chip", nullable("string")},
+                                  {"verified", typed("boolean")},
+                                  {"log_cursor_end", typed("integer")},
+                                  {"terminal_cursor_end", typed("integer")}},
+                                 {QStringLiteral("status"), QStringLiteral("target")}));
 }
 
 QJsonObject operationJson(std::string_view target, const OperationResult& result) {
@@ -164,7 +173,51 @@ public:
                 id->value()));
             return;
         }
-        m_download = tools.catalog()->download(*id, hwio::firmware::DownloadOptions{});
+        // Plan 0054 D-5 (ADR-0389), like the CLI (ADR-0166): the catalog page first (name and
+        // version for the consent prompt, its SHA-256 verifies the download), then the download.
+        m_catalog = tools.catalog();
+        m_id = std::move(*id);
+        m_lookup = m_catalog->lookup(*m_id);
+        connect(m_lookup.get(), &hwio::firmware::LookupOperation::finished, this,
+                [this] { lookedUp(); });
+        if (m_lookup->isFinished()) {
+            lookedUp();
+        }
+    }
+
+protected:
+    void cancelPending() override {
+        m_parse.cancel();
+        if (m_lookup && !m_lookup->isFinished()) {
+            m_lookup->cancel();
+        }
+        if (m_download && !m_download->isFinished()) {
+            m_download->cancel();
+        }
+    }
+
+private:
+    // The catalog page was read (or not): an unreadable page does not stop the flash (the HEX
+    // download is authoritative, as in the CLI); the prompt then shows the catalog ID only.
+    void lookedUp() {
+        if (isFinished() || m_download || !m_lookup || !m_lookup->result() || !m_id) {
+            return;
+        }
+        const hwio::Result<hwio::firmware::CatalogInfo>& info = *m_lookup->result();
+        std::optional<hwio::firmware::Sha256> expected;
+        if (info) {
+            m_firmwareName = boundedField(info->name);
+            m_firmwareVersion = boundedField(info->version);
+            expected = info->sha256;
+        } else if (info.error().code == hwio::ErrorCode::Cancelled) {
+            completeError(info.error());
+            return;
+        } else {
+            qCInfo(hwio::log::lcMcp).noquote()
+                << "Catalog page not read:" << qs(m_id->value()) << qs(info.error().detail);
+        }
+        m_download = m_catalog->download(
+            *m_id, hwio::firmware::DownloadOptions{.noCache = false, .expectedSha256 = expected});
         connect(m_download.get(), &hwio::firmware::CatalogOperation::finished, this,
                 [this] { downloaded(); });
         if (m_download->isFinished()) {
@@ -172,15 +225,19 @@ public:
         }
     }
 
-protected:
-    void cancelPending() override {
-        m_parse.cancel();
-        if (m_download && !m_download->isFinished()) {
-            m_download->cancel();
+    // At most maxCatalogFieldBytes of UTF-8, cut at a character boundary (parseCatalogPage()
+    // already rejects longer fields; this keeps the consent details bounded on their own).
+    static QString boundedField(std::string_view text) {
+        if (text.size() > hwio::firmware::maxCatalogFieldBytes) {
+            std::size_t end = hwio::firmware::maxCatalogFieldBytes;
+            while (end > 0 && (static_cast<unsigned char>(text[end]) & 0xC0U) == 0x80U) {
+                --end;
+            }
+            text = text.substr(0, end);
         }
+        return qs(text);
     }
 
-private:
     void downloaded() {
         if (isFinished() || !m_download || !m_download->result()) {
             return;
@@ -206,6 +263,11 @@ private:
         QJsonObject details;
         details.insert(m_fromFile ? QStringLiteral("file") : QStringLiteral("catalog_id"),
                        m_source);
+        // Plan 0054 (ADR-0389): what the catalog page says, only when it was read.
+        if (!m_firmwareName.isEmpty()) {
+            details.insert(QStringLiteral("firmware_name"), m_firmwareName);
+            details.insert(QStringLiteral("firmware_version"), m_firmwareVersion);
+        }
         details.insert(QStringLiteral("target"), qs(m_target->id));
         details.insert(QStringLiteral("size"), static_cast<qint64>(m_image->totalBytes()));
         details.insert(QStringLiteral("sha256"), qs(m_image->sha256()));
@@ -222,7 +284,8 @@ private:
             return;
         }
         const std::string target(m_target->id);
-        const hwio::device::FlashOptions options{.halt = false, .allowUicr = m_allowUicr};
+        const hwio::device::FlashOptions options{
+            .halt = false, .allowUicr = m_allowUicr, .guided = false};
         run([this, target,
              options](DeviceSession& session) { return session.flash(target, m_image, options); },
             [this](const OperationResult& result) {
@@ -230,6 +293,7 @@ private:
                 json.insert(m_fromFile ? QStringLiteral("file") : QStringLiteral("catalog_id"),
                             m_source);
                 json.insert(QStringLiteral("verified"), true);
+                insertDownload(json, result.download); // ADR-0376
                 succeed(std::move(json), result.duration);
             });
     }
@@ -239,6 +303,13 @@ private:
     bool m_fromFile = false;
     QString m_source;
     hwio::mcp::Offloader::Handle m_parse; // the offloaded HEX parse (cancelled with the call)
+    // Catalog ID only: the catalog (non-owning, ToolsContext's, outlives the calls), the ID, the
+    // page lookup (before the download) and its name / version ("" when the page was not read).
+    hwio::firmware::FirmwareCatalog* m_catalog = nullptr;
+    std::optional<hwio::firmware::FirmwareId> m_id;
+    std::unique_ptr<hwio::firmware::LookupOperation> m_lookup;
+    QString m_firmwareName;
+    QString m_firmwareVersion;
     std::unique_ptr<hwio::firmware::CatalogOperation> m_download;
     std::shared_ptr<const hwio::firmware::FirmwareImage> m_image;
 };
@@ -288,7 +359,8 @@ private:
             return;
         }
         const std::string id = m_target;
-        const hwio::device::FlashOptions options{.halt = false, .allowUicr = false};
+        const hwio::device::FlashOptions options{
+            .halt = false, .allowUicr = false, .guided = false};
         QString kind;
         if (auto* bundle = std::get_if<hwio::firmware::LteBundle>(&input)) {
             kind = QStringLiteral("bundle");
@@ -301,6 +373,7 @@ private:
             m_start = [id, zip = modem->path](DeviceSession& s) { return s.updateModem(id, zip); };
         } else {
             kind = QStringLiteral("hex");
+            m_hex = true;
             auto shared = std::make_shared<const hwio::firmware::FirmwareImage>(
                 std::move(std::get<hwio::firmware::AppHex>(input).image));
             m_start = [id, shared, options](DeviceSession& s) {
@@ -321,6 +394,9 @@ private:
         run(m_start, [this](const OperationResult& result) {
             QJsonObject json = operationJson(m_target, result);
             json.insert(QStringLiteral("file"), m_path);
+            if (m_hex) {
+                insertDownload(json, result.download); // ADR-0376: an application hex only
+            }
             succeed(std::move(json), result.duration);
         });
     }
@@ -328,6 +404,7 @@ private:
     std::string m_target;
     QString m_path;
     QString m_name;
+    bool m_hex = false; // an application hex (not a bundle or modem firmware)
     OperationStart m_start;
     hwio::mcp::Offloader::Handle m_classify; // the offloaded classification
 };
@@ -349,6 +426,10 @@ hwio::Status addFlash(hwio::mcp::Registry& registry, ToolsContext& context) {
                     .property(QStringLiteral("catalog_id"),
                               Schema::string(QStringLiteral("32-digit HARDWARIO firmware id."))
                                   .pattern(QStringLiteral("^[0-9a-fA-F]{32}$")))
+                    .property(QStringLiteral("prepared_id"),
+                              Schema::string(QStringLiteral("A customer's device only: the id of "
+                                                            "a prepared firmware it lists."))
+                                  .pattern(QStringLiteral("^[a-z0-9-]{1,32}$")))
                     .property(QStringLiteral("target"), targetArgument())
                     .property(
                         QStringLiteral("allow_uicr"),
@@ -362,6 +443,12 @@ hwio::Status addFlash(hwio::mcp::Registry& registry, ToolsContext& context) {
             .marker = true,
             .start = [&context](const hwio::mcp::RequestContext& rc, const QJsonObject& args,
                                 hwio::mcp::ToolEnv& env) -> std::unique_ptr<hwio::mcp::ToolCall> {
+                if (args.contains(QStringLiteral("prepared_id"))) { // plan 0062
+                    return failed(invalidArgument(
+                        QStringLiteral("prepared_id works only on a customer's device "
+                                       "(remote:<n>); use path or catalog_id."),
+                        "prepared_id"));
+                }
                 auto device = resolveJLinkDevice(context.provider(), args);
                 if (!device) {
                     return failed(std::move(device).error());
@@ -377,10 +464,12 @@ hwio::Status addFlash(hwio::mcp::Registry& registry, ToolsContext& context) {
                            const hwio::mcp::Limits&) -> std::optional<hwio::mcp::ValidationError> {
                 const bool path = args.contains(QStringLiteral("path"));
                 const bool id = args.contains(QStringLiteral("catalog_id"));
-                if (path == id) {
+                const bool prepared = args.contains(QStringLiteral("prepared_id"));
+                if (static_cast<int>(path) + static_cast<int>(id) + static_cast<int>(prepared) !=
+                    1) {
                     return invalid(path ? QStringLiteral("catalog_id") : QStringLiteral("path"),
-                                   QStringLiteral("exactly one of path and catalog_id is "
-                                                  "required"));
+                                   QStringLiteral("exactly one of path, catalog_id and "
+                                                  "prepared_id is required"));
                 }
                 return std::nullopt;
             }});
@@ -398,11 +487,12 @@ hwio::Status addFlashLte(hwio::mcp::Registry& registry, ToolsContext& context) {
                     .property(QStringLiteral("device"), deviceArgument())
                     .property(
                         QStringLiteral("path"),
-                        Schema::string(QStringLiteral("Absolute path to a modem firmware zip, an "
-                                                      "LTE bundle zip or a .hex file."))
+                        Schema::string(
+                            QStringLiteral("Absolute path to a modem firmware zip, an "
+                                           "LTE bundle zip or a .hex file (required, except on a "
+                                           "customer's device)."))
                             .minLength(1)
-                            .maxLength(1024),
-                        hwio::mcp::Required::Yes)
+                            .maxLength(1024))
                     .json(),
             .outputSchema = operationOutputSchema(),
             .annotations = destructive,
@@ -413,6 +503,10 @@ hwio::Status addFlashLte(hwio::mcp::Registry& registry, ToolsContext& context) {
                 auto device = resolveJLinkDevice(context.provider(), args);
                 if (!device) {
                     return failed(std::move(device).error());
+                }
+                // Plan 0062: `path` is optional in the schema (a customer's device takes none).
+                if (!args.contains(QStringLiteral("path"))) {
+                    return failed(invalidArgument(QStringLiteral("path is required."), "path"));
                 }
                 QJsonObject targetArgs = args;
                 targetArgs.insert(QStringLiteral("target"), QStringLiteral("lte"));
@@ -443,12 +537,13 @@ hwio::Status addErase(hwio::mcp::Registry& registry, ToolsContext& context) {
                                                             "the target's usual scope)."))
                                   .enumValues({QStringLiteral("code"), QStringLiteral("all")}))
                     .json(),
-            .outputSchema = objectOf({{"scope", typed("string")},
-                                      {"target", typed("string")},
-                                      {"duration", typed("number")},
-                                      {"log_cursor_end", typed("integer")},
-                                      {"terminal_cursor_end", typed("integer")}},
-                                     {QStringLiteral("scope"), QStringLiteral("duration")}),
+            .outputSchema =
+                withDownload(objectOf({{"scope", typed("string")},
+                                       {"target", typed("string")},
+                                       {"duration", typed("number")},
+                                       {"log_cursor_end", typed("integer")},
+                                       {"terminal_cursor_end", typed("integer")}},
+                                      {QStringLiteral("scope"), QStringLiteral("duration")})),
             .annotations = destructive,
             .consent = hwio::mcp::ConsentCategory::Erase,
             .marker = true,
@@ -487,6 +582,7 @@ hwio::Status addErase(hwio::mcp::Registry& registry, ToolsContext& context) {
                             json.insert(QStringLiteral("scope"), scopeText);
                             json.insert(QStringLiteral("target"), qs(id));
                             json.insert(QStringLiteral("duration"), seconds(r.duration));
+                            insertDownload(json, r.download); // ADR-0376: scope code only
                             return json;
                         }};
                 }),

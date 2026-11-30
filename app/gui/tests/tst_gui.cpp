@@ -18,11 +18,14 @@
 #include "hwio/firmware/firmware_image.h"
 #include "hwio/mcp/activity.h"
 #include "hwio/mcp/consent.h"
+#include "hwio/mcp/request_context.h"
+#include "hwio/mcp/tools/device_provider.h"
 #include "hwio/remote/session_code.h"
 #include "hwio/remote/tunnel.h"
 #include "language_manager.h"
 #include "mcp/activity_model.h"
 #include "mcp/gui_device_provider.h"
+#include "mcp/gui_remote_device.h"
 #include "mcp/mcp_controller.h"
 #include "pages/builtin_pages.h"
 #include "remote_test_support.h"
@@ -36,7 +39,10 @@
 #include "viewmodels/device_tab_view_model.h"
 #include "viewmodels/error_info.h"
 #include "viewmodels/history_store.h"
+#include "viewmodels/remote_join_view_model.h"
 #include "viewmodels/ui_mode_controller.h"
+#include "wizard/wizard_view_model.h"
+#include "workers/probe_scanner.h"
 #include "zip_builder.h"
 
 #include <QByteArray>
@@ -44,6 +50,8 @@
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
+#include <QEvent>
+#include <QEventLoop>
 #include <QFile>
 #include <QHostAddress>
 #include <QIODevice>
@@ -51,6 +59,7 @@
 #include <QJsonObject>
 #include <QLatin1Char>
 #include <QObject>
+#include <QPointer>
 #include <QQmlContext>
 #include <QQmlEngine>
 #include <QQuickStyle>
@@ -60,6 +69,7 @@
 #include <QStringLiteral>
 #include <QTcpServer>
 #include <QTemporaryDir>
+#include <QThread>
 #include <QUrl>
 #include <QVariant>
 #include <QVariantMap>
@@ -76,8 +86,11 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <filesystem>
+#include <iostream>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <thread>
@@ -86,6 +99,51 @@
 #include <vector>
 
 Q_IMPORT_QML_PLUGIN(HardwarioMonitorPlugin)
+
+namespace {
+
+// Review 0009 (TSan): Qt Test's message handler reads the current data row (its tag) for every
+// message, and Qt Test destroys that row's data on the GUI thread when the row ends. A message
+// from a worker thread (the probe scanner loading its library copy, a session worker) can arrive
+// exactly then: a data race inside the handler. Only GUI-thread messages go through Qt Test's
+// handler; the others are written to stderr directly (same format), so no worker thread ever
+// touches Qt Test's per-row state. Qt Test installs its handler when a TestCase starts
+// (QuickTestResult::startLogging, after the engine and the window exist), so a test file installs
+// ours on top of it in initTestCase() (testSupport.routeWorkerThreadMessages()); Qt Test restores
+// its predecessor when the TestCase ends.
+struct MessageRouting {
+    QtMessageHandler qtTestHandler = nullptr; // set and read on the GUI thread
+    std::mutex stderrMutex;                   // serialises the worker threads' lines
+};
+
+MessageRouting& routing() {
+    static MessageRouting instance;
+    return instance;
+}
+
+void threadAwareMessageHandler(QtMsgType type, const QMessageLogContext& context,
+                               const QString& message) {
+    const QCoreApplication* app = QCoreApplication::instance();
+    const bool guiThread = app == nullptr || QThread::currentThread() == app->thread();
+    if ((guiThread || type == QtFatalMsg) && routing().qtTestHandler != nullptr) {
+        routing().qtTestHandler(type, context, message);
+        return;
+    }
+    const QByteArray line = qFormatLogMessage(type, context, message).toLocal8Bit();
+    const std::scoped_lock lock(routing().stderrMutex);
+    std::cerr.write(line.constData(), line.size());
+    std::cerr << '\n';
+    std::cerr.flush();
+}
+
+void installThreadAwareMessageHandler() {
+    const QtMessageHandler previous = qInstallMessageHandler(&threadAwareMessageHandler);
+    if (previous != &threadAwareMessageHandler) {
+        routing().qtTestHandler = previous;
+    }
+}
+
+} // namespace
 
 // Test hooks for the QML tests (context property `testSupport`): things QML must not do in the
 // product (configure a tab without the picker, fabricate errors, reset the tabs).
@@ -102,15 +160,26 @@ class QmlTestSupport : public QObject {
 public:
     QmlTestSupport(hwio::gui::AppViewModel* app, QString directory)
         : m_app(app), m_dir(std::move(directory)) {}
+    // Review 0009 (TSan): from initTestCase(), after Qt Test has installed its message handler.
+    Q_INVOKABLE static void routeWorkerThreadMessages() { installThreadAwareMessageHandler(); }
     [[nodiscard]] static int perfSeconds() {
         return qEnvironmentVariableIntValue("HWIO_CONSOLE_PERF_SECONDS");
     }
 
     // Another fake J-Link scenario for the sessions opened from now on ("" = the default one).
+    // The probe scanner follows at once: a fake library copy reads the scenario only when it is
+    // loaded, and the scanner keeps its copy while any picker is visible (ADR-0093) - since plan
+    // 0053 the Choose device tab nearly always is, so a copy loaded under the previous scenario
+    // could serve scans for the rest of the file. Its last result, which every new picker shows
+    // (and preselects from) at once, could also be the previous scenario's. So the scanner drops
+    // its copy here and this returns only after a scan with a new copy has been delivered.
     Q_INVOKABLE [[nodiscard]] bool useScenario(const QString& json) const {
-        const QByteArray utf8 = json.toUtf8();
-        return hwio::gui::test::useFakeJLink(
-            m_dir, json.isEmpty() ? hwio::gui::test::twoProbesScenario : utf8.constData());
+        const QByteArray utf8 =
+            json.isEmpty() ? QByteArray(hwio::gui::test::twoProbesScenario) : json.toUtf8();
+        if (!hwio::gui::test::useFakeJLink(m_dir, utf8.constData())) {
+            return false;
+        }
+        return syncProbeScanner();
     }
 
     // VmRSS of this process in MiB (Linux; 0 elsewhere).
@@ -163,6 +232,49 @@ public:
         hwio::gui::DeviceTabViewModel* tab = m_app->tabs()->at(index);
         return tab != nullptr && tab->configure(QStringLiteral("chester"), target,
                                                 static_cast<std::uint32_t>(serial), product);
+    }
+
+    // Plan 0039: a tab of the STM32 chip device on `chip`.
+    Q_INVOKABLE bool configureStm32Tab(int index, const QString& chip, int serial,
+                                       const QString& product) {
+        hwio::gui::DeviceTabViewModel* tab = m_app->tabs()->at(index);
+        return tab != nullptr && tab->configure(QStringLiteral("stm32"), chip,
+                                                static_cast<std::uint32_t>(serial), product);
+    }
+
+    // Plan 0039: a raw binary of `size` bytes (0x5A).
+    Q_INVOKABLE [[nodiscard]] QUrl writeBin(const QString& name, int size) const {
+        return write(name, QByteArray(size, '\x5A'));
+    }
+
+    // Plan 0040: a CHESTER with the APP and the LoRaWAN connector (moveCable() moves the J-Link);
+    // the module (STM32L072CZ, RDP `rdp`) answers only while the application MCU is held.
+    Q_INVOKABLE [[nodiscard]] bool useLrwBoard(int rdp) const {
+        if (!moveCable(QStringLiteral("app"))) {
+            return false;
+        }
+        const QString json = QStringLiteral(
+                                 R"({"probes": [{"serialNumber": 801000001, "product": "Test Probe",
+                "rtt": {"output": [{"atMs": 0, "buffer": 0, "text": "uart:~$ booted\n"}]},
+                "connectors": {"file": "%1", "initial": "app", "chips": {"app": {},
+                "lrw": {"family": "stm32l0", "devId": 1095, "revId": 8200, "flashKib": 192,
+                        "eepromBytes": 6144, "needsHalted": "app", "rdp": %2}}}}]})")
+                                 .arg(m_dir + QStringLiteral("/connector"))
+                                 .arg(rdp);
+        return useScenario(json);
+    }
+    Q_INVOKABLE [[nodiscard]] bool moveCable(const QString& connector) const {
+        return write(QStringLiteral("connector"), connector.toUtf8()).isValid();
+    }
+    // Plan 0040: an Intel HEX for the LoRaWAN module (STM32 flash at 0x08000000).
+    Q_INVOKABLE [[nodiscard]] QUrl writeModuleHex(const QString& name, int size) const {
+        std::vector<hwio::firmware::Segment> segments;
+        segments.push_back(hwio::firmware::Segment{
+            .address = 0x08000000,
+            .data = std::vector<std::byte>(static_cast<std::size_t>(size), std::byte{0x3C})});
+        const auto image = hwio::firmware::FirmwareImage::fromSegments(std::move(segments));
+        return write(name, image ? QByteArray::fromStdString(hwio::firmware::test::toHex(*image))
+                                 : QByteArray());
     }
 
     // Plan 0012: a Bluetooth tab (as restored: Disconnected).
@@ -240,8 +352,29 @@ public:
         }
         return result;
     }
+    // ADR-0439: the participant (a Monitor joiner) leaves the session (tunnel `leave`).
+    Q_INVOKABLE void remoteLeave() const {
+        if (m_participant) {
+            m_participant->emitEvent(QStringLiteral("write"), hwio::remote::tunnel::encodeJoiner(
+                                                                  hwio::remote::tunnel::Leave{}));
+        }
+    }
+    // ADR-0439: the number of tunnel `leave` messages the participant (a host) received.
+    Q_INVOKABLE [[nodiscard]] int remoteReceivedLeave() const {
+        int count = 0;
+        if (m_participant) {
+            for (const auto& event : m_participant->named(QStringLiteral("write"))) {
+                if (auto message = hwio::remote::tunnel::decodeJoiner(event.payload);
+                    message && std::holds_alternative<hwio::remote::tunnel::Leave>(*message)) {
+                    ++count;
+                }
+            }
+        }
+        return count;
+    }
     // The participant acts as a Monitor host: a sync and its hello (operations; `lteUpdate`: the
-    // guided LTE update in opKinds, with support's questions, ADR-0368).
+    // guided LTE update in opKinds, with support's questions, ADR-0368; the `leave` cap of
+    // ADR-0439).
     Q_INVOKABLE void remoteMonitorHost(bool lteUpdate) const {
         if (!m_participant) {
             return;
@@ -264,7 +397,8 @@ public:
                                                                       .firmware = {}},
                                                            .ops = true,
                                                            .opKinds = kinds,
-                                                           .opQuestions = lteUpdate}));
+                                                           .opQuestions = lteUpdate,
+                                                           .caps = {"leave"}}));
     }
     // The ID of the last operation request the participant received ("" for none).
     [[nodiscard]] std::string remoteRequestId() const {
@@ -427,6 +561,11 @@ public:
 
     // Keeps one Choose device tab (busy pages are finished first).
     Q_INVOKABLE void resetTabs() {
+        // Plan 0052: the open wizards (per tab and global) close first.
+        for (int i = 0; i < m_app->tabs()->count(); ++i) {
+            m_app->tabs()->at(i)->wizard()->cancel(true);
+        }
+        m_app->globalWizard()->cancel(true);
         while (m_app->tabs()->count() > 1) {
             finishWork(m_app->tabs()->count() - 1);
             m_app->closeTab(m_app->tabs()->count() - 1);
@@ -474,7 +613,7 @@ public:
     Q_INVOKABLE [[nodiscard]] bool setSetting(const QString& key, const QVariant& value) const {
         return static_cast<bool>(m_app->settingsStore()->setValue(key, value));
     }
-    // Plan 0045: as on the first start (ui/mode not stored; the first-start dialog opens).
+    // Plan 0045: as on the first start (ui/mode not stored; the setup wizard's Welcome asks it).
     Q_INVOKABLE [[nodiscard]] bool resetUiMode() const {
         if (!m_app->settingsStore()->removeGroup(QStringLiteral("ui/mode"))) {
             return false;
@@ -520,7 +659,31 @@ public:
     }
 
     // The open test wizard (its test hooks: goTo, startOperation, finishOperation), or null.
-    Q_INVOKABLE [[nodiscard]] QObject* openWizard() const { return m_app->wizard()->wizard(); }
+    // Plan 0052: the current tab's wizard, else the global one, else another tab's.
+    Q_INVOKABLE [[nodiscard]] QObject* openWizard() const {
+        if (const auto* tab = m_app->currentTabViewModel();
+            tab != nullptr && tab->wizard()->isOpen()) {
+            return tab->wizard()->wizard();
+        }
+        if (m_app->globalWizard()->isOpen()) {
+            return m_app->globalWizard()->wizard();
+        }
+        for (int i = 0; i < m_app->tabs()->count(); ++i) {
+            if (m_app->tabs()->at(i)->wizard()->isOpen()) {
+                return m_app->tabs()->at(i)->wizard()->wizard();
+            }
+        }
+        return nullptr;
+    }
+    // Plan 0052: the open test wizard of tab `index`, or null.
+    Q_INVOKABLE [[nodiscard]] QObject* tabWizard(int index) const {
+        const auto* tab = m_app->tabs()->at(index);
+        return tab != nullptr ? tab->wizard()->wizard() : nullptr;
+    }
+    // Plan 0056: the open wizard of the global instance (the setup wizard), or null.
+    Q_INVOKABLE [[nodiscard]] QObject* globalWizard() const {
+        return m_app->globalWizard()->wizard();
+    }
 
     // ---- plan 0006 (Flash page) ----
     // The Flash page view model of a tab.
@@ -555,6 +718,12 @@ public:
                      hwio::firmware::test::zipBytes(
                          {{.name = "modem.zip", .data = modem.toStdString()},
                           {.name = "application.hex", .data = file.readAll().toStdString()}}));
+    }
+
+    // Plan 0051: a text file in the test folder (e.g. the fake J-Link's connector file); its
+    // local path.
+    Q_INVOKABLE [[nodiscard]] QString writeText(const QString& name, const QString& text) const {
+        return write(name, text.toUtf8()).toLocalFile();
     }
 
     Q_INVOKABLE [[nodiscard]] QUrl writeModemZip() const {
@@ -710,6 +879,90 @@ public:
                              : QString::fromLatin1(hwio::idOf(decision.error().code));
             });
     }
+    // Plan 0062: the same for a customer's device (ConsentRequest::remoteDevice).
+    Q_INVOKABLE void requestRemoteConsent(const QString& client, const QString& tool,
+                                          const QStringList& categories, const QString& deviceId,
+                                          const QVariantMap& details) {
+        auto* mcp =
+            m_app->findChild<hwio::gui::McpController*>(QString(), Qt::FindDirectChildrenOnly);
+        if (mcp == nullptr) {
+            return;
+        }
+        hwio::mcp::ConsentRequest request;
+        request.client = {.name = client.toStdString(), .version = "1"};
+        request.clientKey = client.toStdString();
+        request.tool = tool.toStdString();
+        request.deviceId = deviceId.toStdString();
+        for (const QString& id : categories) {
+            if (const auto category = hwio::mcp::consentCategoryFromId(id.toStdString())) {
+                request.categories |= *category;
+            }
+        }
+        request.details = QJsonObject::fromVariantMap(details);
+        request.remoteDevice = true;
+        m_consentOutcomes.append(QStringLiteral("pending"));
+        const qsizetype index = m_consentOutcomes.size() - 1;
+        (void)mcp->broker().request(
+            std::move(request), [this, index](const hwio::mcp::ConsentDecision& decision) {
+                m_consentOutcomes[index] =
+                    decision ? QStringLiteral("allowed")
+                             : QString::fromLatin1(hwio::idOf(decision.error().code));
+            });
+    }
+    // Plan 0062: support allowed `client` for the remote tab `index` (as the tools do after the
+    // prompt).
+    Q_INVOKABLE [[nodiscard]] bool remoteAllowAi(int index, const QString& client) const {
+        hwio::gui::DeviceTabViewModel* tab = m_app->tabs()->at(index);
+        hwio::gui::GuiRemoteDevice* device =
+            tab != nullptr ? tab->remoteJoin()->remoteDevice() : nullptr;
+        if (device == nullptr) {
+            return false;
+        }
+        hwio::mcp::RequestContext who;
+        who.client = {.name = client.toStdString(), .version = "1"};
+        who.clientKey = client.toStdString();
+        device->allowAi(who);
+        return true;
+    }
+    // Plan 0062: an AI client's reset on the remote tab `index` as the reset tool runs it (busy
+    // text, request; Stop waiting detaches it). remoteAiOutcome(): "pending", "ok", "stopped" or
+    // the error id.
+    Q_INVOKABLE [[nodiscard]] bool remoteAiReset(int index) {
+        hwio::gui::DeviceTabViewModel* tab = m_app->tabs()->at(index);
+        if (tab == nullptr) {
+            return false;
+        }
+        hwio::gui::RemoteJoinViewModel* join = tab->remoteJoin();
+        const QPointer<hwio::gui::RemoteJoinViewModel> guard(join);
+        if (!join->beginAiBusy(QStringLiteral("AI: Resetting…"), [this, guard] {
+                if (!guard.isNull()) {
+                    guard->detachAiOperation(m_aiOperation);
+                    guard->endAiBusy();
+                }
+                m_aiOutcome = QStringLiteral("stopped");
+            })) {
+            return false;
+        }
+        m_aiOutcome = QStringLiteral("pending");
+        auto requested = join->requestAiOperation(
+            hwio::mcp::tools::RemoteOperationRequest{
+                .kind = hwio::mcp::tools::RemoteOperationKind::Reset, .target = "app"},
+            hwio::mcp::tools::RemoteOperationCallbacks{
+                .progress = {}, .done = [this, guard](const hwio::Status& status) {
+                    if (!guard.isNull()) {
+                        guard->endAiBusy();
+                    }
+                    m_aiOutcome = status ? QStringLiteral("ok")
+                                         : QString::fromLatin1(hwio::idOf(status.error().code));
+                }});
+        if (!requested) {
+            join->endAiBusy();
+            return false;
+        }
+        m_aiOperation = *requested;
+        return true;
+    }
+    Q_INVOKABLE [[nodiscard]] QString remoteAiOutcome() const { return m_aiOutcome; }
     // "pending", "allowed" or the error id of the request number `index`.
     Q_INVOKABLE [[nodiscard]] QString consentOutcome(int index) const {
         return m_consentOutcomes.value(index);
@@ -777,6 +1030,65 @@ private:
         return QUrl::fromLocalFile(path);
     }
 
+    // useScenario(): the probe scanner drops every library copy loaded before the new scenario
+    // was written and delivers a scan made with a fresh one (bounded: 20 s per wait). False when
+    // that did not happen in time. Decided by the scanner's scan counters, not by the probes the
+    // scan shows: a scenario may list no probes, the same probes as the previous one, or make the
+    // library fail.
+    [[nodiscard]] bool syncProbeScanner() const {
+        using Clock = std::chrono::steady_clock;
+        constexpr std::chrono::seconds timeout{20};
+        hwio::gui::ProbeScanner& scanner = m_app->probeScanner();
+        // The pickers' holds are given back for a moment (only the scanner's count: every picker
+        // keeps its own `active`), so that the worker drops its copy. No events run on the GUI
+        // thread meanwhile, so no picker takes or gives back a hold in between.
+        const int holds = scanner.activeCount();
+        for (int i = 0; i < holds; ++i) {
+            scanner.release();
+        }
+        // A copy from before the write lives on while a scan started before now runs (it may be
+        // loading the copy, so libraryLoaded() is still false) or while libraryLoaded() is true.
+        // With no picker the worker drops it after that scan or when it wakes.
+        const std::uint64_t startedBefore = scanner.scansStarted();
+        const Clock::time_point dropDeadline = Clock::now() + timeout;
+        while ((scanner.scansFinished() < startedBefore || scanner.libraryLoaded()) &&
+               Clock::now() < dropDeadline) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+        const bool dropped = scanner.scansFinished() >= startedBefore && !scanner.libraryLoaded();
+        // Every scan started from now on loads a new copy, which reads the new scenario.
+        const std::uint64_t startedFresh = scanner.scansStarted();
+        for (int i = 0; i < holds; ++i) {
+            scanner.acquire(); // the first one scans at once
+        }
+        if (holds == 0) {
+            scanner.scanNow(); // with a copy loaded for this scan only
+        }
+        if (!dropped) {
+            qWarning() << "useScenario: the probe scanner kept its library copy";
+            return false;
+        }
+        if (scanner.suspended()) {
+            return true; // plan 0036: no scan now; the next one uses a new copy
+        }
+        // Scans run one at a time and the n-th started carries sequence n.
+        const Clock::time_point deadline = Clock::now() + timeout;
+        while (Clock::now() < deadline) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+            const std::optional<hwio::gui::ProbeScan>& last = scanner.last();
+            if (last && last->sequence > startedFresh) {
+                return true;
+            }
+            if (scanner.suspended()) {
+                return true; // suspended meanwhile: the copy was dropped, the next scan reloads
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+        qWarning() << "useScenario: no probe scan of the new scenario within" << timeout.count()
+                   << "s";
+        return false;
+    }
+
     hwio::gui::AppViewModel* m_app;
     QString m_dir;
     std::unique_ptr<hwio::remote::testing::FakeRelay> m_relay;            // plan 0044
@@ -785,6 +1097,8 @@ private:
     QTcpServer m_blocker;                                                 // blockPort()
     QStringList m_consentOutcomes;                                        // requestConsent()
     bool m_aiCancelled = false;                                           // setAiBusy()
+    QString m_aiOutcome;                                   // remoteAiReset() (plan 0062)
+    hwio::mcp::tools::RemoteOperationId m_aiOperation = 0; // remoteAiReset()
 };
 
 class Setup : public QObject {
@@ -792,6 +1106,9 @@ class Setup : public QObject {
 
 public slots:
     void applicationAvailable() {
+        // Qt Test writes to stdout, which is fully buffered on a pipe (ctest): after an abnormal
+        // end the whole test log was lost (seen on the Windows CI runners). Unbuffered instead.
+        (void)std::setvbuf(stdout, nullptr, _IONBF, 0);
         QStandardPaths::setTestModeEnabled(true);
         hwio::initApplicationIdentity();
         QQuickStyle::setStyle(QStringLiteral("Material"));
@@ -841,6 +1158,16 @@ public slots:
     // One AppViewModel per test file (per QML engine): QML bindings of one engine never outlive it
     // on a shared C++ object (seen as leaked binding guards under LeakSanitizer otherwise).
     void createApp() {
+        // Plan 0009: tst_connect_wizard.qml runs against the real Connect wizard.
+        const bool realConnectWizard = QCoreApplication::arguments()
+                                           .join(QLatin1Char(' '))
+                                           .contains(QStringLiteral("tst_connect_wizard"));
+        // Plan 0056 (B8): tst_wizard.qml tests the global instance with the global test wizard
+        // ("first-run-setup", registered before the real SetupWizard: the first registration
+        // wins); the other files get the real setup wizard.
+        const bool globalTestWizard = QCoreApplication::arguments()
+                                          .join(QLatin1Char(' '))
+                                          .contains(QStringLiteral("/tst_wizard.qml"));
         const std::filesystem::path root(m_dir.path().toStdU16String());
         std::optional<hwio::Settings> settings;
         if (auto opened = hwio::Settings::openFile(root / "Monitor.ini"); opened) {
@@ -857,15 +1184,23 @@ public slots:
                                                           .consoleDirectory = root / "console"},
                 .scanInterval = std::chrono::milliseconds(300),
                 .registerExtensions =
-                    [](hwio::gui::AppViewModel& app) {
+                    [realConnectWizard, globalTestWizard](hwio::gui::AppViewModel& app) {
+                        // M4 (plan/features/0007): the test wizard as "connect-device". It is
+                        // registered first, so it keeps that id and plan 0009's Connect wizard is
+                        // not added - except for tst_connect_wizard.qml (one process per test
+                        // file), which tests the real one.
+                        if (!realConnectWizard) {
+                            hwio::gui::test::registerTestWizard(
+                                app, QUrl::fromLocalFile(QStringLiteral(QUICK_TEST_SOURCE_DIR
+                                                                        "/qml/TestEmbedded.qml")));
+                        }
+                        if (globalTestWizard) {
+                            hwio::gui::test::registerGlobalTestWizard(app);
+                        }
                         hwio::gui::registerBuiltInPages(app);
                         hwio::gui::test::registerTestPage(
                             app, QUrl::fromLocalFile(
                                      QStringLiteral(QUICK_TEST_SOURCE_DIR "/qml/TestPage.qml")));
-                        // M4 (plan/features/0007): the test wizard as "connect-device".
-                        hwio::gui::test::registerTestWizard(
-                            app, QUrl::fromLocalFile(QStringLiteral(QUICK_TEST_SOURCE_DIR
-                                                                    "/qml/TestEmbedded.qml")));
                     },
                 // Plan 0015 B3: the crash notice reads the marker here (testSupport.simulateCrash).
                 .crashDirectory = root / "crashes"},
@@ -876,7 +1211,7 @@ public slots:
         if (!m_languageManager->apply(QStringLiteral("en"))) {
             qFatal("tst_gui: English could not be selected");
         }
-        // Plan 0045: the tests start in the default mode, chosen (no first-start dialog);
+        // Plan 0045: the tests start in the default mode, chosen (no mode question);
         // tst_settings resets it for the dialog test.
         if (!m_app->settingsStore()->setValue(QStringLiteral("ui/mode"),
                                               QStringLiteral("advanced"))) {
@@ -889,6 +1224,10 @@ public slots:
         m_support.reset();
         m_languageManager.reset();
         m_app.reset();
+        // Objects handed to deleteLater() while the application was destroyed (a shell query
+        // ended by its closing session): no event loop runs after the last test file, so they are
+        // deleted here (LeakSanitizer).
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     }
 
     void qmlEngineAvailable(QQmlEngine* engine) {

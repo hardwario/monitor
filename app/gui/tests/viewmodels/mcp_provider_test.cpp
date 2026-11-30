@@ -1,8 +1,8 @@
 // Plan 0014 A3 / D1: the GuiDeviceProvider over the device tabs of a real AppViewModel (fake J-Link
 // library): ids and the list from the tabs and the probe scanner, connect opens an AI tab with
-// openedBy (appended, the current tab unchanged, not in ui/tabs), connects a user's tab
-// (ADR-0242), the tab limit, disconnect of a user's tab, busy / markers / the command hint, a tab
-// closed while a call holds its session, and Bluetooth tabs (step D1). Integration with plan 0036:
+// openedBy (appended, the current tab unchanged), connects a user's tab (ADR-0242), the tab
+// limit, disconnect of a user's tab, busy / markers / the command hint, a tab closed while a call
+// holds its session, and Bluetooth tabs (step D1). Integration with plan 0036:
 // an AI operation blocks the J-Link firmware update; a probe reserved for it refuses connect.
 
 #include "gui_test_support.h"
@@ -130,13 +130,6 @@ TEST_F(McpProvider, ConnectOpensAnAiTabWithoutSwitching) {
     EXPECT_EQ(app().tabs()->indexOf(tab), 1);
     EXPECT_TRUE(waitFor([&] { return connected(*ref); }));
     EXPECT_TRUE(entry("jlink:801000002").openedByMcp);
-    // ADR-0244: not restored.
-    app().saveState();
-    EXPECT_FALSE(app()
-                     .settingsStore()
-                     ->value(QStringLiteral("ui/tabs"))
-                     .toString()
-                     .contains(QStringLiteral("801000002")));
     // The AI may close its own tab (queued).
     hwio::mcp::RequestContext owner;
     owner.clientKey = "Claude Code";
@@ -370,9 +363,6 @@ TEST_F(McpProvider, UserChangeHandsTheTabOver) {
     EXPECT_EQ(settings.value(QStringLiteral("probes/801000002/latencyMs")).toInt(), 25);
     EXPECT_EQ(settings.value(QStringLiteral("probes/801000002/speedKhz")).toInt(), 0); // not 1000
     EXPECT_EQ(tab->connection()->options().speedKhz, 1000); // the session keeps it
-    app().saveState();
-    EXPECT_TRUE(
-        settings.value(QStringLiteral("ui/tabs")).toString().contains(QStringLiteral("801000002")));
     hwio::mcp::RequestContext owner;
     owner.clientKey = "Claude Code";
     EXPECT_EQ(provider().close("jlink:801000002", owner).error().code,
@@ -446,11 +436,25 @@ TEST_F(McpProvider, AiOperationBlocksTheFirmwareUpdate) {
 // Plan 0036 (ADR-0257): a probe reserved for a J-Link firmware update refuses the AI's connect
 // with the registry's probe.open_failed, for a new AI tab (closed again) and for a user's tab.
 TEST_F(McpProvider, ReservedProbeRefusesConnect) {
+    // The second probe's firmware is outdated, so the request stops at the question and keeps the
+    // probe reserved (with current firmware it ended after the read and released the probe, in a
+    // race with the connects below: seen on Windows CI).
+    useScenario(R"({"libraryVersion": 81000, "probes": [
+        {"serialNumber": 801000001, "product": "Test Probe",
+         "rtt": {"output": [{"atMs": 0, "buffer": 0, "text": "uart:~$ booted A\n"}]}},
+        {"serialNumber": 801000002, "product": "Test Probe 2",
+         "firmware": "J-Link V11 compiled Sep 21 2023 10:38:43",
+         "libraryFirmware": "J-Link V11 compiled Oct  1 2024 09:00:00",
+         "rtt": {"output": [{"atMs": 0, "buffer": 0, "text": "uart:~$ booted B\n"}]}}]})");
     (void)app();
     hwio::gui::ProbeFirmwareViewModel& firmware = *app().probeFirmware();
     firmware.requestForSerial(QStringLiteral("801000002"));
     ASSERT_NE(firmware.state(), hwio::gui::ProbeFirmwareViewModel::Idle);
     ASSERT_TRUE(app().sessionRegistry().reserved(801000002));
+    // Plan 0052: the question's view stays (and the probe reserved) while the AI tab opens and
+    // closes again.
+    ASSERT_TRUE(
+        waitFor([&] { return firmware.state() == hwio::gui::ProbeFirmwareViewModel::Confirm; }));
 
     auto refused = open("jlink:801000002");
     ASSERT_FALSE(refused.has_value());

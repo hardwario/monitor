@@ -4,6 +4,7 @@
 
 #include "hwio/core/error.h"
 #include "hwio/core/json.h"
+#include "hwio/core/localized_text.h"
 #include "hwio/core/log.h"
 #include "hwio/core/settings.h"
 #include "hwio/device/probe_lock.h"
@@ -40,10 +41,12 @@
 #include <expected>
 #include <filesystem>
 #include <format>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <stop_token>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <utility>
 #include <vector>
@@ -199,10 +202,9 @@ CheckResult checkHolders(const Check& check, const EnvironmentContext& context,
                 QCoreApplication::translate("hwio::diag", "Could not be checked").toStdString());
         }
         Error error = makeError(ErrorCode::DiagCheckTimeout, holders.error().detail);
-        error.message =
-            QCoreApplication::translate("hwio::diag", "The check \"%1\" did not finish in time.")
-                .arg(QString::fromStdString(checkTitle(check.titleSourceText)))
-                .toStdString();
+        setText(error, ErrorText::Message, "hwio::diag",
+                QT_TRANSLATE_NOOP("hwio::diag", "The check \"%1\" did not finish in time."),
+                {localizedText("hwio::diag", check.titleSourceText)});
         return problemResult(check, CheckStatus::Warning, std::move(error),
                              QCoreApplication::translate("hwio::diag", "Incomplete").toStdString());
     }
@@ -221,14 +223,12 @@ CheckResult checkHolders(const Check& check, const EnvironmentContext& context,
     }
     const ProcessMatch& first = holders->front();
     Error error = makeError(ErrorCode::ProbeHeldByProgram, detail);
-    error.message = QCoreApplication::translate(
-                        "hwio::diag", "%1 (PID %2) is running and may be using the J-Link.")
-                        .arg(QString::fromStdString(first.displayName))
-                        .arg(first.pid)
-                        .toStdString();
-    error.suggestion = QCoreApplication::translate("hwio::diag", "Close %1 and try again.")
-                           .arg(QString::fromStdString(first.displayName))
-                           .toStdString();
+    setText(error, ErrorText::Message, "hwio::diag",
+            QT_TRANSLATE_NOOP("hwio::diag", "%1 (PID %2) is running and may be using the J-Link."),
+            {QString::fromStdString(first.displayName), first.pid});
+    setText(error, ErrorText::Suggestion, "hwio::diag",
+            QT_TRANSLATE_NOOP("hwio::diag", "Close %1 and try again."),
+            {QString::fromStdString(first.displayName)});
     return problemResult(check, CheckStatus::Warning, std::move(error),
                          running.join(QStringLiteral("; ")).toStdString());
 }
@@ -275,32 +275,96 @@ CheckResult checkProbes(const Check& check, const EnvironmentContext& context, S
 
 // ---- probe-firmware ----------------------------------------------------------------------------
 
-// The firmware of a probe in the report facts.
+// The firmware of a probe in the report facts (`firmware`: the probe's firmware string, when
+// known).
 void recordFirmware(const EnvironmentContext& context, std::uint32_t serial,
-                    const device::ProbeDetails& details) {
+                    jlink::FirmwareStatus status, std::optional<std::string_view> firmware) {
     if (!context.facts) {
         return;
     }
     for (EnvironmentFacts::Probe& fact : context.facts->probes) {
         if (fact.info.serialNumber == serial) {
-            fact.info.firmware = details.probe.firmware;
-            fact.firmware = details.firmwareStatus;
+            if (firmware) {
+                fact.info.firmware = std::string(*firmware);
+            }
+            fact.firmware = status;
         }
     }
 }
 
 // probe.firmware_outdated for an outdated or newer probe firmware.
-Error outdatedError(std::uint32_t serial, const device::ProbeDetails& details) {
-    Error error = makeError(ErrorCode::ProbeFirmwareOutdated,
-                            std::format("J-Link {} firmware: {}; library: {}", serial,
-                                        details.probe.firmware, details.libraryFirmware));
-    if (details.firmwareStatus == jlink::FirmwareStatus::Newer) {
-        error.message = QCoreApplication::translate(
-                            "hwio::device", "The J-Link firmware is newer than the J-Link library.")
-                            .toStdString();
+Error outdatedError(jlink::FirmwareStatus status, std::string detail) {
+    Error error = makeError(ErrorCode::ProbeFirmwareOutdated, std::move(detail));
+    if (status == jlink::FirmwareStatus::Newer) {
+        setText(error, ErrorText::Message, "hwio::device",
+                QT_TRANSLATE_NOOP("hwio::device",
+                                  "The J-Link firmware is newer than the J-Link library."));
     }
     return error;
 }
+
+// Plan 0060 B5 (ADR-0428): the status a session of this process read when it opened a probe
+// whose lock this process holds (the GUI's own console); nullopt for another process's lock, a
+// session that has not read it, or without a lookup (the CLI).
+std::optional<jlink::FirmwareStatus> ownSessionFirmware(const EnvironmentContext& context,
+                                                        const device::ProbeLockOwner& owner,
+                                                        std::uint32_t serial) {
+    if (!context.ownSessionFirmware || owner.pid != QCoreApplication::applicationPid()) {
+        return std::nullopt;
+    }
+    return context.ownSessionFirmware(serial);
+}
+
+// What checkFirmware() found over the probes.
+struct FirmwareTally {
+    std::optional<Error> outdated;
+    std::optional<Error> notInspected; // the first probe that could not be opened (review V8)
+    int checked = 0;
+    int unknown = 0;
+    int inUse = 0;
+
+    // A probe whose status is known; `detail` makes the outdated error's detail.
+    void judge(jlink::FirmwareStatus status, const std::function<std::string()>& detail) {
+        ++checked;
+        if (status == jlink::FirmwareStatus::Unknown) {
+            ++unknown; // not a failure: nothing is known to be wrong (review R11, HIL 2026-10-16)
+        } else if (status != jlink::FirmwareStatus::Current && !outdated) {
+            outdated = outdatedError(status, detail());
+        }
+    }
+
+    [[nodiscard]] CheckResult result(const Check& check) {
+        if (outdated) {
+            return problemResult(check, CheckStatus::Warning, std::move(*outdated));
+        }
+        if (notInspected) {
+            // Not "in use": nothing holds the probe, it could not be opened (e.g. USB access, a
+            // program outside HARDWARIO Monitor, a failing probe). The error says why.
+            const QString text =
+                QCoreApplication::translate("hwio::diag", "Could not be checked: %1")
+                    .arg(toQString(notInspected->message));
+            return problemResult(check, CheckStatus::Warning, std::move(*notInspected),
+                                 text.toStdString());
+        }
+        if (checked == 0) {
+            return skippedResult(check, QCoreApplication::translate(
+                                            "hwio::diag", "Not checked: the J-Link is in use")
+                                            .toStdString());
+        }
+        if (unknown > 0) {
+            // Plan 0060 B4 (ADR-0428): not a problem, but not a pass either: neutral (Skipped).
+            return skippedResult(
+                check,
+                QCoreApplication::translate("hwio::diag", "Could not be verified").toStdString());
+        }
+        if (inUse > 0) {
+            return okResult(check, QCoreApplication::translate(
+                                       "hwio::diag", "Current (a J-Link in use was not checked)")
+                                       .toStdString());
+        }
+        return okResult(check, QCoreApplication::translate("hwio::diag", "Current").toStdString());
+    }
+};
 
 CheckResult checkFirmware(const Check& check, const EnvironmentContext& context, SharedState& state,
                           const std::stop_token& stop) {
@@ -322,17 +386,24 @@ CheckResult checkFirmware(const Check& check, const EnvironmentContext& context,
     }
     const device::RegistryOptions options = registryOptions(context);
     const device::SessionRegistry registry(options);
-    std::optional<Error> outdated;
-    std::optional<Error> notInspected; // the first probe that could not be opened (review V8)
-    int checked = 0;
-    int unknown = 0;
-    int inUse = 0;
+    FirmwareTally tally;
     for (const jlink::ProbeInfo& probe : usbProbes) {
         if (stop.stop_requested()) {
             break;
         }
-        if (device::ProbeLock::owner(probe.serialNumber, options.lockDirectory)) {
-            ++inUse; // a session holds it: not opened here (ADR-0058)
+        if (const auto owner =
+                device::ProbeLock::owner(probe.serialNumber, options.lockDirectory)) {
+            const auto own = ownSessionFirmware(context, *owner, probe.serialNumber);
+            if (!own) {
+                ++tally.inUse; // a session holds it: not opened here (ADR-0058)
+                continue;
+            }
+            const jlink::FirmwareStatus status = *own;
+            recordFirmware(context, probe.serialNumber, status, std::nullopt);
+            tally.judge(status, [&] {
+                return std::format("J-Link {} firmware: {} (read by this application's session)",
+                                   probe.serialNumber, jlink::firmwareStatusId(status));
+            });
             continue;
         }
         auto details = device::inspectProbe(registry, *state.location, probe.serialNumber);
@@ -341,47 +412,22 @@ CheckResult checkFirmware(const Check& check, const EnvironmentContext& context,
             qCInfo(log::lcDiag).noquote() << "Probe" << probe.serialNumber
                                           << "firmware not checked:" << toQString(error.detail);
             if (error.code == ErrorCode::ProbeInUseByOtherProcess) {
-                ++inUse; // locked by a session since the owner() check above
-            } else if (!notInspected) {
+                ++tally.inUse; // locked by a session since the owner() check above
+            } else if (!tally.notInspected) {
                 error.detail = std::format("J-Link {}: {}", probe.serialNumber, error.detail);
-                notInspected = std::move(error);
+                tally.notInspected = std::move(error);
             }
             continue;
         }
-        ++checked;
-        recordFirmware(context, probe.serialNumber, *details);
-        if (details->firmwareStatus == jlink::FirmwareStatus::Unknown) {
-            ++unknown; // not a failure: nothing is known to be wrong (review R11, HIL 2026-10-16)
-        } else if (details->firmwareStatus != jlink::FirmwareStatus::Current && !outdated) {
-            outdated = outdatedError(probe.serialNumber, *details);
-        }
+        const device::ProbeDetails& inspected = *details;
+        recordFirmware(context, probe.serialNumber, inspected.firmwareStatus,
+                       inspected.probe.firmware);
+        tally.judge(inspected.firmwareStatus, [&] {
+            return std::format("J-Link {} firmware: {}; library: {}", probe.serialNumber,
+                               inspected.probe.firmware, inspected.libraryFirmware);
+        });
     }
-    if (outdated) {
-        return problemResult(check, CheckStatus::Warning, std::move(*outdated));
-    }
-    if (notInspected) {
-        // Not "in use": nothing holds the probe, it could not be opened (e.g. USB access, a
-        // program outside HARDWARIO Monitor, a failing probe). The error says why.
-        const QString text = QCoreApplication::translate("hwio::diag", "Could not be checked: %1")
-                                 .arg(toQString(notInspected->message));
-        return problemResult(check, CheckStatus::Warning, std::move(*notInspected),
-                             text.toStdString());
-    }
-    if (checked == 0) {
-        return skippedResult(
-            check, QCoreApplication::translate("hwio::diag", "Not checked: the J-Link is in use")
-                       .toStdString());
-    }
-    if (unknown > 0) {
-        return okResult(check,
-                        QCoreApplication::translate("hwio::diag", "Not known").toStdString());
-    }
-    if (inUse > 0) {
-        return okResult(check, QCoreApplication::translate(
-                                   "hwio::diag", "Current (a J-Link in use was not checked)")
-                                   .toStdString());
-    }
-    return okResult(check, QCoreApplication::translate("hwio::diag", "Current").toStdString());
+    return tally.result(check);
 }
 
 // ---- app-dirs ----------------------------------------------------------------------------------
@@ -428,6 +474,11 @@ CheckResult checkBluetooth(const Check& check, const EnvironmentContext& context
                           ? makeError(ErrorCode::DiagCheckTimeout, adapter.error().detail)
                           : std::move(adapter).error();
         return problemResult(check, CheckStatus::Warning, std::move(error));
+    }
+    // ADR-0427: the report hides this address (also when the adapter is off); the check text
+    // keeps it.
+    if (context.facts && !adapter->address.empty()) {
+        context.facts->bluetoothAdapterAddresses.assign(1, adapter->address);
     }
     if (adapter->state == ble::AdapterState::PermissionUndetermined) {
         return okResult(check, QCoreApplication::translate("hwio::diag",

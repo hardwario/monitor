@@ -1,5 +1,6 @@
 #include "hwio/core/error.h"
 
+#include "hwio/core/localized_text.h"
 #include "hwio/core/result.h"
 
 #include <QCoreApplication>
@@ -146,6 +147,10 @@ consteval bool isEnumerator(ErrorCode code) {
     case ErrorCode::UsbWorldAccessible:
     case ErrorCode::TargetOtherConnector:
     case ErrorCode::TargetResetDuringUpdate:
+    case ErrorCode::TargetWrongChip:
+    case ErrorCode::TargetPermanentlyProtected:
+    case ErrorCode::TargetUnlockFailed:
+    case ErrorCode::FirmwareBinAddressRequired:
     case ErrorCode::RemoteRelayUnreachable:
     case ErrorCode::RemoteCodeInvalid:
     case ErrorCode::RemoteCodeCollision:
@@ -156,6 +161,11 @@ consteval bool isEnumerator(ErrorCode code) {
     case ErrorCode::RemoteFirmwareNotInCatalog:
     case ErrorCode::RemoteProtocolError:
     case ErrorCode::RemoteApplicationNotRestored:
+    case ErrorCode::TargetLowVoltage:
+    case ErrorCode::RemoteTargetUnsupported:
+    case ErrorCode::RemoteCommandRefused:
+    case ErrorCode::RemoteCommandNotDelivered:
+    case ErrorCode::RemoteWaitingForCustomer:
         return true;
     }
     return false;
@@ -800,7 +810,9 @@ constexpr std::array defaultTexts{
                                          "Allow Bluetooth for HARDWARIO Monitor (or your terminal) "
                                          "in System Settings → Privacy & Security → Bluetooth.",
                                          "ble.permission_denied suggestion"),
-        .wizard = WizardId::FirstRunSetup,
+        // ADR-0250: no wizard until the setup wizard's Bluetooth step (plan 0032) exists; 0032
+        // restores WizardId::FirstRunSetup.
+        .wizard = std::nullopt,
     },
     DefaultTexts{
         .code = ErrorCode::BleStackUnavailable,
@@ -1276,6 +1288,65 @@ constexpr std::array defaultTexts{
             "target.reset_during_update suggestion"),
         .wizard = WizardId::LteUpdate,
     },
+    // Plan 0039 (ADR-0275): the chip's DBGMCU_IDCODE / flash size is not the chosen STM32 part. The
+    // device layer names both chips.
+    DefaultTexts{
+        .code = ErrorCode::TargetWrongChip,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "The connected chip is not the selected one.",
+                                      "target.wrong_chip message"),
+        .cause = QT_TRANSLATE_NOOP3(
+            "hwio::core", "The probe is connected to another chip, or a different chip was chosen.",
+            "target.wrong_chip cause"),
+        .suggestion = QT_TRANSLATE_NOOP3(
+            "hwio::core",
+            "Check that the cable is on the right connector, or choose the found chip.",
+            "target.wrong_chip suggestion"),
+        .wizard = std::nullopt,
+    },
+    // Plan 0039 (ADR-0276): STM32 RDP level 2.
+    DefaultTexts{
+        .code = ErrorCode::TargetPermanentlyProtected,
+        .message = QT_TRANSLATE_NOOP3(
+            "hwio::core",
+            "This chip is permanently locked (RDP level 2) and cannot be reprogrammed.",
+            "target.permanently_protected message"),
+        .cause = QT_TRANSLATE_NOOP3("hwio::core",
+                                    "Its read-out protection was set to level 2, which cannot be "
+                                    "undone.",
+                                    "target.permanently_protected cause"),
+        .suggestion = QT_TRANSLATE_NOOP3("hwio::core", "Replace the chip or the module.",
+                                         "target.permanently_protected suggestion"),
+        .wizard = std::nullopt,
+    },
+    // Plan 0039 (ADR-0276, ADR-0353): the RDP level 1 -> 0 regression did not reach level 0.
+    DefaultTexts{
+        .code = ErrorCode::TargetUnlockFailed,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "Unlocking the chip failed.",
+                                      "target.unlock_failed message"),
+        .cause = QT_TRANSLATE_NOOP3(
+            "hwio::core",
+            "The read-out protection was not removed in time, or the connection was lost.",
+            "target.unlock_failed cause"),
+        .suggestion = QT_TRANSLATE_NOOP3(
+            "hwio::core", "Power-cycle the board, check the connection and unlock again.",
+            "target.unlock_failed suggestion"),
+        // No wizard: the troubleshooting topics are about nRF Recover, not STM32 unlock (plan 0039
+        // names none for this code).
+        .wizard = std::nullopt,
+    },
+    // Plan 0039 (ADR-0280 D5): a .bin file has no addresses.
+    DefaultTexts{
+        .code = ErrorCode::FirmwareBinAddressRequired,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "A start address is needed for this .bin file.",
+                                      "firmware.bin_address_required message"),
+        .cause = QT_TRANSLATE_NOOP3("hwio::core",
+                                    "A .bin file contains only bytes, not where they belong.",
+                                    "firmware.bin_address_required cause"),
+        .suggestion =
+            QT_TRANSLATE_NOOP3("hwio::core", "Give the start address (for example 0x08000000).",
+                               "firmware.bin_address_required suggestion"),
+        .wizard = std::nullopt,
+    },
     DefaultTexts{
         .code = ErrorCode::RemoteRelayUnreachable,
         .message = QT_TRANSLATE_NOOP3("hwio::core", "Cannot reach the support server.",
@@ -1399,6 +1470,79 @@ constexpr std::array defaultTexts{
             "Flash an application: ask the customer to flash it, or ask to flash catalog firmware.",
             "remote.application_not_restored suggestion"),
     },
+    // Plan 0051 (ADR-0383): nRF Util reports LOW_VOLTAGE ("Failed to configure Coresight:
+    // LOW_VOLTAGE").
+    DefaultTexts{
+        .code = ErrorCode::TargetLowVoltage,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "The LTE MCU reports too low supply voltage.",
+                                      "target.low_voltage message"),
+        .cause = QT_TRANSLATE_NOOP3("hwio::core",
+                                    "The CHESTER is not powered enough (battery, power supply) or "
+                                    "the J-Link cable does not connect the supply reference.",
+                                    "target.low_voltage cause"),
+        .suggestion = QT_TRANSLATE_NOOP3("hwio::core",
+                                         "Check the power supply or batteries of the CHESTER and "
+                                         "the J-Link cable on the connector, then try again.",
+                                         "target.low_voltage suggestion"),
+        .wizard = WizardId::Troubleshooting,
+    },
+    // Plan 0059 (ADR-0414): a request for a target or operation the customer's device does not
+    // offer in a support session.
+    DefaultTexts{
+        .code = ErrorCode::RemoteTargetUnsupported,
+        .message = QT_TRANSLATE_NOOP3("hwio::core",
+                                      "The customer's device has no such target, or this "
+                                      "operation is not available on it remotely.",
+                                      "remote.target_unsupported message"),
+        .cause = QT_TRANSLATE_NOOP3(
+            "hwio::core", "The device or its firmware does not support it in a support session.",
+            "remote.target_unsupported cause"),
+        .suggestion = QT_TRANSLATE_NOOP3(
+            "hwio::core", "Choose another operation or ask the customer to do it locally.",
+            "remote.target_unsupported suggestion"),
+    },
+    // Plan 0059 (ADR-0416): the host refused a remote command line (keys or identity).
+    DefaultTexts{
+        .code = ErrorCode::RemoteCommandRefused,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "The customer's Monitor refused this command.",
+                                      "remote.command_refused message"),
+        .cause = QT_TRANSLATE_NOOP3("hwio::core",
+                                    "It would read or change the device's keys or identity, which "
+                                    "is not possible in a support session.",
+                                    "remote.command_refused cause"),
+        .suggestion = QT_TRANSLATE_NOOP3(
+            "hwio::core", "Ask the customer to run it locally if it is really needed.",
+            "remote.command_refused suggestion"),
+    },
+    // Plan 0062 (ADR-0438): the customer's Monitor did not pass an AI client's command to the
+    // device (no echo within 5 s). Support's side only.
+    DefaultTexts{
+        .code = ErrorCode::RemoteCommandNotDelivered,
+        .message = QT_TRANSLATE_NOOP3("hwio::core",
+                                      "The customer's app did not pass the command to the device.",
+                                      "remote.command_not_delivered message"),
+        .cause = QT_TRANSLATE_NOOP3(
+            "hwio::core",
+            "You are not allowed in the session yet, too many commands were sent per second, or "
+            "the session is busy.",
+            "remote.command_not_delivered cause"),
+        .suggestion = QT_TRANSLATE_NOOP3("hwio::core", "Wait a moment and try again.",
+                                         "remote.command_not_delivered suggestion"),
+    },
+    // Plan 0062 (ADR-0438): a command before the customer allowed support in the session.
+    DefaultTexts{
+        .code = ErrorCode::RemoteWaitingForCustomer,
+        .message =
+            QT_TRANSLATE_NOOP3("hwio::core", "The customer has not allowed you in the session yet.",
+                               "remote.waiting_for_customer message"),
+        .cause = QT_TRANSLATE_NOOP3(
+            "hwio::core",
+            "The customer's HARDWARIO Monitor asks the customer before support can send commands.",
+            "remote.waiting_for_customer cause"),
+        .suggestion =
+            QT_TRANSLATE_NOOP3("hwio::core", "Ask the customer to allow you, then try again.",
+                               "remote.waiting_for_customer suggestion"),
+    },
 };
 
 consteval bool defaultTextsComplete() {
@@ -1434,15 +1578,32 @@ Error makeError(ErrorCode code, std::string detail) {
                  .message = translate(texts.message),
                  .cause = translate(texts.cause),
                  .suggestion = translate(texts.suggestion),
+                 .messageEn = texts.message.source,
+                 .causeEn = texts.cause.source,
+                 .suggestionEn = texts.suggestion.source,
                  .detail = std::move(detail),
                  .wizard = texts.wizard};
 }
 
+Error withGuidedLteSuggestion(Error error) {
+    if (error.code == ErrorCode::FirmwareModemUpdateFailed ||
+        error.code == ErrorCode::TargetLowVoltage) {
+        // Both languages (plan 0050, ADR-0374).
+        constexpr SourceText guided = QT_TRANSLATE_NOOP3(
+            "hwio::core",
+            "Check the power supply of the CHESTER and the J-Link cable on the "
+            "LTE connector, then click Try again.",
+            "suggestion of an LTE update failure in the guided update (ADR-0383)");
+        setText(error, ErrorText::Suggestion, "hwio::core", guided.source, {}, guided.comment);
+    }
+    return error;
+}
+
 Error outputClosedError(std::string detail) {
     Error error = makeError(ErrorCode::Cancelled, std::move(detail));
-    error.message = QCoreApplication::translate("hwio::core", "The output was closed.",
-                                                "cancelled message when the stdout was closed")
-                        .toStdString();
+    constexpr SourceText outputClosed = QT_TRANSLATE_NOOP3(
+        "hwio::core", "The output was closed.", "cancelled message when the stdout was closed");
+    setText(error, ErrorText::Message, "hwio::core", outputClosed.source, {}, outputClosed.comment);
     return error;
 }
 
@@ -1490,10 +1651,15 @@ std::string_view categoryId(ErrorCategory category) noexcept {
 
 std::unexpected<Error> fail(ErrorCode code, std::string message, std::string cause,
                             std::string suggestion, std::string detail) {
+    // The texts are used for both languages (ADR-0374): callers pass English-only texts (tests,
+    // tools without translations); translated texts go through hwio::setText().
     return std::unexpected<Error>(Error{.code = code,
-                                        .message = std::move(message),
-                                        .cause = std::move(cause),
-                                        .suggestion = std::move(suggestion),
+                                        .message = message,
+                                        .cause = cause,
+                                        .suggestion = suggestion,
+                                        .messageEn = std::move(message),
+                                        .causeEn = std::move(cause),
+                                        .suggestionEn = std::move(suggestion),
                                         .detail = std::move(detail),
                                         .wizard = std::nullopt});
 }

@@ -7,12 +7,16 @@
 #include "hwio/diag/check.h"
 #include "hwio/diag/environment.h"
 #include "hwio/diag/process_scan.h"
+#include "hwio/diag/report.h"
 #include "hwio/hw/ble/ble_api.h"
 #include "hwio/hw/ble/ble_host.h"
 #include "hwio/hw/ble/types.h"
+#include "hwio/hw/jlink/types.h"
 
+#include <QByteArray>
 #include <QFile>
 #include <QIODevice>
+#include <QJsonDocument>
 #include <QString>
 #include <QStringLiteral>
 #include <QTemporaryDir>
@@ -48,6 +52,7 @@ using hwio::diag::CheckResult;
 using hwio::diag::CheckRunner;
 using hwio::diag::CheckStatus;
 using hwio::diag::IProcessSource;
+using hwio::jlink::FirmwareStatus;
 
 class ListSource final : public IProcessSource {
 public:
@@ -232,6 +237,28 @@ TEST_F(Environment, WorldAccessibleProbeIsAWarning) {
 }
 #endif
 
+// Plan 0060 A5 (ADR-0427): the check keeps the adapter address on screen (and in `hwio doctor`)
+// and gives it to the report, whose summary hides it.
+TEST_F(Environment, BluetoothAdapterAddressIsHiddenInTheReport) {
+    const auto context = this->context();
+    const auto results = run(context);
+    EXPECT_EQ(find(results, "bluetooth").result, "Adapter ready (hci0, 00:11:22:33:44:55)");
+    EXPECT_EQ(context.facts->bluetoothAdapterAddresses,
+              std::vector<std::string>{"00:11:22:33:44:55"});
+    EXPECT_FALSE(
+        hwio::diag::toJson(*context.facts).contains(QStringLiteral("bluetoothAdapterAddresses")));
+    hwio::diag::ReportInput input;
+    input.doctor = results;
+    input.redaction = hwio::diag::currentRedaction(*context.facts);
+    const std::string summary = hwio::diag::ReportBuilder::summaryText(input);
+    EXPECT_NE(summary.find("Adapter ready (hci0, <adapter address>)"), std::string::npos)
+        << summary;
+    EXPECT_EQ(summary.find("00:11:22:33:44:55"), std::string::npos) << summary;
+    const QByteArray json =
+        QJsonDocument(hwio::diag::ReportBuilder::summaryJson(input)).toJson(QJsonDocument::Compact);
+    EXPECT_FALSE(json.contains("00:11:22:33:44:55")) << json.toStdString();
+}
+
 TEST_F(Environment, BluetoothStates) {
     for (const auto& [state, status, code] :
          {std::tuple{hwio::ble::AdapterState::NotFound, CheckStatus::Warning,
@@ -344,6 +371,70 @@ TEST_F(Environment, LockedProbeIsNotOpened) {
     EXPECT_EQ(find(results, "probe-firmware").status, CheckStatus::Skipped);
     ASSERT_EQ(context.facts->probes.size(), 1U);
     EXPECT_FALSE(context.facts->probes.front().inUseBy.empty());
+}
+
+// Plan 0060 B4 (ADR-0428): a firmware that cannot be compared is neither a pass nor a problem:
+// Skipped "Could not be verified" (was a green "Not known").
+TEST_F(Environment, ProbeFirmwareUnknownIsSkipped) {
+    scenario(R"({"libraryVersion": 81000, "probes": [
+        {"serialNumber": 801000001, "product": "Test Probe",
+         "firmware": "J-Link V11 custom A", "libraryFirmware": "J-Link V11 custom B"}]})");
+    const auto context = this->context();
+    const auto results = run(context);
+    const auto& firmware = find(results, "probe-firmware");
+    EXPECT_EQ(firmware.status, CheckStatus::Skipped);
+    EXPECT_EQ(firmware.result, "Could not be verified");
+    EXPECT_FALSE(firmware.error.has_value());
+    ASSERT_EQ(context.facts->probes.size(), 1U);
+    EXPECT_EQ(context.facts->probes.front().firmware.value_or(FirmwareStatus::Current),
+              FirmwareStatus::Unknown);
+}
+
+// Plan 0060 B5 (ADR-0428): a probe locked by this process asks the lookup (the GUI's own
+// session) instead of counting as in use.
+TEST_F(Environment, OwnSessionFirmwareIsReportedNotInUse) {
+    auto context = this->context();
+    auto lock = hwio::device::ProbeLock::acquire(801000001, context.lockDirectory);
+    ASSERT_TRUE(lock.has_value());
+    std::vector<std::uint32_t> asked;
+    const auto lookup = [&asked](FirmwareStatus status) {
+        return [&asked, status](std::uint32_t serial) -> std::optional<FirmwareStatus> {
+            asked.push_back(serial);
+            return status;
+        };
+    };
+
+    context.ownSessionFirmware = lookup(FirmwareStatus::Current);
+    auto results = run(context);
+    EXPECT_EQ(find(results, "probe-firmware").status, CheckStatus::Ok);
+    EXPECT_EQ(find(results, "probe-firmware").result, "Current");
+    EXPECT_EQ(asked, std::vector<std::uint32_t>{801000001});
+    ASSERT_EQ(context.facts->probes.size(), 1U);
+    EXPECT_EQ(context.facts->probes.front().firmware.value_or(FirmwareStatus::Unknown),
+              FirmwareStatus::Current);
+
+    context = this->context();
+    context.ownSessionFirmware = lookup(FirmwareStatus::Outdated);
+    results = run(context);
+    const auto& outdated = find(results, "probe-firmware");
+    EXPECT_EQ(outdated.status, CheckStatus::Warning);
+    EXPECT_EQ(outdated.error.value_or(hwio::Error{}).code, ErrorCode::ProbeFirmwareOutdated);
+    EXPECT_NE(outdated.error.value_or(hwio::Error{}).detail.find("801000001"), std::string::npos);
+
+    context = this->context();
+    context.ownSessionFirmware = lookup(FirmwareStatus::Unknown);
+    results = run(context);
+    EXPECT_EQ(find(results, "probe-firmware").status, CheckStatus::Skipped);
+    EXPECT_EQ(find(results, "probe-firmware").result, "Could not be verified");
+
+    // No status from the lookup (no session of this process read it): in use, as before.
+    context = this->context();
+    context.ownSessionFirmware = [](std::uint32_t) -> std::optional<FirmwareStatus> {
+        return std::nullopt;
+    };
+    results = run(context);
+    EXPECT_EQ(find(results, "probe-firmware").status, CheckStatus::Skipped);
+    EXPECT_EQ(find(results, "probe-firmware").result, "Not checked: the J-Link is in use");
 }
 
 TEST_F(Environment, NrfUtilMissingTooOldOrWithoutDeviceIsAWarning) {

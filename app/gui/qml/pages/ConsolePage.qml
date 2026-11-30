@@ -169,6 +169,32 @@ Item {
                 onAccepted: page.vm.saveView(saveDialog.channel, saveDialog.selectedFile)
             }
 
+            // Plan 0063 (ADR-0440, D5): the device information file, name and folder from the view
+            // model; "Include secrets" was chosen on the DeviceInfoBar.
+            FileDialog {
+                id: deviceInfoDialog
+
+                property bool withSecrets: false
+
+                function prepareFor(secrets: bool) {
+                    deviceInfoDialog.withSecrets = secrets;
+                    deviceInfoDialog.currentFolder = page.vm.deviceInfoFolder();
+                    deviceInfoDialog.selectedFile = page.vm.deviceInfoFolder() + "/" + page.vm.deviceInfoFileName();
+                }
+
+                function openFor(secrets: bool) {
+                    deviceInfoDialog.prepareFor(secrets);
+                    deviceInfoDialog.open();
+                }
+
+                objectName: "deviceInfoDialog"
+                title: qsTr("Save device information")
+                fileMode: FileDialog.SaveFile
+                defaultSuffix: "txt"
+                nameFilters: [qsTr("Text files (*.txt)"), qsTr("All files (*)")]
+                onAccepted: page.vm.writeDeviceInfo(deviceInfoDialog.selectedFile, deviceInfoDialog.withSecrets)
+            }
+
             FileDialog {
                 id: batchDialog
 
@@ -268,13 +294,7 @@ Item {
                             compact: page.compact
                             visible: page.tab.transport !== "remote"
                             enabled: page.tab.remoteShare.available && !page.tab.remoteShare.sharing
-                            onClicked: shareDialog.open()
-
-                            ShareDialog {
-                                id: shareDialog
-
-                                share: page.tab.remoteShare
-                            }
+                            onClicked: AppViewModel.openView("share") // plan 0052: a view of the page area
                         }
 
                         HToolButton {
@@ -420,6 +440,15 @@ Item {
                                 id: moreMenu
 
                                 MenuItem {
+                                    objectName: "saveDeviceInfoItem"
+                                    text: qsTr("Save device information…")
+                                    enabled: page.vm.canSaveDeviceInfo
+                                    onTriggered: page.vm.saveDeviceInfo()
+                                }
+
+                                MenuSeparator {}
+
+                                MenuItem {
                                     text: qsTr("Open log file")
                                     onTriggered: page.vm.openLogFile()
                                 }
@@ -469,6 +498,12 @@ Item {
                     viewModel: page.vm
                 }
 
+                DeviceInfoBar {
+                    Layout.fillWidth: true
+                    viewModel: page.vm
+                    onSaveRequested: withSecrets => deviceInfoDialog.openFor(withSecrets)
+                }
+
                 ErrorPanel {
                     objectName: "consoleError"
                     Layout.fillWidth: true
@@ -494,10 +529,20 @@ Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
 
+                    // Plan 0039 (ADR-0280 D8): a chip without a console (STM32).
+                    EmptyState {
+                        objectName: "noConsoleState"
+                        anchors.centerIn: parent
+                        visible: !page.vm.hasConsole
+                        iconName: "console"
+                        headline: qsTr("No console")
+                        text: qsTr("This chip has no console in HARDWARIO Monitor. Use the Flash page to flash, erase, unlock or reset it.")
+                    }
+
                     EmptyState {
                         objectName: "notConnectedState"
                         anchors.centerIn: parent
-                        visible: page.vm.showConnectState
+                        visible: page.vm.showConnectState && page.vm.hasConsole
                         iconName: "console"
                         headline: qsTr("Not connected")
                         text: qsTr("Connect to see the device console.")
@@ -520,7 +565,7 @@ Item {
 
                         objectName: "consoleSplit"
                         anchors.fill: parent
-                        visible: !page.vm.showConnectState
+                        visible: !page.vm.showConnectState && page.vm.hasConsole
                         onSingleChanged: if (split.single) page.focusedChannel = 0
                         Component.onCompleted: if (split.single) page.focusedChannel = 0
 
