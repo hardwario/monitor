@@ -41,8 +41,19 @@ Każdy kod błędu poniżej ma kotwicę równą kodowi, więc można do niego li
 - Sprawdź kabel USB między J-Link a komputerem. Wypróbuj inny port USB lub inny kabel.
 - Uruchom `hwio jlink list`, aby zobaczyć sondy. Jeśli podano numer seryjny (`-n <serial>`), sprawdź go.
 - W systemie Linux sprawdź [uprawnienia USB](#uprawnienia-usb-w-systemie-linux).
+- Jeśli J-Link jest podłączony, ale nie ma go na liście, zamknij inne programy używające J-Link, odłącz go i podłącz ponownie, a następnie sprawdź go w SEGGER J-Link Commander. Brakujący sterownik w systemie Windows opisano w sekcji [Sterownik USB J-Link (Windows)](#j-link-usb-driver-windows). Jeśli komputer w ogóle nie widzi J-Link, użyj kabla przesyłającego dane i podłącz J-Link bezpośrednio do komputera (nie przez koncentrator).
 
 Kody błędów: [`probe.not_found`](#probe.not_found), [`probe.open_failed`](#probe.open_failed), [`probe.io_failed`](#probe.io_failed).
+
+<a id="j-link-usb-driver-windows"></a>
+### Sterownik USB J-Link (Windows)
+
+Windows widzi J-Link, ale brakuje sterownika USB firmy SEGGER lub on nie działa. `hwio doctor` pokazuje sprawdzenie **J-Link USB driver** jako **Driver missing**.
+
+- Uruchom ponownie instalator J-Link Software z zaznaczoną opcją **Install USB Driver for J-Link**, a następnie odłącz J-Link i podłącz go ponownie.
+- W Menedżerze urządzeń taki J-Link pojawia się w sekcji **Urządzenia uniwersalnej magistrali szeregowej** lub **Inne urządzenia** ze znakiem ostrzeżenia.
+
+Kody błędów: [`probe.driver_missing`](#probe.driver_missing).
 
 ### Nie znaleziono J-Link Software lub jest zbyt stare
 
@@ -292,7 +303,17 @@ Niektóre polecenia celu (na przykład rejestry lub 16-bitowy dostęp do pamięc
 - **Probably:** The USB cable is disconnected or the J-Link is not powered.
 - **What to do:** Check the USB cable between the J-Link and the computer.
 
-Pojawia się, gdy nie jest podłączony żaden J-Link lub gdy wybranego numeru seryjnego (`-n <serial>`) nie ma na liście. Warianty: „No J-Link probe with serial number `<serial>` found.” oraz, dla J-Link podłączonego przez sieć, „The J-Link `<serial>` is a network J-Link; network J-Links are not supported for sessions yet.” Użyj J-Link podłączonego przez USB.
+Pojawia się, gdy nie jest podłączony żaden J-Link lub gdy wybranego numeru seryjnego (`-n <serial>`) nie ma na liście. Warianty: „No J-Link probe with serial number `<serial>` found.” oraz, dla J-Link podłączonego przez sieć, „The J-Link `<serial>` is a network J-Link; network J-Links are not supported for sessions yet.” Użyj J-Link podłączonego przez USB. Gdy nie widać żadnego urządzenia USB firmy SEGGER, dodawana jest wskazówka „Use a cable that carries data and plug the J-Link directly into the computer.” Gdy J-Link jest podłączony, ale J-Link Software go nie wyświetla, przyczyna to „The J-Link is connected, but the J-Link Software does not list it.”, a sugestia „Close other programs that use the J-Link, unplug it and plug it in again. If it stays, check it with SEGGER J-Link Commander.”
+
+<a id="probe.driver_missing"></a>
+#### `probe.driver_missing`
+
+**Windows sees a J-Link, but the SEGGER USB driver is not working.**
+
+- **Probably:** The J-Link USB driver was not installed with the J-Link Software, or Windows reports a problem with it (%1).
+- **What to do:** Run the J-Link Software installer again with “Install USB Driver for J-Link” checked, then unplug the J-Link and plug it in again.
+
+Pojawia się w systemie Windows, gdy J-Link jest widoczny na USB, ale brakuje jego sterownika SEGGER lub sterownik zgłasza problem. `%1` to krótki powód, np. „no driver”, „driver disabled” lub „Windows problem code 28”. Zobacz [Sterownik USB J-Link (Windows)](#j-link-usb-driver-windows).
 
 <a id="probe.in_use_by_other_process"></a>
 #### `probe.in_use_by_other_process`

@@ -140,6 +140,19 @@ TEST(MakeError, ProbeIoFailedCode) {
     EXPECT_EQ(error.wizard, hwio::WizardId::Troubleshooting);
 }
 
+// Plan 0047 (ADR-0441): Windows sees a J-Link, but its driver is missing; Probe category.
+TEST(MakeError, ProbeDriverMissingCode) {
+    EXPECT_EQ(hwio::idOf(ErrorCode::ProbeDriverMissing), "probe.driver_missing");
+    EXPECT_EQ(hwio::categoryOf(ErrorCode::ProbeDriverMissing), ErrorCategory::Probe);
+    EXPECT_EQ(hwio::errorCodeFromId("probe.driver_missing"), ErrorCode::ProbeDriverMissing);
+    const hwio::Error error = hwio::makeError(ErrorCode::ProbeDriverMissing);
+    EXPECT_EQ(error.message, "Windows sees a J-Link, but the SEGGER USB driver is not working.");
+    EXPECT_EQ(error.suggestion,
+              "Run the J-Link Software installer again with “Install USB Driver "
+              "for J-Link” checked, then unplug the J-Link and plug it in again.");
+    EXPECT_EQ(error.wizard, hwio::WizardId::ConnectDevice);
+}
+
 // Review R44: a closed stdout ends with `cancelled` and its own message; the cause, suggestion
 // and the detail of the call site stay.
 // M4 codes (plan/features/0007-m4-wizard-framework-diagnostics.md): ids, categories, wizards.

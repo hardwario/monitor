@@ -564,6 +564,7 @@ fails for an `ErrorCode` without a row. Error ids on main that rc.4 does not kno
 | `target.low_voltage` (plan 0051, after rc.4) | Target | `target.no_power` | Same category; its text ("the target has no power … check the power supply") names the same cause and remedy. **Judgement call:** rc.4 itself reported the nRF Util LOW_VOLTAGE failure as `firmware.modem_update_failed` (Firmware); that is what an rc.4 host would have sent for the same event. The category rule gives `target.no_power`. Main already sends this id in `op-result`, which rc.4 / rc.5 joiners reject today (a warning, then the 300 s inactivity timeout) |
 | `remote.target_unsupported` (A1) | Usage | `remote.operation_denied` | The plan's own example. `remote.operation_unsupported_peer` (same category) was rejected: its text names the web Terminal |
 | `remote.command_refused` (A3) | Usage | `remote.operation_denied` | Only travels in `line-refused`, which is sent only to joiners with the `refused-lines` cap; the row exists so that every id has a mapping |
+| `probe.driver_missing` (plan 0047, merged 2026-11-29) | Probe | `probe.not_found` | Same category; the GUI and the wizard treat it as `probe.not_found` (plan 0047: wizard `ConnectDevice`, as for `probe.not_found`) |
 
 `remote.no_console` and `remote.console_unavailable` are phase B (ADR-0419) and are not added yet; their rows come
 with them (proposed: `remote.operation_unsupported_peer` for both, whose text "supports only the console" is the

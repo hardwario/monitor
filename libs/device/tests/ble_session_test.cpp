@@ -5,6 +5,7 @@
 // the shared session registry (B2).
 
 #include "ble_session_internal.h"
+#include "fake_usb_probe_scanner.h"
 #include "hwio/core/error.h"
 #include "hwio/core/result.h"
 #include "hwio/device/ble_session.h"
@@ -237,10 +238,11 @@ struct Events {
 class BleSessionTest : public ::testing::Test {
 public:
     BleSessionTest()
-        : m_registry(std::make_unique<SessionRegistry>(
-              hwio::device::RegistryOptions{.instanceRoot = root() / "instances",
-                                            .lockDirectory = root() / "locks",
-                                            .consoleDirectory = root() / "console"})),
+        : m_registry(std::make_unique<SessionRegistry>(hwio::device::RegistryOptions{
+              .instanceRoot = root() / "instances",
+              .lockDirectory = root() / "locks",
+              .consoleDirectory = root() / "console",
+              .usbScanner = std::make_shared<hwio::test::FakeUsbProbeScanner>()})),
           m_host(std::make_unique<hwio::ble::BleHost>(
               [driver = m_driver]() -> std::unique_ptr<hwio::ble::IBleApi> {
                   return std::make_unique<DrivenApi>(driver);

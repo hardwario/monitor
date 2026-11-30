@@ -1,8 +1,10 @@
 // The environment checks against the fake J-Link library and the fake nRF Util
 // (plan/features/0007, A2-A4).
 
+#include "fake_usb_probe_scanner.h"
 #include "hwio/core/error.h"
 #include "hwio/core/result.h"
+#include "hwio/core/usb_probe_scanner.h"
 #include "hwio/device/probe_lock.h"
 #include "hwio/diag/check.h"
 #include "hwio/diag/environment.h"
@@ -32,6 +34,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <filesystem>
 #include <format>
 #include <fstream>
@@ -134,6 +137,8 @@ protected:
         context.lockDirectory = root() / "locks";
         context.usbSysfsRoot = root() / "sys"; // empty: no SEGGER device
         context.usbDevRoot = root() / "dev";
+        // Hermetic on every platform: never the real cfgmgr32 / sysfs scan of this machine.
+        context.usbScanner = m_scanner;
         context.facts = std::make_shared<hwio::diag::EnvironmentFacts>();
         context.ble = bleHost(hwio::ble::AdapterState::Ready);
         return context;
@@ -156,8 +161,12 @@ protected:
         return none;
     }
 
+    [[nodiscard]] hwio::test::FakeUsbProbeScanner& scanner() const { return *m_scanner; }
+
 private:
     QTemporaryDir m_dir;
+    std::shared_ptr<hwio::test::FakeUsbProbeScanner> m_scanner =
+        std::make_shared<hwio::test::FakeUsbProbeScanner>();
 };
 
 TEST_F(Environment, AllGood) {
@@ -319,6 +328,162 @@ TEST_F(Environment, LoadFailureFails) {
     EXPECT_EQ(jlink.status, CheckStatus::Failed);
     ASSERT_TRUE(jlink.error.has_value());
     EXPECT_EQ(jlink.error.value_or(hwio::Error{}).code, ErrorCode::DependencyJLinkLoadFailed);
+}
+
+// Plan 0047: the Windows `usb-access` check (Driver mode), testable on every platform.
+namespace {
+hwio::diag::UsbProbeDevice usbDevice(hwio::diag::UsbProbeDevice::Driver driver,
+                                     std::optional<std::uint32_t> problemCode = std::nullopt) {
+    hwio::diag::UsbProbeDevice device;
+    device.instanceId = R"(USB\VID_1366&PID_1015\000260012345)";
+    device.productId = 0x1015;
+    device.driver = driver;
+    device.problemCode = problemCode;
+    device.driverDetail = problemCode ? std::format("problem code {}", *problemCode) : "no driver";
+    return device;
+}
+using UsbDriver = hwio::diag::UsbProbeDevice::Driver;
+using UsbScan = hwio::Result<std::vector<hwio::diag::UsbProbeDevice>>;
+} // namespace
+
+TEST_F(Environment, UsbDriverCheck) {
+    struct Row {
+        UsbScan scan;
+        CheckStatus status;
+        std::string result;
+        std::optional<ErrorCode> code;
+    };
+    const std::vector<Row> rows = {
+        {.scan = UsbScan(std::vector<hwio::diag::UsbProbeDevice>{}),
+         .status = CheckStatus::Skipped,
+         .result = "No J-Link connected",
+         .code = std::nullopt},
+        {.scan = UsbScan(std::vector{usbDevice(UsbDriver::Working)}),
+         .status = CheckStatus::Ok,
+         .result = "Driver ready",
+         .code = std::nullopt},
+        {.scan = UsbScan(std::vector{usbDevice(UsbDriver::Missing)}),
+         .status = CheckStatus::Failed,
+         .result = "Driver missing",
+         .code = ErrorCode::ProbeDriverMissing},
+        {.scan = UsbScan(std::vector{usbDevice(UsbDriver::Problem, 22)}),
+         .status = CheckStatus::Failed,
+         .result = "Driver missing",
+         .code = ErrorCode::ProbeDriverMissing},
+        {.scan = UsbScan(std::unexpected(hwio::makeError(ErrorCode::IoReadFailed, "cm"))),
+         .status = CheckStatus::Skipped,
+         .result = "Could not be checked",
+         .code = std::nullopt},
+    };
+    for (const Row& row : rows) {
+        scanner().setResult(row.scan);
+        auto context = this->context();
+        context.usbCheckMode = hwio::diag::UsbCheckMode::Driver;
+        const auto results = run(context);
+        const CheckResult& usb = find(results, "usb-access");
+        EXPECT_EQ(usb.title, "J-Link USB driver");
+        EXPECT_EQ(usb.status, row.status) << row.result;
+        EXPECT_EQ(usb.result, row.result);
+        EXPECT_EQ(usb.error.has_value() ? std::optional(usb.error->code) : std::nullopt, row.code)
+            << row.result;
+        // One probe is listed: the scan of usb-access only, none from `probes`.
+        EXPECT_EQ(find(results, "probes").status, CheckStatus::Ok);
+    }
+    EXPECT_EQ(scanner().scanCount(), 5);
+}
+
+// Plan 0047 (ADR-0441): `probes` explains an empty probe list with the USB scan.
+TEST_F(Environment, NoProbeIsRefinedByTheUsbScan) {
+    scenario(R"({"libraryVersion": 81000, "probes": []})");
+    struct Row {
+        hwio::diag::UsbCheckMode mode;
+        UsbScan scan;
+        ErrorCode code;
+        std::string causePart;
+        int scans;
+    };
+    const std::vector<Row> rows = {
+        // Driver mode: usb-access scans, `probes` reuses its result.
+        {.mode = hwio::diag::UsbCheckMode::Driver,
+         .scan = UsbScan(std::vector<hwio::diag::UsbProbeDevice>{}),
+         .code = ErrorCode::ProbeNotFound,
+         .causePart = "The USB cable is disconnected",
+         .scans = 1},
+        {.mode = hwio::diag::UsbCheckMode::Driver,
+         .scan = UsbScan(std::vector{usbDevice(UsbDriver::Missing, 28)}),
+         .code = ErrorCode::ProbeDriverMissing,
+         .causePart = "(Windows problem code 28)",
+         .scans = 1},
+        {.mode = hwio::diag::UsbCheckMode::Driver,
+         .scan = UsbScan(std::vector{usbDevice(UsbDriver::Working)}),
+         .code = ErrorCode::ProbeNotFound,
+         .causePart = "does not list it",
+         .scans = 1},
+        {.mode = hwio::diag::UsbCheckMode::Driver,
+         .scan = UsbScan(std::unexpected(hwio::makeError(ErrorCode::IoReadFailed, "cm"))),
+         .code = ErrorCode::ProbeNotFound,
+         .causePart = "The USB cable is disconnected",
+         .scans = 1},
+        // Access mode (Linux): `probes` scans itself (sysfs has no SEGGER device here).
+        {.mode = hwio::diag::UsbCheckMode::Access,
+         .scan = UsbScan(std::vector{usbDevice(UsbDriver::NotApplicable)}),
+         .code = ErrorCode::ProbeNotFound,
+         .causePart = "does not list it",
+         .scans = 1},
+        // None (macOS): no scan, the plain error.
+        {.mode = hwio::diag::UsbCheckMode::None,
+         .scan = UsbScan(std::vector{usbDevice(UsbDriver::Working)}),
+         .code = ErrorCode::ProbeNotFound,
+         .causePart = "The USB cable is disconnected",
+         .scans = 0},
+    };
+    for (const Row& row : rows) {
+        auto fake = std::make_shared<hwio::test::FakeUsbProbeScanner>(row.scan);
+        auto context = this->context();
+        context.usbCheckMode = row.mode;
+        context.usbScanner = fake;
+        const auto results = run(context);
+        const CheckResult& probes = find(results, "probes");
+        EXPECT_EQ(probes.status, CheckStatus::Warning) << row.causePart;
+        EXPECT_EQ(probes.result, "None found");
+        const hwio::Error error = probes.error.value_or(hwio::Error{});
+        EXPECT_EQ(error.code, row.code) << row.causePart;
+        EXPECT_NE(error.cause.find(row.causePart), std::string::npos) << error.cause;
+        EXPECT_EQ(fake->scanCount(), row.scans) << row.causePart;
+    }
+}
+
+#ifdef Q_OS_LINUX
+// Plan 0047: a SEGGER device this account cannot open explains the empty list (as usbAccessOr).
+TEST_F(Environment, NoProbeWithoutUsbAccessIsUsbAccessDenied) {
+    if (::geteuid() == 0) {
+        GTEST_SKIP() << "root can open every node";
+    }
+    scenario(R"({"libraryVersion": 81000, "probes": []})");
+    const fs::path dir = root() / "sys/bus/usb/devices/1-2";
+    fs::create_directories(dir);
+    std::ofstream(dir / "idVendor") << "1366\n";
+    std::ofstream(dir / "busnum") << "1\n";
+    std::ofstream(dir / "devnum") << "5\n";
+    const fs::path node = root() / "dev/bus/usb/001/005";
+    fs::create_directories(node.parent_path());
+    std::ofstream(node) << "";
+    fs::permissions(node, fs::perms::none);
+    auto context = this->context();
+    context.usbCheckMode = hwio::diag::UsbCheckMode::Access;
+    const auto results = run(context);
+    EXPECT_EQ(find(results, "probes").error.value_or(hwio::Error{}).code,
+              ErrorCode::UsbAccessDenied);
+    EXPECT_EQ(scanner().scanCount(), 0);
+}
+#endif
+
+TEST_F(Environment, ListedProbesNeedNoUsbScan) {
+    auto context = this->context();
+    context.usbCheckMode = hwio::diag::UsbCheckMode::Access;
+    const auto results = run(context);
+    EXPECT_EQ(find(results, "probes").status, CheckStatus::Ok);
+    EXPECT_EQ(scanner().scanCount(), 0);
 }
 
 TEST_F(Environment, NoProbeIsAWarning) {

@@ -69,6 +69,8 @@ hwio_add_backend_library(hwio_device
     src/pib.cpp
     src/lock_file.cpp
     src/lock_file.h
+    src/no_probe.cpp
+    src/no_probe.h
     src/probe_lock.cpp
     src/probe_tools.cpp
     src/profile.cpp
@@ -99,6 +101,8 @@ qt_add_resources(hwio_device "hwio_device_resources"
 hwio_skip_linting(${_hwio_device_resource_targets})
 # DeviceSession is a QObject (signals).
 set_target_properties(hwio_device PROPERTIES AUTOMOC ON)
+# Plan 0047: $HWIO_TEST_USB_SYSFS_ROOT (src/no_probe.cpp) only in builds with HWIO_TEST_OVERRIDES.
+target_compile_definitions(hwio_device PRIVATE ${HWIO_TEST_OVERRIDES_DEFINE})
 if(WIN32)
     target_compile_definitions(hwio_device PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
     # GetModuleFileNameExW (ProbeLock::owner mirrors QLockFile's process-name rule, review R41).

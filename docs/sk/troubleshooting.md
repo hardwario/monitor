@@ -41,8 +41,19 @@ Každý kód chyby nižšie má kotvu rovnakú ako kód, takže naň môžete od
 - Skontrolujte kábel USB medzi J-Linkom a počítačom. Skúste iný port USB alebo iný kábel.
 - Spustite `hwio jlink list` a pozrite si sondy. Ak ste zadali sériové číslo (`-n <serial>`), skontrolujte ho.
 - V Linuxe skontrolujte [oprávnenia USB](#oprávnenia-usb-v-linuxe).
+- Ak je J-Link pripojený, ale v zozname nie je, zatvorte ostatné programy, ktoré J-Link používajú, odpojte ho, znova pripojte a skontrolujte ho programom SEGGER J-Link Commander. Chýbajúci ovládač vo Windows opisuje časť [Ovládač USB pre J-Link (Windows)](#j-link-usb-driver-windows). Ak počítač J-Link vôbec nevidí, použite kábel, ktorý prenáša dáta, a pripojte J-Link priamo k počítaču (nie cez rozbočovač).
 
 Kódy chýb: [`probe.not_found`](#probe.not_found), [`probe.open_failed`](#probe.open_failed), [`probe.io_failed`](#probe.io_failed).
+
+<a id="j-link-usb-driver-windows"></a>
+### Ovládač USB pre J-Link (Windows)
+
+Windows J-Link vidí, ale ovládač USB od firmy SEGGER chýba alebo nefunguje. `hwio doctor` zobrazí kontrolu **J-Link USB driver** ako **Driver missing**.
+
+- Spustite znova inštalátor J-Link Software so začiarknutou voľbou **Install USB Driver for J-Link**, potom J-Link odpojte a znova pripojte.
+- V Správcovi zariadení sa takýto J-Link zobrazí v časti **Radiče zbernice USB (Universal Serial Bus)** alebo **Iné zariadenia** s výstražným symbolom.
+
+Kódy chýb: [`probe.driver_missing`](#probe.driver_missing).
 
 ### J-Link Software sa nenašiel alebo je príliš starý
 
@@ -291,7 +302,17 @@ Niektoré príkazy pre cieľ (napríklad registre alebo 16-bitový prístup k pa
 - **Probably:** The USB cable is disconnected or the J-Link is not powered.
 - **What to do:** Check the USB cable between the J-Link and the computer.
 
-Zobrazí sa, keď nie je pripojený žiadny J-Link alebo keď zvolené sériové číslo (`-n <serial>`) nie je v zozname. Varianty: "No J-Link probe with serial number `<serial>` found." a pre J-Link pripojený cez sieť "The J-Link `<serial>` is a network J-Link; network J-Links are not supported for sessions yet." Použite J-Link pripojený cez USB.
+Zobrazí sa, keď nie je pripojený žiadny J-Link alebo keď zvolené sériové číslo (`-n <serial>`) nie je v zozname. Varianty: "No J-Link probe with serial number `<serial>` found." a pre J-Link pripojený cez sieť "The J-Link `<serial>` is a network J-Link; network J-Links are not supported for sessions yet." Použite J-Link pripojený cez USB. Keď nie je vidieť vôbec žiadne zariadenie USB od firmy SEGGER, pridá sa rada "Use a cable that carries data and plug the J-Link directly into the computer." Keď je J-Link pripojený, ale J-Link Software ho nevypisuje, príčina je "The J-Link is connected, but the J-Link Software does not list it." a odporúčanie "Close other programs that use the J-Link, unplug it and plug it in again. If it stays, check it with SEGGER J-Link Commander."
+
+<a id="probe.driver_missing"></a>
+#### `probe.driver_missing`
+
+**Windows sees a J-Link, but the SEGGER USB driver is not working.**
+
+- **Probably:** The J-Link USB driver was not installed with the J-Link Software, or Windows reports a problem with it (%1).
+- **What to do:** Run the J-Link Software installer again with “Install USB Driver for J-Link” checked, then unplug the J-Link and plug it in again.
+
+Zobrazí sa vo Windows, keď je J-Link viditeľný na USB, ale jeho ovládač od firmy SEGGER chýba alebo hlási problém. `%1` je krátky dôvod, napríklad "no driver", "driver disabled" alebo "Windows problem code 28". Pozri [Ovládač USB pre J-Link (Windows)](#j-link-usb-driver-windows).
 
 <a id="probe.in_use_by_other_process"></a>
 #### `probe.in_use_by_other_process`

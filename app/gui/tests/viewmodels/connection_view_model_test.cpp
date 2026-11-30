@@ -160,6 +160,8 @@ TEST_F(ConnectionTest, VoltageFollowsTheLocale) {
 TEST_F(ConnectionTest, ShortCauses) {
     EXPECT_EQ(ConnectionViewModel::shortCause(hwio::makeError(ErrorCode::ProbeNotFound)),
               QStringLiteral("J-Link not found"));
+    EXPECT_EQ(ConnectionViewModel::shortCause(hwio::makeError(ErrorCode::ProbeDriverMissing)),
+              QStringLiteral("J-Link USB driver missing"));
     EXPECT_EQ(ConnectionViewModel::shortCause(hwio::makeError(ErrorCode::TargetRttNotFound)),
               QStringLiteral("no RTT console found"));
     EXPECT_EQ(ConnectionViewModel::shortCause(hwio::makeError(ErrorCode::DependencyJLinkTooOld)),
