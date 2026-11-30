@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <chrono>
 #include <string>
+#include <utility>
 #include <vector>
 
 #ifndef _WIN32
@@ -126,6 +127,7 @@ TEST_F(FakeJLinkCli, JLinkListJson) {
     EXPECT_TRUE(first.value(QStringLiteral("inUseBy")).isNull());
     // `list` never opens a probe: unknown firmware is null (decided 2026-10-09).
     EXPECT_TRUE(first.value(QStringLiteral("firmware")).isNull());
+    EXPECT_FALSE(list.contains(QStringLiteral("noProbe"))); // plan 0047 D6: only without probes
 
     const RunResult human = hwio({QStringLiteral("jlink"), QStringLiteral("list")});
     EXPECT_NE(human.out.find("801000001      Test Probe    usb         \u2014         \u2014"),
@@ -157,10 +159,53 @@ TEST_F(FakeJLinkCli, JLinkListWithoutProbesIsEmpty) {
     const auto all = envelopes(result.out);
     ASSERT_EQ(all.size(), 1U);
     EXPECT_TRUE(data(all[0]).value(QStringLiteral("probes")).toArray().isEmpty());
+    // Plan 0047 D6 (ADR-0442): why, from the USB scan (the private sysfs tree has no device).
+    const QJsonObject noProbe = data(all[0]).value(QStringLiteral("noProbe")).toObject();
+    EXPECT_EQ(noProbe.value(QStringLiteral("code")).toString(), QStringLiteral("probe.not_found"));
+    EXPECT_FALSE(noProbe.value(QStringLiteral("message")).toString().isEmpty());
+    EXPECT_FALSE(noProbe.value(QStringLiteral("cause")).toString().isEmpty());
+    EXPECT_FALSE(noProbe.value(QStringLiteral("suggestion")).toString().isEmpty());
+#ifdef HWIO_TEST_OVERRIDES
+    // The refined text needs the private sysfs tree: without the override the real machine is
+    // scanned (macOS: no scan at all, the error stays as the library path made it).
+    EXPECT_TRUE(noProbe.value(QStringLiteral("suggestion"))
+                    .toString()
+                    .contains(QStringLiteral("cable that carries data")));
+#endif
 
     const RunResult human = hwio({QStringLiteral("jlink"), QStringLiteral("list")});
     EXPECT_EQ(human.exitCode, 0);
-    EXPECT_NE(human.out.find("No J-Link probe found."), std::string::npos) << human.out;
+    EXPECT_NE(human.out.find("No J-Link probe found.\nCause: "), std::string::npos) << human.out;
+    EXPECT_NE(human.out.find("What to do: "), std::string::npos) << human.out;
+#ifdef HWIO_TEST_OVERRIDES
+    EXPECT_NE(human.out.find("cable that carries data"), std::string::npos) << human.out;
+#endif
+}
+
+// Plan 0047: a SEGGER USB device is connected, but the library lists none.
+TEST_F(FakeJLinkCli, JLinkListWithoutProbesButConnectedDevice) {
+#ifndef HWIO_TEST_OVERRIDES
+    GTEST_SKIP() << "needs HWIO_TEST_OVERRIDES (HWIO_TEST_USB_SYSFS_ROOT)";
+#endif
+    useScenario(R"({"probes": []})");
+    const QString device = home() + QStringLiteral("/sys/bus/usb/devices/1-4");
+    ASSERT_TRUE(QDir().mkpath(device));
+    for (const auto& [name, value] : {std::pair{"idVendor", "1366"}, std::pair{"idProduct", "0105"},
+                                      std::pair{"busnum", "1"}, std::pair{"devnum", "4"}}) {
+        QFile file(device + QStringLiteral("/") + QString::fromLatin1(name));
+        ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+        file.write(QByteArray(value) + "\n");
+    }
+    const RunResult result =
+        hwio({QStringLiteral("--json"), QStringLiteral("jlink"), QStringLiteral("list")});
+    EXPECT_EQ(result.exitCode, 0);
+    const QJsonObject noProbe =
+        data(envelopes(result.out).at(0)).value(QStringLiteral("noProbe")).toObject();
+    EXPECT_EQ(noProbe.value(QStringLiteral("code")).toString(), QStringLiteral("probe.not_found"));
+    EXPECT_TRUE(noProbe.value(QStringLiteral("cause"))
+                    .toString()
+                    .contains(QStringLiteral("connected, but the J-Link Software does not list")))
+        << result.out;
 }
 
 TEST_F(FakeJLinkCli, JLinkInfo) {
@@ -569,6 +614,11 @@ TEST_F(FakeJLinkCli, MissingProbeIsProbeError) {
     EXPECT_EQ(bySerial.exitCode, 5);
     EXPECT_NE(bySerial.err.find("No J-Link probe with serial number 123 found."), std::string::npos)
         << bySerial.err;
+#ifdef HWIO_TEST_OVERRIDES
+    // Plan 0047: refined by the USB scan (no device in the private sysfs tree; builds without the
+    // override scan the real machine, and macOS has no scan).
+    EXPECT_NE(bySerial.err.find("cable that carries data"), std::string::npos) << bySerial.err;
+#endif
 }
 
 // An unpowered board reads a low non-zero VTref; exactly 0 mV before a healthy reading is

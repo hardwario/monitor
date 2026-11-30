@@ -35,6 +35,7 @@
 #include "hwio/hw/jlink/rtt_channel.h"
 #include "hwio/hw/jlink/types.h"
 #include "hwio/hw/nrfutil/nrfutil.h"
+#include "no_probe.h"
 #include "operation_reporter.h"
 #include "session_internal.h"
 #include "session_worker_target.h"
@@ -311,12 +312,14 @@ private:
     }
 
     // Without a serial number: the first listed probe that is not locked (ADR-0058).
-    [[nodiscard]] Status chooseProbe(const std::stop_token& stop) {
+    // `noneListed` is set when the library lists no probe (plan 0047: the error is refined).
+    [[nodiscard]] Status chooseProbe(const std::stop_token& stop, bool& noneListed) {
         auto probes = m_probe->list();
         if (!probes) {
             return std::unexpected(std::move(probes).error());
         }
         if (probes->empty()) {
+            noneListed = true;
             return fail(ErrorCode::ProbeNotFound);
         }
         std::optional<Error> lockError;
@@ -374,13 +377,15 @@ private:
 
     [[nodiscard]] Status openProbe(const std::stop_token& stop) {
         if (!m_serial) {
-            if (auto chosen = chooseProbe(stop); !chosen) {
-                return std::unexpected(usbAccessOr(std::move(chosen).error()));
+            bool noneListed = false;
+            if (auto chosen = chooseProbe(stop, noneListed); !chosen) {
+                return std::unexpected(
+                    noProbeOr(usbAccessOr(std::move(chosen).error()), noneListed));
             }
         }
         auto info = m_probe->open(m_serial);
         if (!info) {
-            return std::unexpected(usbAccessOr(std::move(info).error()));
+            return std::unexpected(openError(std::move(info).error()));
         }
         emitEvent(ProbeIdentified{.probe = *info});
         if (!m_firmwareChecked) {
@@ -393,6 +398,31 @@ private:
             openSink();
         }
         return {};
+    }
+
+    // A failed m_probe->open(): usb.access_denied first (usbAccessOr), then a probe.not_found is
+    // refined when the library lists no probe at all (plan 0047; the open-by-serial case: the list
+    // is read again only on this failure path). With other probes listed the error stays as it is.
+    [[nodiscard]] Error openError(Error error) {
+        error = usbAccessOr(std::move(error));
+        if (error.code != ErrorCode::ProbeNotFound) {
+            return error;
+        }
+        const auto probes = m_probe->list();
+        return noProbeOr(std::move(error), probes && probes->empty());
+    }
+
+    // Plan 0047 (ADR-0441): a probe.not_found with no probe listed is refined by one USB scan
+    // (probe.driver_missing or a probe.not_found with the likely cause); only then is it scanned.
+    // A usb.access_denied (usbAccessOr) has already taken precedence.
+    [[nodiscard]] Error noProbeOr(Error error, bool noneListed) {
+        if (error.code != ErrorCode::ProbeNotFound || !noneListed) {
+            return error;
+        }
+        if (!m_config.usbScanner) {
+            m_config.usbScanner = detail::defaultUsbProbeScanner(m_config.usbSysfsRoot);
+        }
+        return detail::refineNoProbe(error, *m_config.usbScanner);
     }
 
     // ADR-0072 (Linux): a probe that cannot be opened because this user has no access to its USB
@@ -841,7 +871,7 @@ private:
         }
         auto info = m_probe->open(m_serial);
         if (!info) {
-            return std::unexpected(usbAccessOr(std::move(info).error()));
+            return std::unexpected(openError(std::move(info).error()));
         }
         (void)stop;
         return {};

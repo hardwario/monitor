@@ -384,6 +384,7 @@ void ConnectionViewModel::updateLteFirmware() {
 
 bool ConnectionViewModel::canChooseAnotherProbe() const {
     return m_error && (m_error->code == ErrorCode::ProbeNotFound ||
+                       m_error->code == ErrorCode::ProbeDriverMissing ||
                        (isBle() && m_error->code == ErrorCode::BleDeviceNotFound));
 }
 
@@ -863,6 +864,9 @@ LocalizedText ConnectionViewModel::shortCauseText(const Error& error) {
     case ErrorCode::ProbeNotFound:
         return localizedText(
             context, QT_TRANSLATE_NOOP("hwio::gui::ConnectionViewModel", "J-Link not found"));
+    case ErrorCode::ProbeDriverMissing:
+        return localizedText(context, QT_TRANSLATE_NOOP("hwio::gui::ConnectionViewModel",
+                                                        "J-Link USB driver missing"));
     case ErrorCode::ProbeInUseByOtherProcess:
         return localizedText(context, QT_TRANSLATE_NOOP("hwio::gui::ConnectionViewModel",
                                                         "J-Link used by another program"));
