@@ -177,6 +177,9 @@ TEST_F(FakeJLinkCli, JLinkListWithoutProbesIsEmpty) {
 
 // Plan 0047: a SEGGER USB device is connected, but the library lists none.
 TEST_F(FakeJLinkCli, JLinkListWithoutProbesButConnectedDevice) {
+#ifndef HWIO_TEST_OVERRIDES
+    GTEST_SKIP() << "needs HWIO_TEST_OVERRIDES (HWIO_TEST_USB_SYSFS_ROOT)";
+#endif
     useScenario(R"({"probes": []})");
     const QString device = home() + QStringLiteral("/sys/bus/usb/devices/1-4");
     ASSERT_TRUE(QDir().mkpath(device));
