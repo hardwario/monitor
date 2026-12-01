@@ -41,10 +41,17 @@
 // profile of the owner's tab clears every entry. A verified cache file
 // (DesignatedOperation::fromCache()) is DesignatedLoading - no "Downloading…" status, no progress.
 //
+// Plan 0058 Phase C (ADR-0408): the STM32 kind has the same two sources when its target has
+// prepared firmware (the STICKER: "STICKER 2.0.0 (recommended)"), and the owner may show the
+// target's Expert-mode alternatives (setExpertFirmwareShown; the debug and provisioning images):
+// designatedChoices lists them, designatedChoice picks one (0 = the recommended one). Each choice
+// has its own entry in the designated map (key "<target>" or "<target>#<choice>").
+//
 // Ownership: child of its owner (FlashViewModel, the flash wizard). The catalog operation it holds
 // never outlives FirmwareServices (see firmware_services.h). GUI thread only.
 
 #include "hwio/device/application_backup.h"
+#include "hwio/firmware/designated_firmware.h"
 #include "viewmodels/error_info.h"
 #include "viewmodels/recent_sources_model.h"
 #include "workers/firmware_loader.h"
@@ -127,6 +134,12 @@ class FirmwareSourceViewModel : public QObject {
     Q_PROPERTY(QString designatedStatus READ designatedStatus NOTIFY designatedChanged)
     Q_PROPERTY(qreal designatedProgress READ designatedProgress NOTIFY designatedChanged)
     Q_PROPERTY(hwio::gui::ErrorInfo designatedError READ designatedError NOTIFY designatedChanged)
+    // Plan 0058 (ADR-0408, D7): [{index, title}] of the prepared firmware choices (the
+    // recommended one first, then the Expert-mode alternatives while they are shown); empty when
+    // the kind has no alternatives to show. designatedChoice: the chosen index.
+    Q_PROPERTY(QVariantList designatedChoices READ designatedChoices NOTIFY kindChanged)
+    Q_PROPERTY(int designatedChoice READ designatedChoice WRITE setDesignatedChoice NOTIFY
+                   designatedChanged)
     // Plan 0039 (ADR-0280 D5): the start address of a .bin file on the STM32 card ("0x08000000"
     // by default: the chip's flash start), its validation text and whether the field is shown.
     Q_PROPERTY(QString binAddress READ binAddress WRITE setBinAddress NOTIFY binAddressChanged)
@@ -236,8 +249,16 @@ public:
     [[nodiscard]] qreal designatedProgress() const;
     [[nodiscard]] ErrorInfo designatedError() const;
     // The kind uses its target's designated firmware now (kind LTE or LoRaWAN, source Designated,
-    // available).
+    // available; plan 0058: also the STM32 kind of a target with prepared firmware).
     [[nodiscard]] bool designatedActive() const;
+    // Plan 0058.
+    [[nodiscard]] QVariantList designatedChoices() const;
+    [[nodiscard]] int designatedChoice() const noexcept { return m_designatedChoice; }
+    void setDesignatedChoice(int choice);
+    // Set by the owner (the user mode): the target's expertFirmware may be chosen.
+    void setExpertFirmwareShown(bool shown);
+    // The prepared firmware the kind uses now (nullopt while none).
+    [[nodiscard]] std::optional<firmware::DesignatedFirmware> currentDesignatedFirmware() const;
 
     Q_INVOKABLE void loadFile(const QUrl& url);
     // Validates (catalogIdError) and starts the download; an invalid ID changes nothing else.
@@ -319,8 +340,12 @@ private:
     [[nodiscard]] bool fits() const { return !mismatch() && !binaryElsewhere(); }
     [[nodiscard]] std::optional<std::uint32_t> binStart() const;
     [[nodiscard]] const device::TargetProfile* target() const;
-    // The target whose designated firmware the kind offers (lte, lrw); nullptr for other kinds.
+    // The target whose designated firmware the kind offers (lte, lrw; plan 0058: the STM32 chip
+    // when it has prepared firmware); nullptr for other kinds.
     [[nodiscard]] const device::TargetProfile* designatedTarget() const;
+    // Plan 0058: the number of choices of the designated target (1 + its expertFirmware while
+    // shown; 0 without designated firmware).
+    [[nodiscard]] int designatedChoiceCount() const;
     // Plan 0040: the profile of the owner's tab has the LoRaWAN module target.
     [[nodiscard]] bool lrwAvailable() const;
     // The kind the image (Intel HEX) belongs to by its address range, when it is not m_kind.
@@ -334,7 +359,8 @@ private:
         std::optional<LoadedSource> loaded; // when DesignatedReady
         std::optional<Error> error;
     };
-    // The key of the current kind's entry: its target id (lte, lrw); "" for other kinds.
+    // The key of the current kind's entry: its target id (lte, lrw, the STM32 chip), with
+    // "#<choice>" for an Expert-mode alternative (plan 0058); "" for other kinds.
     [[nodiscard]] QString designatedKey() const;
     // The current kind's entry (nullptr while none, or the entries belong to another profile).
     [[nodiscard]] const DesignatedEntry* currentDesignated() const;
@@ -369,9 +395,13 @@ private:
     // 0021: the designated LTE firmware.
     LteSource m_lteSource = Designated;
     // Plan 0040 (B4): the designated firmware per target id. Bounded: keys are only the targets of
-    // the kinds with designated firmware (targetIdFor(LteFirmware), targetIdFor(LrwFirmware)) that
-    // have designatedFirmware in the profile - at most 2 entries.
+    // the kinds with designated firmware (targetIdFor(LteFirmware), targetIdFor(LrwFirmware), the
+    // STM32 chip of the tab) that have designatedFirmware in the profile, each with at most
+    // 1 + expertFirmware.size() choices (plan 0058: the STICKER has 2 alternatives) - the profile
+    // data bounds it (today at most 3 entries per profile).
     std::map<QString, DesignatedEntry> m_designated;
+    int m_designatedChoice = 0;         // plan 0058: 0 = the recommended firmware
+    bool m_expertFirmwareShown = false; // plan 0058: set by the owner (Expert mode)
     // The profile the entries belong to (non-owning; the static ProfileRegistry entry).
     const device::DeviceProfile* m_designatedProfile = nullptr;
     // 0021: the catalog page of the ID in the field.

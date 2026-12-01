@@ -81,6 +81,24 @@ firmware::FirmwareCatalog* FirmwareServices::catalog(const device::DeviceProfile
     return catalog;
 }
 
+firmware::FirmwareCatalog*
+FirmwareServices::designatedCatalog(const device::DeviceProfile& profile) {
+    if (firmware::FirmwareCatalog* catalog = this->catalog(profile)) {
+        return catalog;
+    }
+    // Bounded by the profiles (one entry per profile id; catalog() never adds one for a profile
+    // without a catalog URL).
+    const auto found = m_catalogs.find(profile.id);
+    if (found != m_catalogs.end()) {
+        return found->second.get();
+    }
+    auto created =
+        std::make_unique<firmware::FirmwareCatalog>(firmware::CatalogOptions{}, m_cache.get());
+    firmware::FirmwareCatalog* catalog = created.get();
+    m_catalogs.emplace(std::string(profile.id), std::move(created));
+    return catalog;
+}
+
 bool FirmwareServices::isFlashPageVisible(const DeviceTabViewModel* tab) const {
     return m_options.isFlashPageVisible && m_options.isFlashPageVisible(tab);
 }

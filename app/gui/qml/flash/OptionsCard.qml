@@ -1,6 +1,7 @@
 // Flash step 3: options. "Halt the CPU after flashing" (not for modem firmware) and "Allow writing
 // UICR" with a warning, only when the image has UICR records (ADR-0036). Plan 0039: on an STM32
-// chip "Erase the whole chip first" and "Keep data EEPROM" (off while erasing the chip).
+// chip "Erase the whole chip first" and "Keep data EEPROM" (off while erasing the chip). Plan 0058:
+// neither on a STICKER (no whole-chip erase, D8; the STM32WL has no data EEPROM).
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -13,11 +14,12 @@ FlashCard {
 
     number: 3
     title: qsTr("Options")
-    visible: card.vm ? card.vm.haltAvailable || card.vm.source.hasUicr || card.vm.stm32 : false
+    visible: card.vm ? card.vm.haltAvailable || card.vm.source.hasUicr || card.vm.eraseChipAvailable
+                       || card.vm.keepEepromAvailable : false
 
     CheckBox {
         objectName: "eraseChipOption"
-        visible: card.vm ? card.vm.stm32 : false
+        visible: card.vm ? card.vm.eraseChipAvailable : false
         text: qsTr("Erase the whole chip first")
         checked: card.vm ? card.vm.eraseChip : false
         onToggled: card.vm.eraseChip = checked
@@ -25,7 +27,7 @@ FlashCard {
 
     ColumnLayout {
         Layout.fillWidth: true
-        visible: card.vm ? card.vm.stm32 : false
+        visible: card.vm ? card.vm.keepEepromAvailable : false
         spacing: Theme.spacingXs
 
         CheckBox {

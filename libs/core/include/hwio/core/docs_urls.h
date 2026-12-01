@@ -21,21 +21,24 @@
 namespace hwio {
 
 enum class DocsTopic : std::uint8_t {
-    Monitor,               // index.md (Help → Documentation, Settings → About)
-    Install,               // install.md
-    InstallJLink,          // install.md#segger-j-link-software
-    InstallUsbLinux,       // install.md#usb-access-to-the-j-link
-    InstallNrfUtil,        // install.md#nordic-nrf-util-lte-modem-firmware-only
-    GettingStarted,        // getting-started.md
-    Console,               // console.md
-    ConsoleBatch,          // console.md#batch-files (Console → Batch ⓘ)
-    Flashing,              // flashing.md
-    FlashingLte,           // flashing.md#lte-firmware-update
-    FlashingRecover,       // flashing.md#recover
-    Bluetooth,             // bluetooth.md
-    BluetoothPairing,      // bluetooth.md#pairing
-    StickerNfc,            // sticker-nfc.md (plan 0041)
-    StickerNfcKeyFile,     // sticker-nfc.md#key-file
+    Monitor,           // index.md (Help → Documentation, Settings → About)
+    Install,           // install.md
+    InstallJLink,      // install.md#segger-j-link-software
+    InstallUsbLinux,   // install.md#usb-access-to-the-j-link
+    InstallNrfUtil,    // install.md#nordic-nrf-util-lte-modem-firmware-only
+    GettingStarted,    // getting-started.md
+    Console,           // console.md
+    ConsoleBatch,      // console.md#batch-files (Console → Batch ⓘ)
+    Flashing,          // flashing.md
+    FlashingLte,       // flashing.md#lte-firmware-update
+    FlashingRecover,   // flashing.md#recover
+    Bluetooth,         // bluetooth.md
+    BluetoothPairing,  // bluetooth.md#pairing
+    StickerNfc,        // sticker-nfc.md (plan 0041)
+    StickerNfcKeyFile, // sticker-nfc.md#key-file
+    // Plan 0058 (D18): "Updating STICKER firmware" with the 1.4 -> 2.0 checklist. Until that page
+    // exists (a later docs step) the entry points to sticker-nfc.md (the STICKER page).
+    StickerFirmwareUpdate,
     Troubleshooting,       // troubleshooting.md
     TroubleNoProbe,        // troubleshooting.md#no-j-link-found
     TroubleProbeBusy,      // troubleshooting.md#the-j-link-is-used-by-another-program

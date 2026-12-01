@@ -1,7 +1,9 @@
 // Confirmation of a destructive or interrupting action (ADR-0038, design system § 5): the title
 // as a question, what will be lost (bulleted), the consequence in bold, Cancel (default, Esc) and
 // a button that repeats the action ("Erase everything"), red when destructive. No "don't ask
-// again".
+// again". Plan 0058 (ADR-0407): a typed confirmation - `confirmPrompt` ("Type “erase” to
+// confirm.") shows a text field that is empty whenever the dialog opens; the owner decides with
+// `typedAccepted` (bound to its view model's check of `typedText`) whether accept is enabled.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -21,6 +23,10 @@ Dialog {
     // Plan 0051 (ADR-0381): an optional third button between the two ("" = none), the recommended
     // way out (primary); `alternative` is emitted and the dialog closes.
     property string alternativeText: ""
+    // Plan 0058: "" = no typed confirmation.
+    property string confirmPrompt: ""
+    readonly property string typedText: typedField.text
+    property bool typedAccepted: true
 
     signal alternative
 
@@ -34,6 +40,7 @@ Dialog {
         radius: Theme.radiusL
         border.color: Theme.border
     }
+    onAboutToShow: typedField.clear()
     onOpened: rejectButton.forceActiveFocus()
 
     header: Label {
@@ -84,6 +91,28 @@ Dialog {
             color: Theme.text
             wrapMode: Text.Wrap
         }
+
+        Label {
+            textFormat: Text.PlainText
+            objectName: "dialogConfirmPrompt"
+            Layout.fillWidth: true
+            Layout.topMargin: Theme.spacingS
+            visible: dialog.confirmPrompt !== ""
+            text: dialog.confirmPrompt
+            color: Theme.text
+            wrapMode: Text.Wrap
+        }
+
+        TextField {
+            id: typedField
+
+            objectName: "dialogConfirmField"
+            Layout.fillWidth: true
+            visible: dialog.confirmPrompt !== ""
+            Accessible.name: dialog.confirmPrompt
+            inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
+            onAccepted: if (dialog.typedAccepted) dialog.accept()
+        }
     }
 
     footer: Flow {
@@ -96,6 +125,7 @@ Dialog {
             objectName: "dialogAccept"
             kind: dialog.destructive ? "danger" : "primary"
             text: dialog.acceptText
+            enabled: dialog.confirmPrompt === "" || dialog.typedAccepted
             onClicked: dialog.accept()
         }
 

@@ -7,7 +7,10 @@
 // once (vm.recoverAvailable) and unfolds the section (vm.maintenanceExpanded). Plan 0039: on an
 // STM32 chip the two are [Erase chip…] and [Unlock (erase)…], always shown. Plan 0040: the expert
 // choice includes the CHESTER LoRaWAN module, whose actions open the LoRaWAN module wizard (no
-// [Reset and halt]: the guided flow restarts the module).
+// [Reset and halt]: the guided flow restarts the module). Plan 0058: a STICKER (a target with
+// preserved ranges) has [Reset] in every mode, [Erase firmware (keeps identity)] from Advanced
+// mode and [Erase everything (factory-blank)…] only in Expert mode (typed confirmation); the
+// view model decides what is shown and what runs.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -110,7 +113,7 @@ FlashCard {
 
         HButton {
             objectName: "resetHaltButton"
-            visible: card.vm ? card.vm.resetAvailable : true
+            visible: card.vm ? card.vm.resetHaltAvailable : true
             text: qsTr("Reset and halt")
             enabled: card.vm ? card.vm.canRunMaintenance : false
             onClicked: card.vm.reset(true)
@@ -119,8 +122,9 @@ FlashCard {
         HButton {
             objectName: "eraseCodeButton"
             visible: card.vm ? card.vm.eraseCodeAvailable : false
-            text: qsTr("Erase application")
-            toolTipText: qsTr("Erases the firmware only; the UICR configuration and the Product Information Block are kept.")
+            text: card.vm && card.vm.eraseCodeText !== "" ? card.vm.eraseCodeText : qsTr("Erase application")
+            toolTipText: card.vm && card.vm.eraseCodeToolTip !== "" ? card.vm.eraseCodeToolTip
+                                                                     : qsTr("Erases the firmware only; the UICR configuration and the Product Information Block are kept.")
             enabled: card.vm ? card.vm.canRunMaintenance : false
             onClicked: card.vm.eraseCode()
         }

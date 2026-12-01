@@ -103,6 +103,7 @@ add_executable(hwio_gui_tests
     viewmodels/single_instance_helper.h
     viewmodels/single_instance_test.cpp
     viewmodels/sticker_gui_test.cpp
+    viewmodels/sticker_jlink_gui_test.cpp
     viewmodels/ui_mode_controller_test.cpp
     viewmodels/update_service_test.cpp
     viewmodels/wizard_test.cpp

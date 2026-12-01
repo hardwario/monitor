@@ -74,6 +74,11 @@ public:
     [[nodiscard]] DependencyStatus* dependencies() const { return m_dependencies.get(); }
     // The catalog of `profile` (created on first use); nullptr when the profile has none.
     [[nodiscard]] firmware::FirmwareCatalog* catalog(const device::DeviceProfile& profile);
+    // Plan 0058 (ADR-0408): the downloader of the profile's prepared firmware - its catalog, or
+    // (a profile without a catalog page, the STICKER) one without a catalog base URL: a designated
+    // download needs only the cache. Created on first use; never nullptr.
+    [[nodiscard]] firmware::FirmwareCatalog*
+    designatedCatalog(const device::DeviceProfile& profile);
     [[nodiscard]] bool isFlashPageVisible(const DeviceTabViewModel* tab) const;
     // The UI language in use ("en" without the hook).
     [[nodiscard]] QString uiLanguage() const;

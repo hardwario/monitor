@@ -1,6 +1,8 @@
 // The result of an operation (ADR-0049): success (text, the identified chip, [Open console]
 // [Flash again]), failure (an ErrorPanel with [Try again] / "Choose another file"; an interrupted
 // flash says so, ADR-0109) or cancel ("The device may not start until you flash it again.").
+// Plan 0058 (G5): the hint after a successful operation ("Disconnect the J-Link and reinsert the
+// battery: …").
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -54,6 +56,17 @@ ColumnLayout {
                     visible: result.vm ? result.vm.chipText !== "" : false
                     text: result.vm ? result.vm.chipText : ""
                     color: Theme.textMuted
+                    wrapMode: Text.Wrap
+                }
+
+                // Plan 0058: what to do now (OperationHint).
+                Label {
+                    textFormat: Text.PlainText
+                    objectName: "resultHint"
+                    Layout.fillWidth: true
+                    visible: result.vm ? result.vm.resultHintText !== "" : false
+                    text: result.vm ? result.vm.resultHintText : ""
+                    color: Theme.text
                     wrapMode: Text.Wrap
                 }
 

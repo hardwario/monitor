@@ -273,12 +273,81 @@ const device::TargetProfile* FirmwareSourceViewModel::target() const {
 }
 
 const device::TargetProfile* FirmwareSourceViewModel::designatedTarget() const {
+    if (m_kind == Stm32Firmware) {
+        // Plan 0058 (ADR-0408): the chip's prepared firmware (the STICKER release).
+        const device::TargetProfile* chip = target();
+        return chip != nullptr && device::designatedFirmwareOf(*chip) ? chip : nullptr;
+    }
     if (m_kind != LteFirmware && m_kind != LrwFirmware) {
         return nullptr;
     }
     const device::DeviceProfile* profile = m_profile ? m_profile() : nullptr;
     return profile != nullptr ? device::findTarget(*profile, toStdString(targetIdFor(m_kind)))
                               : nullptr;
+}
+
+int FirmwareSourceViewModel::designatedChoiceCount() const {
+    const device::TargetProfile* designated = designatedTarget();
+    if (designated == nullptr || !device::designatedFirmwareOf(*designated)) {
+        return 0;
+    }
+    return 1 + (m_expertFirmwareShown ? static_cast<int>(designated->expertFirmware.size()) : 0);
+}
+
+std::optional<firmware::DesignatedFirmware>
+FirmwareSourceViewModel::currentDesignatedFirmware() const {
+    const device::TargetProfile* designated = designatedTarget();
+    if (designated == nullptr) {
+        return std::nullopt;
+    }
+    if (m_designatedChoice > 0 && m_designatedChoice < designatedChoiceCount()) {
+        return designated->expertFirmware[static_cast<std::size_t>(m_designatedChoice - 1)];
+    }
+    return device::designatedFirmwareOf(*designated);
+}
+
+QVariantList FirmwareSourceViewModel::designatedChoices() const {
+    QVariantList list;
+    const int count = designatedChoiceCount();
+    const device::TargetProfile* designated = designatedTarget();
+    if (count < 2 || designated == nullptr) {
+        return list;
+    }
+    for (int i = 0; i < count; ++i) {
+        const std::optional<firmware::DesignatedFirmware> firmware =
+            i == 0 ? device::designatedFirmwareOf(*designated)
+                   : std::optional(designated->expertFirmware[static_cast<std::size_t>(i - 1)]);
+        const QString name =
+            QStringLiteral("%1 %2").arg(toQString(firmware->name), toQString(firmware->version));
+        list.append(QVariantMap{
+            {QStringLiteral("index"), i},
+            {QStringLiteral("title"), i == 0 ? tr("%1 (recommended)").arg(name) : name}});
+    }
+    return list;
+}
+
+void FirmwareSourceViewModel::setDesignatedChoice(int choice) {
+    if (choice < 0 || choice == m_designatedChoice ||
+        (choice > 0 && choice >= designatedChoiceCount())) {
+        return;
+    }
+    m_designatedChoice = choice;
+    setLteSource(Designated);
+    designatedChanged(); // signal: the entry of the choice
+    sourceChanged();     // signal
+}
+
+void FirmwareSourceViewModel::setExpertFirmwareShown(bool shown) {
+    if (shown == m_expertFirmwareShown) {
+        return;
+    }
+    m_expertFirmwareShown = shown;
+    if (!shown && m_designatedChoice != 0) {
+        m_designatedChoice = 0; // an alternative is not kept outside Expert mode
+        designatedChanged();    // signal
+        sourceChanged();        // signal
+    }
+    kindChanged(); // signal: designatedChoices
 }
 
 bool FirmwareSourceViewModel::lrwAvailable() const {
@@ -307,11 +376,10 @@ int FirmwareSourceViewModel::sourceState() const {
 
 QString FirmwareSourceViewModel::sourceName() const {
     if (designatedActive()) {
-        const device::TargetProfile* designated = designatedTarget();
-        return designated != nullptr && designated->designatedFirmware
-                   ? QStringLiteral("%1 %2").arg(toQString(designated->designatedFirmware->name),
-                                                 toQString(designated->designatedFirmware->version))
-                   : QString();
+        const std::optional<firmware::DesignatedFirmware> designated = currentDesignatedFirmware();
+        return designated ? QStringLiteral("%1 %2").arg(toQString(designated->name),
+                                                        toQString(designated->version))
+                          : QString();
     }
     switch (m_state) {
     case Loading:
@@ -330,6 +398,9 @@ QString FirmwareSourceViewModel::sourceSummary() const {
     if (designatedActive()) {
         if (currentDesignatedState() != DesignatedReady) {
             return {};
+        }
+        if (m_kind == Stm32Firmware) {
+            return tr("%1 · prepared firmware").arg(sourceName()); // plan 0058
         }
         return m_kind == LrwFirmware
                    ? tr("%1 · LoRaWAN module firmware").arg(sourceName())
@@ -516,16 +587,24 @@ QString FirmwareSourceViewModel::dropText() const {
 // ---- 0021: the designated LTE firmware (ADR-0165) ----------------------------------------------
 
 bool FirmwareSourceViewModel::designatedAvailable() const {
-    const device::TargetProfile* designated = designatedTarget();
-    return designated != nullptr && designated->designatedFirmware.has_value();
+    return currentDesignatedFirmware().has_value();
 }
 
 bool FirmwareSourceViewModel::designatedActive() const {
-    return (m_kind == LteFirmware || m_kind == LrwFirmware) && m_lteSource == Designated &&
-           designatedAvailable();
+    return (m_kind == LteFirmware || m_kind == LrwFirmware || m_kind == Stm32Firmware) &&
+           m_lteSource == Designated && designatedAvailable();
 }
 
 QString FirmwareSourceViewModel::designatedKey() const {
+    if (m_kind == Stm32Firmware) {
+        // Plan 0058: one entry per prepared firmware of the chip.
+        if (designatedTarget() == nullptr) {
+            return {};
+        }
+        return m_designatedChoice > 0 && m_designatedChoice < designatedChoiceCount()
+                   ? QStringLiteral("%1#%2").arg(m_stm32Target).arg(m_designatedChoice)
+                   : m_stm32Target;
+    }
     return m_kind == LteFirmware || m_kind == LrwFirmware ? targetIdFor(m_kind) : QString();
 }
 
@@ -576,12 +655,13 @@ void FirmwareSourceViewModel::setLteSource(int source) {
 
 QString FirmwareSourceViewModel::designatedTitle() const {
     const device::TargetProfile* designated = designatedTarget();
-    if (designated == nullptr || !designated->designatedFirmware) {
+    const std::optional<firmware::DesignatedFirmware> recommended =
+        designated != nullptr ? device::designatedFirmwareOf(*designated) : std::nullopt;
+    if (!recommended) {
         return {};
     }
     return tr("%1 %2 (recommended)")
-        .arg(toQString(designated->designatedFirmware->name),
-             toQString(designated->designatedFirmware->version));
+        .arg(toQString(recommended->name), toQString(recommended->version));
 }
 
 QString FirmwareSourceViewModel::designatedStatus() const {
@@ -656,12 +736,11 @@ void FirmwareSourceViewModel::cancelDesignated() {
 
 void FirmwareSourceViewModel::startDesignated() {
     const device::DeviceProfile* profile = m_profile ? m_profile() : nullptr;
-    const device::TargetProfile* designated = designatedTarget();
+    const std::optional<firmware::DesignatedFirmware> designated = currentDesignatedFirmware();
     firmware::FirmwareCatalog* catalog =
-        profile != nullptr ? m_services.catalog(*profile) : nullptr;
+        profile != nullptr ? m_services.designatedCatalog(*profile) : nullptr;
     const QString key = designatedKey();
-    if (designated == nullptr || !designated->designatedFirmware || catalog == nullptr ||
-        key.isEmpty()) {
+    if (!designated || catalog == nullptr || key.isEmpty()) {
         return;
     }
     // The callers (prepareDesignated, retryDesignated) dropped the entries of another profile.
@@ -672,7 +751,7 @@ void FirmwareSourceViewModel::startDesignated() {
     entry.done = 0;
     entry.total = 0;
     entry.download = catalog->downloadDesignated(
-        *designated->designatedFirmware, {}, [this, key](std::uint64_t done, std::uint64_t total) {
+        *designated, {}, [this, key](std::uint64_t done, std::uint64_t total) {
             const auto found = m_designated.find(key);
             if (found == m_designated.end()) {
                 return;
@@ -860,7 +939,7 @@ void FirmwareSourceViewModel::loadFile(const QUrl& url) {
 }
 
 void FirmwareSourceViewModel::loadPath(const QString& path) {
-    if (m_kind == LteFirmware || m_kind == LrwFirmware) {
+    if (m_kind == LteFirmware || m_kind == LrwFirmware || designatedTarget() != nullptr) {
         setLteSource(OwnFile); // 0021: a file (drop, Browse…, Recent) is the own-file source
     }
     cancelDownload();

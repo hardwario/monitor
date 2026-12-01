@@ -163,8 +163,12 @@ Item {
                                          || page.model.kind === FirmwareSourceViewModel.Stm32Firmware
                                          || page.model.kind === FirmwareSourceViewModel.LrwFirmware
                                 source: page.model.source
-                                // Plan 0040: the cabling note of the LoRaWAN module (always shown).
-                                cableNote: page.model.kind === FirmwareSourceViewModel.LrwFirmware ? page.model.lrwCableText : ""
+                                // Plan 0040: the cabling note of the LoRaWAN module (always shown);
+                                // plan 0058: the identity sentence of a STICKER and its docs link.
+                                cableNote: page.model.kind === FirmwareSourceViewModel.LrwFirmware ? page.model.lrwCableText
+                                                                                                    : page.model.identityNote
+                                guideLinkText: page.model.updateGuideText
+                                guideLinkUrl: page.model.updateGuideUrl
                                 onBrowseRequested: page.browse()
                             }
 
@@ -258,7 +262,10 @@ Item {
         items: page.model ? page.model.confirmation.items ?? [] : []
         consequence: page.model ? page.model.confirmation.consequence ?? "" : ""
         acceptText: page.model ? page.model.confirmation.acceptText ?? "" : ""
-        onAccepted: page.model.confirm()
+        // Plan 0058 (ADR-0407): typed on a STICKER; the view model checks the word.
+        confirmPrompt: page.model ? page.model.confirmation.confirmPrompt ?? "" : ""
+        typedAccepted: page.model ? page.model.confirmationAccepts(confirmDialog.typedText) : false
+        onAccepted: page.model.confirm(confirmDialog.typedText)
     }
 
     Shortcut {

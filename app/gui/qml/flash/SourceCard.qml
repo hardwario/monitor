@@ -5,7 +5,10 @@
 // and verified when its row is shown, ADR-0165) or "Use your own file…"; a valid catalog ID shows
 // the firmware's name, version and upload date (ADR-0166); "Find firmware IDs ↗" opens the
 // documentation in the UI language (ADR-0167). Plan 0040: the LoRaWAN module card offers its
-// designated lora-modem firmware the same way and shows the cabling note (`cableNote`).
+// designated lora-modem firmware the same way and shows the cabling note (`cableNote`). Plan 0058:
+// the STM32 card of a STICKER offers its prepared firmware the same way (in Expert mode also the
+// alternatives, `designatedChoices`), the identity sentence (`cableNote`) and the docs link
+// "Updating from firmware 1.4?" (`guideLinkText`, `guideLinkUrl`).
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -19,10 +22,14 @@ FlashCard {
     required property FirmwareSourceViewModel source
     // A note above the sources (the LoRaWAN module's cabling, plan 0040); "" = none.
     property string cableNote: ""
+    // Plan 0058 (D18): a docs link below the note ("" = none).
+    property string guideLinkText: ""
+    property url guideLinkUrl
     property errorInfo noError // default-constructed: invalid (no error)
     readonly property bool designatedShown: card.source !== null
                                             && (card.source.kind === FirmwareSourceViewModel.LteFirmware
-                                                || card.source.kind === FirmwareSourceViewModel.LrwFirmware)
+                                                || card.source.kind === FirmwareSourceViewModel.LrwFirmware
+                                                || card.source.kind === FirmwareSourceViewModel.Stm32Firmware)
                                             && card.source.designatedAvailable
     readonly property bool designatedActive: card.designatedShown
                                              && card.source.lteSource === FirmwareSourceViewModel.Designated
@@ -65,6 +72,16 @@ FlashCard {
         }
     }
 
+    // Plan 0058 (D18): the docs checklist of an older firmware.
+    HButton {
+        objectName: "guideLink"
+        visible: card.guideLinkText !== ""
+        kind: "ghost"
+        text: card.guideLinkText + " ↗"
+        toolTipText: card.guideLinkUrl.toString()
+        onClicked: Qt.openUrlExternally(card.guideLinkUrl)
+    }
+
     // 0021 (ADR-0165): the designated LTE firmware or an own file.
     ColumnLayout {
         objectName: "lteSources"
@@ -75,10 +92,31 @@ FlashCard {
         RadioButton {
             objectName: "designatedRadio"
             Layout.fillWidth: true
-            checked: card.designatedActive
+            checked: card.designatedActive && card.source.designatedChoice === 0
             text: card.source ? card.source.designatedTitle : ""
             font: Theme.fontUiStrong
-            onClicked: card.source.lteSource = FirmwareSourceViewModel.Designated
+            onClicked: {
+                card.source.designatedChoice = 0;
+                card.source.lteSource = FirmwareSourceViewModel.Designated;
+            }
+        }
+
+        // Plan 0058 (D7): the Expert-mode alternatives (index 0 is the radio above).
+        Repeater {
+            model: card.source ? card.source.designatedChoices : []
+
+            delegate: RadioButton {
+                id: choiceRadio
+
+                required property var modelData
+
+                objectName: "designatedChoice_" + choiceRadio.modelData.index
+                Layout.fillWidth: true
+                visible: choiceRadio.modelData.index > 0
+                checked: card.designatedActive && card.source.designatedChoice === choiceRadio.modelData.index
+                text: choiceRadio.modelData.title
+                onClicked: card.source.designatedChoice = choiceRadio.modelData.index
+            }
         }
 
         ColumnLayout {
@@ -91,6 +129,7 @@ FlashCard {
                 Layout.fillWidth: true
                 objectName: "designatedDescription"
                 textFormat: Text.PlainText
+                visible: card.source ? card.source.kind !== FirmwareSourceViewModel.Stm32Firmware : false
                 text: card.source && card.source.kind === FirmwareSourceViewModel.LrwFirmware
                       ? qsTr("Open LoRaWAN modem firmware by HARDWARIO for the Murata module")
                       : qsTr("LTE application and modem firmware")

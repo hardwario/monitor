@@ -32,11 +32,23 @@
 // ("lrw-update", LrwUpdateWizard) with a pending request (takeLrwRequest()) that drives
 // device::LrwUpdateProcedure. The LoRaWAN card shows the connection guide's cabling note.
 //
+// Plan 0058 Phase C (ADR-0405, ADR-0407, ADR-0410, ADR-0454; STICKER over J-Link): a tab whose
+// console target is an STM32 (the J-Link STICKER tab) has the single STM32 card, here with the
+// target's prepared firmware (FirmwareSourceViewModel, Expert-mode alternatives) and, for a target
+// with preserved ranges (destroysIdentity()), the identity sentence and no "Erase the whole chip
+// first". Its maintenance follows the user mode: Reset in every mode, "Erase firmware (keeps
+// identity)" from Advanced, "Erase everything (factory-blank)…" only in Expert mode and only
+// through a typed confirmation (confirm(typed)). Unlock is never offered for a family whose unlock
+// is not verified (checkUnlockAvailable(), ADR-0454), and the target.protected hand-off never
+// reveals it there. The wake window (ProgramPhase::WaitingForWake) shows a countdown with Cancel;
+// a successful flash of such a target shows the result hint (OperationHint::DisconnectProbe).
+//
 // Ownership: child of its DeviceTabViewModel (Qt parent, created by the page registry). GUI thread
 // only.
 
 #include "hwio/device/lrw_update_procedure.h"
 #include "hwio/device/operation.h"
+#include "hwio/firmware/designated_firmware.h"
 #include "viewmodels/error_info.h"
 #include "viewmodels/firmware_source_view_model.h"
 
@@ -45,6 +57,7 @@
 #include <QPointer>
 #include <QString>
 #include <QTimer>
+#include <QUrl>
 #include <QVariantList>
 #include <QVariantMap>
 #include <QtQmlIntegration>
@@ -151,6 +164,29 @@ class FlashViewModel : public QObject {
     // [Reset] and [Reset and halt] (not for the LoRaWAN module: the final reset of the
     // application MCU in the guided flow restarts it; plan 0040 D9).
     Q_PROPERTY(bool resetAvailable READ resetAvailable NOTIFY maintenanceChanged)
+    // ---- plan 0058 Phase C (STICKER over J-Link) ----
+    // [Reset and halt] (not on a target with preserved ranges: the plan offers Reset only).
+    Q_PROPERTY(bool resetHaltAvailable READ resetHaltAvailable NOTIFY maintenanceChanged)
+    // The text and tooltip of [Erase application] ("Erase firmware (keeps identity)" on a target
+    // with preserved ranges).
+    Q_PROPERTY(QString eraseCodeText READ eraseCodeText NOTIFY maintenanceChanged)
+    Q_PROPERTY(QString eraseCodeToolTip READ eraseCodeToolTip NOTIFY maintenanceChanged)
+    // "Erase the whole chip first" is offered (STM32 targets without preserved ranges, D8).
+    Q_PROPERTY(bool eraseChipAvailable READ eraseChipAvailable NOTIFY kindChanged)
+    // "Keep data EEPROM" is offered (STM32 families with a data EEPROM).
+    Q_PROPERTY(bool keepEepromAvailable READ keepEepromAvailable NOTIFY kindChanged)
+    // "Flashing keeps the serial number, keys and configuration of the STICKER." ("" = none).
+    Q_PROPERTY(QString identityNote READ identityNote NOTIFY textsChanged)
+    // The card's docs link "Updating from firmware 1.4?" and its URL ("" / empty = none; D18).
+    Q_PROPERTY(QString updateGuideText READ updateGuideText NOTIFY textsChanged)
+    Q_PROPERTY(QUrl updateGuideUrl READ updateGuideUrl NOTIFY textsChanged)
+    // The running operation waits for the target to wake (ADR-0410): the instruction with the
+    // window and the countdown ("Still trying for 42 s").
+    Q_PROPERTY(bool waitingForWake READ waitingForWake NOTIFY progressChanged)
+    Q_PROPERTY(QString wakeText READ wakeText NOTIFY progressChanged)
+    Q_PROPERTY(QString wakeCountdownText READ wakeCountdownText NOTIFY progressChanged)
+    // What to do after the successful operation (OperationHint, "" = nothing).
+    Q_PROPERTY(QString resultHintText READ resultHintText NOTIFY stateChanged)
 
 public:
     // Unscoped: QML compares FlashViewModel.Running etc. with the int property.
@@ -216,9 +252,8 @@ public:
     void setMaintenanceTarget(const QString& targetId);
     [[nodiscard]] QVariantList maintenanceTargets() const;
     // Plan 0039: [Erase chip…] of an STM32 chip is always offered (behind its confirmation).
-    [[nodiscard]] bool eraseAllAvailable() const {
-        return expertActions() || isStm32Target(m_maintenanceTarget);
-    }
+    // Plan 0058 (ADR-0407): on a target with preserved ranges only in Expert mode.
+    [[nodiscard]] bool eraseAllAvailable() const;
     [[nodiscard]] bool recoverAvailable() const;
     [[nodiscard]] bool maintenanceExpanded() const noexcept { return m_maintenanceExpanded; }
     void setMaintenanceExpanded(bool expanded);
@@ -241,8 +276,12 @@ public:
     // [Erase everything…] / [Recover…]: prepares the confirmation and emits
     // confirmationRequested (QML opens the ConfirmDialog); confirm() runs the confirmed action on
     // the MCU the dialog named, and refuses it when the kind's MCU or the device changed since.
+    // Plan 0058 (ADR-0407): on a target with preserved ranges the confirmation is typed: the map
+    // has `confirmWord` ("erase") and `confirmPrompt`, and confirm() runs the action only when
+    // `typed` is that word (confirmationAccepts(); never pre-filled by the page).
     Q_INVOKABLE void requestConfirmation(bool recover);
-    Q_INVOKABLE void confirm();
+    Q_INVOKABLE void confirm(const QString& typed = QString());
+    Q_INVOKABLE [[nodiscard]] bool confirmationAccepts(const QString& typed) const;
     [[nodiscard]] QVariantMap confirmation() const { return m_confirmation; }
     [[nodiscard]] bool stm32() const;
     [[nodiscard]] bool eraseChip() const noexcept { return m_eraseChip; }
@@ -257,6 +296,18 @@ public:
     Q_INVOKABLE void triggerCustomAction();
     [[nodiscard]] QString lrwCableText() const;
     [[nodiscard]] bool resetAvailable() const;
+    [[nodiscard]] bool resetHaltAvailable() const;
+    [[nodiscard]] QString eraseCodeText() const;
+    [[nodiscard]] QString eraseCodeToolTip() const;
+    [[nodiscard]] bool eraseChipAvailable() const;
+    [[nodiscard]] bool keepEepromAvailable() const;
+    [[nodiscard]] QString identityNote() const;
+    [[nodiscard]] QString updateGuideText() const;
+    [[nodiscard]] QUrl updateGuideUrl() const;
+    [[nodiscard]] bool waitingForWake() const;
+    [[nodiscard]] QString wakeText() const;
+    [[nodiscard]] QString wakeCountdownText() const;
+    [[nodiscard]] QString resultHintText() const;
     // Plan 0040: the request the LoRaWAN module wizard runs; set just before the page opens it
     // (flash() of the LoRaWAN kind, the `lrw` maintenance actions) and taken once by the wizard.
     [[nodiscard]] std::optional<device::LrwUpdateProcedure::Request> takeLrwRequest();
@@ -299,12 +350,16 @@ private:
         LoadedSource source;
         device::FlashOptions options;
         QString sourceName;
+        // Plan 0058: the prepared firmware it flashes ("2.0.0", "STICKER debug 2.0.0"; "" = a
+        // file).
+        QString preparedLabel;
     };
     // The maintenance action of the open ConfirmDialog and the MCU it names.
     struct PendingConfirmation {
         bool recover = false;
         QString targetId;
         QString profileId;
+        bool typed = false; // plan 0058: the typed confirmation of a target with preserved ranges
     };
     struct RunningOperation {
         device::OperationId id = 0;
@@ -313,11 +368,25 @@ private:
         QString sourceName; // the file of a flash
         QPointer<device::DeviceSession> session;
     };
+    // Plan 0058: why the typed confirmation is needed for the action of `targetId`.
+    [[nodiscard]] bool identityTarget(const QString& targetId) const;
+    // Plan 0058 (ADR-0454): the unlock of this STM32 target can run (its family is verified).
+    [[nodiscard]] bool unlockAvailable(const QString& targetId) const;
+    // Plan 0058: the tab's console target is an STM32 (the STICKER over J-Link).
+    [[nodiscard]] bool stm32ConsoleTab() const;
+    [[nodiscard]] static QString confirmWord();
 
     void runFlash(const FlashRequest& request);
-    void runEraseAll(const QString& target);
+    // `typedConfirmed`: the typed confirmation of a target with preserved ranges was given.
+    void runEraseAll(const QString& target, bool typedConfirmed = false);
     void runRecover(const QString& target);
-    void runUnlock(const QString& target);
+    void runUnlock(const QString& target, bool typedConfirmed = false);
+    // [Unlock…] of the result ErrorPanel (target.protected) is offered.
+    [[nodiscard]] bool unlockOffered() const;
+    // "2.0.0" / "STICKER debug 2.0.0" for the result text of a prepared firmware.
+    [[nodiscard]] static QString
+    preparedLabel(const std::optional<firmware::DesignatedFirmware>& firmware,
+                  const device::TargetProfile* target);
     [[nodiscard]] bool isStm32Target(const QString& targetId) const;
     // Plan 0040: the CHESTER LoRaWAN module, reached only by the guided procedure (ADR-0352).
     [[nodiscard]] bool isGuidedTarget(const QString& targetId) const;
@@ -335,7 +404,8 @@ private:
     void onProgress(device::OperationId id, const device::OperationProgress& progress);
     void onFinished(device::OperationId id, const device::OperationResult& result);
     void finish(device::OperationKind kind, const Status& status,
-                std::chrono::milliseconds duration, const std::optional<device::ChipInfo>& chip);
+                std::chrono::milliseconds duration, const std::optional<device::ChipInfo>& chip,
+                std::optional<device::OperationHint> hint = std::nullopt);
     void applyDefaultKind();
     void watchNewDeviceInfo();
     void stopDeviceInfoWatch();
@@ -372,7 +442,9 @@ private:
     device::OperationKind m_lastKind = device::OperationKind::Flash;
     QString m_lastTarget;
     QString m_lastSourceName;
-    std::optional<FlashRequest> m_lastFlash; // Retry
+    QString m_lastPreparedLabel;                 // plan 0058: of the last flash
+    std::optional<device::OperationHint> m_hint; // plan 0058: of the last successful operation
+    std::optional<FlashRequest> m_lastFlash;     // Retry
     std::span<const firmware::ProgramPhase> m_plannedPhases;
     int m_currentPhase = -1;
     int m_step = 1;

@@ -1,6 +1,7 @@
 #include "viewmodels/flash_view_model.h"
 
 #include "gui_log.h"
+#include "hwio/core/docs_urls.h"
 #include "hwio/core/error.h"
 #include "hwio/core/json.h"
 #include "hwio/core/localized_text.h"
@@ -30,6 +31,7 @@
 #include <QString>
 #include <QStringList>
 #include <QStringLiteral>
+#include <QUrl>
 #include <QVariantList>
 #include <QVariantMap>
 #include <QtContainerFwd>
@@ -148,6 +150,7 @@ FlashViewModel::FlashViewModel(DeviceTabViewModel* tab, FirmwareServices& servic
     connect(&m_services, &FirmwareServices::languageChanged, this, &FlashViewModel::retranslate);
 
     m_source->setStm32TargetId(m_tab->consoleTargetId());
+    m_source->setExpertFirmwareShown(expertActions()); // plan 0058 (D7)
     applyDefaultKind();
     m_source->setKind(m_kind);
     m_maintenanceTarget = m_tab->consoleTargetId();
@@ -165,9 +168,11 @@ FlashViewModel::~FlashViewModel() {
 bool FlashViewModel::kindAllowed(Kind kind) const {
     // Plan 0039: a device without a console (STM32 chip) has only the STM32 card; the Nordic
     // devices have the application and LTE cards.
+    // Plan 0058 (ADR-0405): so has a device whose console target is an STM32 (the STICKER over
+    // J-Link).
     const device::DeviceProfile* deviceProfile = profile();
     const bool chipDevice = deviceProfile != nullptr && !device::hasConsole(*deviceProfile);
-    if (chipDevice) {
+    if (chipDevice || stm32ConsoleTab()) {
         return kind == FirmwareSourceViewModel::Stm32Firmware;
     }
     if (kind == FirmwareSourceViewModel::LrwFirmware) {
@@ -234,6 +239,17 @@ QVariantList FlashViewModel::kinds() const {
         // Plan 0039: one card for the tab's chip.
         const device::TargetProfile* chip = targetProfile(m_tab->consoleTargetId());
         const QString name = chip != nullptr ? device::targetDisplayName(*chip) : QString();
+        const device::DeviceProfile* deviceProfile = profile();
+        if (deviceProfile != nullptr && device::hasConsole(*deviceProfile)) {
+            // Plan 0058 (C2): "STICKER firmware" - the prepared firmware or an own file.
+            return {QVariantMap{
+                {QStringLiteral("kind"), static_cast<int>(FirmwareSourceViewModel::Stm32Firmware)},
+                {QStringLiteral("title"),
+                 tr("%1 firmware").arg(device::profileDisplayName(*deviceProfile))},
+                {QStringLiteral("mcu"), chip != nullptr ? partNames(*chip) : QString()},
+                {QStringLiteral("accepts"),
+                 tr("The prepared firmware or your own .hex / .bin file")}}};
+        }
         return {QVariantMap{
             {QStringLiteral("kind"), static_cast<int>(FirmwareSourceViewModel::Stm32Firmware)},
             {QStringLiteral("title"), tr("Firmware for %1").arg(name)},
@@ -392,6 +408,9 @@ QString FlashViewModel::sourceProblem() const {
     switch (static_cast<FirmwareSourceViewModel::SourceState>(m_source->sourceState())) {
     case FirmwareSourceViewModel::None:
         if (m_source->designatedActive()) {
+            if (m_kind == FirmwareSourceViewModel::Stm32Firmware) {
+                return tr("The prepared firmware is not downloaded yet"); // plan 0058
+            }
             return lrw ? tr("The LoRaWAN module firmware is not downloaded yet")
                        : tr("The LTE firmware is not downloaded yet");
         }
@@ -403,6 +422,9 @@ QString FlashViewModel::sourceProblem() const {
         return tr("Downloading the firmware…");
     case FirmwareSourceViewModel::Invalid:
         if (m_source->designatedActive()) {
+            if (m_kind == FirmwareSourceViewModel::Stm32Firmware) {
+                return tr("The prepared firmware could not be downloaded"); // plan 0058
+            }
             return lrw ? tr("The LoRaWAN module firmware could not be downloaded")
                        : tr("The LTE firmware could not be downloaded");
         }
@@ -448,14 +470,21 @@ void FlashViewModel::flash() {
         if (!placed.image) {
             return;
         }
+        // Plan 0058 (D8): no whole-chip erase on a target with preserved ranges.
+        QString prepared;
+        if (m_source->designatedActive()) {
+            prepared =
+                preparedLabel(m_source->currentDesignatedFirmware(), targetProfile(targetId()));
+        }
         runFlash(FlashRequest{
             .kind = OperationKind::Flash,
             .targetId = targetId(),
             .source = std::move(placed),
             .options = device::FlashOptions{.halt = m_halt,
                                             .allowUicr = m_source->hasEeprom() && !keepEeprom(),
-                                            .eraseAll = m_eraseChip},
-            .sourceName = m_source->sourceName()});
+                                            .eraseAll = m_eraseChip && eraseChipAvailable()},
+            .sourceName = m_source->sourceName(),
+            .preparedLabel = prepared});
         return;
     }
     // 0021 (ADR-0174): the operation follows the classification of the input (ADR-0040).
@@ -472,7 +501,8 @@ void FlashViewModel::flash() {
         .options = device::FlashOptions{.halt = haltAvailable() && m_halt,
                                         .allowUicr = m_source->hasUicr() && m_source->allowUicr(),
                                         .guided = false},
-        .sourceName = m_source->sourceName()});
+        .sourceName = m_source->sourceName(),
+        .preparedLabel = {}});
 }
 
 void FlashViewModel::flashLrw() {
@@ -514,9 +544,14 @@ bool FlashViewModel::isGuidedTarget(const QString& targetId) const {
 
 bool FlashViewModel::resetAvailable() const { return !isGuidedTarget(m_maintenanceTarget); }
 
+bool FlashViewModel::resetHaltAvailable() const {
+    return resetAvailable() && !identityTarget(m_maintenanceTarget);
+}
+
 void FlashViewModel::runFlash(const FlashRequest& request) {
     m_lastFlash = request;
     m_lastSourceName = request.sourceName;
+    m_lastPreparedLabel = request.preparedLabel;
     const std::string targetText = toStdString(request.targetId);
     const device::FlashOptions options = request.options;
     if (request.kind == OperationKind::Modem) {
@@ -539,8 +574,8 @@ void FlashViewModel::runFlash(const FlashRequest& request) {
 }
 
 void FlashViewModel::reset(bool halt) {
-    if (!canRunMaintenance() || !resetAvailable()) { // plan 0040 D9: no reset of the module
-        return;
+    if (!canRunMaintenance() || !resetAvailable() || (halt && !resetHaltAvailable())) {
+        return; // plan 0040 D9: no reset of the module; plan 0058: Reset only on a STICKER
     }
     const std::string target = toStdString(m_maintenanceTarget);
     m_resetHalt = halt;
@@ -564,8 +599,14 @@ void FlashViewModel::eraseAll() { runEraseAll(m_maintenanceTarget); }
 
 void FlashViewModel::recover() { runRecover(m_maintenanceTarget); }
 
-void FlashViewModel::runEraseAll(const QString& target) {
+void FlashViewModel::runEraseAll(const QString& target, bool typedConfirmed) {
     if (!canRunMaintenance() || !eraseAllAvailable()) {
+        return;
+    }
+    if (identityTarget(target) && !typedConfirmed) {
+        // Plan 0058 (ADR-0407): only through the typed confirmation (Expert mode).
+        qCWarning(lcGui).noquote() << "Flash page: erase everything on" << target
+                                   << "refused without the typed confirmation";
         return;
     }
     if (isGuidedTarget(target)) {
@@ -578,8 +619,11 @@ void FlashViewModel::runEraseAll(const QString& target) {
           });
 }
 
-void FlashViewModel::runUnlock(const QString& target) {
-    if (!canRunMaintenance() || !isStm32Target(target)) {
+void FlashViewModel::runUnlock(const QString& target, bool typedConfirmed) {
+    // Plan 0058 (ADR-0454): never for a family whose unlock is not verified; ADR-0407: on a target
+    // with preserved ranges only through the typed confirmation.
+    if (!canRunMaintenance() || !isStm32Target(target) || target != m_maintenanceTarget ||
+        !recoverAvailable() || (identityTarget(target) && !typedConfirmed)) {
         return;
     }
     if (isGuidedTarget(target)) {
@@ -599,9 +643,36 @@ bool FlashViewModel::isStm32Target(const QString& targetId) const {
 
 bool FlashViewModel::stm32() const { return isStm32Target(targetId()); }
 
+bool FlashViewModel::identityTarget(const QString& targetId) const {
+    const device::TargetProfile* target = targetProfile(targetId);
+    return target != nullptr && device::destroysIdentity(*target);
+}
+
+bool FlashViewModel::unlockAvailable(const QString& targetId) const {
+    const device::TargetProfile* target = targetProfile(targetId);
+    return target != nullptr && device::checkUnlockAvailable(*target).has_value();
+}
+
+bool FlashViewModel::stm32ConsoleTab() const {
+    const device::DeviceProfile* deviceProfile = profile();
+    return deviceProfile != nullptr && device::hasConsole(*deviceProfile) &&
+           isStm32Target(m_tab->consoleTargetId());
+}
+
+bool FlashViewModel::eraseChipAvailable() const {
+    const device::TargetProfile* target = targetProfile(targetId());
+    return stm32() && target != nullptr && target->preserved.empty();
+}
+
+bool FlashViewModel::keepEepromAvailable() const {
+    const device::TargetProfile* target = targetProfile(targetId());
+    return stm32() && target != nullptr && target->stm32 &&
+           target->dataEeprom.value_or(target->stm32->dataEepromArea).size() > 0;
+}
+
 void FlashViewModel::setEraseChip(bool erase) {
-    if (erase == m_eraseChip) {
-        return;
+    if (erase == m_eraseChip || (erase && !eraseChipAvailable())) {
+        return; // plan 0058 (D8): not on a target with preserved ranges
     }
     m_eraseChip = erase;
     optionsChanged(); // signal
@@ -618,11 +689,29 @@ void FlashViewModel::setKeepEeprom(bool keep) {
 }
 
 QString FlashViewModel::eraseAllText() const {
+    if (identityTarget(m_maintenanceTarget)) {
+        return tr("Erase everything (factory-blank)…"); // plan 0058 (ADR-0407)
+    }
     return isStm32Target(m_maintenanceTarget) ? tr("Erase chip…") : tr("Erase everything…");
 }
 
 QString FlashViewModel::recoverText() const {
+    if (identityTarget(m_maintenanceTarget)) {
+        return tr("Unlock (erases everything)…"); // plan 0058 (ADR-0407)
+    }
     return isStm32Target(m_maintenanceTarget) ? tr("Unlock (erase)…") : tr("Recover…");
+}
+
+QString FlashViewModel::eraseCodeText() const {
+    // Plan 0058 (D11): "" = the page's own text ("Erase application").
+    return identityTarget(m_maintenanceTarget) ? tr("Erase firmware (keeps identity)") : QString();
+}
+
+QString FlashViewModel::eraseCodeToolTip() const {
+    return identityTarget(m_maintenanceTarget)
+               ? tr("Erases the firmware and the stored history; the serial number, keys and "
+                    "configuration are kept.")
+               : QString();
 }
 
 const device::TargetProfile* FlashViewModel::foundChipTarget() const {
@@ -641,11 +730,18 @@ const device::TargetProfile* FlashViewModel::foundChipTarget() const {
     return nullptr;
 }
 
+bool FlashViewModel::unlockOffered() const {
+    // Plan 0039: [Unlock…] after target.protected of an STM32 chip; plan 0058: not where the unlock
+    // is not available (ADR-0454) and on a target with preserved ranges only in Expert mode.
+    return m_error && m_error->code == ErrorCode::TargetProtected && isStm32Target(m_lastTarget) &&
+           unlockAvailable(m_lastTarget) && (!identityTarget(m_lastTarget) || expertActions());
+}
+
 QString FlashViewModel::errorCustomActionText() const {
     if (m_opState != Failed || !m_error) {
         return {};
     }
-    if (m_error->code == ErrorCode::TargetProtected && isStm32Target(m_lastTarget)) {
+    if (unlockOffered()) {
         return tr("Unlock…");
     }
     if (const device::TargetProfile* found = foundChipTarget()) {
@@ -658,7 +754,7 @@ void FlashViewModel::triggerCustomAction() {
     if (m_running || m_opState != Failed || !m_error) {
         return;
     }
-    if (m_error->code == ErrorCode::TargetProtected && isStm32Target(m_lastTarget)) {
+    if (unlockOffered()) {
         const QString target = m_lastTarget;
         dismissResult();
         m_maintenanceTarget = target;
@@ -675,8 +771,8 @@ void FlashViewModel::triggerCustomAction() {
 }
 
 void FlashViewModel::runRecover(const QString& target) {
-    if (!canRunMaintenance() || !recoverAvailable()) {
-        return;
+    if (!canRunMaintenance() || !recoverAvailable() || isStm32Target(target)) {
+        return; // an STM32 chip is unlocked (confirm()), never recovered
     }
     if (target == m_revealedRecover) {
         m_revealedRecover.clear(); // shown "this once" (ADR-0236)
@@ -691,7 +787,18 @@ void FlashViewModel::runRecover(const QString& target) {
 bool FlashViewModel::eraseCodeAvailable() const {
     // The profile's default erase (CHESTER: app Code, lte All; as `hwio chester lte erase`).
     const device::TargetProfile* target = targetProfile(m_maintenanceTarget);
+    if (target != nullptr && device::destroysIdentity(*target)) {
+        // Plan 0058 (D11): "Erase firmware (keeps identity)" in Advanced and Expert mode.
+        return target->defaultErase == device::EraseScope::Code && m_mode.shows(UiMode::Advanced);
+    }
     return target == nullptr || target->defaultErase == device::EraseScope::Code;
+}
+
+bool FlashViewModel::eraseAllAvailable() const {
+    if (identityTarget(m_maintenanceTarget)) {
+        return expertActions(); // plan 0058 (ADR-0407, D10)
+    }
+    return expertActions() || isStm32Target(m_maintenanceTarget);
 }
 
 bool FlashViewModel::canRunMaintenance() const {
@@ -703,6 +810,7 @@ bool FlashViewModel::canRunMaintenance() const {
 bool FlashViewModel::expertActions() const { return m_mode.shows(UiMode::Expert); }
 
 void FlashViewModel::onExpertActionsChanged() {
+    m_source->setExpertFirmwareShown(expertActions()); // plan 0058 (D7)
     // Without the expert actions only the console target and a revealed MCU remain choosable.
     if (!expertActions() && m_maintenanceTarget != m_tab->consoleTargetId() &&
         m_maintenanceTarget != m_revealedRecover) {
@@ -747,6 +855,12 @@ QVariantList FlashViewModel::maintenanceTargets() const {
 }
 
 bool FlashViewModel::recoverAvailable() const {
+    if (isStm32Target(m_maintenanceTarget) && !unlockAvailable(m_maintenanceTarget)) {
+        return false; // plan 0058 (ADR-0454, C6): the unlock of this family is not verified
+    }
+    if (identityTarget(m_maintenanceTarget)) {
+        return expertActions(); // plan 0058 (ADR-0407): never revealed outside Expert mode
+    }
     // Plan 0039: [Unlock (erase)…] of an STM32 chip is always offered (behind its confirmation).
     return expertActions() || isStm32Target(m_maintenanceTarget) ||
            (!m_revealedRecover.isEmpty() && m_revealedRecover == m_maintenanceTarget);
@@ -762,6 +876,12 @@ void FlashViewModel::setMaintenanceExpanded(bool expanded) {
 
 void FlashViewModel::revealRecover(const QString& targetId) {
     if (m_running || targetProfile(targetId) == nullptr) {
+        return;
+    }
+    if (identityTarget(targetId) || (isStm32Target(targetId) && !unlockAvailable(targetId))) {
+        // Plan 0058 (ADR-0407, ADR-0454): the hand-off never reveals an unlock that erases the
+        // identity or that is not available.
+        qCInfo(lcGui).noquote() << "Flash page: no Unlock shown for" << targetId;
         return;
     }
     qCInfo(lcGui).noquote() << "Flash page: Recover shown once for" << targetId;
@@ -820,7 +940,10 @@ void FlashViewModel::start(
                                  .targetId = target,
                                  .sourceName = m_lastSourceName,
                                  .session = session};
-    m_plannedPhases = device::plannedPhases(kind, crossTarget, recoverImage);
+    // Plan 0058 (ADR-0410): a target with a wake window may wait for it (WaitingForWake).
+    m_plannedPhases = targetInfo != nullptr && targetInfo->wakeRetry.count() > 0
+                          ? device::plannedPhasesWithWake(kind, crossTarget)
+                          : device::plannedPhases(kind, crossTarget, recoverImage);
     m_currentPhase = 0;
     m_phase = m_plannedPhases.empty() ? ProgramPhase::Connecting : m_plannedPhases.front();
     m_step = 1;
@@ -925,17 +1048,19 @@ void FlashViewModel::onFinished(device::OperationId id, const device::OperationR
         stateChanged(); // signal: another operation ended (Flash may be possible again)
         return;
     }
-    finish(m_running->kind, result.status, result.duration, result.chip);
+    finish(m_running->kind, result.status, result.duration, result.chip, result.hint);
 }
 
 void FlashViewModel::finish(OperationKind kind, const Status& status,
                             std::chrono::milliseconds duration,
-                            const std::optional<device::ChipInfo>& chip) {
+                            const std::optional<device::ChipInfo>& chip,
+                            std::optional<device::OperationHint> hint) {
     const bool wasRunning = m_running.has_value();
     m_running.reset();
     m_lastKind = kind;
     m_duration = duration;
     m_chip = chip;
+    m_hint = status ? hint : std::nullopt;
     if (status) {
         m_opState = Succeeded;
         m_error.reset();
@@ -1106,6 +1231,9 @@ QString FlashViewModel::operationTitle() const {
     case OperationKind::Modem:
         return tr("Updating the modem firmware with %1").arg(m_lastSourceName);
     case OperationKind::EraseCode:
+        if (identityTarget(m_lastTarget)) {
+            return tr("Erasing the firmware of the %1").arg(mcu); // plan 0058
+        }
         return tr("Erasing the application firmware of the %1 MCU").arg(mcu);
     case OperationKind::EraseAll:
         if (isStm32Target(m_lastTarget)) {
@@ -1190,7 +1318,8 @@ qreal FlashViewModel::progress() const {
 
 QString FlashViewModel::progressText() const {
     QStringList parts;
-    if (m_total > 0) {
+    // Plan 0058: in the wake window done / total are seconds (wakeCountdownText), not bytes.
+    if (m_total > 0 && !waitingForWake()) {
         if (m_phase != ProgramPhase::Modem) { // nRF Util reports percent, not bytes
             const QLocale locale;
             parts.append(QStringLiteral("%1 / %2").arg(
@@ -1206,7 +1335,35 @@ QString FlashViewModel::progressText() const {
 }
 
 bool FlashViewModel::cancelAvailable() const {
-    return m_running && m_opState == Running && m_running->kind != OperationKind::Reset;
+    // Plan 0058 (ADR-0410): the wake window can always be cancelled (also of a reset).
+    return m_running && m_opState == Running &&
+           (m_running->kind != OperationKind::Reset || waitingForWake());
+}
+
+bool FlashViewModel::waitingForWake() const {
+    return m_running && m_opState == Running && m_phase == ProgramPhase::WaitingForWake;
+}
+
+QString FlashViewModel::wakeText() const {
+    if (!waitingForWake()) {
+        return {};
+    }
+    const device::TargetProfile* target = targetProfile(m_running->targetId);
+    const QString name =
+        target != nullptr ? device::targetDisplayName(*target) : m_running->targetId;
+    // ADR-0410: also the recovery hint of a STICKER that no longer reacts.
+    return tr("The %1 is asleep. Remove the battery and insert it again — Monitor keeps trying "
+              "for %2 seconds.")
+        .arg(name)
+        .arg(m_total);
+}
+
+QString FlashViewModel::wakeCountdownText() const {
+    if (!waitingForWake()) {
+        return {};
+    }
+    const std::uint64_t left = m_total > m_done ? m_total - m_done : 0;
+    return tr("Still trying for %1 s").arg(left);
 }
 
 QString FlashViewModel::consoleNote() const {
@@ -1253,6 +1410,10 @@ QString FlashViewModel::resultText() const {
     case Succeeded:
         switch (m_lastKind) {
         case OperationKind::Flash:
+            if (!m_lastPreparedLabel.isEmpty()) {
+                // Plan 0058 (G5): "STICKER flashed with 2.0.0."
+                return tr("%1 flashed with %2.").arg(mcu, m_lastPreparedLabel);
+            }
             return tr("Firmware flashed and verified in %1 s.").arg(secondsText(m_duration));
         case OperationKind::LteBundle:
             return tr("LTE modem firmware and LTE firmware flashed in %1 s.")
@@ -1260,8 +1421,16 @@ QString FlashViewModel::resultText() const {
         case OperationKind::Modem:
             return tr("Modem firmware updated in %1 s.").arg(secondsText(m_duration));
         case OperationKind::EraseCode:
+            if (identityTarget(m_lastTarget)) {
+                return tr("The firmware of the %1 was erased; its serial number, keys and "
+                          "configuration were kept.")
+                    .arg(mcu);
+            }
             return tr("The application firmware of the %1 MCU was erased.").arg(mcu);
         case OperationKind::EraseAll:
+            if (identityTarget(m_lastTarget)) {
+                return tr("Everything on the %1 was erased; it is factory-blank now.").arg(mcu);
+            }
             if (isStm32Target(m_lastTarget)) {
                 return tr("The %1 was erased (flash and data EEPROM).").arg(mcu);
             }
@@ -1310,6 +1479,70 @@ QString FlashViewModel::resultText() const {
     return {};
 }
 
+QString FlashViewModel::resultHintText() const {
+    const device::TargetProfile* target = targetProfile(m_lastTarget);
+    if (m_opState != Succeeded || !m_hint || target == nullptr) {
+        return {};
+    }
+    return device::operationHintText(*m_hint, *target).translated;
+}
+
+QString FlashViewModel::identityNote() const {
+    const device::TargetProfile* target = targetProfile(targetId());
+    if (m_kind != FirmwareSourceViewModel::Stm32Firmware || target == nullptr ||
+        !device::destroysIdentity(*target)) {
+        return {};
+    }
+    // Plan 0058 (C2): the card always says it.
+    return tr("Flashing keeps the serial number, keys and configuration of the %1.")
+        .arg(device::targetDisplayName(*target));
+}
+
+namespace {
+
+// Plan 0058 (D18, ADR-0410): the update checklist of a device's firmware in the central docs
+// table (only the STICKER has one).
+std::optional<DocsTopic> updateGuideTopic(std::string_view profileId) {
+    if (profileId == "sticker") {
+        return DocsTopic::StickerFirmwareUpdate;
+    }
+    return std::nullopt;
+}
+
+} // namespace
+
+QString FlashViewModel::updateGuideText() const {
+    const device::DeviceProfile* deviceProfile = profile();
+    if (m_kind != FirmwareSourceViewModel::Stm32Firmware || deviceProfile == nullptr ||
+        !updateGuideTopic(deviceProfile->id)) {
+        return {};
+    }
+    return tr("Updating from firmware 1.4?");
+}
+
+QUrl FlashViewModel::updateGuideUrl() const {
+    const device::DeviceProfile* deviceProfile = profile();
+    const std::optional<DocsTopic> topic =
+        deviceProfile != nullptr ? updateGuideTopic(deviceProfile->id) : std::nullopt;
+    if (m_kind != FirmwareSourceViewModel::Stm32Firmware || !topic) {
+        return {};
+    }
+    return docsUrl(*topic, m_services.uiLanguage());
+}
+
+QString FlashViewModel::preparedLabel(const std::optional<firmware::DesignatedFirmware>& firmware,
+                                      const device::TargetProfile* target) {
+    if (!firmware) {
+        return {};
+    }
+    // "2.0.0" for the target's own release ("STICKER" 2.0.0 on the STICKER), else the name too.
+    const QString name = toQString(firmware->name);
+    if (target != nullptr && name == device::targetDisplayName(*target)) {
+        return toQString(firmware->version);
+    }
+    return QStringLiteral("%1 %2").arg(name, toQString(firmware->version));
+}
+
 QString FlashViewModel::chipText() const {
     if (m_opState != Succeeded || !m_chip || m_chip->name.empty()) {
         return {};
@@ -1348,6 +1581,29 @@ QVariantMap FlashViewModel::describeErase(bool recover) const {
     // keeps it); the CLI names it for both targets (ADR-0038).
     const QStringList items{tr("Firmware (flash)"), tr("UICR configuration"),
                             tr("Product Information Block (serial number, hardware version, …)")};
+    if (target != nullptr && device::destroysIdentity(*target)) {
+        // Plan 0058 (ADR-0407, D10): the identity in the preserved ranges (the STICKER's
+        // `storage`; the only target with preserved ranges) is named item by item; the
+        // confirmation is typed.
+        const QStringList lost{tr("Serial number"), tr("Secret key"),    tr("Claim token"),
+                               tr("LoRaWAN keys"),  tr("Configuration"), tr("Firmware")};
+        return QVariantMap{
+            {QStringLiteral("title"),
+             recover ? tr("Unlock the %1?").arg(mcu) : tr("Erase everything on the %1?").arg(mcu)},
+            {QStringLiteral("body"),
+             recover ? tr("Unlocking removes the read-out protection and erases the whole chip: "
+                          "the %1 becomes factory-blank. This erases:")
+                           .arg(mcu)
+                     : tr("The %1 becomes factory-blank. This erases:").arg(mcu)},
+            {QStringLiteral("items"), lost},
+            {QStringLiteral("consequence"),
+             tr("Only HARDWARIO can provision the %1 again. This cannot be undone.").arg(mcu)},
+            {QStringLiteral("acceptText"),
+             recover ? tr("Unlock and erase everything") : tr("Erase everything")},
+            {QStringLiteral("confirmWord"), confirmWord()},
+            {QStringLiteral("confirmPrompt"), tr("Type “%1” to confirm.").arg(confirmWord())},
+        };
+    }
     if (target != nullptr && target->vendor == device::ChipVendor::Stm32) {
         // Plan 0039 (ADR-0276): the STM32 texts; never shown pre-checked.
         const QStringList stm32Items{tr("Firmware (flash)"), tr("Data EEPROM")};
@@ -1393,13 +1649,29 @@ void FlashViewModel::requestConfirmation(bool recover) {
     if (!canRunMaintenance() || (recover ? !recoverAvailable() : !eraseAllAvailable())) {
         return;
     }
-    m_pending = PendingConfirmation{
-        .recover = recover, .targetId = m_maintenanceTarget, .profileId = m_tab->profileId()};
+    m_pending = PendingConfirmation{.recover = recover,
+                                    .targetId = m_maintenanceTarget,
+                                    .profileId = m_tab->profileId(),
+                                    .typed = identityTarget(m_maintenanceTarget)};
     m_confirmation = describeErase(recover);
     confirmationRequested(); // signal
 }
 
-void FlashViewModel::confirm() {
+QString FlashViewModel::confirmWord() { return tr("erase"); }
+
+bool FlashViewModel::confirmationAccepts(const QString& typed) const {
+    if (!m_pending || !m_pending->typed) {
+        return true;
+    }
+    return typed.trimmed().compare(confirmWord(), Qt::CaseInsensitive) == 0;
+}
+
+void FlashViewModel::confirm(const QString& typed) {
+    if (!confirmationAccepts(typed)) {
+        // Plan 0058 (ADR-0407): the typed word is missing; the confirmation stays pending.
+        qCWarning(lcGui).noquote() << "Flash page: the typed confirmation does not match";
+        return;
+    }
     const std::optional<PendingConfirmation> pending = std::exchange(m_pending, std::nullopt);
     if (!pending) {
         return;
@@ -1411,11 +1683,12 @@ void FlashViewModel::confirm() {
         return;
     }
     if (pending->recover && isStm32Target(pending->targetId)) {
-        runUnlock(pending->targetId); // plan 0039: an STM32 chip is unlocked, not recovered
+        // Plan 0039: an STM32 chip is unlocked, not recovered.
+        runUnlock(pending->targetId, pending->typed);
     } else if (pending->recover) {
         runRecover(pending->targetId);
     } else {
-        runEraseAll(pending->targetId);
+        runEraseAll(pending->targetId, pending->typed);
     }
 }
 
