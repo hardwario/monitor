@@ -90,5 +90,8 @@ Plik ustawień, logi i pliki konsoli są wspólne dla aplikacji desktopowej i `h
 zapasowe może odczytać tylko Twój użytkownik (Linux, macOS). Polecenia zawierające sekrety nie są zapisywane w
 historii, a w plikach konsoli są zapisywane jako `<redacted>` ([Konsola](console.md#historia-poleceń)).
 
+Kopia przenośna dla Windows ([Instalacja](install.md#windows-without-installing-portable-zip)) używa tych samych
+folderów; usunięcie jej folderu ich nie usuwa.
+
 Odinstalowanie HARDWARIO Monitor nie usuwa tych folderów; jeśli chcesz, usuń je samodzielnie. Aby usunąć tylko
 historię poleceń: **Settings → Console → Clear history** lub `hwio console history clear`.

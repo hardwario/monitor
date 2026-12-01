@@ -142,7 +142,7 @@ Result<CommandResult> CliApp::run(const Context& context) const {
         data.insert(QStringLiteral("gitHash"), toQString(info.gitHash));
         data.insert(QStringLiteral("qt"), toQString(info.qtRuntime));
         data.insert(QStringLiteral("compiler"), toQString(info.compiler));
-        data.insert(QStringLiteral("package"), toQString(info.packageKind));
+        data.insert(QStringLiteral("package"), toQString(hwio::packageKind())); // plan 0065: "zip"
         return CommandResult{.data = data, .humanText = std::format("hwio {}", info.version)};
     }
     if (!m_slot.command) {

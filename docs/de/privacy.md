@@ -91,5 +91,8 @@ Konsolendateien, der Verlauf und die Sicherungskopien können nur von Ihrem Benu
 Befehle, die Geheimnisse enthalten, werden nicht im Verlauf gespeichert und in Konsolendateien als `<redacted>`
 geschrieben ([Konsole](console.md#befehlsverlauf)).
 
+Die portable Kopie für Windows ([Installation](install.md#windows-without-installing-portable-zip)) verwendet
+dieselben Ordner; wird ihr Ordner gelöscht, bleiben diese erhalten.
+
 Die Deinstallation von HARDWARIO Monitor löscht diese Ordner nicht; löschen Sie sie selbst, wenn Sie möchten. Um nur
 den Befehlsverlauf zu löschen: **Settings → Console → Clear history** oder `hwio console history clear`.

@@ -14,6 +14,7 @@ Laden Sie die neueste Version von der [Release-Seite][releases] herunter.
 | System | Datei |
 |---|---|
 | Windows 10 22H2 oder neuer, 64 Bit | `hwio-monitor-<version>-windows-x64.msi` |
+| Windows 10 22H2 oder neuer, 64 Bit, ohne Installation ([portables ZIP](#windows-without-installing-portable-zip)) | `hwio-monitor-<version>-windows-x64-portable.zip` |
 | macOS 13.3 oder neuer, Apple Silicon und Intel | `hwio-monitor-<version>-macos-universal.dmg` |
 | Ubuntu 24.04 oder neuer, Debian 13 oder neuer | `hardwario-monitor_<version>_amd64.deb` |
 | Ubuntu 22.04 oder neuer und andere Linux-Distributionen mit glibc 2.35 oder neuer, x86-64 | `hwio-monitor-<version>-x86_64.AppImage` |
@@ -46,6 +47,49 @@ Stille Installation, zum Beispiel mit Desktopverknüpfung:
 ```bat
 msiexec /i hwio-monitor-<version>-windows-x64.msi /qn ADDDESKTOPSHORTCUT=1
 ```
+
+<a id="windows-without-installing-portable-zip"></a>
+## Windows ohne Installation (portables ZIP)
+
+Ohne Administratorrechte, zum Ausprobieren einer Version neben der installierten oder für HARDWARIO Monitor auf einem
+USB-Stick verwenden Sie `hwio-monitor-<version>-windows-x64-portable.zip`. **SEGGER J-Link Software wird weiterhin
+separat installiert, und ihr Installationsprogramm braucht einmal Administratorrechte** (siehe [SEGGER J-Link
+Software](#segger-j-link-software)). Ohne sie funktioniert die portable Kopie über Bluetooth, tritt
+Fernsupport-Sitzungen bei und zeigt die Dokumentation, hat aber keine J-Link-Konsole und kann keine Firmware
+aufspielen; der Einrichtungsassistent erklärt, was fehlt.
+
+1. Entpacken Sie das ZIP (im Explorer **Extract all** (Alle extrahieren), 7-Zip oder `tar -xf`). Es enthält einen
+   Ordner, `hwio-monitor-<version>-windows-x64`.
+2. Starten Sie `hwio-monitor.exe` in diesem Ordner.
+3. Rufen Sie `hwio.exe` mit dem vollständigen Pfad auf, oder fügen Sie den Ordner Ihrem eigenen `PATH` hinzu.
+   **Settings → About → Command line** (Einstellungen → Über → Kommandozeile) zeigt den vollständigen Pfad.
+
+Was sich von der installierten App unterscheidet:
+
+- Kein Eintrag im Startmenü, keine Desktopverknüpfung, kein Deinstallationseintrag, und `hwio` ist nicht im `PATH`.
+  **Settings → About** zeigt `(zip)` nach der Version.
+- **Extract all** markiert die entpackten Dateien als heruntergeladen. Solange eine Version neu ist, kann der erste
+  Start deshalb die SmartScreen-Warnung zeigen, wie beim Installationsprogramm: Wählen Sie **More info → Run anyway**
+  (Weitere Informationen → Trotzdem ausführen). `hwio-monitor.exe` und `hwio.exe` sind von HARDWARIO a.s. signiert.
+  Das ZIP selbst kann nicht signiert werden: Prüfen Sie es mit `SHA256SUMS` (in PowerShell zeigt
+  `Get-FileHash <Datei>` den Hash) oder mit `gh attestation verify <Datei> --repo hardwario/monitor`.
+- Einstellungen, Logs, Konsolendateien, der Firmware-Cache und das MCP-Token bleiben in Ihrem Windows-Profil, in
+  denselben Ordnern wie bei der installierten App ([Was wo gespeichert wird](privacy.md#was-wo-gespeichert-wird)).
+  Eine portable und eine installierte Kopie nutzen sie gemeinsam. Auf einem USB-Stick reist davon nichts mit: Jeder
+  Computer behält seine eigenen.
+- Pro Benutzer läuft ein Fenster von HARDWARIO Monitor, gleich welche Kopie: Wird die portable Kopie gestartet,
+  während die installierte App läuft (oder umgekehrt), kommt das laufende Fenster nach vorn. Schließen Sie zuerst die
+  andere Instanz von HARDWARIO Monitor. `hwio.exe` funktioniert neben einer laufenden App wie gewohnt.
+- **Aktualisieren:** Der Update-Hinweis und **Check now** (Jetzt prüfen) funktionieren wie in der installierten App;
+  **Download** (Herunterladen) öffnet die Release-Seite. Entpacken Sie das neue ZIP in einen **neuen** Ordner und
+  löschen Sie den alten Ordner. Entpacken Sie es nicht über den alten Ordner: Dateien der alten Version könnten
+  zurückbleiben. Ihre Daten bleiben, wo sie sind.
+- Ein KI-Assistent, der mit dem vollständigen Pfad von `hwio.exe` eingerichtet ist, muss neu eingerichtet werden,
+  wenn der Ordner verschoben wird oder der USB-Stick einen anderen Laufwerksbuchstaben bekommt
+  (**Settings → AI assistants** (Einstellungen → KI-Assistenten) zeigt den aktuellen Pfad).
+- **Entfernen:** Löschen Sie den Ordner. Ihre Daten bleiben in `%APPDATA%\HARDWARIO` und
+  `%LOCALAPPDATA%\HARDWARIO\Monitor`; löschen Sie diese beiden Ordner ebenfalls, wenn Sie möchten.
+- Löschen Sie die Datei `portable` im Ordner nicht: An ihr erkennt HARDWARIO Monitor, dass es die portable Kopie ist.
 
 ## macOS
 

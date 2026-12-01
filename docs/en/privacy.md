@@ -88,5 +88,8 @@ The settings file, the logs and the console files are shared by the app and `hwi
 the backups can be read only by your user (Linux, macOS). Commands that carry secrets are not saved in the history and are
 written as `<redacted>` in console files ([Console](console.md#command-history)).
 
+The portable copy for Windows ([Installing](install.md#windows-without-installing-portable-zip)) uses the same
+folders; deleting its folder leaves them in place.
+
 Uninstalling HARDWARIO Monitor does not delete these folders; delete them yourself if you want. To delete only the
 command history: **Settings → Console → Clear history**, or `hwio console history clear`.

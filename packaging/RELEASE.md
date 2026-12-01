@@ -1,4 +1,4 @@
-# Release checklist (plan/features/0015 F3, plan/features/0031, ADR-0125, ADR-0119, ADR-0120, ADR-0206, ADR-0224)
+# Release checklist (plan/features/0015 F3, plan/features/0031, plan/features/0065, ADR-0125, ADR-0119, ADR-0120, ADR-0206, ADR-0224, ADR-0444)
 
 A release is the exact output of `.github/workflows/release.yml` for a `v2.X.Y[-pre]` tag: it builds, signs,
 checksums and attests the packages and creates a **draft** GitHub release. A maintainer reviews and publishes
@@ -31,6 +31,10 @@ it. Nothing in this repository creates tags or publishes releases by itself.
       24.04 / Debian 13 .deb, Fedora AppImage, macOS 13.3 Intel and macOS 15 Apple silicon DMG, Windows 10 22H2 and
       Windows 11 MSI (install, upgrade, downgrade refusal, uninstall, silent install, SmartScreen, J-Link with
       Defender), the crash notice after `HWIO_TEST_CRASH=1` (debug build). Results are recorded in plan 0015.
+      The portable ZIP (from the first release candidate that carries it): the manual matrix of plan 0065 on
+      Windows 10 22H2 and Windows 11 (extract and start, standard user, with and without J-Link Software, path with
+      spaces and diacritics, USB stick, next to an installed MSI and version 1, About shows `(zip)`). Results are
+      recorded in plan 0065; the ZIP stays for 2.0.0 only if it passes (ADR-0444).
 - [ ] User docs match the release (plan 0029, ADR-0222): every command and option of `docs/en/cli.md` against
       `hwio … --help`, every error id of `error.h` in each `docs/<lang>/troubleshooting.md`, package names and
       minimum OS versions in `README.md` and `docs/*/install.md`.
@@ -49,12 +53,17 @@ it. Nothing in this repository creates tags or publishes releases by itself.
    sign-windows (environment `signing`) → publish (draft release with all assets, `SHA256SUMS`, attestations). A
    failed sign job: fix the cause and `gh run rerun <run id> --failed`.
 3. Review the draft: assets (`hwio-monitor-<v>-x86_64.AppImage`, `hardwario-monitor_<v>_amd64.deb`,
-   `hwio-monitor-<v>-macos-universal.dmg`, `hwio-monitor-<v>-windows-x64.msi`, `SHA256SUMS`), the notes (from the notes file), the
+   `hwio-monitor-<v>-macos-universal.dmg`, `hwio-monitor-<v>-windows-x64.msi`,
+   `hwio-monitor-<v>-windows-x64-portable.zip`, `SHA256SUMS`), the notes (from the notes file), the
    pre-release flag (set automatically for tags with a `-`).
 4. Spot checks: `sha256sum -c SHA256SUMS`; `gh attestation verify <file> --repo hardwario/monitor`;
    macOS `packaging/macos/sign-and-notarize.sh verify-dmg <dmg>` (the DMG and the app inside it: signature,
    stapled ticket, Gatekeeper); Windows `signtool verify /pa <msi>` and the verification lines of the
-   `sign-windows` job (both executables in the tree and inside the MSI, the MSI).
+   `sign-windows` job (both executables in the tree and inside the MSI, the MSI). Portable ZIP:
+   `Get-FileHash -Algorithm SHA256 <zip>` against its line in `SHA256SUMS`,
+   `gh attestation verify <zip> --repo hardwario/monitor`, and the step "The portable ZIP holds the signed
+   executables" of `sign-windows` passed (`check-zip.ps1`: both executables in the ZIP have the SHA-256 of the
+   signed ones, `OK`); after extracting, `signtool verify /pa` on `hwio-monitor.exe` and `hwio.exe`.
 5. Publish the release. The update check (plan 0016) announces it to users within 24 h (v2 releases only;
    pre-releases only to users who opted in).
 

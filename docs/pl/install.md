@@ -14,6 +14,7 @@ Najnowsze wydanie można pobrać ze [strony wydań][releases].
 | System | Plik |
 |---|---|
 | Windows 10 22H2 lub nowszy, 64-bitowy | `hwio-monitor-<version>-windows-x64.msi` |
+| Windows 10 22H2 lub nowszy, 64-bitowy, bez instalacji ([przenośny ZIP](#windows-without-installing-portable-zip)) | `hwio-monitor-<version>-windows-x64-portable.zip` |
 | macOS 13.3 lub nowszy, Apple silicon i Intel | `hwio-monitor-<version>-macos-universal.dmg` |
 | Ubuntu 24.04 lub nowszy, Debian 13 lub nowszy | `hardwario-monitor_<version>_amd64.deb` |
 | Ubuntu 22.04 lub nowszy i inne dystrybucje Linuksa z glibc 2.35 lub nowszą, x86-64 | `hwio-monitor-<version>-x86_64.AppImage` |
@@ -46,6 +47,47 @@ Instalacja cicha, na przykład ze skrótem na pulpicie:
 ```bat
 msiexec /i hwio-monitor-<version>-windows-x64.msi /qn ADDDESKTOPSHORTCUT=1
 ```
+
+<a id="windows-without-installing-portable-zip"></a>
+## Windows bez instalacji (przenośny ZIP)
+
+Bez uprawnień administratora, aby wypróbować wydanie obok zainstalowanej wersji lub aby mieć HARDWARIO Monitor na
+pendrivie, użyj `hwio-monitor-<version>-windows-x64-portable.zip`. **SEGGER J-Link Software nadal instaluje się
+osobno, a jego instalator jednorazowo wymaga uprawnień administratora** (zobacz [SEGGER J-Link
+Software](#segger-j-link-software)). Bez niego kopia przenośna działa przez Bluetooth, dołącza do sesji zdalnego
+wsparcia i wyświetla dokumentację, ale nie ma konsoli przez J-Link i nie może wgrywać firmware; kreator konfiguracji
+wyjaśnia, czego brakuje.
+
+1. Rozpakuj ZIP (w Eksploratorze **Extract all** (**Wyodrębnij wszystkie**), 7-Zip lub `tar -xf`). Zawiera jeden
+   folder, `hwio-monitor-<version>-windows-x64`.
+2. Uruchom `hwio-monitor.exe` w tym folderze.
+3. Uruchamiaj `hwio.exe` z pełną ścieżką albo dodaj folder do własnej zmiennej `PATH`. Pełną ścieżkę pokazuje
+   **Settings → About → Command line**.
+
+Czym różni się od zainstalowanej aplikacji:
+
+- Brak pozycji w menu Start, skrótu na pulpicie i pozycji do odinstalowania, a `hwio` nie jest w `PATH`.
+  **Settings → About** pokazuje `(zip)` po numerze wersji.
+- **Extract all** oznacza rozpakowane pliki jako pobrane, więc dopóki wydanie jest nowe, pierwsze uruchomienie może
+  wyświetlić ostrzeżenie SmartScreen, tak jak instalator: wybierz **More info → Run anyway** (**Więcej informacji →
+  Uruchom mimo to**). `hwio-monitor.exe` i `hwio.exe` są podpisane przez HARDWARIO a.s. Samego pliku ZIP nie można
+  podpisać: sprawdź go plikiem `SHA256SUMS` (w PowerShellu skrót pokazuje `Get-FileHash <plik>`) lub poleceniem
+  `gh attestation verify <plik> --repo hardwario/monitor`.
+- Ustawienia, logi, pliki konsoli, pamięć podręczna firmware i token MCP pozostają w Twoim profilu Windows, w tych
+  samych folderach co w zainstalowanej aplikacji ([Co jest przechowywane i gdzie](privacy.md#co-jest-przechowywane-i-gdzie)).
+  Kopia przenośna i zainstalowana współdzielą je. Na pendrivie nic z tego nie podróżuje: każdy komputer ma własne.
+- Na jednego użytkownika działa jedno okno HARDWARIO Monitor, niezależnie od kopii: uruchomienie kopii przenośnej,
+  gdy działa zainstalowana aplikacja (lub odwrotnie), wysuwa na pierwszy plan działające okno. Najpierw zamknij drugi
+  HARDWARIO Monitor. `hwio.exe` działa obok uruchomionej aplikacji jak zwykle.
+- **Aktualizacja:** powiadomienie o aktualizacji i **Check now** (**Sprawdź teraz**) działają jak w zainstalowanej
+  aplikacji; **Download** (**Pobierz**) otwiera stronę wydania. Rozpakuj nowy ZIP do **nowego** folderu i usuń stary
+  folder. Nie rozpakowuj go na stary folder: mogłyby w nim pozostać pliki starej wersji. Twoje dane pozostają na
+  miejscu.
+- Asystenta AI skonfigurowanego z pełną ścieżką do `hwio.exe` trzeba skonfigurować ponownie, gdy folder zostanie
+  przeniesiony lub pendrive dostanie inną literę dysku (aktualną ścieżkę pokazuje **Settings → AI assistants**).
+- **Usuwanie:** usuń folder. Twoje dane pozostają w `%APPDATA%\HARDWARIO` i `%LOCALAPPDATA%\HARDWARIO\Monitor`;
+  jeśli chcesz, usuń również te dwa foldery.
+- Nie usuwaj pliku `portable` w folderze: po nim HARDWARIO Monitor rozpoznaje, że jest kopią przenośną.
 
 ## macOS
 
