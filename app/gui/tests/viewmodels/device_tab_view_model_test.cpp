@@ -84,7 +84,8 @@ private:
 
 TEST_F(DeviceTabTest, PageViewModelsInRegistryOrder) {
     const QObjectList pages = tab().pageViewModels();
-    ASSERT_EQ(pages.size(), 3); // console, flash, test (settings is global)
+    // console, flash, test, sticker-info, sticker-commands (plan 0042; settings is global)
+    ASSERT_EQ(pages.size(), 5);
     for (QObject* page : pages) {
         ASSERT_NE(page, nullptr);
         EXPECT_EQ(page->parent(), &tab());

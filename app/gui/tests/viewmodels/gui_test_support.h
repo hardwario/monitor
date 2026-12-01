@@ -5,8 +5,11 @@
 // AppViewModel factory.
 
 #include "fake_usb_probe_scanner.h"
+#include "hwio/core/result.h"
 #include "hwio/core/settings.h"
 #include "hwio/device/session_registry.h"
+#include "hwio/hw/pcsc/fake_pcsc_api.h"
+#include "hwio/hw/pcsc/pcsc_api.h"
 #include "pages/builtin_pages.h"
 #include "support/fake_jlink_scenario.h"
 #include "support/test_page_view_model.h"
@@ -97,6 +100,13 @@ protected:
                                            std::make_shared<hwio::test::FakeUsbProbeScanner>()};
     }
 
+    // Plan 0042: the PC/SC backend of the tests' applications - a simulated service without
+    // readers,
+    // never this machine's smart-card service (tests that use NFC pass their own FakePcscApi).
+    static Result<std::shared_ptr<hw::pcsc::IPcscApi>> noNfcReaders() {
+        return std::shared_ptr<hw::pcsc::IPcscApi>(std::make_shared<hw::pcsc::FakePcscApi>());
+    }
+
     // An AppViewModel with the built-in pages and the contract test page.
     [[nodiscard]] std::unique_ptr<AppViewModel> makeApp() const {
         return std::make_unique<AppViewModel>(
@@ -108,7 +118,8 @@ protected:
                                registerBuiltInPages(app);
                                registerTestPage(app, QUrl(QStringLiteral("qrc:/TestPage.qml")));
                            },
-                       .crashDirectory = {}});
+                       .crashDirectory = {},
+                       .nfcApiFactory = noNfcReaders});
     }
 
 private:

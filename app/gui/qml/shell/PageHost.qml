@@ -3,7 +3,8 @@
 // loaded once on first use and gets the properties `tab` (DeviceTabViewModel) and `vm` (its view
 // model). Plan 0052 (ADR-0386): while the tab's page is "wizard" the tab's WizardView replaces
 // the whole page area (loaded while the wizard is open, so it keeps its scroll position while
-// another page is shown).
+// another page is shown). Plan 0042: a STICKER tab shows its error (StickerTabViewModel.error) and,
+// for a STICKER that is not in the key file, the unknown-device view instead of its pages.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -16,6 +17,8 @@ Item {
 
     required property DeviceTabViewModel tab
     readonly property bool choosing: host.tab.state === DeviceTabViewModel.ChoosingDevice
+    readonly property bool sticker: !host.choosing && host.tab.transport === "nfc"
+    readonly property bool unknownSticker: host.sticker && host.tab.sticker.unknownDevice
     readonly property bool wizardShown: host.tab !== null && host.tab.wizard.open && host.tab.currentPage === "wizard"
     // Plan 0052: this tab's page area is the one shown now (for the content views and the global
     // wizard).
@@ -174,7 +177,7 @@ Item {
             objectName: "connectionError"
             Layout.fillWidth: true
             Layout.margins: Theme.spacingM
-            visible: !host.choosing && host.tab.connection.error.valid && !host.tab.connection.otherConnector
+            visible: !host.choosing && !host.sticker && host.tab.connection.error.valid && !host.tab.connection.otherConnector
             error: host.tab.connection.error
             compact: Window.window !== null && Window.window.height < 700
             secondaryActionText: host.tab.connection.secondaryActionText
@@ -186,10 +189,23 @@ Item {
                                                                                : host.tab.connection.triggerErrorAction(action)
         }
 
+        // Plan 0042: why the STICKER could not be read (Retry reads it again).
+        ErrorPanel {
+            objectName: "stickerError"
+            Layout.fillWidth: true
+            Layout.margins: Theme.spacingM
+            visible: host.sticker && host.tab.sticker.error.valid
+            error: host.tab.sticker.error
+            primaryAction: ErrorAction.Retry
+            compact: Window.window !== null && Window.window.height < 700
+            onActionTriggered: action => action === ErrorAction.Dismiss ? host.tab.sticker.dismissError()
+                                                                         : host.tab.sticker.readAgain()
+        }
+
         WarningBanner {
             objectName: "connectionWarning"
             Layout.fillWidth: true
-            visible: !host.choosing && host.tab.connection.warning.valid
+            visible: !host.choosing && !host.sticker && host.tab.connection.warning.valid
             text: host.tab.connection.warning.message
             details: host.tab.connection.warning
             onDismissed: host.tab.connection.dismissWarning()
@@ -210,6 +226,18 @@ Item {
                         && AppViewModel.globalPage === ""
             }
 
+            // Plan 0042 (plan 0052: a view of the page area, not a dialog).
+            Loader {
+                objectName: "unknownStickerView"
+                anchors.fill: parent
+                active: host.unknownSticker
+                visible: host.unknownSticker
+
+                sourceComponent: UnknownStickerView {
+                    sticker: host.tab.sticker
+                }
+            }
+
             Repeater {
                 id: pageRepeater
 
@@ -221,7 +249,7 @@ Item {
                     required property string pageId
                     required property bool isGlobal
                     required property url qmlUrl
-                    readonly property bool current: !host.choosing && !pageLoader.isGlobal
+                    readonly property bool current: !host.choosing && !pageLoader.isGlobal && !host.unknownSticker
                                                     && host.tab.currentPage === pageLoader.pageId
 
                     objectName: "page_" + pageLoader.pageId

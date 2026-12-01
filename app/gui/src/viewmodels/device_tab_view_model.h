@@ -40,6 +40,13 @@
 // another page meanwhile). "wizard" is not a registered page (no shortcut, no page view model) and
 // is never saved. shutdown() closes the wizard first, while the session still exists (review V2).
 //
+// Plan 0042 (ADR-0348): a fourth transport "nfc": the tab is the tab of one STICKER and owns its
+// StickerTabViewModel (sticker(), a child that owns the StickerSession; never a ConsoleSession, so
+// session() and consoleSession() stay nullptr). The NFC view of Choose device is nfcPicker(); a
+// STICKER it reads opens this tab - or, when another tab shows that serial, that tab gets the
+// session and is shown. Only the pages registered for "nfc" (PageDescriptor::transports) are in its
+// rail; the console pages only in the other transports (pageAvailable()).
+//
 // Ownership: child of DeviceTabListModel (Qt parent). GUI thread only.
 
 #include "hwio/core/localized_text.h"
@@ -51,9 +58,11 @@
 #include "hwio/device/shell_query.h"
 #include "viewmodels/ble_picker_view_model.h"
 #include "viewmodels/connection_view_model.h"
+#include "viewmodels/nfc_picker_view_model.h"
 #include "viewmodels/probe_picker_view_model.h"
 #include "viewmodels/remote_join_view_model.h"
 #include "viewmodels/remote_share_view_model.h"
+#include "viewmodels/sticker_tab_view_model.h"
 #include "wizard/wizard_view_model.h"
 
 #include <QObject>
@@ -97,10 +106,12 @@ struct DeviceProfile;
 namespace hwio::gui {
 
 class BleService;
+class NfcService;
 class PageRegistry;
 class ProbeFirmwareViewModel;
 class ProbeScanner;
 class SettingsStore;
+class StickerKeyFile;
 class WizardRegistry;
 
 // What a tab needs from the application (AppViewModel; tests build their own).
@@ -136,6 +147,18 @@ struct TabContext {
     ProbeFirmwareViewModel* probeFirmware = nullptr; // outlives the tabs
     // Plan 0044: the firmware cache of remote flash requests (AppViewModel's); may be null.
     firmware::FirmwareCache* firmwareCache = nullptr; // outlives the tabs
+    // Plan 0042: NFC (may be null: no NFC view) and the STICKER key file (may be null).
+    NfcService* nfc = nullptr;             // outlives the tabs
+    StickerKeyFile* stickerKeys = nullptr; // outlives the tabs
+    // The 0-based index of another tab whose STICKER session uses this reader, -1 = none.
+    std::function<int(const QString& reader, const DeviceTabViewModel* self)> tabUsingNfcReader;
+    // Another tab of the STICKER `serial` (not choosing), or nullptr.
+    std::function<DeviceTabViewModel*(std::uint32_t serial, const DeviceTabViewModel* self)>
+        stickerTab;
+    // A new tab for another STICKER (appended), nullptr when the tab limit is reached.
+    std::function<DeviceTabViewModel*()> newStickerTab;
+    // Makes `tab` the current tab.
+    std::function<void(DeviceTabViewModel* tab)> showTab;
 };
 
 class DeviceTabViewModel : public QObject {
@@ -147,11 +170,16 @@ class DeviceTabViewModel : public QObject {
     Q_PROPERTY(bool hasError READ hasError NOTIFY stateChanged)
     Q_PROPERTY(QString title READ title NOTIFY titleChanged)
     Q_PROPERTY(hwio::gui::ProbePickerViewModel* picker READ picker CONSTANT)
-    // Plan 0012: "jlink" | "ble"; changeable while choosing (the Choose-device switch).
+    // Plan 0012: "jlink" | "ble" (plan 0042: | "nfc"); changeable while choosing (the
+    // Choose-device switch).
     Q_PROPERTY(QString transport READ transport WRITE setTransport NOTIFY transportChanged)
     Q_PROPERTY(hwio::gui::BlePickerViewModel* blePicker READ blePicker CONSTANT)
     // Plan 0012: the application has Bluetooth (the Choose-device switch is shown).
     Q_PROPERTY(bool bluetoothAvailable READ bluetoothAvailable CONSTANT)
+    // Plan 0042: the NFC view of Choose device and the STICKER of an "nfc" tab.
+    Q_PROPERTY(hwio::gui::NfcPickerViewModel* nfcPicker READ nfcPicker CONSTANT)
+    Q_PROPERTY(hwio::gui::StickerTabViewModel* sticker READ sticker CONSTANT)
+    Q_PROPERTY(bool nfcAvailable READ nfcAvailable CONSTANT)
     Q_PROPERTY(hwio::gui::ConnectionViewModel* connection READ connection CONSTANT)
     Q_PROPERTY(QObjectList pageViewModels READ pageViewModels CONSTANT) // in PageRegistry order
     Q_PROPERTY(QString currentPage READ currentPage WRITE setCurrentPage NOTIFY currentPageChanged)
@@ -198,6 +226,11 @@ public:
     [[nodiscard]] QString transport() const { return m_transport; }
     [[nodiscard]] bool isBle() const { return m_transport == bleTransport(); }
     [[nodiscard]] bool bluetoothAvailable() const noexcept { return m_context.ble != nullptr; }
+    [[nodiscard]] NfcPickerViewModel* nfcPicker() const { return m_nfcPicker; }
+    [[nodiscard]] StickerTabViewModel* sticker() const { return m_sticker; }
+    [[nodiscard]] bool nfcAvailable() const noexcept { return m_context.nfc != nullptr; }
+    [[nodiscard]] bool isNfc() const { return m_transport == nfcTransport(); }
+    [[nodiscard]] static QString nfcTransport() { return QStringLiteral("nfc"); }
     // Only while choosing; remembered as ui/lastTransport (ADR-0081).
     void setTransport(const QString& transport);
     [[nodiscard]] static QString jlinkTransport() { return QStringLiteral("jlink"); }
@@ -208,6 +241,8 @@ public:
     // Plan 0012: why a page cannot be used in this tab ("" = it can): pages with
     // PageDescriptor::needsOperations in a Bluetooth tab.
     Q_INVOKABLE [[nodiscard]] QString pageDisabledReason(const QString& pageId) const;
+    // Plan 0042: the per-tab page is registered for this tab's transport (rail, setCurrentPage).
+    Q_INVOKABLE [[nodiscard]] bool pageAvailable(const QString& pageId) const;
     [[nodiscard]] ConnectionViewModel* connection() const { return m_connection; }
     [[nodiscard]] QObjectList pageViewModels() const { return m_pageViewModels; }
     [[nodiscard]] QString currentPage() const { return m_currentPage; }
@@ -303,6 +338,13 @@ public:
     // Plan 0044: a remote tab joining session `code` on `relay` (an https relay URL); never
     // connects. Returns false for an invalid code or relay.
     bool configureRemote(const QString& code, const QUrl& relay);
+    // Plan 0042: the STICKER tab of `reader` (never connects; the STICKER session is
+    // StickerTabViewModel's). False when the reader is empty or there is no NFC profile.
+    bool configureNfc(const QString& reader);
+    // Plan 0042: takes a STICKER session another tab opened for this tab's STICKER (or for a new
+    // tab) and shows it.
+    void adoptSticker(std::unique_ptr<device::StickerSession> session,
+                      const sticker::proto::BasicInfo& basic);
     [[nodiscard]] QString bleDeviceId() const { return m_bleId; }
     [[nodiscard]] QString bleDeviceName() const { return m_bleName; }
     // Plan 0012 (ADR-0227): app-initiated pairing of the tab's Bluetooth device (Linux, Windows);
@@ -399,6 +441,11 @@ private:
     [[nodiscard]] Status openBleSession();
     [[nodiscard]] Status openRemoteSession(); // plan 0044
     void createBlePicker();
+    void createNfc(); // plan 0042
+    void onStickerIdentified(const sticker::proto::BasicInfo& basic);
+    // The current page is one the tab can use (after a transport change).
+    void ensureAvailablePage();
+    [[nodiscard]] QString firstUsablePage() const;
     void createWizard(); // plan 0052
     // Connects the signals of a new session (either transport) and publishes it.
     void adoptSession(device::ConsoleSession& session);
@@ -422,6 +469,8 @@ private:
     TabContext m_context;
     ProbePickerViewModel* m_picker = nullptr;         // child
     BlePickerViewModel* m_blePicker = nullptr;        // child
+    NfcPickerViewModel* m_nfcPicker = nullptr;        // child (plan 0042)
+    StickerTabViewModel* m_sticker = nullptr;         // child (plan 0042)
     ConnectionViewModel* m_connection = nullptr;      // child
     QObjectList m_pageViewModels;                     // children
     QStringList m_pageIds;                            // parallel to m_pageViewModels

@@ -2,6 +2,8 @@
 // ("Connected", "Connecting…", "Reconnecting… (target not powered)", the busy page's text),
 // Connect / Cancel / Disconnect (a remote support tab: Leave session / Join again, ADR-0429) and the ⋯ Advanced popover. Plan 0012: a Bluetooth tab shows the
 // device chip (name · RSSI) with the Bluetooth icon. Plan 0014: Cancel of a running AI operation.
+// Plan 0042: a STICKER tab shows its reader and the STICKER's state (StickerTabViewModel); it has
+// no Connect / Disconnect and no Advanced options.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -15,6 +17,7 @@ Rectangle {
     required property DeviceTabViewModel tab
     readonly property ConnectionViewModel connection: bar.tab.connection
     readonly property bool choosing: bar.tab.state === DeviceTabViewModel.ChoosingDevice
+    readonly property bool sticker: bar.tab.transport === "nfc"
 
     implicitHeight: Theme.deviceBarHeight
     // Plan 0052: the J-Link firmware update view covers the page area, not the bar; its probe is
@@ -55,7 +58,8 @@ Rectangle {
             color: Theme.bg
             border.color: Theme.border
             Accessible.role: Accessible.StaticText
-            Accessible.name: bar.connection.isBle ? qsTr("Bluetooth device %1").arg(bar.connection.probeLabel)
+            Accessible.name: bar.sticker ? qsTr("NFC reader %1").arg(bar.tab.sticker.reader)
+                           : bar.connection.isBle ? qsTr("Bluetooth device %1").arg(bar.connection.probeLabel)
                                                   : qsTr("Probe %1").arg(bar.connection.probeLabel)
 
             RowLayout {
@@ -67,14 +71,14 @@ Rectangle {
                 spacing: Theme.spacingS
 
                 Label {
-                    visible: !bar.connection.isBle
+                    visible: !bar.connection.isBle && !bar.sticker
                     text: qsTr("Probe")
                     color: Theme.textMuted
                 }
 
                 Icon {
-                    visible: bar.connection.isBle
-                    symbol: "bluetooth"
+                    visible: bar.connection.isBle || bar.sticker
+                    symbol: bar.sticker ? "device" : "bluetooth"
                     color: Theme.textMuted
                     size: 18
                 }
@@ -83,7 +87,7 @@ Rectangle {
                     textFormat: Text.PlainText
                     objectName: "probeLabel"
                     Layout.fillWidth: true
-                    text: bar.connection.probeLabel
+                    text: bar.sticker ? bar.tab.sticker.reader : bar.connection.probeLabel
                     color: Theme.text
                     elide: Text.ElideMiddle
                 }
@@ -97,11 +101,12 @@ Rectangle {
             spacing: Theme.spacingS
 
             StateDot {
-                kind: bar.connection.stateKind
+                kind: bar.sticker ? bar.tab.sticker.stateKind : bar.connection.stateKind
             }
 
             BusyIndicator {
-                visible: bar.connection.stateKind === "connecting" || bar.connection.stateKind === "reconnecting"
+                visible: bar.sticker ? bar.tab.sticker.stateKind === "connecting" || bar.tab.sticker.stateKind === "busy"
+                                     : bar.connection.stateKind === "connecting" || bar.connection.stateKind === "reconnecting"
                 running: visible && !AppViewModel.reducedMotion
                 implicitWidth: 18
                 implicitHeight: 18
@@ -113,8 +118,8 @@ Rectangle {
                 textFormat: Text.PlainText
                 objectName: "stateText"
                 Layout.fillWidth: true
-                text: bar.connection.stateText
-                color: bar.connection.stateKind === "error" ? Theme.error : Theme.textMuted
+                text: bar.sticker ? bar.tab.sticker.statusText : bar.connection.stateText
+                color: (bar.sticker ? bar.tab.sticker.stateKind : bar.connection.stateKind) === "error" ? Theme.error : Theme.textMuted
                 // Two lines rather than an elided cause (Czech at 960 px, review S13).
                 wrapMode: Text.Wrap
                 maximumLineCount: 2
@@ -143,7 +148,7 @@ Rectangle {
 
         HButton {
             objectName: "chooseAnotherProbe"
-            visible: !bar.choosing && bar.connection.canChooseAnotherProbe
+            visible: !bar.choosing && !bar.sticker && bar.connection.canChooseAnotherProbe
             text: bar.connection.isBle ? qsTr("Choose another device") : qsTr("Choose another probe")
             onClicked: bar.connection.chooseAnotherProbe()
         }
@@ -161,7 +166,7 @@ Rectangle {
         // ADR-0429: a remote support tab has Leave session / Join again. A disabled button gets no
         // hover, so the item around it shows why it waits (actionBlockedReason).
         Item {
-            visible: !bar.choosing
+            visible: !bar.choosing && !bar.sticker
             implicitWidth: connectionAction.implicitWidth
             implicitHeight: connectionAction.implicitHeight
 
@@ -196,7 +201,7 @@ Rectangle {
             id: moreButton
 
             objectName: "advancedButton"
-            visible: !bar.choosing
+            visible: !bar.choosing && !bar.sticker
             iconName: "more"
             text: qsTr("Advanced")
             display: AbstractButton.IconOnly

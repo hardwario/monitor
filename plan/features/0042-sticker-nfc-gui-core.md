@@ -1,6 +1,6 @@
 # 0042 — STICKER over NFC: GUI core (NFC transport, STICKER tab, Info, Commands, Configuration)
 
-- **Status:** Approved (2026-11-06 by Matej Strnad)
+- **Status:** In progress (steps 1–4 implemented 2026-12-01; approved 2026-11-06 by Matej Strnad)
 - **Milestone:** release **2.1**, not 2.0.0 (user decision 2026-12-01: "it will be part of 2.1"); STICKER NFC (plan 2 of 3, ADR-0349)
 - **Author:** Matej Strnad (with Claude), 2026-11-06
 - **Related ADRs:** ADR-0340–ADR-0351; ADR-0003, ADR-0027, ADR-0043, ADR-0049, ADR-0059, ADR-0061, ADR-0081,
@@ -113,10 +113,10 @@ None (0041 covers it).
 
 ## Implementation steps
 
-- [ ] 1. `NfcService`, `NfcReaderListModel`, picker ViewModel; NFC segment in `ChooseDevicePage.qml`.
-- [ ] 2. STICKER tab ViewModel + page filtering in `PageRegistry`; unknown-device view; Settings → STICKER section.
-- [ ] 3. Info page.
-- [ ] 4. Commands page with confirmations and reboot-window progress.
+- [x] 1. `NfcService`, `NfcReaderListModel`, picker ViewModel; NFC segment in `ChooseDevicePage.qml`.
+- [x] 2. STICKER tab ViewModel + page filtering in `PageRegistry`; unknown-device view; Settings → STICKER section.
+- [x] 3. Info page.
+- [x] 4. Commands page with confirmations and reboot-window progress.
 - [ ] 5. Configuration form model + sections + alarm dialog + action bar + unsaved guard.
       *Amended 2026-11-24 (ADR-0411):* "alarm dialog" → alarm **wizard** (wizard class with the Manager alarm-wizard
       steps, run in the tab's wizard view; ViewModel unit tests for its steps and validation).
@@ -172,3 +172,92 @@ None (0041 covers it).
 4. **Tests added:** the guard with an open alarm wizard (Read from device / Revert / second STICKER / close tab →
    Discard cancels the wizard, Stay keeps it); the launcher argument (add, edit N, edit of a missing index refused);
    no debug-tools toggle in Settings; `AwaitingReplace` text.
+
+## Implementation notes (2026-12-01)
+
+Steps 1–4 (and their part of step 7: ViewModel unit tests and Qt Quick tests) by the implementation agent. Steps 5,
+6, 8 and the screenshots are not done; every new user-visible string is marked translatable in English only
+(`update_translations` was not run, so `check_translations` reports stale catalogs until step 6).
+
+**What was built**
+
+- `app/gui/src/workers/nfc_service.*` — `NfcService`: lazily creates the PC/SC backend (`AppOptions::nfcApiFactory`,
+  default `device::createPcscApi`) and the one `ReaderMonitor`; the monitor runs while a reference is held (a visible
+  NFC picker, a STICKER tab with a session); snapshots are drained on the GUI thread. Owned by `AppViewModel`
+  (destroyed after the tabs, before the registry); `AppOptions::nfc = false` gives no NFC view.
+- `viewmodels/nfc_reader_list_model.*`, `viewmodels/nfc_picker_view_model.*` — reader rows (name, tag present, "In use
+  (tab N)"), the SAM slot of a combined reader hidden (as `hwio sticker`'s reader choice), single reader preselected,
+  status line, read error; `readRequested` once per tag placement (re-armed when the tag leaves, the selection changes,
+  the view shows again or Retry). QML: `qml/shell/NfcReaderList.qml`; `ChooseDevicePage.qml` "Connect via J-Link |
+  Bluetooth | NFC"; `ui/lastTransport` accepts `nfc`.
+- `viewmodels/sticker_tab_view_model.*` — `StickerTabViewModel` (`DeviceTabViewModel::sticker`): owns the
+  `StickerSession`, basic info, key lookup; hands the keys to the worker as `sticker::DeviceKeys` in a `shared_ptr`
+  (SecretKey clones, never text, never in QML) and calls `selectOwnerKey()` as the CLI; states Idle / Reading / Ready /
+  Absent / Stopped; results of operations are delivered on the GUI thread from the session's `operationFinished` (no
+  blocking `future.get()`); `AwaitingReplace` → "Lift the STICKER and place it back.", `RebootWait` → "Waiting for the
+  STICKER to restart (up to 2 min)…" (status line of the tab and the command progress).
+- When a tag is placed back, the old session's `get_basic_info` failed with the fake STICKER (a new simulated tag);
+  the tab then reads the reader with a new session, which comes back to the same tab (same serial) — so "the same
+  STICKER continues" works either way.
+- `NfcService` forgets its reader snapshot when the last reference is released (a stale "tag present" would start a
+  read that waits for a tag that is gone).
+- `DeviceTabViewModel`: transport `nfc`, `configureNfc`, `adoptSticker`, `pageAvailable`; the tab is never a console
+  tab (`session()`/`consoleSession()` stay null; Connect/Disconnect/reconnect are no-ops). `PageDescriptor::transports`
+  (empty = every transport but `nfc`) + `PageRegistry::availableFor`; the rail, `setCurrentPage`, the wizard-close
+  fallback and `configure*` follow it.
+- Routing (ADR-0348 "opens or focuses a tab for its serial"): the session that read a STICKER goes to the tab that
+  already shows that serial (it is shown), else the reading tab becomes its tab; a STICKER tab whose tag left shows
+  "Not on the reader — place it back to continue" (data kept, read-only); when a tag is placed again it is read: the
+  same STICKER continues, another one is read by a new session that goes to its tab or a new tab ("a second STICKER
+  placed later opens another tab").
+- `viewmodels/sticker_key_file.*` (`AppViewModel.stickerKeys`): setting `sticker/keysFile`, status, warnings (at most
+  20 lines), reload when the file changed on disk. `qml/settings/StickerSection.qml` (section `sticker`, order 45).
+  No `sticker/advancedTools` (ADR-0455).
+- `qml/sticker/UnknownStickerView.qml`: a view of the page area (Loader in `PageHost.qml`), with [Choose key file…],
+  basic info and claim info (plain channel).
+- Info page: `viewmodels/sticker_info_view_model.*`, `qml/sticker/InfoPage.qml`; Commands page:
+  `viewmodels/sticker_commands_view_model.*`, `qml/sticker/CommandsPage.qml`; value texts and scaling in
+  `viewmodels/sticker_texts.*`; registration in `pages/sticker_pages.*` (pages `sticker-info`, `sticker-commands`,
+  transports `{"nfc"}`).
+- Tests: `app/gui/tests/viewmodels/sticker_gui_test.cpp` (GoogleTest) and `app/gui/tests/tst_sticker.qml`; both use a
+  `FakePcscApi` injected through `AppOptions::nfcApiFactory`. `GuiTest::makeApp()` and `tst_gui.cpp` now always inject
+  a simulated PC/SC service, so no GUI test binary can reach the machine's smart-card service.
+
+**Implementation notes (small choices following existing patterns)**
+
+- Info page fields as listed in the plan; claim state from device status bit 17 ("Open for claiming" / "Not open for
+  claiming"); last fault = `fault_reason` ("None" / "Code N"). Radio card: every field of `get_radio_state` with a
+  translated label (no LoRaWAN/P2P "kind": the radio state has no such field). Sensors: the Manager's scaling
+  (voltage ×50, temperature ×100, humidity ×2, pressure ×10, altitude ×10, illuminance /2, input voltages mV).
+- Commands: the destructive set and the consequence texts are those of `hwio sticker command` (plan 0041); Buzzer
+  sends melody 1 once (the CLI default); Reset counters resets all four counters (as the CLI and the Manager).
+  Results inline per command. A running command makes the tab busy (closing asks, `ConfirmDialog` of the shell).
+- No new icons: NFC uses `device`, Info `info`, Commands `batch`.
+- "Run checks" of the no-reader empty state opens the diagnostic report view (it runs the environment checks incl.
+  the PC/SC check); the Troubleshooting wizard has no NFC topic.
+- Settings → STICKER is shown in every mode (Basic): the key file is needed by every STICKER user; plan 0045 has no
+  row for it.
+- Texts with counts avoid `%n` plurals ("Devices in the key file: 2") because English plural forms live in
+  `i18n/hwio_en.ts`, which this step must not change.
+
+**Open questions (not decided; nothing implemented for them)**
+
+1. Device bar of a STICKER tab: it shows the reader and the STICKER state; there is no action (no Connect/Disconnect,
+   no "Choose another device", no Advanced popover). Going back to the picker is only possible with a new tab. Which
+   actions should the bar have?
+2. Ctrl+1…9: the page shortcuts number all per-tab pages in registry order, so in a STICKER tab Info and Commands are
+   Ctrl+3 / Ctrl+4 (Ctrl+1/2 do nothing there). Renumber per transport?
+3. Cancel in the reboot window closes the `StickerSession` (the only cancel the backend offers);
+   `StickerSession::close()` waits up to 5 s on the GUI thread for the running operation before it stops the worker,
+   so the window is unresponsive for that time (measured 5.0 s with the fake STICKER in
+   `StickerGuiTest.CancelInTheRebootWindowClosesTheSession`). A non-blocking cancel needs a backend change (plan
+   0041), not done here.
+4. A STICKER tab whose session was handed to another tab (another STICKER was placed) does not read the reader again
+   by itself; its STICKER comes back to it when the holder tab reads it. When the holder tab is closed meanwhile,
+   nothing watches the reader until [Read again] on the Info page (opens a new session) or a new NFC tab. Same after
+   Cancel (state Stopped). Is that enough, or should such a tab watch the reader itself?
+
+**Existing tests changed** (expectations only, no test disabled): the page and section lists of
+`AppViewModelTest.PagesAndGlobalPages`, `AppViewModelTest.PageModelUpdatesTitlesOnly`,
+`DeviceTabTest.PageViewModelsInRegistryOrder`, `SettingsTest.SectionsInRegistryOrder`, `SettingsTest.SectionsPerMode`
+and `tst_settings.qml` now include the STICKER pages and the STICKER section.

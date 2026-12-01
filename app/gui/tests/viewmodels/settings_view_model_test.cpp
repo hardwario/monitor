@@ -86,16 +86,16 @@ private:
 
 TEST_F(SettingsTest, SectionsInRegistryOrder) {
     // Console (order 20) is contributed by plan 0005, AI assistants (50) by plan 0014, Expert
-    // (80) by plan 0033 (renamed by plan 0045).
+    // (80) by plan 0033 (renamed by plan 0045), STICKER (45) by plan 0042.
     ASSERT_TRUE(app().uiMode()->choose(UiMode::Expert));
     EXPECT_EQ(
         sectionIds(settings()),
         (QStringList{QStringLiteral("general"), QStringLiteral("console"), QStringLiteral("jlink"),
-                     QStringLiteral("nrfutil"), QStringLiteral("mcp"), QStringLiteral("expert"),
-                     QStringLiteral("about")}));
+                     QStringLiteral("nrfutil"), QStringLiteral("sticker"), QStringLiteral("mcp"),
+                     QStringLiteral("expert"), QStringLiteral("about")}));
     EXPECT_EQ(settings().sections().at(2).toMap().value(QStringLiteral("title")).toString(),
               QStringLiteral("J-Link"));
-    EXPECT_EQ(settings().sections().at(5).toMap().value(QStringLiteral("title")).toString(),
+    EXPECT_EQ(settings().sections().at(6).toMap().value(QStringLiteral("title")).toString(),
               QStringLiteral("Expert"));
 }
 
@@ -105,7 +105,8 @@ TEST_F(SettingsTest, SectionsPerMode) {
     EXPECT_EQ(settings().mode(), static_cast<int>(UiMode::Advanced));
     const QStringList advanced{QStringLiteral("general"), QStringLiteral("console"),
                                QStringLiteral("jlink"),   QStringLiteral("nrfutil"),
-                               QStringLiteral("mcp"),     QStringLiteral("about")};
+                               QStringLiteral("sticker"), QStringLiteral("mcp"),
+                               QStringLiteral("about")};
     EXPECT_EQ(sectionIds(settings()), advanced);
 
     QSignalSpy sections(&settings(), &SettingsViewModel::sectionsChanged);
@@ -113,7 +114,7 @@ TEST_F(SettingsTest, SectionsPerMode) {
     settings().selectMode(static_cast<int>(UiMode::Basic));
     EXPECT_EQ(sectionIds(settings()),
               (QStringList{QStringLiteral("general"), QStringLiteral("console"),
-                           QStringLiteral("about")}));
+                           QStringLiteral("sticker"), QStringLiteral("about")}));
     EXPECT_EQ(settings().modeDescription(),
               QStringLiteral("Watch the console and flash firmware. Only the essential settings."));
     EXPECT_EQ(sections.count(), 1);

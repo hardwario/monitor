@@ -144,6 +144,7 @@ AppViewModel::AppViewModel(AppOptions options, QObject* parent)
                                                m_options.registry.lockDirectory,
                                                m_options.scanInterval)),
       m_ble(m_options.bluetooth ? std::make_unique<BleService>(m_options.bleApiFactory) : nullptr),
+      m_nfc(m_options.nfc ? std::make_unique<NfcService>(m_options.nfcApiFactory) : nullptr),
       m_diagWorker(std::make_unique<DiagWorker>()),
       m_globalWizard(new WizardViewModel( // NOLINT(cppcoreguidelines-owning-memory)
           m_wizardRegistry, this,
@@ -180,6 +181,9 @@ AppViewModel::AppViewModel(AppOptions options, QObject* parent)
     }
 
     registerShellKeys(*m_settings);
+    // Plan 0042: the STICKER key file (sticker/keysFile). Qt parent ownership: a child.
+    StickerKeyFile::registerKeys(*m_settings);
+    m_stickerKeys = new StickerKeyFile(m_settings, this); // NOLINT(cppcoreguidelines-owning-memory)
     // Plan 0045: the user mode, read before the extensions (the Settings and Flash view models use
     // it).
     m_uiMode->reload();
@@ -435,8 +439,8 @@ void AppViewModel::registerShellKeys(SettingsStore& store) {
         SettingKey{.path = lastTransportKey,
                    .type = QMetaType::QString,
                    .defaultValue = QStringLiteral("jlink"),
-                   .validator =
-                       validators::oneOf({QStringLiteral("jlink"), QStringLiteral("ble")})},
+                   .validator = validators::oneOf({QStringLiteral("jlink"), QStringLiteral("ble"),
+                                                   QStringLiteral("nfc")})}, // plan 0042
         SettingKey{.path = QStringLiteral("ble/autoReconnect"),
                    .type = QMetaType::Bool,
                    .defaultValue = false,
@@ -836,6 +840,23 @@ std::unique_ptr<DeviceTabViewModel> AppViewModel::makeTab() {
             std::make_unique<firmware::FirmwareCache>(firmware::FirmwareCache::defaultDirectory());
     }
     context.firmwareCache = m_firmwareCache.get();
+    // Plan 0042: NFC and the STICKER tabs.
+    context.nfc = m_nfc.get();
+    context.stickerKeys = m_stickerKeys;
+    context.tabUsingNfcReader = [this](const QString& reader, const DeviceTabViewModel* self) {
+        return tabUsingNfcReader(reader, self);
+    };
+    context.stickerTab = [this](std::uint32_t serial, const DeviceTabViewModel* self) {
+        return stickerTab(serial, self);
+    };
+    context.newStickerTab = [this]() -> DeviceTabViewModel* {
+        return m_tabs->canAdd() ? addTab(makeTab()) : nullptr;
+    };
+    context.showTab = [this](DeviceTabViewModel* tab) {
+        if (const int index = m_tabs->indexOf(tab); index >= 0) {
+            setCurrentTab(index);
+        }
+    };
     return std::make_unique<DeviceTabViewModel>(std::move(context), nullptr);
 }
 
@@ -858,6 +879,15 @@ DeviceTabViewModel* AppViewModel::addTab(std::unique_ptr<DeviceTabViewModel> tab
         probeUsageChanged(); // signal
     });
     connect(raw, &DeviceTabViewModel::tabActivationRequested, this, &AppViewModel::setCurrentTab);
+    // Plan 0042: the NFC pickers show "In use (tab N)" for the reader of a STICKER session.
+    connect(raw->sticker(), &StickerTabViewModel::changed, this, [this, raw] {
+        for (int i = 0; i < m_tabs->count(); ++i) {
+            DeviceTabViewModel* tab = m_tabs->at(i);
+            if (tab != raw && tab->nfcPicker()->active()) {
+                tab->nfcPicker()->update();
+            }
+        }
+    });
     connect(raw, &DeviceTabViewModel::closeReady, this, [this, raw] {
         if (const int index = m_tabs->indexOf(raw); index >= 0) {
             removeTab(index);
@@ -1158,6 +1188,27 @@ int AppViewModel::tabUsingBleDevice(const QString& deviceId, const DeviceTabView
         }
     }
     return -1;
+}
+
+int AppViewModel::tabUsingNfcReader(const QString& reader, const DeviceTabViewModel* self) const {
+    for (int i = 0; i < m_tabs->count(); ++i) {
+        const DeviceTabViewModel* tab = m_tabs->at(i);
+        if (tab != self && tab->sticker()->sessionReader() == reader) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+DeviceTabViewModel* AppViewModel::stickerTab(std::uint32_t serial,
+                                             const DeviceTabViewModel* self) const {
+    for (int i = 0; i < m_tabs->count(); ++i) {
+        DeviceTabViewModel* tab = m_tabs->at(i);
+        if (tab != self && !tab->choosing() && tab->isNfc() && tab->sticker()->serial() == serial) {
+            return tab;
+        }
+    }
+    return nullptr;
 }
 
 QString AppViewModel::bleOtherProgram(const QString& deviceId) const {
@@ -1560,6 +1611,7 @@ void AppViewModel::openChainedWizard(const QString& wizardId, DeviceTabViewModel
 
 void AppViewModel::retranslate() {
     m_uiMode->retranslate();
+    m_stickerKeys->retranslate();
     m_update->retranslate();
     m_pageList->retranslate();
     m_tabs->retranslate();

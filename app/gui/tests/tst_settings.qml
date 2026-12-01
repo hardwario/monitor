@@ -76,8 +76,8 @@ TestCase {
     function test_sectionsAndDetection() {
         const sections = findAll(window.contentItem, "sectionLoader").filter(effectivelyVisible);
         // Advanced mode (plan 0045): General, Console (0005), J-Link, nRF Util, AI assistants
-        // (0014), About; Expert (0033) only in Expert mode.
-        compare(sections.length, 6);
+        // (0014), STICKER (0042), About; Expert (0033) only in Expert mode.
+        compare(sections.length, 7);
         verify(!find("section_expert"));
         verify(find("section_mcp") !== null);
         verify(find("section_general") !== null);

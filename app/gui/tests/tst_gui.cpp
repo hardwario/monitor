@@ -5,6 +5,7 @@
 // so the user's files are never touched), the built-in pages plus the contract test page
 // (qml/TestPage.qml), the fake J-Link library with two probes, and a LanguageManager.
 
+#include "fake/fake_st25dv.h"
 #include "fake_relay.h"
 #include "fake_usb_probe_scanner.h"
 #include "fonts.h"
@@ -17,6 +18,7 @@
 #include "hwio/device/console_line.h"
 #include "hwio/device/session_registry.h"
 #include "hwio/firmware/firmware_image.h"
+#include "hwio/hw/pcsc/fake_pcsc_api.h"
 #include "hwio/mcp/activity.h"
 #include "hwio/mcp/consent.h"
 #include "hwio/mcp/request_context.h"
@@ -159,8 +161,9 @@ class QmlTestSupport : public QObject {
     Q_PROPERTY(int perfSeconds READ perfSeconds CONSTANT)
 
 public:
-    QmlTestSupport(hwio::gui::AppViewModel* app, QString directory)
-        : m_app(app), m_dir(std::move(directory)) {}
+    QmlTestSupport(hwio::gui::AppViewModel* app, QString directory,
+                   std::shared_ptr<hwio::hw::pcsc::FakePcscApi> nfc = {})
+        : m_app(app), m_dir(std::move(directory)), m_nfc(std::move(nfc)) {}
     // Review 0009 (TSan): from initTestCase(), after Qt Test has installed its message handler.
     Q_INVOKABLE static void routeWorkerThreadMessages() { installThreadAwareMessageHandler(); }
     [[nodiscard]] static int perfSeconds() {
@@ -279,6 +282,37 @@ public:
     }
 
     // Plan 0012: a Bluetooth tab (as restored: Disconnected).
+    // ---- plan 0042: STICKER over NFC (the simulated PC/SC service of this file) ---------------
+    // Places a simulated STICKER (FW 2.0.0, the keys of tests/nfc_scenarios/keys.csv) on the
+    // reader, or takes it away (serial 0).
+    Q_INVOKABLE void nfcPlaceSticker(double serial) const {
+        if (!m_nfc) {
+            return;
+        }
+        if (serial <= 0) {
+            m_nfc->setTag(nfcReader, nullptr);
+            return;
+        }
+        hwio::sticker::fake::FakeStickerOptions options;
+        options.serial = static_cast<std::uint32_t>(serial);
+        options.rebootReads = 4;
+        m_nfc->setTag(nfcReader, std::make_shared<hwio::sticker::fake::FakeSt25dv>(options));
+    }
+    // A key file with STICKER 2162190413 ("Front door").
+    Q_INVOKABLE [[nodiscard]] QUrl stickerKeysFile() const {
+        const QString path = m_dir + QStringLiteral("/sticker-keys.csv");
+        QFile file(path);
+        if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            return {};
+        }
+        file.write("serial,name,secret_key,vendor_key,tags\n"
+                   "2162190413,Front door,000102030405060708090a0b0c0d0e0f,"
+                   "101112131415161718191a1b1c1d1e1f,test\n");
+        return QUrl::fromLocalFile(path);
+    }
+    static constexpr std::string_view nfcReader =
+        "ACS ACR1552 1S CL Reader [ACR1552 1S CL Reader PICC] (RR673-000211) 00 00";
+
     Q_INVOKABLE bool configureBleTab(int index, const QString& id, const QString& name) {
         hwio::gui::DeviceTabViewModel* tab = m_app->tabs()->at(index);
         return tab != nullptr && tab->configureBle(QStringLiteral("chester"), id, name);
@@ -1092,6 +1126,7 @@ private:
 
     hwio::gui::AppViewModel* m_app;
     QString m_dir;
+    std::shared_ptr<hwio::hw::pcsc::FakePcscApi> m_nfc;                   // plan 0042
     std::unique_ptr<hwio::remote::testing::FakeRelay> m_relay;            // plan 0044
     std::unique_ptr<hwio::remote::testing::RawParticipant> m_participant; // declared after it
     QStringList m_openedUrls;                                             // interceptConsoleUrls()
@@ -1174,6 +1209,10 @@ public slots:
         if (auto opened = hwio::Settings::openFile(root / "Monitor.ini"); opened) {
             settings.emplace(std::move(*opened));
         }
+        // Plan 0042: a simulated PC/SC service with one reader and no tag (never this machine's
+        // smart-card service and reader); tst_sticker.qml places STICKERs through testSupport.
+        m_nfc = std::make_shared<hwio::hw::pcsc::FakePcscApi>();
+        m_nfc->addReader(std::string(QmlTestSupport::nfcReader));
         // Ownership: held here; the application is only the QObject parent so that the QML
         // singleton factory finds it. Destroyed by the next createApp() or cleanupTestCase(), i.e.
         // before the application.
@@ -1207,7 +1246,11 @@ public slots:
                                      QStringLiteral(QUICK_TEST_SOURCE_DIR "/qml/TestPage.qml")));
                     },
                 // Plan 0015 B3: the crash notice reads the marker here (testSupport.simulateCrash).
-                .crashDirectory = root / "crashes"},
+                .crashDirectory = root / "crashes",
+                .nfcApiFactory =
+                    [nfc = m_nfc]() -> hwio::Result<std::shared_ptr<hwio::hw::pcsc::IPcscApi>> {
+                    return std::shared_ptr<hwio::hw::pcsc::IPcscApi>(nfc);
+                }},
             QCoreApplication::instance());
         m_languageManager.emplace(m_app->settingsStore());
         m_app->setLanguageManager(&*m_languageManager);
@@ -1221,7 +1264,7 @@ public slots:
                                               QStringLiteral("advanced"))) {
             qFatal("tst_gui: ui/mode could not be set");
         }
-        m_support.emplace(&*m_app, m_dir.path());
+        m_support.emplace(&*m_app, m_dir.path(), m_nfc);
     }
 
     void destroyApp() {
@@ -1267,6 +1310,7 @@ private:
     std::optional<hwio::gui::AppViewModel> m_app;
     std::optional<hwio::gui::LanguageManager> m_languageManager;
     std::optional<QmlTestSupport> m_support;
+    std::shared_ptr<hwio::hw::pcsc::FakePcscApi> m_nfc; // plan 0042
 };
 
 QUICK_TEST_MAIN_WITH_SETUP(tst_gui, Setup)

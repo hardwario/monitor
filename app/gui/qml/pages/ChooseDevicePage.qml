@@ -1,7 +1,8 @@
 // "Choose device" page of a new tab (ADR-0050): the live probe list (refreshed every 2 s while
 // visible), the device picker (ADR-0233: no target choice) and Connect. Empty state when no probe is found, an
 // ErrorPanel when the J-Link Software is missing. Plan 0012 (ADR-0081): a "Connect via J-Link |
-// Bluetooth" switch on top; the Bluetooth view is BleDeviceList.
+// Bluetooth" switch on top; the Bluetooth view is BleDeviceList. Plan 0042 (ADR-0348): "| NFC"; the
+// NFC view is NfcReaderList (a STICKER placed on the chosen reader is read and opens the tab).
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -16,13 +17,20 @@ Item {
     required property ProbePickerViewModel picker
     property bool active: false
     readonly property bool bluetooth: page.tab.transport === "ble"
+    readonly property bool nfc: page.tab.transport === "nfc"
     readonly property bool libraryMissing: page.picker.libraryError.valid
     readonly property bool noProbes: page.picker.scanned && page.picker.count === 0 && !page.libraryMissing
 
     Binding {
         target: page.picker
         property: "active"
-        value: page.active && !page.bluetooth
+        value: page.active && !page.bluetooth && !page.nfc
+    }
+
+    Binding {
+        target: page.tab.nfcPicker
+        property: "active"
+        value: page.active && page.nfc
     }
 
     Binding {
@@ -53,13 +61,13 @@ Item {
             spacing: Theme.spacingM
 
             Label {
-                visible: page.tab.bluetoothAvailable
+                visible: page.tab.bluetoothAvailable || page.tab.nfcAvailable
                 text: qsTr("Connect via")
                 color: Theme.textMuted
             }
 
             Row {
-                visible: page.tab.bluetoothAvailable
+                visible: page.tab.bluetoothAvailable || page.tab.nfcAvailable
                 objectName: "transportSwitch"
                 spacing: 0
                 Accessible.role: Accessible.Grouping
@@ -67,17 +75,18 @@ Item {
 
                 HButton {
                     objectName: "transportJLink"
-                    kind: !page.bluetooth ? "primary" : "normal"
+                    kind: !page.bluetooth && !page.nfc ? "primary" : "normal"
                     iconName: "probe"
                     text: qsTr("J-Link")
                     checkable: true
-                    checked: !page.bluetooth
+                    checked: !page.bluetooth && !page.nfc
                     Accessible.role: Accessible.RadioButton
                     onClicked: page.tab.transport = "jlink"
                 }
 
                 HButton {
                     objectName: "transportBluetooth"
+                    visible: page.tab.bluetoothAvailable
                     kind: page.bluetooth ? "primary" : "normal"
                     iconName: "bluetooth"
                     text: qsTr("Bluetooth")
@@ -85,6 +94,19 @@ Item {
                     checked: page.bluetooth
                     Accessible.role: Accessible.RadioButton
                     onClicked: page.tab.transport = "ble"
+                }
+
+                // Plan 0042 (ADR-0348): STICKER over NFC.
+                HButton {
+                    objectName: "transportNfc"
+                    visible: page.tab.nfcAvailable
+                    kind: page.nfc ? "primary" : "normal"
+                    iconName: "device"
+                    text: qsTr("NFC")
+                    checkable: true
+                    checked: page.nfc
+                    Accessible.role: Accessible.RadioButton
+                    onClicked: page.tab.transport = "nfc"
                 }
             }
 
@@ -99,6 +121,15 @@ Item {
                 onClicked: AppViewModel.openView("join") // plan 0052: a view of the page area
             }
         }
+    }
+
+    NfcReaderList {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: transportBar.bottom
+        anchors.bottom: parent.bottom
+        visible: page.nfc
+        picker: page.tab.nfcPicker
     }
 
     BleDeviceList {
@@ -118,7 +149,7 @@ Item {
         anchors.right: parent.right
         anchors.top: transportBar.bottom
         anchors.bottom: parent.bottom
-        visible: !page.bluetooth
+        visible: !page.bluetooth && !page.nfc
 
         // Empty state: no probe found.
         EmptyState {

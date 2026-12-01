@@ -15,6 +15,7 @@
 #include "viewmodels/ui_mode.h"
 
 #include <QString>
+#include <QStringList>
 #include <QUrl>
 
 #include <functional>
@@ -40,6 +41,10 @@ struct PageDescriptor {
     // Creates the page view model; parent = the tab (or AppViewModel for global pages): Qt parent
     // ownership. May be empty (a page without a view model).
     std::function<QObject*(DeviceTabViewModel* tab /* nullptr for global pages */)> createViewModel;
+    // Plan 0042 (ADR-0348): the tab transports that show the page ("jlink", "ble", "remote",
+    // "nfc"). Empty = the console transports (every transport but "nfc"). Pages of other
+    // transports are not in the rail and cannot be current.
+    QStringList transports{};
 };
 
 struct SettingsSectionDescriptor {    // a section of the global Settings page (rendered by 0006)
@@ -66,6 +71,9 @@ public:
     [[nodiscard]] const PageDescriptor* find(const QString& id) const;
     // nullptr when no settings section has this id.
     [[nodiscard]] const SettingsSectionDescriptor* findSettingsSection(const QString& id) const;
+
+    // Plan 0042: the page is shown in a tab with this transport (PageDescriptor::transports).
+    [[nodiscard]] static bool availableFor(const PageDescriptor& page, const QString& transport);
 
     // The page title in the current language.
     [[nodiscard]] static QString title(const PageDescriptor& page);

@@ -77,6 +77,7 @@ set(HWIO_GUI_QML_FILES
     qml/settings/RevealNote.qml
     qml/settings/SettingsGroup.qml
     qml/settings/SettingsRow.qml
+    qml/settings/StickerSection.qml
     qml/shell/AdvancedPopover.qml
     qml/shell/BleDeviceList.qml
     qml/shell/ContentViewHost.qml
@@ -90,6 +91,10 @@ set(HWIO_GUI_QML_FILES
     qml/shell/PageHost.qml
     qml/settings/ConsoleSection.qml
     qml/shell/TabView.qml
+    qml/shell/NfcReaderList.qml
+    qml/sticker/CommandsPage.qml
+    qml/sticker/InfoPage.qml
+    qml/sticker/UnknownStickerView.qml
     qml/wizard/FirmwareSourceStep.qml
     qml/wizard/FlashSummaryStep.qml
     qml/wizard/PhaseProgressStep.qml
@@ -151,6 +156,8 @@ qt_add_qml_module(hwio_gui
         src/pages/firmware_services.h
         src/pages/flash_settings_pages.cpp
         src/pages/flash_settings_pages.h
+        src/pages/sticker_pages.cpp
+        src/pages/sticker_pages.h
         src/pages/placeholder_view_model.cpp
         src/pages/placeholder_view_model.h
         src/platform.h
@@ -212,6 +219,20 @@ qt_add_qml_module(hwio_gui
         src/viewmodels/recent_sources_model.h
         src/viewmodels/settings_view_model.cpp
         src/viewmodels/settings_view_model.h
+        src/viewmodels/nfc_picker_view_model.cpp
+        src/viewmodels/nfc_picker_view_model.h
+        src/viewmodels/nfc_reader_list_model.cpp
+        src/viewmodels/nfc_reader_list_model.h
+        src/viewmodels/sticker_commands_view_model.cpp
+        src/viewmodels/sticker_commands_view_model.h
+        src/viewmodels/sticker_info_view_model.cpp
+        src/viewmodels/sticker_info_view_model.h
+        src/viewmodels/sticker_key_file.cpp
+        src/viewmodels/sticker_key_file.h
+        src/viewmodels/sticker_tab_view_model.cpp
+        src/viewmodels/sticker_tab_view_model.h
+        src/viewmodels/sticker_texts.cpp
+        src/viewmodels/sticker_texts.h
         src/viewmodels/shortcut_registry.cpp
         src/viewmodels/shortcut_registry.h
         src/viewmodels/ui_mode.cpp
@@ -254,6 +275,8 @@ qt_add_qml_module(hwio_gui
         src/workers/batch_runner.h
         src/workers/ble_service.cpp
         src/workers/ble_service.h
+        src/workers/nfc_service.cpp
+        src/workers/nfc_service.h
         src/workers/diag_worker.cpp
         src/workers/diag_worker.h
         src/workers/firmware_loader.cpp

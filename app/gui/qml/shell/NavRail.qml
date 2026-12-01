@@ -7,6 +7,8 @@
 // Plan 0052 (ADR-0386): while the tab has a wizard open, the "Wizard" entry is the first item (its
 // tooltip and accessible description are the wizard's title, busy while the wizard runs an
 // operation); it shows the wizard view again. Usable also while the tab chooses a device.
+// Plan 0042 (ADR-0348): only the pages of the tab's transport are listed (a STICKER tab: Info,
+// Commands; the other transports: Console, Flash, ...).
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -140,7 +142,8 @@ Rectangle {
                 required property bool isGlobal
                 required iconName
 
-                visible: !pageItem.isGlobal
+                // The transport is read so that the binding follows it.
+                visible: !pageItem.isGlobal && (rail.tab === null || (rail.tab.transport !== "" && rail.tab.pageAvailable(pageItem.pageId)))
                 text: pageItem.title
                 shortcutId: "page." + pageItem.pageId
                 enabled: rail.tab !== null && rail.tab.state !== DeviceTabViewModel.ChoosingDevice

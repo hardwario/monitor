@@ -5,6 +5,7 @@
 #include <QCoreApplication>
 #include <QLoggingCategory>
 #include <QString>
+#include <QStringLiteral>
 #include <QtAssert>
 
 #include <algorithm>
@@ -48,6 +49,13 @@ const SettingsSectionDescriptor* PageRegistry::findSettingsSection(const QString
     const auto it = std::ranges::find_if(
         m_sections, [&id](const SettingsSectionDescriptor& section) { return section.id == id; });
     return it == m_sections.end() ? nullptr : &*it;
+}
+
+bool PageRegistry::availableFor(const PageDescriptor& page, const QString& transport) {
+    if (page.transports.isEmpty()) {
+        return transport != QStringLiteral("nfc"); // the console transports
+    }
+    return page.transports.contains(transport);
 }
 
 QString PageRegistry::title(const PageDescriptor& page) {

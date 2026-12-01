@@ -17,6 +17,7 @@
 // the registries and the scanner go away. GUI thread only.
 
 #include "hwio/core/settings.h"
+#include "hwio/device/nfc_backend.h"
 #include "hwio/device/session_registry.h"
 #include "hwio/hw/ble/ble_api.h"
 #include "hwio/hw/ble/ble_host.h"
@@ -31,6 +32,7 @@
 #include "viewmodels/probe_firmware_view_model.h"
 #include "viewmodels/probe_picker_view_model.h"
 #include "viewmodels/shortcut_registry.h"
+#include "viewmodels/sticker_key_file.h"
 #include "viewmodels/ui_mode_controller.h"
 #include "viewmodels/update_view_model.h"
 #include "wizard/report_view_model.h"
@@ -39,6 +41,7 @@
 #include "wizard/wizard_view_model.h"
 #include "workers/ble_service.h"
 #include "workers/diag_worker.h"
+#include "workers/nfc_service.h"
 #include "workers/probe_scanner.h"
 
 #include <QJsonArray>
@@ -88,6 +91,10 @@ struct AppOptions {
     // restored). The factory creates the BLE API on the BLE thread (tests: the fake BLE API).
     bool bluetooth = true;
     ble::BleHost::ApiFactory bleApiFactory = ble::createBleApi;
+    // Plan 0042 (ADR-0348): NFC. Off: no NfcService (no NFC view). The factory creates the PC/SC
+    // backend on first use (tests: a FakePcscApi).
+    bool nfc = true;
+    NfcService::ApiFactory nfcApiFactory = device::createPcscApi;
 };
 
 class AppViewModel : public QObject {
@@ -142,6 +149,8 @@ class AppViewModel : public QObject {
     Q_PROPERTY(hwio::gui::ProbeFirmwareViewModel* probeFirmware READ probeFirmware CONSTANT)
     // Plan 0045 (ADR-0359): the user mode Basic / Advanced / Expert and the first-start choice.
     Q_PROPERTY(hwio::gui::UiModeController* uiMode READ uiMode CONSTANT)
+    // Plan 0042: the STICKER key file (Settings → STICKER, the unknown-device view).
+    Q_PROPERTY(hwio::gui::StickerKeyFile* stickerKeys READ stickerKeys CONSTANT)
 
 public:
     static constexpr int railBreakpoint = 1100; // ADR-0061
@@ -317,6 +326,9 @@ public:
     void refreshCrashNotice();
 
     [[nodiscard]] UpdateViewModel* update() const noexcept { return m_update; }
+    [[nodiscard]] StickerKeyFile* stickerKeys() const noexcept { return m_stickerKeys; }
+    // Plan 0042: nullptr when AppOptions::nfc is off.
+    [[nodiscard]] NfcService* nfcService() { return m_nfc.get(); }
     [[nodiscard]] ProbeFirmwareViewModel* probeFirmware() const noexcept { return m_probeFirmware; }
     [[nodiscard]] UiModeController* uiMode() const noexcept { return m_uiMode; }
     [[nodiscard]] UpdateService& updateService() noexcept { return *m_updateService; }
@@ -367,6 +379,12 @@ private:
     [[nodiscard]] int tabUsingBleDevice(const QString& deviceId,
                                         const DeviceTabViewModel* self) const;
     [[nodiscard]] QString bleOtherProgram(const QString& deviceId) const;
+    // Plan 0042: another tab whose STICKER session uses `reader` (-1 = none); another tab of the
+    // STICKER `serial`.
+    [[nodiscard]] int tabUsingNfcReader(const QString& reader,
+                                        const DeviceTabViewModel* self) const;
+    [[nodiscard]] DeviceTabViewModel* stickerTab(std::uint32_t serial,
+                                                 const DeviceTabViewModel* self) const;
     // A wizard's hand-off (plan/features/0007): "open-console", "open-flash-page",
     // "open-settings[:<section>]".
     void onHandOff(const QString& action, DeviceTabViewModel* tab);
@@ -399,6 +417,10 @@ private:
     // Plan 0012: the Bluetooth host and scan (lazy, ADR-0228); destroyed after the tabs, before the
     // registry (its BleHost joins the BLE thread).
     std::unique_ptr<BleService> m_ble;
+    // Plan 0042: the PC/SC backend and reader monitor (lazy); destroyed after the tabs (their
+    // STICKER sessions use its backend), before the registry.
+    std::unique_ptr<NfcService> m_nfc;
+    StickerKeyFile* m_stickerKeys = nullptr; // child (plan 0042)
     // M4: filled by registerExtensions; the worker is joined before the registry goes away.
     WizardRegistry m_wizardRegistry;
     std::unique_ptr<DiagWorker> m_diagWorker;

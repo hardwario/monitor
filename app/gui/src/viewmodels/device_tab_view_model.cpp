@@ -25,10 +25,12 @@
 #include "settings_store.h"
 #include "viewmodels/ble_picker_view_model.h"
 #include "viewmodels/connection_view_model.h"
+#include "viewmodels/nfc_picker_view_model.h"
 #include "viewmodels/page_registry.h"
 #include "viewmodels/probe_picker_view_model.h"
 #include "viewmodels/remote_join_view_model.h"
 #include "viewmodels/remote_share_view_model.h"
+#include "viewmodels/sticker_tab_view_model.h"
 #include "wizard/wizard.h"
 #include "wizard/wizard_registry.h"
 #include "wizard/wizard_view_model.h"
@@ -113,12 +115,16 @@ DeviceTabViewModel::DeviceTabViewModel(TabContext context, QObject* parent)
                 }
             });
     createBlePicker();
-    // ADR-0081: a new tab opens in the last transport.
+    createNfc();
+    // ADR-0081: a new tab opens in the last transport (plan 0042: also NFC).
     m_transport = jlinkTransport();
-    if (m_context.settings != nullptr && m_context.settings->isRegistered(lastTransportKey) &&
-        m_context.settings->value(lastTransportKey).toString() == bleTransport() &&
-        m_context.ble != nullptr) {
-        m_transport = bleTransport();
+    if (m_context.settings != nullptr && m_context.settings->isRegistered(lastTransportKey)) {
+        const QString last = m_context.settings->value(lastTransportKey).toString();
+        if (last == bleTransport() && m_context.ble != nullptr) {
+            m_transport = bleTransport();
+        } else if (last == nfcTransport() && m_context.nfc != nullptr) {
+            m_transport = nfcTransport();
+        }
     }
     m_connection = new ConnectionViewModel( // NOLINT(cppcoreguidelines-owning-memory)
         this, m_context.settings);
@@ -181,6 +187,165 @@ void DeviceTabViewModel::createBlePicker() {
             });
 }
 
+// Plan 0042: the NFC view of the Choose-device page and the tab's STICKER (children, Qt parent
+// ownership).
+void DeviceTabViewModel::createNfc() {
+    m_nfcPicker = new NfcPickerViewModel( // NOLINT(cppcoreguidelines-owning-memory)
+        m_context.nfc,
+        NfcPickerViewModel::Hooks{.tabUsingReader =
+                                      [this](const QString& reader) {
+                                          return m_context.tabUsingNfcReader
+                                                     ? m_context.tabUsingNfcReader(reader, this)
+                                                     : -1;
+                                      }},
+        this);
+    connect(m_nfcPicker, &NfcPickerViewModel::tabActivationRequested, this,
+            &DeviceTabViewModel::tabActivationRequested);
+    m_sticker = new StickerTabViewModel( // NOLINT(cppcoreguidelines-owning-memory)
+        StickerTabViewModel::Hooks{
+            .registry = m_context.registry,
+            .nfc = m_context.nfc,
+            .keys = m_context.stickerKeys,
+            .identified =
+                [this](const sticker::proto::BasicInfo& basic) { onStickerIdentified(basic); },
+            .openFailed =
+                [this](const Error& error) {
+                    if (m_choosing) {
+                        m_nfcPicker->setReading(false);
+                        m_nfcPicker->setReadError(ErrorInfo(error));
+                    }
+                },
+            .tagWait = std::chrono::milliseconds(25000)},
+        this);
+    connect(m_nfcPicker, &NfcPickerViewModel::readRequested, this, [this](const QString& reader) {
+        if (!m_choosing || !isNfc()) {
+            return;
+        }
+        m_nfcPicker->setReading(true);
+        if (!m_sticker->openOn(reader)) {
+            m_nfcPicker->setReading(false);
+        }
+    });
+    connect(m_sticker, &StickerTabViewModel::changed, this, [this] {
+        if (isNfc() && !m_choosing) {
+            titleChanged(); // signal: the name may come later (key file)
+            updateState();
+        }
+    });
+}
+
+void DeviceTabViewModel::onStickerIdentified(const sticker::proto::BasicInfo& basic) {
+    if (m_choosing) {
+        m_nfcPicker->setReading(false);
+    }
+    // This tab's STICKER (read again after it was away).
+    if (!m_choosing && isNfc() && m_sticker->serial() == basic.serialNumber) {
+        m_sticker->accept(basic);
+        return;
+    }
+    // ADR-0348: placing a STICKER opens or focuses the tab of its serial.
+    DeviceTabViewModel* other =
+        m_context.stickerTab ? m_context.stickerTab(basic.serialNumber, this) : nullptr;
+    if (other == nullptr && (m_choosing || !isNfc() || !m_sticker->serial())) {
+        qCInfo(lcGui) << "Tab: STICKER" << basic.serialNumber;
+        if (configureNfc(m_sticker->reader())) {
+            m_sticker->accept(basic);
+        } else {
+            m_sticker->reset();
+        }
+        return;
+    }
+    if (other == nullptr && m_context.newStickerTab) {
+        // Plan 0042: "a second STICKER placed later opens another tab".
+        other = m_context.newStickerTab();
+    }
+    if (other == nullptr) {
+        showToast(tr("Another STICKER is on the reader. Close a tab to open it."));
+        m_sticker->cancelOperations();
+        return;
+    }
+    qCInfo(lcGui) << "Tab: STICKER" << basic.serialNumber << "goes to its own tab";
+    other->adoptSticker(m_sticker->takeSession(), basic);
+    if (m_context.showTab) {
+        m_context.showTab(other);
+    }
+    if (m_choosing) {
+        m_nfcPicker->update(); // the reader is used by that tab now
+    }
+}
+
+void DeviceTabViewModel::adoptSticker(std::unique_ptr<device::StickerSession> session,
+                                      const sticker::proto::BasicInfo& basic) {
+    if (!session) {
+        return;
+    }
+    if (!configureNfc(toQString(session->key().reader))) {
+        return; // the session is closed with it
+    }
+    m_sticker->adopt(std::move(session), basic);
+}
+
+bool DeviceTabViewModel::configureNfc(const QString& reader) {
+    const device::DeviceProfile* profile = device::ProfileRegistry::nfcProfile();
+    if (reader.isEmpty() || profile == nullptr) {
+        qCWarning(lcGui) << "Tab: unknown NFC configuration" << reader;
+        return false;
+    }
+    if (m_session || m_bleSession || m_remoteSession) {
+        releaseSession();
+    }
+    m_profile = profile;
+    m_targetId.clear();
+    m_serial.reset();
+    m_product.clear();
+    m_bleId.clear();
+    m_bleName.clear();
+    if (m_transport != nfcTransport()) {
+        m_transport = nfcTransport();
+        transportChanged(); // signal
+    }
+    m_choosing = false;
+    m_lastIdentity.reset();
+    ensureAvailablePage();
+    m_connection->setOpenError(std::nullopt);
+    m_picker->setActive(false);
+    m_blePicker->setActive(false);
+    m_nfcPicker->setActive(false);
+    titleChanged();         // signal
+    configurationChanged(); // signal
+    updateState();
+    return true;
+}
+
+QString DeviceTabViewModel::firstUsablePage() const {
+    for (const QString& pageId : m_pageIds) {
+        if (pageAvailable(pageId) && pageDisabledReason(pageId).isEmpty()) {
+            return pageId;
+        }
+    }
+    return {};
+}
+
+void DeviceTabViewModel::ensureAvailablePage() {
+    if (m_currentPage == wizardPageId() ||
+        (pageAvailable(m_currentPage) && pageDisabledReason(m_currentPage).isEmpty())) {
+        return;
+    }
+    const QString page = firstUsablePage();
+    if (!page.isEmpty() && page != m_currentPage) {
+        m_currentPage = page;
+        currentPageChanged(); // signal
+    }
+}
+
+bool DeviceTabViewModel::pageAvailable(const QString& pageId) const {
+    if (m_context.pages == nullptr) {
+        return m_pageIds.contains(pageId);
+    }
+    const PageDescriptor* page = m_context.pages->find(pageId);
+    return page != nullptr && !page->global && PageRegistry::availableFor(*page, m_transport);
+}
+
 // Plan 0052 (ADR-0386): the tab's wizard (a child, Qt parent ownership).
 void DeviceTabViewModel::createWizard() {
     m_wizard = new WizardViewModel( // NOLINT(cppcoreguidelines-owning-memory)
@@ -206,6 +371,12 @@ QString DeviceTabViewModel::title() const {
         return tr("Session %1").arg(code ? toQString(code->grouped()) : m_remoteCode);
     }
     const QString name = m_profile != nullptr ? toQString(m_profile->displayName) : QString();
+    if (!m_choosing && isNfc()) {
+        // Plan 0042: "STICKER · Front door" (the key file's name, else the serial).
+        const QString who =
+            !m_sticker->name().isEmpty() ? m_sticker->name() : m_sticker->serialText();
+        return who.isEmpty() ? name : QStringLiteral("%1 · %2").arg(name, who);
+    }
     if (!m_choosing && isBle() && !m_bleId.isEmpty()) {
         // ADR-0081: "CHESTER · CHESTER-ABC123".
         return QStringLiteral("%1 · %2").arg(name, m_bleName.isEmpty() ? m_bleId : m_bleName);
@@ -224,8 +395,10 @@ QString DeviceTabViewModel::title() const {
 
 void DeviceTabViewModel::setTransport(const QString& transport) {
     if (transport == m_transport || !m_choosing ||
-        (transport != jlinkTransport() && transport != bleTransport()) ||
-        (transport == bleTransport() && m_context.ble == nullptr)) {
+        (transport != jlinkTransport() && transport != bleTransport() &&
+         transport != nfcTransport()) ||
+        (transport == bleTransport() && m_context.ble == nullptr) ||
+        (transport == nfcTransport() && m_context.nfc == nullptr)) {
         return;
     }
     m_transport = transport;
@@ -262,7 +435,8 @@ void DeviceTabViewModel::setCurrentPage(const QString& pageId) {
             return;
         }
         m_pageBeforeWizard = m_currentPage;
-    } else if (!m_pageIds.contains(pageId) || !pageDisabledReason(pageId).isEmpty()) {
+    } else if (!m_pageIds.contains(pageId) || !pageAvailable(pageId) ||
+               !pageDisabledReason(pageId).isEmpty()) {
         return;
     }
     m_currentPage = pageId;
@@ -287,8 +461,9 @@ void DeviceTabViewModel::onWizardClosed() {
     // Closed: the page shown before it, unless a hand-off chose another page meanwhile.
     if (m_currentPage == wizardPageId()) {
         QString page = m_pageBeforeWizard;
-        if (!m_pageIds.contains(page) || !pageDisabledReason(page).isEmpty()) {
-            page = m_pageIds.isEmpty() ? QString() : m_pageIds.front();
+        if (!m_pageIds.contains(page) || !pageAvailable(page) ||
+            !pageDisabledReason(page).isEmpty()) {
+            page = firstUsablePage();
         }
         m_currentPage = page;
         currentPageChanged(); // signal
@@ -370,6 +545,9 @@ bool DeviceTabViewModel::configure(const QString& profileId, const QString& requ
     if ((m_session && m_serial != serial) || m_bleSession || m_remoteSession) {
         releaseSession();
     }
+    if (isNfc()) {
+        m_sticker->reset(); // plan 0042
+    }
     m_profile = profile;
     m_targetId = targetId;
     m_serial = serial;
@@ -381,6 +559,7 @@ bool DeviceTabViewModel::configure(const QString& profileId, const QString& requ
         transportChanged(); // signal
     }
     m_choosing = false;
+    ensureAvailablePage();
     m_connection->setProduct(product);
     m_connection->setOpenError(std::nullopt);
     m_connection->loadOptions(m_serial, *device::findTarget(*profile, toStdString(targetId)));
@@ -419,6 +598,9 @@ bool DeviceTabViewModel::configureBle(const QString& profileId, const QString& d
         (m_bleSession && !ble::sameDeviceId(toStdString(m_bleId), toStdString(id)))) {
         releaseSession();
     }
+    if (isNfc()) {
+        m_sticker->reset(); // plan 0042
+    }
     m_profile = profile;
     m_targetId = toQString(profile->ble->consoleTargetId);
     m_serial.reset();
@@ -430,16 +612,8 @@ bool DeviceTabViewModel::configureBle(const QString& profileId, const QString& d
         transportChanged(); // signal
     }
     m_choosing = false;
-    if (!pageDisabledReason(m_currentPage).isEmpty() && !m_pageIds.isEmpty()) {
-        // Plan 0012: e.g. Flash: the first page this tab can use (Console).
-        for (const QString& pageId : m_pageIds) {
-            if (pageDisabledReason(pageId).isEmpty()) {
-                m_currentPage = pageId;
-                currentPageChanged(); // signal
-                break;
-            }
-        }
-    }
+    // Plan 0012: e.g. Flash: the first page this tab can use (Console).
+    ensureAvailablePage();
     m_connection->setOpenError(std::nullopt);
     m_connection->loadBleOptions(m_bleId, m_bleName);
     m_picker->setActive(false);
@@ -459,6 +633,9 @@ bool DeviceTabViewModel::configureRemote(const QString& code, const QUrl& relay)
         return false;
     }
     releaseSession();
+    if (isNfc()) {
+        m_sticker->reset(); // plan 0042
+    }
     m_remoteJoin->setLeft(false); // ADR-0429: another session
     m_profile = profile;
     m_targetId = toQString(device::consoleTargetId(*profile));
@@ -474,6 +651,7 @@ bool DeviceTabViewModel::configureRemote(const QString& code, const QUrl& relay)
     }
     m_choosing = false;
     m_lastIdentity.reset();
+    ensureAvailablePage();
     m_connection->setOpenError(std::nullopt);
     m_picker->setActive(false);
     m_blePicker->setActive(false);
@@ -499,6 +677,10 @@ Status DeviceTabViewModel::ensureSession(bool connectTarget) {
     if (isBle()) {
         return std::unexpected(
             makeError(ErrorCode::UsageInvalidArgument, "operations need a J-Link (Bluetooth tab)"));
+    }
+    if (isNfc()) {
+        return std::unexpected(
+            makeError(ErrorCode::UsageInvalidArgument, "operations need a J-Link (STICKER tab)"));
     }
     if (m_busy) {
         return std::unexpected(makeError(ErrorCode::InternalBusy, "the tab is busy"));
@@ -582,6 +764,10 @@ void DeviceTabViewModel::openWizard(const QString& wizardId, bool fromRemote) {
 }
 
 Status DeviceTabViewModel::openSession(bool connectTarget) {
+    if (isNfc()) {
+        return std::unexpected(
+            makeError(ErrorCode::UsageInvalidArgument, "a STICKER tab has no console session"));
+    }
     if (isBle()) {
         return openBleSession();
     }
@@ -767,7 +953,7 @@ void DeviceTabViewModel::releaseSession() {
 }
 
 void DeviceTabViewModel::connectDevice() {
-    if (m_choosing || isBusy()) {
+    if (m_choosing || isBusy() || isNfc()) { // plan 0042: the STICKER tab reads on its own
         return;
     }
     if (device::ConsoleSession* session = consoleSession()) {
@@ -806,7 +992,7 @@ void DeviceTabViewModel::connectDevice() {
 }
 
 void DeviceTabViewModel::disconnectDevice() {
-    if (isBusy()) {
+    if (isBusy() || isNfc()) {
         return;
     }
     const bool hadSession = consoleSession() != nullptr;
@@ -827,7 +1013,7 @@ void DeviceTabViewModel::disconnectDevice() {
 }
 
 void DeviceTabViewModel::reconnect() {
-    if (isBusy() || m_choosing) {
+    if (isBusy() || m_choosing || isNfc()) {
         return;
     }
     device::ConsoleSession* session = consoleSession();
@@ -865,6 +1051,7 @@ void DeviceTabViewModel::chooseAnotherProbeForWizard() {
     }
     handOverToUser(); // ADR-0260: the user changes the device of an AI tab
     releaseSession();
+    m_sticker->reset();     // plan 0042
     m_lastIdentity.reset(); // plan 0028 (D14): another device
     m_connection->setOpenError(std::nullopt);
     m_pairing = false;
@@ -878,6 +1065,7 @@ void DeviceTabViewModel::chooseAnotherProbeForWizard() {
     configurationChanged(); // signal
     updateState();
     m_picker->updateFromScanner();
+    m_nfcPicker->update();
 }
 
 void DeviceTabViewModel::onConnectionChanged(const device::ConnectionEvent& event) {
@@ -1137,6 +1325,12 @@ void DeviceTabViewModel::shutdown() {
     if (m_blePicker != nullptr) {
         m_blePicker->setActive(false);
     }
+    if (m_nfcPicker != nullptr) {
+        m_nfcPicker->setActive(false);
+    }
+    if (m_sticker != nullptr) {
+        m_sticker->shutdown(); // plan 0042: the STICKER session (worker joined)
+    }
     if (m_session || m_bleSession || m_remoteSession) {
         // Pages drop their pointers on sessionChanged (contract), before the session is deleted.
         std::unique_ptr<device::ConsoleSession> session;
@@ -1161,6 +1355,8 @@ void DeviceTabViewModel::retranslate() {
     m_connection->refresh();
     m_picker->retranslate();
     m_blePicker->retranslate();
+    m_nfcPicker->retranslate();
+    m_sticker->retranslate();
 }
 
 void DeviceTabViewModel::updateState() {
@@ -1170,6 +1366,21 @@ void DeviceTabViewModel::updateState() {
         state = ChoosingDevice;
     } else if (m_busy) {
         state = Busy;
+    } else if (isNfc()) {
+        // Plan 0042: the STICKER session.
+        switch (m_sticker->state()) {
+        case StickerTabViewModel::Reading:
+            state = Connecting;
+            break;
+        case StickerTabViewModel::Ready:
+            state = Connected;
+            break;
+        case StickerTabViewModel::Idle:
+        case StickerTabViewModel::Absent:
+        case StickerTabViewModel::Stopped:
+            state = Disconnected;
+            break;
+        }
     } else if (const device::ConsoleSession* session = consoleSession()) {
         switch (session->connection().state) {
         case device::ConnectionState::Connecting:
@@ -1186,7 +1397,7 @@ void DeviceTabViewModel::updateState() {
         }
     }
     if (!m_choosing) {
-        error = m_connection->error().valid();
+        error = isNfc() ? m_sticker->error().valid() : m_connection->error().valid();
     }
     if (state != m_state || error != m_hasError) {
         m_state = state;

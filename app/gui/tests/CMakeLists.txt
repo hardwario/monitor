@@ -18,7 +18,8 @@ target_include_directories(tst_gui PRIVATE
     # hex_builder.h, zip_builder.h (plan 0006 test files)
     "${PROJECT_SOURCE_DIR}/libs/firmware/tests")
 target_link_libraries(tst_gui PRIVATE hwio_gui hwio::core_test_support hwio_guiplugin hwio::miniz Qt6::QuickTest Qt6::QuickControls2
-    hwio_remote_fake_relay) # plan 0044: the fake relay of tst_remote
+    hwio_remote_fake_relay # plan 0044: the fake relay of tst_remote
+    hwio::sticker_fake) # plan 0042: the simulated PC/SC service and STICKER of tst_sticker
 target_compile_definitions(tst_gui PRIVATE
     "QUICK_TEST_SOURCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\""
     "HWIO_FAKE_JLINK_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink>\"")
@@ -101,6 +102,7 @@ add_executable(hwio_gui_tests
     viewmodels/shortcut_registry_test.cpp
     viewmodels/single_instance_helper.h
     viewmodels/single_instance_test.cpp
+    viewmodels/sticker_gui_test.cpp
     viewmodels/ui_mode_controller_test.cpp
     viewmodels/update_service_test.cpp
     viewmodels/wizard_test.cpp
@@ -122,7 +124,8 @@ target_include_directories(hwio_gui_tests PRIVATE
     # fake_console.h (plan 0062: the in-process customer's Monitor of mcp_remote_test)
     "${PROJECT_SOURCE_DIR}/libs/remote/tests")
 target_link_libraries(hwio_gui_tests PRIVATE hwio_gui hwio::core_test_support hwio::miniz Qt6::Test
-    GTest::gmock hwio_remote_fake_relay) # plan 0062: the fake relay of mcp_remote_test
+    GTest::gmock hwio_remote_fake_relay # plan 0062: the fake relay of mcp_remote_test
+    hwio::sticker_fake) # plan 0042: the simulated PC/SC service and STICKER (never a real reader)
 target_compile_definitions(hwio_gui_tests PRIVATE
     "HWIO_FAKE_JLINK_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink>\""
     "HWIO_FAKE_JLINK_INCOMPLETE_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink_incomplete>\""
@@ -163,7 +166,8 @@ hwio_apply_target_defaults(hwio_gui_hil_tests)
 target_include_directories(hwio_gui_hil_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${CMAKE_CURRENT_SOURCE_DIR}/viewmodels")
-target_link_libraries(hwio_gui_hil_tests PRIVATE hwio_gui hwio::core_test_support Qt6::Test GTest::gmock)
+target_link_libraries(hwio_gui_hil_tests PRIVATE hwio_gui hwio::core_test_support Qt6::Test GTest::gmock
+    hwio::sticker_fake) # plan 0042: gui_test_support.h's simulated PC/SC service
 target_compile_definitions(hwio_gui_hil_tests PRIVATE
     "HWIO_FAKE_JLINK_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink>\"")
 set_target_properties(hwio_gui_hil_tests PROPERTIES AUTOMOC ON)
