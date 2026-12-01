@@ -66,10 +66,12 @@ constexpr std::uint32_t probeSerial = 801000001;
 class Diagnose : public ::testing::Test {
 protected:
     Diagnose()
-        : m_registry(std::make_unique<SessionRegistry>(
-              hwio::device::RegistryOptions{.instanceRoot = root() / "instances",
-                                            .lockDirectory = root() / "locks",
-                                            .consoleDirectory = root() / "console"})) {}
+        : m_registry(std::make_unique<SessionRegistry>(hwio::device::RegistryOptions{
+              .instanceRoot = root() / "instances",
+              .lockDirectory = root() / "locks",
+              .consoleDirectory = root() / "console",
+              // nullptr: the worker scans hooks().usbSysfsRoot (a temporary tree)
+              .usbScanner = nullptr})) {}
 
     [[nodiscard]] fs::path root() const { return {m_dir.path().toStdString()}; }
 
@@ -632,12 +634,16 @@ TEST_F(Diagnose, NotFoundWithoutUsbAccessIsUsbAccessDenied) {
 }
 
 TEST_F(Diagnose, NotFoundWithUsbAccessStaysNotFound) {
+    fs::create_directories(root() / "sys/bus/usb/devices"); // readable, no SEGGER device
     target().set([](ScriptedTarget& t) { t.probes.clear(); });
     auto session = open(options(false), ConnectionState::Stopped);
     ASSERT_TRUE(session);
     const auto& event = events().connections.back();
     ASSERT_TRUE(event.error);
     EXPECT_EQ(event.error.value_or(hwio::Error{}).code, ErrorCode::ProbeNotFound);
+    // Plan 0047: refined by the scan of the temporary sysfs tree (no SEGGER device).
+    EXPECT_NE(event.error.value_or(hwio::Error{}).suggestion.find("cable that carries data"),
+              std::string::npos);
 }
 
 TEST_F(Diagnose, OpenFailureWithUsbAccessStaysOpenFailed) {

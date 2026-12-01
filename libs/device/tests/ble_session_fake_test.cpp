@@ -2,6 +2,7 @@
 // a shell command answered with the prompt, and a link drop recovered by auto-reconnect.
 
 #include "fake/fake_ble_api.h"
+#include "fake_usb_probe_scanner.h"
 #include "hwio/core/error.h"
 #include "hwio/device/ble_session.h"
 #include "hwio/device/console_line.h"
@@ -55,7 +56,8 @@ protected:
         const fs::path root(m_dir.path().toStdString());
         return {.instanceRoot = root / "instances",
                 .lockDirectory = root / "locks",
-                .consoleDirectory = root / "console"};
+                .consoleDirectory = root / "console",
+                .usbScanner = std::make_shared<hwio::test::FakeUsbProbeScanner>()};
     }
 
 private:

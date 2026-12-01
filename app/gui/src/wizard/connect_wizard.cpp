@@ -123,6 +123,7 @@ QString ConnectWizard::title() const { return tr("Connect a device"); }
 std::optional<ConnectWizard::Step> ConnectWizard::startStepFor(ErrorCode code) {
     switch (code) {
     case ErrorCode::ProbeNotFound:
+    case ErrorCode::ProbeDriverMissing: // plan 0047: ConnectDevice, as for probe.not_found
         return Probe;
     case ErrorCode::TargetNoPower:
         return Power;

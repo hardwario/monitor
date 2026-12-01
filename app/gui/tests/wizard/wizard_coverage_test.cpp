@@ -78,7 +78,7 @@ TEST(WizardCoverage, EveryCodeNamingAWizardHasAStartStep) {
     }
     EXPECT_GT(firstRunSetup, 0U);
     EXPECT_EQ(flashFirmware, 4U);
-    EXPECT_EQ(connectDevice, 5U);
+    EXPECT_EQ(connectDevice, 6U); // plan 0047: probe.driver_missing
     EXPECT_GT(troubleshooting, 0U);
     EXPECT_FALSE(hwio::gui::FlashWizard::startStepFor(ErrorCode::ProbeNotFound).has_value());
     // Plan 0056 (user decision 2026-11-23): target.low_voltage opens the no-power topic.

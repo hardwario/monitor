@@ -4,6 +4,7 @@
 // directories (shared by the end-to-end tests).
 
 #include <QByteArray>
+#include <QDir>
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QString>
@@ -37,6 +38,10 @@ protected:
         env.insert(QStringLiteral("APPDATA"), root + QStringLiteral("/appdata"));
         env.insert(QStringLiteral("LOCALAPPDATA"), root + QStringLiteral("/localappdata"));
         env.remove(QStringLiteral("NO_COLOR"));
+        // Plan 0047: the J-Link USB scan (no probe listed) reads this private sysfs tree, never the
+        // machine's /sys (test builds only; empty: no SEGGER device unless a test adds one).
+        QDir().mkpath(root + QStringLiteral("/sys/bus/usb/devices"));
+        env.insert(QStringLiteral("HWIO_TEST_USB_SYSFS_ROOT"), root + QStringLiteral("/sys"));
         return env;
     }
 

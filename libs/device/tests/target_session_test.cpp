@@ -3,6 +3,7 @@
 // the console target, request-time range checks, writeFlash, releaseProbe / reacquireProbe, the
 // sticky RTT control block address, RTT prompt detection, consoleFileDir.
 
+#include "fake_usb_probe_scanner.h"
 #include "hwio/core/error.h"
 #include "hwio/core/result.h"
 #include "hwio/device/console_line.h"
@@ -88,10 +89,11 @@ std::vector<std::byte> bytesOf(std::initializer_list<unsigned> values) {
 class TargetOperations : public ::testing::Test {
 protected:
     TargetOperations()
-        : m_registry(std::make_unique<SessionRegistry>(
-              hwio::device::RegistryOptions{.instanceRoot = root() / "instances",
-                                            .lockDirectory = root() / "locks",
-                                            .consoleDirectory = root() / "console"})) {}
+        : m_registry(std::make_unique<SessionRegistry>(hwio::device::RegistryOptions{
+              .instanceRoot = root() / "instances",
+              .lockDirectory = root() / "locks",
+              .consoleDirectory = root() / "console",
+              .usbScanner = std::make_shared<hwio::test::FakeUsbProbeScanner>()})) {}
 
     [[nodiscard]] fs::path root() const { return {m_dir.path().toStdString()}; }
     [[nodiscard]] SessionRegistry& registry() { return *m_registry; }

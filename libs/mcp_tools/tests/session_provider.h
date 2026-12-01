@@ -6,6 +6,7 @@
 // "jlink:<sn>" and "ble:<id>" (ADR-0098). Not the CLI's CliDeviceProvider (C6).
 
 #include "fake/fake_ble_api.h"
+#include "fake_usb_probe_scanner.h"
 #include "hwio/core/error.h"
 #include "hwio/core/result.h"
 #include "hwio/device/ble_session.h"
@@ -61,10 +62,11 @@ public:
     [[nodiscard]] int refreshes() const { return m_refreshes; }
 
     SessionProvider()
-        : m_registry(std::make_unique<hwio::device::SessionRegistry>(
-              hwio::device::RegistryOptions{.instanceRoot = root() / "instances",
-                                            .lockDirectory = root() / "locks",
-                                            .consoleDirectory = root() / "console"})) {}
+        : m_registry(std::make_unique<hwio::device::SessionRegistry>(hwio::device::RegistryOptions{
+              .instanceRoot = root() / "instances",
+              .lockDirectory = root() / "locks",
+              .consoleDirectory = root() / "console",
+              .usbScanner = std::make_shared<hwio::test::FakeUsbProbeScanner>()})) {}
     ~SessionProvider() override {
         m_sessions.clear();
         if (m_host) {

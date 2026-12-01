@@ -156,6 +156,8 @@ enum class ErrorCode : std::uint8_t {
     // never sent over the wire)
     RemoteCommandNotDelivered,
     RemoteWaitingForCustomer,
+    // J-Link USB presence (plan/features/0047, ADR-0441)
+    ProbeDriverMissing,
 };
 
 // Wizards the UI can offer to fix an error (M4). Serialized as kebab-case ids.
@@ -494,6 +496,9 @@ inline constexpr std::array errorTable{
     ErrorInfo{.code = ErrorCode::RemoteWaitingForCustomer,
               .id = "remote.waiting_for_customer",
               .category = ErrorCategory::Cancelled},
+    ErrorInfo{.code = ErrorCode::ProbeDriverMissing,
+              .id = "probe.driver_missing",
+              .category = ErrorCategory::Probe},
 };
 
 // Compile-time checks of errorTable (ids unique and well-formed, index == enum value, every

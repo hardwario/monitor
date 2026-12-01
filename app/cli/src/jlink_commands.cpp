@@ -97,7 +97,18 @@ Result<CommandResult> listProbes(const GlobalOptions& globals) {
         std::format("J-Link library {} ({})\n", jlink::formatLibraryVersion(list->libraryVersion),
                     toUtf8(location->path));
     if (rows.empty()) {
-        text += "No J-Link probe found.";
+        // Plan 0047 D6 (ADR-0442): the exit code stays 0; the USB scan (only when none is listed)
+        // tells why and what to do. Test builds: $HWIO_TEST_USB_SYSFS_ROOT (libs/device).
+        const Error noProbe =
+            device::refineNoProbeError(registry.options(), makeError(ErrorCode::ProbeNotFound));
+        QJsonObject noProbeJson;
+        noProbeJson.insert(QStringLiteral("code"), toQString(idOf(noProbe.code)));
+        noProbeJson.insert(QStringLiteral("message"), toQString(noProbe.message));
+        noProbeJson.insert(QStringLiteral("cause"), toQString(noProbe.cause));
+        noProbeJson.insert(QStringLiteral("suggestion"), toQString(noProbe.suggestion));
+        data.insert(QStringLiteral("noProbe"), noProbeJson);
+        text += std::format("No J-Link probe found.\nCause: {}\nWhat to do: {}", noProbe.cause,
+                            noProbe.suggestion);
     } else {
         text += formatTable({"Serial number", "Product", "Connection", "Firmware", "In use"}, rows);
     }
