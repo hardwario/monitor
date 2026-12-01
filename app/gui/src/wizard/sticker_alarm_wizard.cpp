@@ -26,6 +26,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -69,16 +70,26 @@ std::vector<int> offeredModes(bool momentary) {
 
 StickerAlarmWizard::StickerAlarmWizard(QObject* parent) : Wizard(parent) {}
 
+StickerAlarmWizard::StickerAlarmWizard(QObject* parent,
+                                       std::function<StickerConfigViewModel*()> form)
+    : Wizard(parent), m_form(std::move(form)) {}
+
+QString StickerAlarmWizard::id() const {
+    return m_form ? QStringLiteral("sticker-template-alarm") : QStringLiteral("sticker-alarm");
+}
+
 QString StickerAlarmWizard::title() const {
     return m_editing ? tr("Edit alarm %1").arg(m_index + 1) : tr("Add alarm");
 }
 
 bool StickerAlarmWizard::prepare(const QVariantMap& arguments, DeviceTabViewModel* tab) {
-    auto* config = tab != nullptr ? qobject_cast<StickerConfigViewModel*>(tab->pageViewModel(
-                                        QString::fromLatin1(StickerConfigViewModel::pageId)))
-                                  : nullptr;
+    StickerConfigViewModel* config = m_form ? m_form()
+                                     : tab != nullptr
+                                         ? qobject_cast<StickerConfigViewModel*>(tab->pageViewModel(
+                                               QString::fromLatin1(StickerConfigViewModel::pageId)))
+                                         : nullptr;
     if (config == nullptr || !config->hasForm()) {
-        return false; // a STICKER tab whose configuration was read
+        return false; // a STICKER tab whose configuration was read (or an open template)
     }
     const QString mode = arguments.value(QStringLiteral("mode")).toString();
     if (mode == QLatin1String("add") && arguments.size() == 1) {
@@ -612,6 +623,18 @@ void registerStickerAlarmWizard(AppViewModel& app) {
     (void)app.wizardRegistry().addEmbedded(sensorControl, qml("AlarmSensorStep.qml"));
     (void)app.wizardRegistry().addEmbedded(valueControl, qml("AlarmValueStep.qml"));
     (void)app.wizardRegistry().addEmbedded(conditionControl, qml("AlarmConditionStep.qml"));
+}
+
+void registerStickerTemplateAlarmWizard(AppViewModel& app,
+                                        std::function<StickerConfigViewModel*()> form) {
+    (void)app.wizardRegistry().add(WizardDescriptor{
+        .id = WizardId::StickerTemplateAlarm,
+        .perTab = false, // ADR-0457 point 5: the global wizard instance
+        .localDeviceOnly = false,
+        // Qt parent ownership: the WizardViewModel.
+        .create = [form = std::move(form)](QObject* parent) -> Wizard* {
+            return new StickerAlarmWizard(parent, form); // NOLINT(cppcoreguidelines-owning-memory)
+        }});
 }
 
 } // namespace hwio::gui

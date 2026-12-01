@@ -100,6 +100,13 @@ set(HWIO_GUI_QML_FILES
     qml/sticker/config/ConfigSection.qml
     qml/sticker/InfoPage.qml
     qml/sticker/UnknownStickerView.qml
+    qml/sticker/tools/ApplyTemplateStep.qml
+    qml/sticker/tools/BatchTool.qml
+    qml/sticker/tools/HistoryChart.qml
+    qml/sticker/tools/HistoryTool.qml
+    qml/sticker/tools/TemplateEditor.qml
+    qml/sticker/tools/TemplatesPage.qml
+    qml/sticker/tools/ToolsPage.qml
     qml/wizard/FirmwareSourceStep.qml
     qml/wizard/FlashSummaryStep.qml
     qml/wizard/PhaseProgressStep.qml
@@ -242,6 +249,18 @@ qt_add_qml_module(hwio_gui
         src/viewmodels/sticker_tab_view_model.h
         src/viewmodels/sticker_texts.cpp
         src/viewmodels/sticker_texts.h
+        src/viewmodels/sticker/sticker_batch_view_model.cpp
+        src/viewmodels/sticker/sticker_batch_view_model.h
+        src/viewmodels/sticker/sticker_files.cpp
+        src/viewmodels/sticker/sticker_files.h
+        src/viewmodels/sticker/sticker_history_view_model.cpp
+        src/viewmodels/sticker/sticker_history_view_model.h
+        src/viewmodels/sticker/sticker_template_apply.cpp
+        src/viewmodels/sticker/sticker_template_apply.h
+        src/viewmodels/sticker/sticker_templates_view_model.cpp
+        src/viewmodels/sticker/sticker_templates_view_model.h
+        src/viewmodels/sticker/sticker_tools_view_model.cpp
+        src/viewmodels/sticker/sticker_tools_view_model.h
         src/viewmodels/shortcut_registry.cpp
         src/viewmodels/shortcut_registry.h
         src/viewmodels/ui_mode.cpp
@@ -270,6 +289,8 @@ qt_add_qml_module(hwio_gui
         src/wizard/setup_wizard.h
         src/wizard/sticker_alarm_wizard.cpp
         src/wizard/sticker_alarm_wizard.h
+        src/wizard/sticker_apply_template_wizard.cpp
+        src/wizard/sticker_apply_template_wizard.h
         src/wizard/troubleshooting_topics.cpp
         src/wizard/troubleshooting_topics.h
         src/wizard/troubleshooting_wizard.cpp
@@ -303,6 +324,7 @@ target_include_directories(hwio_gui PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src/mcp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/pages"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/viewmodels"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/viewmodels/sticker"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/wizard"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/workers")
 target_link_libraries(hwio_gui PUBLIC

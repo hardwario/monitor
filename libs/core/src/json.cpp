@@ -49,6 +49,10 @@ std::string_view wizardIdString(WizardId wizard) noexcept {
         return "lrw-update";
     case WizardId::StickerAlarm:
         return "sticker-alarm";
+    case WizardId::StickerTemplateAlarm:
+        return "sticker-template-alarm";
+    case WizardId::StickerApplyTemplate:
+        return "sticker-apply-template";
     }
     return "troubleshooting";
 }
@@ -57,7 +61,7 @@ std::optional<WizardId> wizardIdFromString(std::string_view id) noexcept {
     for (const WizardId wizard :
          {WizardId::FirstRunSetup, WizardId::ConnectDevice, WizardId::FlashFirmware,
           WizardId::Troubleshooting, WizardId::BlePairing, WizardId::LteUpdate, WizardId::LrwUpdate,
-          WizardId::StickerAlarm}) {
+          WizardId::StickerAlarm, WizardId::StickerTemplateAlarm, WizardId::StickerApplyTemplate}) {
         if (wizardIdString(wizard) == id) {
             return wizard;
         }

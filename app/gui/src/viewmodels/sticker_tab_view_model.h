@@ -157,6 +157,9 @@ public:
     [[nodiscard]] bool stopping() const noexcept { return static_cast<bool>(m_retiring); }
     // The reader of the open session ("" = none): another tab cannot use it.
     [[nodiscard]] QString sessionReader() const { return m_session ? m_reader : QString(); }
+    // Plan 0043 (batch scan): the services this STICKER uses, for a second reader of the same
+    // services (StickerBatchViewModel reads one STICKER after another with its own instance).
+    [[nodiscard]] const Hooks& hooks() const noexcept { return m_hooks; }
 
     // Opens a session on `reader` (state Reading). False when the backend or the registry refuse
     // (the error is set and openFailed called).

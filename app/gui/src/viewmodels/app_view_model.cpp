@@ -1147,7 +1147,7 @@ void AppViewModel::closeGlobal(const QString& pageId) {
         globalPageChanged(); // signal
     } else if (!current.isEmpty()) {
         m_currentTab = m_tabs->globalRow(current); // its row moved
-        currentTabChanged();                        // signal
+        currentTabChanged();                       // signal
     } else if (m_currentTab > row) {
         --m_currentTab;
         currentTabChanged(); // signal
@@ -1184,7 +1184,7 @@ void AppViewModel::closeSettings() {
         globalPageChanged(); // signal
     } else if (!current.isEmpty()) {
         m_currentTab = m_tabs->globalRow(current); // plan 0043: another global row moved
-        currentTabChanged();                        // signal
+        currentTabChanged();                       // signal
     }
 }
 

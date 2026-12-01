@@ -10,8 +10,8 @@
 #include <QObject>
 #include <QQmlEngine>
 #include <QString>
-#include <QStringLiteral>
 #include <QStringList>
+#include <QStringLiteral>
 #include <QVariant>
 #include <QtCore/qttranslation.h>
 
@@ -72,12 +72,8 @@ QVariant DeviceTabListModel::data(const QModelIndex& index, int role) const {
 }
 
 QHash<int, QByteArray> DeviceTabListModel::roleNames() const {
-    return {{TabRole, "tab"},
-            {TitleRole, "title"},
-            {StateRole, "state"},
-            {HasErrorRole, "hasError"},
-            {KindRole, "tabKind"},
-            {GlobalPageRole, "globalPage"}};
+    return {{TabRole, "tab"},           {TitleRole, "title"},  {StateRole, "state"},
+            {HasErrorRole, "hasError"}, {KindRole, "tabKind"}, {GlobalPageRole, "globalPage"}};
 }
 
 void DeviceTabListModel::openSettings() {

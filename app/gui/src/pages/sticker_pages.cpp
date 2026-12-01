@@ -3,11 +3,14 @@
 #include "viewmodels/app_view_model.h"
 #include "viewmodels/device_tab_view_model.h"
 #include "viewmodels/page_registry.h"
+#include "viewmodels/sticker/sticker_templates_view_model.h"
+#include "viewmodels/sticker/sticker_tools_view_model.h"
 #include "viewmodels/sticker_commands_view_model.h"
 #include "viewmodels/sticker_config_view_model.h"
 #include "viewmodels/sticker_info_view_model.h"
 #include "viewmodels/ui_mode.h"
 #include "wizard/sticker_alarm_wizard.h"
+#include "wizard/sticker_apply_template_wizard.h"
 
 #include <QObject>
 #include <QString>
@@ -22,6 +25,59 @@ namespace {
 
 QUrl qmlUrl(const char* file) {
     return {QStringLiteral("qrc:/qt/qml/HardwarioMonitor/qml/") + QString::fromLatin1(file)};
+}
+
+// Plan 0043 (steps 1 and 2): the Tools page, the global page "STICKER templates" and their wizards.
+void registerStickerToolPages(AppViewModel& app) {
+    const QStringList nfc{DeviceTabViewModel::nfcTransport()};
+    PageRegistry& pages = app.pageRegistry();
+    StickerTemplatesViewModel::registerKeys(*app.settingsStore()); // sticker/templatesDir
+    const auto folder = [&app] {
+        return StickerTemplatesViewModel::directoryOf(app.settingsStore());
+    };
+    // ADR-0457 point 1: the Tools page; its tools are sub-pages with Back.
+    pages.add(PageDescriptor{
+        .id = QString::fromLatin1(StickerToolsViewModel::pageId),
+        .titleSourceText = QT_TRANSLATE_NOOP("Pages", "Tools"),
+        .icon = QStringLiteral("more"),
+        .qml = qmlUrl("sticker/tools/ToolsPage.qml"),
+        .order = 63,
+        .global = false,
+        .needsOperations = false,
+        .createViewModel = [&app, folder](DeviceTabViewModel* tab) -> QObject* {
+            // Qt parent ownership: the tab.
+            // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
+            auto* vm = new StickerToolsViewModel(
+                tab, StickerToolsViewModel::Services{.mode = app.uiMode(), .templatesDir = folder});
+            QObject::connect(&app, &AppViewModel::languageChanged, vm,
+                             &StickerToolsViewModel::retranslate);
+            return vm;
+        },
+        .transports = nfc});
+    // ADR-0457 points 4 and 5: the global page "STICKER templates", a row like Settings; a
+    // template's alarms on the global wizard instance.
+    pages.add(PageDescriptor{.id = QString::fromLatin1(StickerTemplatesViewModel::pageId),
+                             .titleSourceText = QT_TRANSLATE_NOOP("Pages", "STICKER templates"),
+                             .icon = QStringLiteral("copy"),
+                             .qml = qmlUrl("sticker/tools/TemplatesPage.qml"),
+                             .order = 95,
+                             .global = true,
+                             .needsOperations = false,
+                             .createViewModel = [&app](DeviceTabViewModel* /*tab*/) -> QObject* {
+                                 // Qt parent ownership: the application view model.
+                                 // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
+                                 auto* vm = new StickerTemplatesViewModel(app);
+                                 QObject::connect(&app, &AppViewModel::languageChanged, vm,
+                                                  &StickerTemplatesViewModel::retranslate);
+                                 return vm;
+                             },
+                             .transports = {}});
+    registerStickerTemplateAlarmWizard(app, [&app]() -> StickerConfigViewModel* {
+        auto* templates = qobject_cast<StickerTemplatesViewModel*>(
+            app.globalPageViewModel(QString::fromLatin1(StickerTemplatesViewModel::pageId)));
+        return templates != nullptr && templates->editing() ? templates->editor() : nullptr;
+    });
+    registerStickerApplyTemplateWizard(app, folder); // ADR-0457 point 2
 }
 
 } // namespace
@@ -78,6 +134,7 @@ void registerStickerPages(AppViewModel& app) {
                              },
                              .transports = nfc});
     registerStickerAlarmWizard(app); // ADR-0411, ADR-0456
+    registerStickerToolPages(app);   // plan 0043
     // The key file is needed by everyone who uses a STICKER: every mode (plan 0045 has no row for
     // it; implementation note of plan 0042).
     pages.addSettingsSection(

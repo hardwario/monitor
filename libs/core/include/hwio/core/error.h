@@ -194,6 +194,9 @@ enum class WizardId : std::uint8_t {
     LteUpdate,    // plan 0033 (ADR-0234): the guided LTE firmware update
     LrwUpdate,    // plan 0040 (ADR-0352): the guided LoRaWAN module operations (GUI)
     StickerAlarm, // plan 0042 (ADR-0411, ADR-0456): add / edit a STICKER alarm rule (GUI)
+    // Plan 0043 (ADR-0457): a template's alarm rule on the global STICKER templates page (GUI).
+    StickerTemplateAlarm,
+    StickerApplyTemplate, // plan 0043 (ADR-0457): apply a template to the tab's STICKER (GUI)
 };
 
 struct ErrorInfo {

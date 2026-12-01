@@ -57,7 +57,7 @@ public:
         TitleRole,
         StateRole,
         HasErrorRole,
-        KindRole, // 0021: "device" | "settings" | "global" (plan 0043; QML role "tabKind")
+        KindRole,       // 0021: "device" | "settings" | "global" (plan 0043; QML role "tabKind")
         GlobalPageRole, // plan 0043: the global page id ("" for a device tab; QML "globalPage")
     };
     Q_ENUM(Roles)
