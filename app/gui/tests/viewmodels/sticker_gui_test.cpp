@@ -917,7 +917,12 @@ TEST_F(StickerGuiTest, AnOpenAlarmWizardCountsAsUnsavedChanges) {
     StickerConfigViewModel* config = openConfig();
     ASSERT_NE(config, nullptr);
     QSignalSpy asked(config, &StickerConfigViewModel::discardConfirmationNeeded);
+    QSignalSpy changed(config, &StickerConfigViewModel::changed);
+    EXPECT_FALSE(config->canRevert());
     ASSERT_TRUE(startAlarm({{QStringLiteral("mode"), QStringLiteral("add")}}));
+    EXPECT_GE(changed.count(), 1); // canRevert, alarmWizardOpen
+    EXPECT_TRUE(config->alarmWizardOpen());
+    EXPECT_TRUE(config->canRevert());
     EXPECT_FALSE(config->hasChanges());
     EXPECT_TRUE(config->unsavedChanges());
     EXPECT_EQ(config->unsavedText(),

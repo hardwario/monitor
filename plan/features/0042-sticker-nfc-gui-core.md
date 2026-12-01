@@ -1,6 +1,6 @@
 # 0042 — STICKER over NFC: GUI core (NFC transport, STICKER tab, Info, Commands, Configuration)
 
-- **Status:** In progress (steps 1–5 implemented 2026-12-01; approved 2026-11-06 by Matej Strnad)
+- **Status:** In progress (steps 1–4 implemented 2026-12-01; approved 2026-11-06 by Matej Strnad)
 - **Milestone:** release **2.1**, not 2.0.0 (user decision 2026-12-01: "it will be part of 2.1"); STICKER NFC (plan 2 of 3, ADR-0349)
 - **Author:** Matej Strnad (with Claude), 2026-11-06
 - **Related ADRs:** ADR-0340–ADR-0351; ADR-0003, ADR-0027, ADR-0043, ADR-0049, ADR-0059, ADR-0061, ADR-0081,
@@ -175,8 +175,8 @@ None (0041 covers it).
 
 ## Implementation notes (2026-12-01)
 
-Steps 1–4 (and their part of step 7: ViewModel unit tests and Qt Quick tests) by the implementation agent; step 5
-by a second one (below). Steps 6, 8 and the screenshots are not done; every new user-visible string is marked translatable in English only
+Steps 1–4 (and their part of step 7: ViewModel unit tests and Qt Quick tests) by the implementation agent. Steps 5,
+6, 8 and the screenshots are not done; every new user-visible string is marked translatable in English only
 (`update_translations` was not run, so `check_translations` reports stale catalogs until step 6).
 
 **What was built**

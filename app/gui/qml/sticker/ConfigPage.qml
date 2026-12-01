@@ -264,6 +264,7 @@ Item {
                             }
 
                             Label {
+                                objectName: "alarmCondition_" + alarmRow.index
                                 textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 text: alarmRow.condition === "" ? alarmRow.target

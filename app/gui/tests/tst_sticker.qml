@@ -234,6 +234,10 @@ TestCase {
         openConfig();
         const titles = railTitles();
         verify(titles.indexOf("Configuration") >= 0, titles);
+        // Choices and switches show the read values (the fake: radio mode LoRaWAN, ADR on).
+        tryCompare(visibleOne("configChoice_lorawan.radio_mode"), "currentText", "LoRaWAN");
+        compare(visibleOne("configChoice_lorawan.lrw_region").currentText, "EU868");
+        verify(visibleOne("configSwitch_lorawan.lrw_adr").checked);
         verify(!visibleOne("configSave").enabled, "nothing to save");
         compare(visibleOne("configChanges").text, "No changes");
 
@@ -246,6 +250,8 @@ TestCase {
         tryVerify(() => visibleOne("configSave").enabled);
         compare(visibleOne("configRead_application.interval_report").text, "On the device: 900 s");
         compare(visibleOne("configChanges").text, "Changed settings: 1");
+        compare(visibleOne("configChoice_lorawan.radio_mode").currentText, "LoRaWAN");
+        verify(visibleOne("configSwitch_lorawan.lrw_adr").checked);
         compare(visibleOne("configFrames").text, "NFC messages to write: 1");
 
         // A page switch asks: Stay keeps the page and the change.
@@ -263,6 +269,36 @@ TestCase {
         tryVerify(() => !dialog.visible);
         tryVerify(() => !config().hasChanges);
         compare(visibleOne("configField_application.interval_report").text, "900");
+        compare(visibleOne("configChoice_lorawan.radio_mode").currentText, "LoRaWAN");
+        verify(visibleOne("configSwitch_lorawan.lrw_adr").checked);
+
+        // A choice changed and reverted.
+        const region = visibleOne("configChoice_lorawan.lrw_region");
+        region.forceActiveFocus(); // as the user: the keyboard (the binding of currentIndex stays)
+        keyClick(Qt.Key_Down);
+        tryVerify(() => config().hasChanges);
+        compare(region.currentText, "US915");
+        press("configRevert");
+        tryVerify(() => dialog.opened);
+        dialog.accept();
+        tryVerify(() => !config().hasChanges);
+        compare(visibleOne("configChoice_lorawan.lrw_region").currentText, "EU868");
+
+        // Closing the tab asks (Main.qml); Stay keeps it, Discard closes it.
+        typeInto("configField_application.interval_report", "1800");
+        tryVerify(() => config().hasChanges);
+        const stickerTab = tab();
+        AppViewModel.closeTab(AppViewModel.currentTab);
+        const closeDialog = findChild(window, "discardCloseDialog");
+        verify(closeDialog !== null);
+        tryVerify(() => closeDialog.opened);
+        closeDialog.reject();
+        tryVerify(() => !closeDialog.visible);
+        compare(tab(), stickerTab, "Stay keeps the tab");
+        AppViewModel.closeTab(AppViewModel.currentTab);
+        tryVerify(() => closeDialog.opened);
+        closeDialog.accept();
+        tryVerify(() => tab() !== stickerTab, 5000, "Discard closes the tab");
     }
 
     function test_alarmWizard() {
@@ -298,8 +334,23 @@ TestCase {
         press("alarmEdit_1");
         tryVerify(() => visibleOne("wizardView") !== undefined, 5000);
         compare(tab().wizard.title, "Edit alarm 2");
+        click(visibleOne("wizardPrimary"));
+        tryVerify(() => visibleOne("alarmValueStep") !== undefined);
+        click(visibleOne("wizardPrimary"));
+        tryVerify(() => visibleOne("alarmConditionStep") !== undefined);
+        compare(visibleOne("alarmHigh").text, "30");
+        typeInto("alarmHigh", "35");
+        compare(visibleOne("wizardPrimary").text, "Apply changes");
+        click(visibleOne("wizardPrimary"));
+        tryVerify(() => visibleOne("stickerConfigPage") !== undefined, 5000);
+        tryVerify(() => visibleOne("alarmCondition_1") !== undefined);
+        compare(visibleOne("alarmCondition_1").text, "Built-in sensors · Temperature (SHT4x) · 10–35 °C");
+        // Edit and Cancel changes nothing.
+        press("alarmEdit_1");
+        tryVerify(() => visibleOne("wizardView") !== undefined, 5000);
         click(visibleOne("wizardCancel"));
         tryVerify(() => visibleOne("stickerConfigPage") !== undefined, 5000);
+        compare(visibleOne("alarmCondition_1").text, "Built-in sensors · Temperature (SHT4x) · 10–35 °C");
 
         // Delete asks with ConfirmDialog.
         press("alarmDelete_1");

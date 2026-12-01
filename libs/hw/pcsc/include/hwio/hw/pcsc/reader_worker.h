@@ -89,10 +89,6 @@ public:
     void requestStop();
     // requestStop() and join.
     void stop();
-    // The thread has ended (after onExit, the card released).
-    [[nodiscard]] bool finished() const noexcept {
-        return m_finished.load(std::memory_order_acquire);
-    }
 
 private:
     void run(const std::stop_token& stop);
