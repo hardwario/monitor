@@ -493,7 +493,9 @@ jobs:
   package-windows:
     # windeployqt + app-local MSVC runtime into the installed tree, self-test, MSI from that tree
     # through CPack WIX (WiX >= 4) as in release.yml sign-windows (packaging/windows/build-msi.ps1,
-    # ADR-0224), ICE validation, Artifact Signing in dry-run mode (no secrets in PR CI).
+    # ADR-0224), ICE validation, Artifact Signing in dry-run mode (no secrets in PR CI). The portable
+    # ZIP from the same tree (packaging/windows/build-zip.ps1, check-zip.ps1, plan 0065), extracted
+    # and started elsewhere.
     name: package-windows
     needs: windows
     runs-on: windows-2022
@@ -576,6 +578,43 @@ jobs:
         run: >-
           packaging/windows/build-msi.ps1 -BuildDir build/windows-package
           -Tree build/windows-install -OutDir build/packages
+      # Plan 0065 (ADR-0444, ADR-0446): the portable ZIP from the same tree, as release.yml
+      # sign-windows builds it from the signed tree; the version is the one of the MSI's name.
+      - name: Portable ZIP from the installed tree
+        shell: pwsh
+        run: |
+          $msi = @(Get-ChildItem build/packages -Filter *.msi)
+          if ($msi.Count -ne 1) { throw "Expected one MSI in build/packages, found $($msi.Count)" }
+          if ($msi[0].BaseName -notmatch '^hwio-monitor-(.+)-windows-x64$') { throw "Unexpected MSI name: $($msi[0].Name)" }
+          $zip = packaging/windows/build-zip.ps1 -Tree build/windows-install -Version $Matches[1] -OutDir build/packages | Select-Object -Last 1
+          $zip
+          packaging/windows/check-zip.ps1 -Zip $zip -Tree build/windows-install
+      # Extracted elsewhere (a path with a space and a diacritic): the copy reports "zip" and starts;
+      # the MSI's tree (no marker) still reports "msi".
+      - name: Portable ZIP self-test
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          HWIO_NO_CRASH_HANDLER: "1"
+        run: |
+          foreach ($name in 'QT_PLUGIN_PATH', 'QML2_IMPORT_PATH', 'QML_IMPORT_PATH', 'QT_QPA_PLATFORM_PLUGIN_PATH') {
+            Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue
+          }
+          $zip = @(Get-ChildItem build/packages -Filter *-portable.zip)
+          if ($zip.Count -ne 1) { throw "Expected one portable ZIP in build/packages, found $($zip.Count)" }
+          $target = Join-Path $env:RUNNER_TEMP "portable test $([char]0x017E)"
+          if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
+          Expand-Archive -LiteralPath $zip[0].FullName -DestinationPath $target
+          $folder = Join-Path $target ($zip[0].Name -replace '-portable\.zip$', '')
+          $json = & (Join-Path $folder 'hwio.exe') --version --json
+          if ($LASTEXITCODE -ne 0) { throw "hwio --version --json failed: $LASTEXITCODE" }
+          $json
+          if ($json -notmatch '"package":"zip"') { throw "package kind of the portable copy is not zip" }
+          $gui = Start-Process -FilePath (Join-Path $folder 'hwio-monitor.exe') -ArgumentList "--self-test" -Wait -PassThru
+          if ($gui.ExitCode -ne 0) { throw "portable hwio-monitor --self-test failed: $($gui.ExitCode)" }
+          $installed = & build/windows-install/hwio.exe --version --json
+          if ($LASTEXITCODE -ne 0) { throw "installed hwio --version --json failed: $LASTEXITCODE" }
+          if ($installed -notmatch '"package":"msi"') { throw "package kind of the MSI tree is not msi: $installed" }
       - name: ICE validation
         shell: pwsh
         run: |
@@ -587,4 +626,6 @@ jobs:
         with:
           name: package-windows
           retention-days: 7
-          path: build/packages/*.msi
+          path: |
+            build/packages/*.msi
+            build/packages/*-portable.zip

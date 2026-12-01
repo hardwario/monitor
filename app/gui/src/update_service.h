@@ -47,7 +47,7 @@ public:
         std::chrono::milliseconds startDelay{10000}; // ADR-0116 / plan 0016: 10 s
         std::chrono::hours interval{24};
         QUrl url;                              // empty: hwio::update::releasesUrl()
-        QString packageKind;                   // empty: the build's (BuildInfo::packageKind)
+        QString packageKind;                   // empty: this copy's (hwio::packageKind())
         std::optional<update::SemVer> current; // empty: the build's version
     };
 

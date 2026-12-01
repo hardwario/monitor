@@ -14,6 +14,7 @@ Get the latest release from the [releases page][releases].
 | System | File |
 |---|---|
 | Windows 10 22H2 or newer, 64-bit | `hwio-monitor-<version>-windows-x64.msi` |
+| Windows 10 22H2 or newer, 64-bit, without installing ([portable ZIP](#windows-without-installing-portable-zip)) | `hwio-monitor-<version>-windows-x64-portable.zip` |
 | macOS 13.3 or newer, Apple silicon and Intel | `hwio-monitor-<version>-macos-universal.dmg` |
 | Ubuntu 24.04 or newer, Debian 13 or newer | `hardwario-monitor_<version>_amd64.deb` |
 | Ubuntu 22.04 or newer and other Linux distributions with glibc 2.35 or newer, x86-64 | `hwio-monitor-<version>-x86_64.AppImage` |
@@ -45,6 +46,44 @@ Silent install, for example with the desktop shortcut:
 ```bat
 msiexec /i hwio-monitor-<version>-windows-x64.msi /qn ADDDESKTOPSHORTCUT=1
 ```
+
+<a id="windows-without-installing-portable-zip"></a>
+## Windows without installing (portable ZIP)
+
+Without administrator rights, to try a release next to the installed version, or to carry HARDWARIO Monitor on a USB
+stick, use `hwio-monitor-<version>-windows-x64-portable.zip`. **SEGGER J-Link Software is still installed separately,
+and its installer needs administrator rights once** (see [SEGGER J-Link Software](#segger-j-link-software)). Without
+it, the portable copy works over Bluetooth, joins remote support sessions and shows the documentation, but it has no
+J-Link console and cannot flash; the setup wizard explains what is missing.
+
+1. Extract the ZIP (Explorer **Extract all**, 7-Zip or `tar -xf`). It holds one folder,
+   `hwio-monitor-<version>-windows-x64`.
+2. Start `hwio-monitor.exe` in that folder.
+3. Run `hwio.exe` with its full path, or add the folder to your own `PATH`. **Settings → About → Command line** shows
+   the full path.
+
+What is different from the installed app:
+
+- No Start-menu entry, no desktop shortcut, no uninstall entry, and `hwio` is not on the `PATH`. **Settings → About**
+  shows `(zip)` after the version.
+- **Extract all** marks the extracted files as downloaded, so while a release is new the first start may show the
+  SmartScreen warning, as the installer does: choose **More info → Run anyway**. `hwio-monitor.exe` and `hwio.exe` are
+  signed by HARDWARIO a.s. The ZIP itself cannot be signed: check it with `SHA256SUMS` (in PowerShell,
+  `Get-FileHash <file>` shows the hash) or with `gh attestation verify <file> --repo hardwario/monitor`.
+- Settings, logs, console files, the firmware cache and the MCP token stay in your Windows profile, in the same
+  folders as with the installed app ([What is stored where](privacy.md#what-is-stored-where)). A portable and an
+  installed copy share them. On a USB stick, nothing of this travels with the stick: every computer keeps its own.
+- One HARDWARIO Monitor window runs per user, whichever copy: starting the portable copy while the installed app runs
+  (or the other way round) brings the running window to the front. Close the other HARDWARIO Monitor first.
+  `hwio.exe` works next to a running app as usual.
+- **Updating:** the update notice and **Check now** work as in the installed app; **Download** opens the release
+  page. Extract the new ZIP into a **new** folder and delete the old folder. Do not extract over the old folder: files
+  of the old version could stay behind. Your data stays where it is.
+- An AI assistant set up with the full path of `hwio.exe` must be set up again when the folder moves or the USB stick
+  gets another drive letter (**Settings → AI assistants** shows the current path).
+- **Removing:** delete the folder. Your data stays in `%APPDATA%\HARDWARIO` and `%LOCALAPPDATA%\HARDWARIO\Monitor`;
+  delete those two folders too if you want.
+- Do not delete the file `portable` in the folder: it tells HARDWARIO Monitor that it is the portable copy.
 
 ## macOS
 

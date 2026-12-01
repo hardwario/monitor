@@ -19,7 +19,8 @@ namespace hwio::gui {
 
 namespace {
 
-QString packageKind() { return toQString(buildInfo().packageKind); }
+// This copy's kind (plan 0065: "zip" for a portable copy on Windows).
+QString packageKind() { return toQString(hwio::packageKind()); }
 
 QString exe(const QString& name) {
 #ifdef Q_OS_WIN
@@ -27,18 +28,6 @@ QString exe(const QString& name) {
 #else
     return name;
 #endif
-}
-
-QString installedLicensesDir() {
-    const QDir bin(QCoreApplication::applicationDirPath());
-    const QString kind = packageKind();
-    if (kind == QStringLiteral("macos-bundle")) {
-        return bin.absoluteFilePath(QStringLiteral("../Resources/licenses"));
-    }
-    if (kind == QStringLiteral("msi")) {
-        return bin.absoluteFilePath(QStringLiteral("licenses"));
-    }
-    return bin.absoluteFilePath(QStringLiteral("../licenses"));
 }
 
 #ifdef HWIO_GUI_DEV_SOURCE_DIR
@@ -79,8 +68,54 @@ QString shellQuote(const QString& text) {
     return QLatin1Char('\'') + quoted + QLatin1Char('\'');
 }
 
+namespace detail {
+
+QString licencesDir(const QString& kind, const QString& binDir) {
+    const QDir bin(binDir);
+    if (kind == QStringLiteral("macos-bundle")) {
+        return bin.absoluteFilePath(QStringLiteral("../Resources/licenses"));
+    }
+    // msi and the portable zip (plan 0065): licenses/ next to the executables.
+    if (kind == QStringLiteral("msi") || kind == QStringLiteral("zip")) {
+        return bin.absoluteFilePath(QStringLiteral("licenses"));
+    }
+    return bin.absoluteFilePath(QStringLiteral("../licenses"));
+}
+
+QString cliCommand(const QString& kind, const QString& binDir) {
+    const QDir bin(binDir);
+    if (kind == QStringLiteral("deb")) {
+        return QStringLiteral("/usr/bin/hwio");
+    }
+    if (kind == QStringLiteral("appimage")) {
+        const QString appImage = qEnvironmentVariable("APPIMAGE");
+        return shellQuote(appImage.isEmpty() ? QStringLiteral("<AppImage>") : appImage) +
+               QStringLiteral(" hwio");
+    }
+    // The portable zip (plan 0065): the full path, as msi (hwio is not on the PATH).
+    if (kind == QStringLiteral("macos-bundle") || kind == QStringLiteral("msi") ||
+        kind == QStringLiteral("zip")) {
+        return QDir::toNativeSeparators(bin.absoluteFilePath(exe(QStringLiteral("hwio"))));
+    }
+    // dev: next to the GUI (installed tree) or in the build tree's app/cli.
+    const QString installed = bin.absoluteFilePath(exe(QStringLiteral("hwio")));
+    if (QFileInfo::exists(installed)) {
+        return QDir::toNativeSeparators(installed);
+    }
+    return QDir::toNativeSeparators(QDir::cleanPath(
+        bin.absoluteFilePath(QStringLiteral("../cli/") + exe(QStringLiteral("hwio")))));
+}
+
+bool cliOnPath(const QString& kind) {
+    // Not "zip": the portable copy changes no PATH (plan 0065, ADR-0444).
+    return kind == QStringLiteral("deb") || kind == QStringLiteral("msi");
+}
+
+} // namespace detail
+
 QUrl licenceFile(const QString& fileName) {
-    QString path = QDir(installedLicensesDir()).absoluteFilePath(fileName);
+    QString path = QDir(detail::licencesDir(packageKind(), QCoreApplication::applicationDirPath()))
+                       .absoluteFilePath(fileName);
 #ifdef HWIO_GUI_DEV_SOURCE_DIR
     if (!QFileInfo::exists(path)) {
         path = devLicenceFile(fileName);
@@ -93,26 +128,7 @@ QUrl licenceFile(const QString& fileName) {
 }
 
 QString cliCommand() {
-    const QString kind = packageKind();
-    const QDir bin(QCoreApplication::applicationDirPath());
-    if (kind == QStringLiteral("deb")) {
-        return QStringLiteral("/usr/bin/hwio");
-    }
-    if (kind == QStringLiteral("appimage")) {
-        const QString appImage = qEnvironmentVariable("APPIMAGE");
-        return shellQuote(appImage.isEmpty() ? QStringLiteral("<AppImage>") : appImage) +
-               QStringLiteral(" hwio");
-    }
-    if (kind == QStringLiteral("macos-bundle") || kind == QStringLiteral("msi")) {
-        return QDir::toNativeSeparators(bin.absoluteFilePath(exe(QStringLiteral("hwio"))));
-    }
-    // dev: next to the GUI (installed tree) or in the build tree's app/cli.
-    const QString installed = bin.absoluteFilePath(exe(QStringLiteral("hwio")));
-    if (QFileInfo::exists(installed)) {
-        return QDir::toNativeSeparators(installed);
-    }
-    return QDir::toNativeSeparators(QDir::cleanPath(
-        bin.absoluteFilePath(QStringLiteral("../cli/") + exe(QStringLiteral("hwio")))));
+    return detail::cliCommand(packageKind(), QCoreApplication::applicationDirPath());
 }
 
 QString cliSymlinkCommand() {
@@ -122,9 +138,6 @@ QString cliSymlinkCommand() {
     return QStringLiteral("sudo ln -s %1 /usr/local/bin/hwio").arg(shellQuote(cliCommand()));
 }
 
-bool cliOnPath() {
-    const QString kind = packageKind();
-    return kind == QStringLiteral("deb") || kind == QStringLiteral("msi");
-}
+bool cliOnPath() { return detail::cliOnPath(packageKind()); }
 
 } // namespace hwio::gui

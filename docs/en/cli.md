@@ -10,8 +10,9 @@ command name changed ([Migrating from py-hardwario](cli-migration.md)).
 `hwio` and the app share the settings, the command history, the console files and the J-Link library. The output
 is always in English.
 
-Where `hwio` is after installation: [Installing](install.md) (Windows: on the `PATH`; .deb: `/usr/bin/hwio`;
-AppImage: `hwio-monitor-….AppImage hwio`; macOS: inside the app bundle, see **Settings → About → Command line**).
+Where `hwio` is after installation: [Installing](install.md) (Windows MSI: on the `PATH`; Windows portable ZIP:
+`hwio.exe` in the extracted folder, not on the `PATH`; .deb: `/usr/bin/hwio`; AppImage: `hwio-monitor-….AppImage hwio`;
+macOS: inside the app bundle; the full path is in **Settings → About → Command line**).
 
 ## Everyday use
 

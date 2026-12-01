@@ -90,5 +90,8 @@ Súbor nastavení, logy a súbory konzoly zdieľa desktopová aplikácia aj `hwi
 čítať len váš používateľ (Linux, macOS). Príkazy obsahujúce tajné údaje sa do histórie neukladajú a v súboroch konzoly
 sa zapisujú ako `<redacted>` ([Konzola](console.md#história-príkazov)).
 
+Prenosná kópia pre Windows ([Inštalácia](install.md#windows-without-installing-portable-zip)) používa tie isté
+priečinky; po vymazaní jej priečinka zostanú zachované.
+
 Odinštalovanie HARDWARIO Monitor tieto priečinky nevymaže; ak chcete, vymažte ich sami. Ak chcete vymazať len históriu
 príkazov: **Settings → Console → Clear history** alebo `hwio console history clear`.
