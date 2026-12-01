@@ -196,11 +196,12 @@ TestCase {
     function test_railAndPages() {
         verify(testSupport.configureTab(0, "app", 801000001, ""));
         const items = findAll(find("navRail"), "railItem").filter(item => item.visible);
-        // Console, Flash, Test page, Settings (+ Help).
-        compare(items.length, 4);
+        // Console, Flash, Test page, STICKER templates (plan 0043), Settings (+ Help).
+        compare(items.length, 5);
         compare(items[0].text, "Console");
         compare(items[1].text, "Flash");
-        compare(items[3].text, "Settings");
+        compare(items[3].text, "STICKER templates");
+        compare(items[4].text, "Settings");
         verify(items[0].selected);
         click(items[1]);
         compare(AppViewModel.currentTabViewModel.currentPage, "flash");

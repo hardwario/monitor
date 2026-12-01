@@ -579,6 +579,27 @@ TEST_F(StickerToolsTest, TemplateAlarmsAreEditedWithTheGlobalAlarmWizard) {
     EXPECT_TRUE(waitFor([&] { return !app().globalWizard()->isOpen(); }));
 }
 
+// ADR-0457 point 5: the templates page is a row like Settings; both can be open.
+TEST_F(StickerToolsTest, TemplatesAndSettingsAreGlobalRowsAfterTheDeviceTabs) {
+    AppViewModel& a = app();
+    const QString templatesPage = QString::fromLatin1(StickerTemplatesViewModel::pageId);
+    a.openSettings();
+    a.openGlobalPage(templatesPage);
+    EXPECT_EQ(a.globalPage(), templatesPage);
+    EXPECT_EQ(a.tabs()->rowTotal(), 3);
+    EXPECT_EQ(a.tabs()->globalRow(templatesPage), 2);
+    a.newTab(); // a device row goes before the global rows
+    EXPECT_EQ(a.tabs()->globalRow(templatesPage), 3);
+    a.openGlobalPage(templatesPage);
+    EXPECT_EQ(a.currentTab(), 3);
+    a.closeSettings(); // the current templates row moves up
+    EXPECT_EQ(a.globalPage(), templatesPage);
+    EXPECT_EQ(a.currentTab(), 2);
+    a.closeTab(2); // closing the row like a tab
+    EXPECT_TRUE(a.globalPage().isEmpty());
+    EXPECT_EQ(a.tabs()->rowTotal(), 2);
+}
+
 // ---- step 2: the "Apply template" wizard --------------------------------------------------------
 
 TEST_F(StickerToolsTest, ApplyTemplateReviewsTheDifferencesAndWrites) {

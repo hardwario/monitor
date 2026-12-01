@@ -1,6 +1,6 @@
 # 0043 — STICKER over NFC: GUI tools (templates and batch, history, 1-Wire, LoRaWAN keys, vendor changes, debug)
 
-- **Status:** Approved (2026-11-06 by Matej Strnad)
+- **Status:** In progress (steps 1–5 implemented 2026-12-01; approved 2026-11-06 by Matej Strnad)
 - **Milestone:** release **2.1**, not 2.0.0 (user decision 2026-12-01: "it will be part of 2.1"); STICKER NFC (plan 3 of 3, ADR-0349)
 - **Author:** Matej Strnad (with Claude), 2026-11-06
 - **Related ADRs:** ADR-0340–ADR-0351
@@ -93,13 +93,13 @@ Settings: `sticker/templatesDir`. Charts drawn with QtQuick `Shapes` (no new mod
 
 ## Implementation steps
 
-- [ ] 1. Tools page shell + Settings advanced toggle wiring.
-- [ ] 2. Templates (list, editor reusing the 0042 config form, apply with diff review, import/export, migration notice).
+- [x] 1. Tools page shell + Settings advanced toggle wiring. *(2026-12-01: Expert mode, no toggle — ADR-0455.)*
+- [x] 2. Templates (list, editor reusing the 0042 config form, apply with diff review, import/export, migration notice).
       *2026-11-24:* editor and diff review are a page or content view (plan 0052), not a dialog; the editor's alarm
       section uses the 0042 alarm wizard (ADR-0411; where it runs outside a device tab is open point 5).
-- [ ] 3. Batch scan + export.
-- [ ] 4. Config file export/import in the Configuration bar.
-- [ ] 5. History page + CSV export.
+- [x] 3. Batch scan + export.
+- [x] 4. Config file export/import in the Configuration bar.
+- [x] 5. History page + CSV export.
 - [ ] 6. 1-Wire slots.
 - [ ] 7. LoRaWAN keys.
 - [ ] 8. Vendor changes.
@@ -163,3 +163,75 @@ Settings: `sticker/templatesDir`. Charts drawn with QtQuick `Shapes` (no new mod
 7. **Tests added:** a tab switch during a batch scan and during a history download keeps the operation and the page
    state; the three wizards (steps, Cancel, a read-only key file → nothing sent, outcome unknown); debug tools hidden
    in Basic and Advanced mode; inline rename / hex / token validation.
+
+## Implementation notes (2026-12-01)
+
+Steps 1–5 (with their ViewModel unit tests and Qt Quick tests) by the implementation agent. Steps 6–10 are not
+done; every new user-visible string is marked translatable in English only (`update_translations` was not run, so
+`check_translations` reports stale catalogs until step 10).
+
+**What was built**
+
+- Shell (ADR-0457 point 5, "a global page like Settings"): `DeviceTabListModel` keeps the open **global rows**
+  (Settings and every other global page, ≤ 4) after the device tabs; `AppViewModel::globalPage()` is the current row's
+  page id, `openGlobalPage(id)` opens a row like Settings, `closeGlobal(id)` closes it; `Main.qml` loads each open
+  global page (Settings keeps its own loader); the tab bar shows the page's icon (`PageListModel::icon`). The rail
+  shows the global pages as before (registry `global = true`).
+- Step 1: `viewmodels/sticker/sticker_tools_view_model.*` (page `sticker-tools`, "Tools", icon `more`, order 63,
+  transport `nfc`) with `qml/sticker/tools/ToolsPage.qml`: the tool list; "Scan many" and "History" are sub-pages
+  with Back (`currentTool`; both stay instantiated, their view models are children of the Tools view model, so state
+  survives page and tab switches); "Apply template" starts the wizard; "Debug tools" is listed only in Expert mode
+  (leaving Expert mode closes it).
+- Step 2: `sticker_templates_view_model.*` (global page `sticker-templates`, "STICKER templates", icon `copy`, order
+  95; setting `sticker/templatesDir`, empty = `<AppData>/templates` as the CLI; row in Settings → STICKER too) with
+  `TemplatesPage.qml` / `TemplateEditor.qml`; the editor is `StickerConfigViewModel` in **template mode**
+  (`StickerConfigViewModel(parent, TemplateForm)`: only `templateSectionFields`, the stored template as "read"
+  values, an emptied number / hex field leaves the template, alarm delete removes the rule, `templateValues()` =
+  `curateTemplate`). The template's alarms: `StickerAlarmWizard` registered a second time as
+  `sticker-template-alarm` (`WizardId::StickerTemplateAlarm`, `perTab = false`, the global wizard instance) on the
+  editor's form; an open one counts as unsaved changes (ADR-0456). "Apply template": `wizard/sticker_apply_template_
+  wizard.*` (`WizardId::StickerApplyTemplate`, per tab): Choose (Choice step) → Read → Review → Write → Result,
+  embedded control `qml/sticker/tools/ApplyTemplateStep.qml`; the differences and the write are shared with the
+  batch in `sticker/sticker_template_apply.*` (alarms of the device the template removes are listed as "Removed").
+- Step 3: `sticker_batch_view_model.*` + `BatchTool.qml`. The scan reads with its own `StickerTabViewModel` (the
+  "engine", the tab's services via the new `StickerTabViewModel::hooks()`), so STICKERs placed during the scan never
+  open tabs; Start takes the tab's open session (`takeSession` / `adopt`), Stop gives it back when the tab's own
+  STICKER is on the reader, else cancels the engine's session (non-blocking). The tab is busy while scanning.
+- Step 4: `StickerConfigViewModel::exportToFile / importFromFile` (`ConfigPage.qml` bar: "Export…", "Import…",
+  native file dialogs; the import's migration notes as a banner).
+- Step 5: `sticker_history_view_model.*` (+ `StickerHistoryTableModel`, `StickerHistorySeriesModel`), `HistoryTool.qml`,
+  `HistoryChart.qml` (`QtQuick.Shapes` `PathPolyline`; the module is already deployed, `HWIO_LINUX_QML_MODULES`).
+- Tests: `app/gui/tests/viewmodels/sticker_tools_test.cpp` (12 tests) and `app/gui/tests/tst_sticker_tools.qml`.
+- Backend: `WizardId::StickerTemplateAlarm`, `WizardId::StickerApplyTemplate` (`libs/core` error.h / json.cpp).
+
+**Small choices (following existing patterns)**
+
+- "New from a STICKER" / "from its configuration form" on the device-less global page use a chooser of the open
+  STICKER tabs (default: the first STICKER tab). "Empty" opens the editor; an empty template cannot be saved (Manager).
+- The template editor's Back with unsaved changes asks with `ConfirmDialog` Discard / Stay (the 0042 guard pattern).
+- Apply template always writes with `save` (the STICKER restarts), as the Configuration page has only "Save to
+  device" (plan 0042 decision); the review lists every template field (changed first); nothing changed → "Close".
+- Config export writes the configuration **read** from the STICKER (not unsaved form edits); every export uses
+  `allExportSections()` (never the LoRaWAN-only shape with keys). Import picks the entry as `hwio sticker config set
+  --from` (the serial, else the only entry) and changes the form only.
+- Batch reads basic info + `get_config` per STICKER (as `hwio sticker batch`; no `get_info`); an unknown STICKER is
+  listed as "Not in the key file"; a full list (1000) stops adding rows.
+- History Cancel stops between pages (the page in flight is dropped; the session is not stopped); times are local
+  `yyyy-MM-dd HH:mm:ss` (relative "+N s" when the clock is not synchronised); charts are evenly sampled to ≤ 500
+  points.
+- The debug tools entry opens a sub-page with a placeholder text until step 9.
+- In template mode the alarm wizard and the history checklist offer the built-in sensors only (a template carries no
+  1-Wire sensor types); the Manager offers every channel there.
+
+**Open questions (not decided; nothing implemented beyond the above)**
+
+1. `WizardLauncher` refuses every per-tab wizard while **any** global wizard is open (ADR-0391's rule for the setup
+   wizard) and shows the setup-wizard toast. While a template's alarm wizard runs on the global instance, per-tab
+   wizards (e.g. a tab's alarm wizard, Apply template) are refused with that text. Narrow the rule to the setup
+   wizard?
+2. Batch vs. the automatic re-read of ADR-0459 (implemented in parallel): while the batch engine holds the reader the
+   tab has no session; a re-read started by the tab would be refused (`nfc.reader_in_use`). After Stop with another
+   STICKER on the reader the tab stays "Not on the reader" until "Read again".
+3. A choosing tab's NFC picker does not see the batch engine's session as "In use (tab N)".
+4. Template editor: alarm and history-channel choices for 1-Wire slots (see above) — offer every registry type?
+5. Template import of a file whose name exists replaces that template (`TemplateStore::importFile` semantics).
