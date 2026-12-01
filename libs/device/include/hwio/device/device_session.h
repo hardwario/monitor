@@ -136,6 +136,10 @@ struct SessionOptions {
     // M6 (plan/features/0013): the RTT control block address passed to RTT start (rttt's
     // --address); nullopt = the library searches for it. setRttAddress() changes it (sticky).
     std::optional<std::uint32_t> rttAddress = std::nullopt;
+    // Plan 0058 (ADR-0410): the wake window of a target that may sleep (TargetProfile::wakeRetry,
+    // the STICKER): nullopt = the target's own (60 s); the CLI's --wait-for-wake. At most
+    // maxWakeWindow (usage.invalid_argument); ignored for targets without a wake window.
+    std::optional<std::chrono::seconds> wakeWindow = std::nullopt;
 };
 
 // Option ranges checked by open() (usage.invalid_argument). The speed range is pylink's

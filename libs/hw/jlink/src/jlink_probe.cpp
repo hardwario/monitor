@@ -406,6 +406,13 @@ bool JLinkProbe::isNetworkProbe(std::uint32_t serialNumber) {
     return network;
 }
 
+void JLinkProbe::selectConnectUnderReset(bool enabled) {
+    const std::string_view command = enabled ? connectUnderResetCommand : normalResetCommand;
+    const std::string result = m_api.execCommand(command);
+    qCInfo(log::lcJLink).noquote()
+        << toQString(command) << (result.empty() ? QString() : ": " + toQString(result));
+}
+
 Status JLinkProbe::reset(bool halt) {
     m_api.setResetDelay(m_timing.resetDelayMs);
     const int result = m_api.reset();

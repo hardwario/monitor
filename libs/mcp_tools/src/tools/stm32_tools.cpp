@@ -55,7 +55,7 @@ constexpr const char* infoDescription =
     "Identify the STM32 chip behind the probe (read only, no halt): DEV_ID, REV_ID, flash size, "
     "read-out protection level (rdp 0, 1 = protected, unlock possible; 2 = permanent) and whether "
     "it is the device's selected chip (`matches`; `chip` is the matching curated part id). J-Link "
-    "only; for STM32 targets (the STM32 chip device, CHESTER `lrw`).";
+    "only; for STM32 targets (the STM32 chip device, CHESTER `lrw`, STICKER `app`).";
 
 constexpr const char* flashDescription =
     "Flash an STM32 chip: `path` is an absolute path to an Intel HEX (.hex) or raw binary (.bin) "
@@ -63,17 +63,22 @@ constexpr const char* flashDescription =
     "must be the device's selected chip (else target.wrong_chip) and not read-out protected "
     "(else target.protected: see stm32_unlock). erase_all erases the whole chip (flash and data "
     "EEPROM) first; allow_eeprom lets the file write the data EEPROM. Programmed, verified and "
-    "reset. Needs the user's permission (flash; erase with erase_all). J-Link only.";
+    "reset. Needs the user's permission (flash; erase with erase_all). J-Link only. erase_all is "
+    "refused (mcp.tool_not_allowed) on a STICKER and on STM32WL chips; a STICKER image must not "
+    "write its identity range 0x0803C000-0x0803FFFF (firmware.out_of_range).";
 
 constexpr const char* eraseDescription =
     "Erase the whole STM32 chip (flash and data EEPROM; the firmware is gone). Needs the user's "
-    "permission (erase). J-Link only.";
+    "permission (erase). J-Link only. Refused (mcp.tool_not_allowed) on a STICKER and on STM32WL "
+    "chips: it would destroy a STICKER's serial number and keys (use `erase` with scope \"code\" "
+    "on a STICKER).";
 
 constexpr const char* unlockDescription =
     "Remove read-out protection level 1 of an STM32 chip. The chip then ERASES its whole flash "
     "and data EEPROM; the firmware on it is lost and cannot be read before. Level 2 cannot be "
     "removed (target.permanently_protected). Requires confirm=true AND the user's permission "
-    "(erase); takes up to 60 s. J-Link only.";
+    "(erase); takes up to 60 s. J-Link only. Refused (mcp.tool_not_allowed) on a STICKER and on "
+    "STM32WL chips.";
 
 constexpr OperationSettings programSettings(std::string_view tool) {
     return OperationSettings{
@@ -354,6 +359,11 @@ hwio::Status addFlash(hwio::mcp::Registry& registry, ToolsContext& context) {
                 if (hwio::Status stm32 = requireStm32(**target); !stm32) {
                     return failed(std::move(stm32).error());
                 }
+                // Plan 0058 (ADR-0452): before the file is read and before any consent.
+                if (args.value(QStringLiteral("erase_all")).toBool() &&
+                    (*target)->refuseFullEraseOverMcp) {
+                    return failed(fullEraseRefused(**target, "stm32_flash"));
+                }
                 std::optional<std::uint32_t> address;
                 if (args.contains(QStringLiteral("address"))) {
                     address = addressOf(args.value(QStringLiteral("address")));
@@ -395,6 +405,10 @@ hwio::Status addErase(hwio::mcp::Registry& registry, ToolsContext& context) {
                    const hwio::mcp::ToolLimits&) -> hwio::Result<SimpleOperation> {
                     if (hwio::Status stm32 = requireStm32(target); !stm32) {
                         return std::unexpected(std::move(stm32).error());
+                    }
+                    // Plan 0058 (ADR-0452): stm32_erase always erases the whole chip.
+                    if (target.refuseFullEraseOverMcp) {
+                        return std::unexpected(fullEraseRefused(target, "stm32_erase"));
                     }
                     const std::string id(target.id);
                     const TargetProfile* chosen = &target;
@@ -448,6 +462,10 @@ hwio::Status addUnlock(hwio::mcp::Registry& registry, ToolsContext& context) {
                    const hwio::mcp::ToolLimits&) -> hwio::Result<SimpleOperation> {
                     if (hwio::Status stm32 = requireStm32(target); !stm32) {
                         return std::unexpected(std::move(stm32).error());
+                    }
+                    // Plan 0058 (ADR-0452): an unlock erases the whole chip.
+                    if (target.refuseFullEraseOverMcp) {
+                        return std::unexpected(fullEraseRefused(target, "stm32_unlock"));
                     }
                     const std::string id(target.id);
                     const TargetProfile* chosen = &target;

@@ -119,6 +119,16 @@ public:
     // done, returned as Current) and the result is not verified (plan 0060 B4, ADR-0428).
     [[nodiscard]] Result<FirmwareUpdateResult> updateFirmware();
 
+    // Plan 0058 (ADR-0410): selects the J-Link reset strategy "reset pin" for a connect under reset
+    // (`enabled`; the next connect() and reset() go through the target's RESET pin) or the normal
+    // strategy again. UNVERIFIED until Phase 0 P0.3: the command string and whether it holds the
+    // chip in reset while connecting are to be confirmed on a STICKER (connectUnderResetCommand).
+    void selectConnectUnderReset(bool enabled);
+    // `JLINKARM_ExecCommand` strings of selectConnectUnderReset() (J-Link reset types of Cortex-M:
+    // 0 normal, 2 reset pin).
+    static constexpr std::string_view connectUnderResetCommand = "SetResetType = 2";
+    static constexpr std::string_view normalResetCommand = "SetResetType = 0";
+
     // Resets the target; `halt` = false lets the CPU run again. Errors: target.connect_failed.
     [[nodiscard]] Status reset(bool halt);
     [[nodiscard]] Status halt();

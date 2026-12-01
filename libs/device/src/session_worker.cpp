@@ -1131,6 +1131,86 @@ private:
         }
     }
 
+    // Plan 0058 (ADR-0410): the wake window of `target` (0 = none): SessionOptions::wakeWindow
+    // for a target that declares one (TargetProfile::wakeRetry), else its wakeRetry.
+    [[nodiscard]] std::chrono::seconds wakeWindowOf(const TargetProfile& target) const {
+        if (target.wakeRetry.count() <= 0) {
+            return std::chrono::seconds(0);
+        }
+        return m_config.wakeWindow.value_or(target.wakeRetry);
+    }
+
+    // Plan 0058 (ADR-0410): after the failed connect of a target that may sleep (a release
+    // STICKER in Stop2): one connect under reset (ConnectUnderReset::Fallback, unverified until
+    // Phase 0 P0.3; the normal reset strategy is restored when it fails), then the wake window -
+    // ProgramPhase::WaitingForWake with the elapsed / total seconds and one connect attempt a
+    // second until the chip answers, the window ends or the operation is cancelled. A missing
+    // supply during the window (the battery is out) is part of waiting. `failed` is returned as
+    // it is for any other error or target.
+    [[nodiscard]] Status wakeTarget(OperationRun& run, Status failed) {
+        const TargetProfile& target = run.target;
+        if (failed || failed.error().code != ErrorCode::TargetConnectFailed || !m_probe ||
+            !m_probe->isOpen()) {
+            return failed;
+        }
+        if (target.connectUnderReset == ConnectUnderReset::Fallback) {
+            flashLog(std::format("{} does not answer; one connect under reset", target.id));
+            m_probe->selectConnectUnderReset(true);
+            Status underReset = connectDevice(target, target.jlinkDevice, run.stop, 1);
+            if (underReset) {
+                m_fatal = false;
+                return underReset;
+            }
+            m_probe->selectConnectUnderReset(false);
+            if (underReset.error().code == ErrorCode::Cancelled) {
+                return underReset;
+            }
+        }
+        const std::chrono::seconds window = wakeWindowOf(target);
+        if (window.count() <= 0) {
+            return failed;
+        }
+        flashLog(std::format("{} does not answer; waiting up to {} s for it to wake", target.id,
+                             window.count()));
+        const auto start = clock().now();
+        Status last = std::move(failed);
+        while (true) {
+            const auto elapsed =
+                std::chrono::duration_cast<std::chrono::seconds>(clock().now() - start);
+            if (elapsed >= window) {
+                break;
+            }
+            run.reporter.update(
+                firmware::ProgramProgress{.phase = ProgramPhase::WaitingForWake,
+                                          .done = static_cast<std::uint64_t>(elapsed.count()),
+                                          .total = static_cast<std::uint64_t>(window.count())});
+            if (!clock().sleepFor(std::chrono::seconds(1), run.stop)) {
+                return fail(ErrorCode::Cancelled);
+            }
+            Status attempt = connectDevice(target, target.jlinkDevice, run.stop, 1);
+            if (attempt) {
+                m_fatal = false;
+                flashLog(std::format(
+                    "{} answered after {} s", target.id,
+                    std::chrono::duration_cast<std::chrono::seconds>(clock().now() - start)
+                        .count()));
+                return attempt;
+            }
+            const ErrorCode code = attempt.error().code;
+            if (code != ErrorCode::TargetConnectFailed && code != ErrorCode::TargetNoPower) {
+                return attempt;
+            }
+            last = std::move(attempt);
+        }
+        Error error = std::move(last).error();
+        setText(error, ErrorText::Suggestion, "hwio::device",
+                QT_TRANSLATE_NOOP("hwio::device",
+                                  "The %1 may be asleep: remove the battery and insert it again, "
+                                  "then try again. Check the J-Link cable and the battery."),
+                {targetDisplayNameText(target)});
+        return std::unexpected(std::move(error));
+    }
+
     // Connecting (after SwitchingTarget for another target): probe and target ready, programmer
     // created. A target that does not connect may be read-back protected: its CTRL-AP is asked.
     [[nodiscard]] Status prepareOperation(OperationRun& run, bool requireTarget) {
@@ -1139,6 +1219,9 @@ private:
         }
         Status prepared = prepareProbe(run.target, requireTarget, run.stop);
         run.reporter.phase(ProgramPhase::Connecting);
+        if (!prepared && requireTarget) {
+            prepared = wakeTarget(run, std::move(prepared)); // plan 0058 (ADR-0410)
+        }
         if (m_api && m_probe && m_probe->isOpen()) {
             run.programmer.emplace(*m_api, *m_probe, clock(), programmerConfigFor(run.target));
             run.context.programmer = &*run.programmer;
@@ -1298,7 +1381,18 @@ private:
     // not connect is asked through the CTRL-APs. Only probe-level errors fail the operation.
     [[nodiscard]] Status runIdentify(OperationRun& run, OperationResult& result) {
         m_probeTarget = nullptr;
-        if (Status prepared = prepareProbe(run.target, false, run.stop); !prepared) {
+        if (wakeWindowOf(run.target).count() > 0) {
+            // Plan 0058 (ADR-0410): a target that may sleep (STICKER) is connected like for any
+            // other operation, with the wake window; a target that never answers fails here.
+            Status prepared = prepareProbe(run.target, true, run.stop);
+            run.reporter.phase(ProgramPhase::Connecting);
+            if (!prepared) {
+                prepared = wakeTarget(run, std::move(prepared));
+            }
+            if (!prepared) {
+                return prepared;
+            }
+        } else if (Status prepared = prepareProbe(run.target, false, run.stop); !prepared) {
             return prepared;
         }
         run.reporter.phase(ProgramPhase::Connecting);
@@ -1391,8 +1485,10 @@ private:
         const bool withImage =
             command.kind == OperationKind::Recover && target.recoverImage != RecoverImage::None;
         OperationReporter reporter(command.kind,
-                                   plannedPhases(command.kind, crossTarget, withImage), clock(),
-                                   m_config.timing.progressInterval,
+                                   wakeWindowOf(target).count() > 0
+                                       ? plannedPhasesWithWake(command.kind, crossTarget)
+                                       : plannedPhases(command.kind, crossTarget, withImage),
+                                   clock(), m_config.timing.progressInterval,
                                    [this, id = command.id](const OperationProgress& progress) {
                                        emitProgress(id, progress);
                                    });
@@ -1457,6 +1553,10 @@ private:
         }
         if (keepRtt && outcome) {
             noteHaltState(command.kind);
+        }
+        // Plan 0058 (ADR-0410): a target that sleeps cannot sleep while the probe is attached.
+        if (outcome && command.kind == OperationKind::Flash && wakeWindowOf(target).count() > 0) {
+            result.hint = OperationHint::DisconnectProbe;
         }
         result.status = std::move(outcome);
         if (!sessionStop.stop_requested() && !keepRtt) {

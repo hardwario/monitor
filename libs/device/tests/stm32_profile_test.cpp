@@ -7,6 +7,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -132,7 +133,10 @@ TEST(Stm32Profile, Stm32L0PartTable) {
                  .eeprom = 6144,
                  .ramKib = 20},
     };
-    ASSERT_EQ(stm32Parts().size(), table.size());
+    // Plan 0058: the STM32WL part follows the STM32L0 parts (sticker_profile_test.cpp).
+    ASSERT_EQ(std::ranges::count_if(
+                  stm32Parts(), [](const auto& part) { return part.id.starts_with("stm32l0"); }),
+              static_cast<std::ptrdiff_t>(table.size()));
     for (const Expected& row : table) {
         const auto* part = findStm32PartById(row.id);
         ASSERT_NE(part, nullptr) << row.id;

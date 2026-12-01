@@ -66,7 +66,7 @@ namespace fs = std::filesystem;
 
 constexpr std::string_view profileId = "chester";
 constexpr std::string_view targetId = "app";
-const char* const powerCycleTip =
+constexpr std::string_view powerCycleTipText =
     "TIP: After a J-Link connection, power-cycle the device; otherwise the CPU stays in debug "
     "mode with increased power consumption.";
 
@@ -97,6 +97,13 @@ const device::TargetProfile& chesterApp() {
     return *device::findTarget(*profile, targetId);
 }
 
+constexpr ConsoleTarget chesterConsole{
+    .profileId = profileId, .targetId = targetId, .endTip = powerCycleTipText};
+
+const device::TargetProfile& consoleTargetOf(const ConsoleTarget& target) {
+    return *device::findTarget(*device::ProfileRegistry::find(target.profileId), target.targetId);
+}
+
 } // namespace
 
 Result<device::SessionOptions> appConsoleSessionOptions(const ProbeOptions& group,
@@ -104,11 +111,19 @@ Result<device::SessionOptions> appConsoleSessionOptions(const ProbeOptions& grou
                                                         bool autoReconnect, bool reset,
                                                         const std::string& consoleFile,
                                                         bool consoleFileGiven) {
+    return consoleSessionOptions(chesterConsole, group, own, latencyMs, autoReconnect, reset,
+                                 consoleFile, consoleFileGiven);
+}
+
+Result<device::SessionOptions>
+consoleSessionOptions(const ConsoleTarget& target, const ProbeOptions& group,
+                      const ProbeOptions& own, int latencyMs, bool autoReconnect, bool reset,
+                      const std::string& consoleFile, bool consoleFileGiven) {
     device::SessionOptions options;
-    options.profile = device::ProfileRegistry::find(profileId);
-    options.targetId = targetId;
+    options.profile = device::ProfileRegistry::find(target.profileId);
+    options.targetId = target.targetId;
     options.probeSn = serialNumberOf(group, own);
-    auto speed = speedOf(group, own, chesterApp().defaultSpeedKhz);
+    auto speed = speedOf(group, own, consoleTargetOf(target).defaultSpeedKhz);
     if (!speed) {
         return std::unexpected(std::move(speed).error());
     }
@@ -142,7 +157,8 @@ void warnAboutSlowSpeed(const Context& context, std::optional<int> speedKhz) {
 // ---- console --------------------------------------------------------------------------------
 
 Result<CommandResult> console(const Context& context, const GlobalOptions& globals,
-                              const ProbeOptions& group, const ConsoleOptions& options) {
+                              const ProbeOptions& group, const ConsoleOptions& options,
+                              const ConsoleTarget& target) {
     if (!options.coredumpFile.empty()) {
         qCWarning(lcCli) << "--coredump-file is accepted for compatibility and has no effect";
     }
@@ -151,9 +167,9 @@ Result<CommandResult> console(const Context& context, const GlobalOptions& globa
         return std::unexpected(std::move(location).error());
     }
     device::SessionRegistry registry;
-    auto sessionOpts =
-        appConsoleSessionOptions(group, options.probe, options.latencyMs, options.autoReconnect,
-                                 options.reset, options.consoleFile, options.consoleFileGiven);
+    auto sessionOpts = consoleSessionOptions(target, group, options.probe, options.latencyMs,
+                                             options.autoReconnect, options.reset,
+                                             options.consoleFile, options.consoleFileGiven);
     if (!sessionOpts) {
         return std::unexpected(std::move(sessionOpts).error());
     }
@@ -184,7 +200,7 @@ Result<CommandResult> console(const Context& context, const GlobalOptions& globa
         }
         return error;
     };
-    view.printStatus(std::format("Connecting to {} at {}...", chesterApp().jlinkDevice,
+    view.printStatus(std::format("Connecting to {} at {}...", consoleTargetOf(target).jlinkDevice,
                                  jlink::speedDetail(speed)));
     if (const Status connected =
             waitForConsoleConnection(consoleContext, **session, view, options.autoReconnect,
@@ -198,27 +214,28 @@ Result<CommandResult> console(const Context& context, const GlobalOptions& globa
     ui.linger =
         std::chrono::milliseconds(static_cast<std::int64_t>(options.lingerSeconds * 1000.0));
     if (interactive) {
-        ui.historyFile = options.historyFile.empty()
-                             ? device::CommandHistory::defaultFile(profileId, targetId)
-                             : fs::path(toQString(options.historyFile).toStdU16String());
+        ui.historyFile =
+            options.historyFile.empty()
+                ? device::CommandHistory::defaultFile(target.profileId, target.targetId)
+                : fs::path(toQString(options.historyFile).toStdU16String());
         // Plan 0021 (ADR-0170): the console settings shared with the GUI.
         auto settings = Settings::openDefault();
         ui.suggestions =
             !options.noSuggestions && (!settings || settings->get(device::suggestionsSetting));
         // Plan 0025 (ADR-0186).
-        ui.sensitivePrefixes = device::sensitivePrefixesOf(profileId, targetId);
+        ui.sensitivePrefixes = device::sensitivePrefixesOf(target.profileId, target.targetId);
         ui.rememberCommands = !settings || settings->get(device::rememberCommandsSetting);
     }
     std::optional<ConsoleLearning> learning;
     if (interactive) {
         auto settings = Settings::openDefault();
-        learning.emplace(**session, profileId, targetId,
+        learning.emplace(**session, target.profileId, target.targetId,
                          !settings || settings->get(device::readCommandsOnConnectSetting),
                          device::CommandTreeCache::defaultDirectory());
         ui.learner = &learning->learner();
     } else if (!options.consoleFileGiven) {
         // Plan 0028 (D7): `info show` names the generated console file also without a terminal.
-        learning.emplace(**session, profileId, targetId, false,
+        learning.emplace(**session, target.profileId, target.targetId, false,
                          device::CommandTreeCache::defaultDirectory(), false);
     }
     const Status status = runConsole(consoleContext, **session, view, ui);
@@ -229,7 +246,8 @@ Result<CommandResult> console(const Context& context, const GlobalOptions& globa
     if (!status) {
         return std::unexpected(withReason(status.error()));
     }
-    return CommandResult{.data = QJsonValue(), .humanText = powerCycleTip, .streamed = true};
+    return CommandResult{
+        .data = QJsonValue(), .humanText = std::string(target.endTip), .streamed = true};
 }
 
 // ---- command --------------------------------------------------------------------------------
@@ -416,17 +434,12 @@ Result<std::optional<int>> parseJLinkSpeed(std::string_view text) {
     return std::optional<int>(kiloHertz);
 }
 
-void registerChesterCommands(CLI::App& app, CommandSlot& slot, const GlobalOptions& globals) {
-    CLI::App* chester = app.add_subcommand("chester", "HARDWARIO CHESTER");
-    chester->require_subcommand(1);
-    CLI::App* appGroup = chester->add_subcommand("app", "Application SoC commands");
-    appGroup->require_subcommand(1);
-    auto group = std::make_shared<ProbeOptions>();
-    addProbeOptions(*appGroup, *group);
-
-    // console
+void registerConsoleCommand(CLI::App& targetGroup, const std::shared_ptr<ProbeOptions>& group,
+                            CommandSlot& slot, const GlobalOptions& globals,
+                            const ConsoleTarget& target) {
+    CLI::App* appGroup = &targetGroup;
     auto consoleOptions = std::make_shared<ConsoleOptions>();
-    consoleOptions->latencyMs = chesterApp().defaultLatencyMs;
+    consoleOptions->latencyMs = consoleTargetOf(target).defaultLatencyMs;
     CLI::App* consoleCommand = appGroup->add_subcommand(
         "console", "Start the interactive console for the shell and the device log");
     consoleCommand->add_flag("--reset", consoleOptions->reset,
@@ -462,12 +475,24 @@ void registerChesterCommands(CLI::App& app, CommandSlot& slot, const GlobalOptio
                              "Interactive mode: no hints from the command history (overrides the "
                              "setting console/suggestions for this run)");
     addProbeOptions(*consoleCommand, consoleOptions->probe);
-    consoleCommand->callback([&slot, &globals, group, consoleOptions, consoleFile] {
+    consoleCommand->callback([&slot, &globals, group, consoleOptions, consoleFile, target] {
         consoleOptions->consoleFileGiven = consoleFile->count() > 0;
-        slot.command = [&globals, group, consoleOptions](const Context& context) {
-            return console(context, globals, *group, *consoleOptions);
+        slot.command = [&globals, group, consoleOptions, target](const Context& context) {
+            return console(context, globals, *group, *consoleOptions, target);
         };
     });
+}
+
+void registerChesterCommands(CLI::App& app, CommandSlot& slot, const GlobalOptions& globals) {
+    CLI::App* chester = app.add_subcommand("chester", "HARDWARIO CHESTER");
+    chester->require_subcommand(1);
+    CLI::App* appGroup = chester->add_subcommand("app", "Application SoC commands");
+    appGroup->require_subcommand(1);
+    auto group = std::make_shared<ProbeOptions>();
+    addProbeOptions(*appGroup, *group);
+
+    // console
+    registerConsoleCommand(*appGroup, group, slot, globals, chesterConsole);
 
     // command
     auto commandOptions = std::make_shared<CommandOptions>();

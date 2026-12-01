@@ -102,7 +102,7 @@ TEST_F(Stm32Cli, ChipsListsTheCuratedParts) {
         hwio({QStringLiteral("--json"), QStringLiteral("stm32"), QStringLiteral("chips")});
     ASSERT_EQ(result.exitCode, 0) << result.err;
     const QJsonArray chips = finalData(result).value(QStringLiteral("chips")).toArray();
-    ASSERT_EQ(chips.size(), 9);
+    ASSERT_EQ(chips.size(), 10); // plan 0058: + stm32wle5-256k (sticker_app_e2e_test.cpp)
     EXPECT_EQ(chips.at(5).toObject().value(QStringLiteral("id")).toString(),
               QStringLiteral("stm32l0-cat3-64k"));
     EXPECT_EQ(chips.at(5).toObject().value(QStringLiteral("devId")).toInt(), 0x417);

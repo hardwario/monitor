@@ -1,6 +1,7 @@
 #include "hwio/device/profile.h"
 
 #include "hwio/core/error.h"
+#include "hwio/core/json.h"
 #include "hwio/core/localized_text.h"
 #include "hwio/core/result.h"
 #include "hwio/device/line_assembler.h"
@@ -455,9 +456,65 @@ Status checkStm32FlashWrite(const TargetProfile& target, const firmware::Address
 
 } // namespace
 
+bool erasesWholeChip(const TargetProfile& target, EraseScope scope) noexcept {
+    return scope == EraseScope::All ||
+           (target.vendor == ChipVendor::Stm32 && target.preserved.empty());
+}
+
+bool destroysIdentity(const TargetProfile& target) noexcept { return !target.preserved.empty(); }
+
+std::optional<firmware::AddressRange> mcpUnreadableOverlap(const TargetProfile& target,
+                                                           std::uint32_t address,
+                                                           std::size_t size) noexcept {
+    const firmware::AddressRange requested{.start = address, .end = std::uint64_t{address} + size};
+    for (const firmware::AddressRange& range : target.mcpUnreadable) {
+        if (requested.overlaps(range)) {
+            return range;
+        }
+    }
+    return std::nullopt;
+}
+
+Status checkUnlockAvailable(const TargetProfile& target) {
+    if (target.vendor != ChipVendor::Stm32 || !target.stm32) {
+        return std::unexpected(
+            makeError(ErrorCode::UsageInvalidArgument, "unlock needs an STM32 target"));
+    }
+    if (target.stm32->unlockVerified) {
+        return {};
+    }
+    // ADR-0454: the default texts of target.unlock_not_available name STM32WL (the only family
+    // without a verified sequence).
+    return std::unexpected(
+        makeError(ErrorCode::TargetUnlockNotAvailable,
+                  std::format("{} ({}): the RDP level 1 -> 0 sequence is not verified on hardware",
+                              target.id, target.stm32->family)));
+}
+
 Status checkFlashWrite(const TargetProfile& target, std::uint32_t address, std::size_t size,
                        bool allowUicr) {
     const firmware::AddressRange range{.start = address, .end = std::uint64_t{address} + size};
+    // Plan 0058 (ADR-0407, D9): the identity ranges first, whatever else the write would touch.
+    for (const firmware::AddressRange& kept : target.preserved) {
+        if (!range.overlaps(kept)) {
+            continue;
+        }
+        Error error = makeError(ErrorCode::FirmwareOutOfRange,
+                                std::format("segment {} overlaps the preserved range {}",
+                                            rangeText(range), rangeText(kept)));
+        const LocalizedText name = targetDisplayNameText(target);
+        setText(error, ErrorText::Message, "hwio::device",
+                QT_TRANSLATE_NOOP("hwio::device",
+                                  "This file would overwrite the %1's identity and settings "
+                                  "(%2-%3). Use a %1 firmware image."),
+                {name, toQString(std::format("0x{:08X}", kept.start)),
+                 toQString(std::format("0x{:08X}", kept.end - 1))});
+        setText(error, ErrorText::Suggestion, "hwio::device",
+                QT_TRANSLATE_NOOP("hwio::device",
+                                  "Use the prepared firmware or an image built for the %1."),
+                {name});
+        return std::unexpected(std::move(error));
+    }
     if (target.vendor == ChipVendor::Stm32) {
         return checkStm32FlashWrite(target, range, allowUicr);
     }

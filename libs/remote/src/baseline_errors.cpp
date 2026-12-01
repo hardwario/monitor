@@ -163,6 +163,8 @@ constexpr std::array mappings{
     Mapping{.code = ErrorCode::StickerOutcomeUnknown, .baseline = "target.connect_failed"},
     Mapping{.code = ErrorCode::CryptoAuthFailed, .baseline = "internal.unexpected"},
     Mapping{.code = ErrorCode::StickerFirmwareNotAnswering, .baseline = "target.connect_failed"},
+    // Plan 0058 (ADR-0454): as target.unlock_failed.
+    Mapping{.code = ErrorCode::TargetUnlockNotAvailable, .baseline = "target.recover_failed"},
 };
 
 } // namespace

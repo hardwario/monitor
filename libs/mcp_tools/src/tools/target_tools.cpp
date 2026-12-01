@@ -651,6 +651,12 @@ hwio::Status addReadMemory(hwio::mcp::Registry& registry, ToolsContext& context)
                 const auto length =
                     static_cast<std::size_t>(args.value(QStringLiteral("length")).toInteger());
                 const AccessWidth width = widthOf(args);
+                // Plan 0058 (ADR-0458): a STICKER's keys are never read, inline or to a file.
+                if (hwio::Status readable =
+                        checkMemoryReadable(**target, address, length, "read_memory");
+                    !readable) {
+                    return failed(std::move(readable).error());
+                }
                 if (args.contains(QStringLiteral("to_file"))) {
                     if (context.options().memoryDumpDirectory.empty()) {
                         // The default cache folder is created on first use; a --dump-dir
@@ -859,6 +865,12 @@ hwio::Status addPibAndUicr(hwio::mcp::Registry& registry, ToolsContext& context)
                             const std::string id(target.id);
                             const auto address =
                                 static_cast<std::uint32_t>(hwio::device::pibRange(target).start);
+                            // Plan 0058 (ADR-0458): on an STM32 target the PIB address is 0.
+                            if (hwio::Status readable = checkMemoryReadable(
+                                    target, address, hwio::device::pibSize, name);
+                                !readable) {
+                                return std::unexpected(std::move(readable).error());
+                            }
                             return SimpleOperation{
                                 .settings = readSettings(name),
                                 .consent = {},

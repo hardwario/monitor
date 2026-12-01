@@ -115,6 +115,16 @@ Result<const TargetProfile*> validate(const SessionOptions& options) {
                 {minLatencyMs, maxLatencyMs}),
             std::to_string(options.latencyMs)));
     }
+    // Plan 0058 (ADR-0410): the wake window is bounded.
+    if (options.wakeWindow &&
+        (options.wakeWindow->count() < 0 || *options.wakeWindow > maxWakeWindow)) {
+        return std::unexpected(invalidOption(
+            localizedText("hwio::device",
+                          QT_TRANSLATE_NOOP("hwio::device",
+                                            "The wake window must be between 0 and %1 seconds."),
+                          {static_cast<qlonglong>(maxWakeWindow.count())}),
+            std::to_string(options.wakeWindow->count())));
+    }
     return target;
 }
 
@@ -283,6 +293,7 @@ Result<std::unique_ptr<DeviceSession>> SessionInternals::open(SessionRegistry& r
         jlink::rttAttachDeadline(options.speedKhz, hooks.timing.rtt.attachDeadline);
     config.cycles = std::move(hooks.cycles);
     config.rttAddress = options.rttAddress;
+    config.wakeWindow = options.wakeWindow;
     if (!options.consoleFile || !options.consoleFile->empty()) {
         config.consoleFile = ConsoleFileConfig{.explicitFile = options.consoleFile,
                                                .directory = registry.options().consoleDirectory,

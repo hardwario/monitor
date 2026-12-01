@@ -291,7 +291,8 @@ TEST_F(ProbePickerTest, OneProfileAndTheConsoleTarget) {
     const auto app = makeApp();
     ProbePickerViewModel& picker = *app->currentTabViewModel()->picker();
     EXPECT_EQ(picker.profileId(), QStringLiteral("chester"));
-    ASSERT_EQ(ProbePickerViewModel::profiles().size(), 2);
+    // Plan 0058: CHESTER, the STM32 chip and the STICKER (its J-Link target `app`).
+    ASSERT_EQ(ProbePickerViewModel::profiles().size(), 3);
     EXPECT_TRUE(ProbePickerViewModel::profileChoice());
     EXPECT_EQ(picker.profileName(), QStringLiteral("CHESTER"));
     EXPECT_EQ(picker.targetId(), QStringLiteral("app"));
@@ -313,7 +314,7 @@ TEST_F(ProbePickerTest, Stm32DeviceHasAChipChoice) {
     EXPECT_EQ(picker.profileName(), QStringLiteral("STM32 chip"));
     ASSERT_TRUE(picker.targetChoice());
     const QVariantList targets = picker.targets();
-    ASSERT_EQ(targets.size(), 9);
+    ASSERT_EQ(targets.size(), 10); // plan 0058: + stm32wle5-256k
     EXPECT_EQ(picker.targetId(), QStringLiteral("stm32l0-cat1-8k"));
     const QVariantMap s1 = targets.at(5).toMap();
     EXPECT_EQ(s1.value(QStringLiteral("id")).toString(), QStringLiteral("stm32l0-cat3-64k"));

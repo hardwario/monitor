@@ -26,6 +26,7 @@ hwio chester app info save                   # info show + config show into <ser
 hwio chester app flash firmware.hex          # flash the application firmware
 hwio chester lte flash                       # flash the HARDWARIO LTE firmware
 hwio chester lrw flash                       # flash lora-modem to the LoRaWAN module (guided)
+hwio sticker app flash                       # flash the STICKER firmware over J-Link
 hwio ble scan                                # CHESTER devices nearby
 hwio ble console -a F1:22:33:44:55:66        # the console over Bluetooth
 hwio --json chester app pib read | jq .data  # for scripts
@@ -267,7 +268,7 @@ application MCU is probably running: the error suggests `hwio chester app reset 
 <a id="stm32"></a>
 ## STM32 chips (`hwio stm32`)
 
-Flashes, erases, unlocks and resets an STM32L0 chip on the J-Link's SWD pins ([Flashing STM32
+Flashes, erases, unlocks and resets an STM32L0 or STM32WL chip on the J-Link's SWD pins ([Flashing STM32
 chips](flashing.md#stm32-chips)). Every command except `chips` needs `--chip ID`, the chip you expect; when the
 connected chip is another, the command fails with [`target.wrong_chip`](troubleshooting.md#target.wrong_chip) and
 names the chip it found.
@@ -294,12 +295,65 @@ protection level 1, `flash` and `erase` fail with [`target.protected`](troublesh
 run `hwio stm32 unlock` first. Level 2 ([`target.permanently_protected`](troubleshooting.md#target.permanently_protected))
 cannot be removed. The probe options (`-n`, `--jlink-speed`) work as for the CHESTER commands.
 
+`stm32wle5-256k` is a single-core STM32WLE5 / WLE4 with 256 KiB flash, for example the chip of a HARDWARIO STICKER.
+Connect a STICKER with [`hwio sticker app`](#sticker-app) instead: the generic chip does not know that its last
+16 KiB hold the STICKER's serial number and keys, and `erase` would wipe them. Unlocking an STM32WL chip is not
+available yet ([`target.unlock_not_available`](troubleshooting.md#target.unlock_not_available)).
+
 ```sh
 hwio stm32 chips
 hwio stm32 info --chip stm32l0-cat3-64k
 hwio stm32 flash --chip stm32l0-cat3-64k firmware.hex
 hwio stm32 flash --chip stm32l0-cat3-64k --address 0x08000000 firmware.bin
 hwio stm32 unlock --chip stm32l0-cat5-192k --yes
+```
+
+<a id="sticker-app"></a>
+## STICKER over J-Link (`hwio sticker app`)
+
+The STICKER's MCU (an STM32WLE5) on a J-Link connected to its 10-pin SWD connector (1.27 mm, pin 1 = VDD), with a
+charged battery in the STICKER. These commands do not use an NFC reader. Flashing erases only the flash pages the
+firmware touches: the STICKER keeps its serial number, keys and configuration (the `storage` range
+`0x0803C000`–`0x0803FFFF`, which no command except `erase --all` and `unlock` touches).
+
+| Command | Does | Asks first |
+|---|---|---|
+| `hwio sticker app info` | Shows DEV_ID, REV_ID, flash size and the read-out protection level (`rdp`); read only | no |
+| `hwio sticker app flash [--address ADDR] [--wait-for-wake SECONDS] [FILE]` | Flashes STICKER 2.0.0 release (downloaded from [hardwario/sticker-firmware](https://github.com/hardwario/sticker-firmware), SHA-256 verified, then cached) when no FILE is given, or a `.hex` / `.bin` file, and verifies it | no |
+| `hwio sticker app erase` | Erases the firmware (`0x08000000`–`0x0803BFFF`); the identity is kept | no |
+| `hwio sticker app erase --all [--yes]` | Erases the whole chip: the STICKER becomes factory-blank (serial number, secret key, claim token, LoRaWAN keys and configuration are lost; only HARDWARIO can provision it again) | yes, and says what is lost also with `--yes` |
+| `hwio sticker app unlock [--yes]` | Would remove read-out protection level 1 (factory-blank); **not available yet**: fails with [`target.unlock_not_available`](troubleshooting.md#target.unlock_not_available) | — |
+| `hwio sticker app reset [--halt]` | Resets the STICKER (`--halt`: and keeps the CPU halted) | no |
+| `hwio sticker app console` | The console of a STICKER with debug or provisioning firmware (shell on RTT, log); options as [`hwio chester app console`](#console). The release firmware has no console | no |
+
+| Option of `flash` | Meaning |
+|---|---|
+| `--address ADDR` | Start address of a `.bin` file (default: the flash start, `0x08000000`) |
+| `--wait-for-wake SECONDS` | How long to keep trying while the STICKER is asleep (0–300, default 60) |
+
+A file that would write the `storage` range is refused with
+[`firmware.out_of_range`](troubleshooting.md#firmware.out_of_range) ("This file would overwrite the STICKER's
+identity and settings"); there is no option to allow it, and no "erase the whole chip first".
+
+A STICKER with release firmware sleeps and does not answer on SWD. When the first connection fails, `hwio` tries
+once more with the J-Link reset strategy "reset pin" and then prints "The STICKER is asleep: remove the battery and
+insert it again" once and keeps trying once a second for `--wait-for-wake` seconds; the command continues as soon as
+the STICKER answers. After the window, it fails with [`target.connect_failed`](troubleshooting.md#target.connect_failed).
+After flashing, disconnect the J-Link and reinsert the battery: with the probe attached the STICKER cannot sleep and
+drains its battery (`--json`: `"hint": "disconnectProbe"`).
+
+The STICKER's debug console redacts the secret `config` values (`config secret-key`, `claim-token`, `vendor-token`,
+`lrw-nwkkey`, `radio-appkey`, `lrw-nwkskey`, `lrw-appskey`) and `settings vendor-reset` in the console file and
+leaves these commands out of the command history; the terminal shows them. The probe options (`-n`, `--jlink-speed`) work as for the CHESTER
+commands.
+
+```sh
+hwio sticker app info
+hwio sticker app flash                          # STICKER 2.0.0 release
+hwio sticker app flash hio-sticker-v2.0.0-debug.hex
+hwio sticker app flash --wait-for-wake 120
+hwio sticker app erase                          # firmware only, the identity is kept
+hwio sticker app console                        # debug firmware only
 ```
 
 ## Bluetooth LE (`hwio ble`)
@@ -352,7 +406,8 @@ them. See [Remote support](remote-support.md).
 
 ## STICKER over NFC (`hwio sticker`)
 
-The STICKER on an NFC reader ([STICKER over NFC](sticker-nfc.md)). Common options of every command: `--reader NAME`
+The STICKER on an NFC reader ([STICKER over NFC](sticker-nfc.md)). Its firmware is updated over J-Link with
+[`hwio sticker app`](#sticker-app). Common options of every command: `--reader NAME`
 (a part of the reader name; default: the only reader with a tag), `--keys FILE` (the key file; default
 `$HWIO_STICKER_KEYS`), `--serial N` (refuse another STICKER), `--wait S` (seconds to wait for a STICKER, default 25).
 Commands marked * ask before they run (`--yes` in scripts).
@@ -412,11 +467,12 @@ that of the first failed check.
 
 ## Confirmations
 
-`erase --all`, `lte erase`, `recover`, `stm32 erase`, `stm32 unlock`, `stm32 flash --erase-all`, `mem write`,
+`erase --all`, `lte erase`, `recover`, `stm32 erase`, `stm32 unlock`, `stm32 flash --erase-all`,
+`sticker app erase --all` (it prints what is lost also with `--yes`), `sticker app unlock`, `mem write`,
 `flash-write`, `jlink update-firmware` and `console history clear` ask `[y/N]` in a terminal. Without a terminal, or
 with `--json`, they do not ask: add `--yes`, otherwise they fail with
 [usage.confirmation_required](troubleshooting.md#usage.confirmation_required). `flash` (without `--erase-all`),
-`chester app erase` without `--all`, and `reset` never ask.
+`chester app erase` and `sticker app erase` without `--all`, and `reset` never ask.
 
 <kbd>Ctrl</kbd>+<kbd>C</kbd> cancels a running command cleanly (exit code 130); the probe is released.
 

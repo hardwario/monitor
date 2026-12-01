@@ -16,6 +16,8 @@ add_library(hwio_cli_impl STATIC
     src/nfc_support.h
     src/sticker_commands.cpp
     src/sticker_commands.h
+    src/sticker_app_commands.cpp
+    src/sticker_app_commands.h
     src/cli_app.cpp
     src/cli_app.h
     src/cli_log.cpp

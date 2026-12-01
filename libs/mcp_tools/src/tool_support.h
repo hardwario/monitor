@@ -74,8 +74,33 @@ namespace hwio::mcp::tools::detail {
 
 // `line` as an AI client may see it: unchanged for a local device; for a remote device `text` =
 // IRemoteDevice::hiddenText(line) and textEn cleared (empty text when the remote device is gone).
+// Plan 0058 (ADR-0453): a local device whose console target refuses remote secrets
+// (sensitiveLocalTarget(), the STICKER debug console) gets the console file's redaction
+// (ConsoleRedaction: secret commands and `config <secret-key> <hex>` lines).
 [[nodiscard]] hwio::device::ConsoleLine visibleLine(const DeviceRef& ref,
                                                     const hwio::device::ConsoleLine& line);
+// Plan 0058 (ADR-0453): the console target of a local device with
+// TargetProfile::refuseRemoteSensitive (the STICKER `app`), nullptr for every other device and for
+// remote devices (they have their own hidden view).
+[[nodiscard]] const hwio::device::TargetProfile* sensitiveLocalTarget(const DeviceRef& ref);
+// Plan 0058 (ADR-0453): mcp.tool_not_allowed when an AI client's `command` on such a local
+// console is one the profile refuses from remote (refusedFromRemote: it sets a secret, sets the
+// serial number or the nonce counter, or destroys the identity); the line is not sent, no
+// consent is asked, and the console gets an audit marker of `tool`. {} otherwise.
+[[nodiscard]] hwio::Status checkLocalCommand(IDeviceProvider& provider, const std::string& id,
+                                             const DeviceRef& ref, std::string_view tool,
+                                             std::string_view command);
+// Plan 0058 (ADR-0452): the mcp.tool_not_allowed error of a whole-chip erase, an unlock or a
+// flash that erases the whole chip first on a target with refuseFullEraseOverMcp (`tool` in the
+// detail). The text names the STICKER's identity (a target with preserved ranges) or, for a
+// generic STM32WL chip, what it would do to a STICKER.
+[[nodiscard]] hwio::Error fullEraseRefused(const hwio::device::TargetProfile& target,
+                                           std::string_view tool);
+// Plan 0058 (ADR-0458): mcp.tool_not_allowed when a memory read of `tool` overlaps one of
+// `target.mcpUnreadable` (a STICKER's keys); {} otherwise. Checked before any consent or read.
+[[nodiscard]] hwio::Status checkMemoryReadable(const hwio::device::TargetProfile& target,
+                                               std::uint32_t address, std::size_t size,
+                                               std::string_view tool);
 // A text of this server (marker, argument, error text, name) with the session code replaced;
 // unchanged for a local device.
 [[nodiscard]] QString visibleText(const DeviceRef& ref, const QString& text);

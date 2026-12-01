@@ -792,6 +792,16 @@ RDP level 2 of an STM32 chip disables the debug access for good; neither HARDWAR
 
 Unlocking waits up to 60 s for the chip to erase itself and come back at RDP level 0. Use **Unlock (erase)…** under **Maintenance** on the **Flash** page, or `hwio stm32 unlock`. See [Flashing STM32 chips](flashing.md#stm32-chips).
 
+<a id="target.unlock_not_available"></a>
+#### `target.unlock_not_available`
+
+**Unlocking this chip is not available yet.**
+
+- **Probably:** The unlock procedure for STM32WL chips has not been verified on hardware.
+- **What to do:** Contact HARDWARIO support.
+
+HARDWARIO Monitor does not unlock a read-out protected STM32WL chip (a STICKER, or the STM32 chip `stm32wle5-256k`) until the procedure has been tested on real chips. `hwio sticker app unlock` and `hwio stm32 unlock` stop with this error before they touch the chip. A STICKER is expected to be delivered without read-out protection.
+
 <a id="category-firmware"></a>
 <a id="nfc.no_tag"></a>
 #### `nfc.no_tag`

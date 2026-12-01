@@ -63,6 +63,10 @@ std::string_view ProgressUi::label(std::string_view phaseId) {
     if (phaseId == "restoring") {
         return "Restoring";
     }
+    if (phaseId == "waitingForWake") {
+        // Plan 0058 (ADR-0409, ADR-0410): only a STICKER target has a wake window; printed once.
+        return "The STICKER is asleep: remove the battery and insert it again";
+    }
     return phaseId;
 }
 
