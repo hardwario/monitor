@@ -5,7 +5,8 @@
   2026-11-24 (Matej Strnad: "approve both as recommended" — all decisions as recommended; D12 and D20 are questions to
   the user and stay open)
 - **Amendment 2026-12-01 — Approved (Matej Strnad, 2026-12-01):** MCP limits (D21, D22; ADR-0452, ADR-0453), the
-  build order and the gated unlock (D23; ADR-0454); see [Amendment 2026-12-01](#amendment-2026-12-01). Passages
+  build order and the gated unlock (D23; ADR-0454); MCP `flash` without a file on STICKER `app` and CHESTER `lrw`
+  (point 8, "Keep for both"); see [Amendment 2026-12-01](#amendment-2026-12-01). Passages
   touched by it are marked "2026-12-01".
 - **Milestone:** release **2.1**, not 2.0.0 (user decision 2026-12-01: "it will be part of 2.1"); D19 is thereby decided as "a later release". Was: proposed
   2.0.0-rc.6 together with the STICKER NFC plans (decision D19)
@@ -481,6 +482,15 @@ Firmware-only erase ≤ 240 KiB; curated parts ≤ 32.
    through the flash's boot alias at 0x00000000 (0x0003C000–0x00040000). Every MCP tool or resource that returns or
    saves target memory (`read_memory` inline and `to_file`, `read_pib`, `read_uicr`) refuses a request that overlaps
    such a range with `mcp.tool_not_allowed`, before any consent prompt and without reading. GUI and CLI unchanged.
+8. **MCP `flash` without a file uses the prepared firmware wherever one exists (decided by Matej Strnad
+   2026-12-01, "Keep for both").** `flash` with none of `path`, `catalog_id`, `prepared_id` flashes the target's
+   prepared Intel HEX firmware - the STICKER `app` target (STICKER 2.0.0 release) **and** CHESTER `lrw`
+   (lora-modem for CHESTER) - through the designated download and its cache, with the same flash consent. A target
+   without a prepared Intel HEX (CHESTER `app`; CHESTER `lte`, whose prepared firmware is an LTE bundle for
+   `flash_lte`) answers `usage.invalid_argument`. This confirms the behaviour built under "Follow-up (2026-12-01)";
+   tests `StickerTools.FlashWithoutASourceUsesThePreparedFirmware`,
+   `Stm32Tools.ChesterLrwFlashWithoutASourceUsesThePreparedLoraModem` (also `lte` refused),
+   `JLinkTools.FlashArgumentRules` (CHESTER `app` refused); `docs/en/mcp.md` and `plan/0004-mcp.md` name both.
 
 ### Additional implementation steps (2026-12-01)
 
@@ -612,7 +622,8 @@ J-Link only (no hardware was used). Phase 0, C and D are not started.
   `FirmwareCatalog::downloadDesignated()` and its cache, the path `hwio sticker app flash` without FILE uses; the
   result names it as `prepared` ("STICKER 2.0.0") and carries the `hint`. A target without a prepared Intel HEX
   answers usage.invalid_argument; two sources stay invalid. On a customer's device a source is still required. Note:
-  CHESTER `lrw` (prepared lora-modem) gets the same behaviour through this rule.
+  CHESTER `lrw` (prepared lora-modem) gets the same behaviour through this rule - kept for both by the user
+  (2026-12-01, amendment point 8).
 - **Translations and other-language docs**: `target.unlock_not_available` makes `I18n.ErrorTextsDifferFromEnglishInCzech`,
   `I18n.EveryLanguageTranslatesErrorTexts` and `DocsAnchors.EveryErrorIdHasAnAnchorInEveryLanguage` fail until the
   cs / de / pl / sk catalogs (`update_translations`) and the four other `troubleshooting.md` files get the entry; both

@@ -1,21 +1,28 @@
 // The STM32 tools (plan/features/0039 B2, ADR-0280 D9) on real DeviceSessions with the fake J-Link
 // library's STM32L0 model: stm32_info, stm32_flash (.bin, .hex, wrong chip, EEPROM consent),
 // stm32_erase, stm32_unlock (confirm=true and the erase permission), and the refusal on a Nordic
-// target.
+// target. Plan 0058 (amendment 2026-12-01 point 8): `flash` without a source on CHESTER `lrw`
+// flashes its prepared lora-modem firmware; `lte` (an LTE bundle, not an Intel HEX) needs a source.
 
+#include "http_fixture.h"
 #include "hwio/device/profile.h"
+#include "hwio/firmware/firmware_cache.h"
+#include "hwio/firmware/firmware_catalog.h"
 #include "hwio/mcp/consent.h"
 #include "hwio/mcp/limits.h"
 #include "session_provider.h"
 #include "tools_test_support.h"
 
 #include <QByteArray>
+#include <QCryptographicHash>
 #include <QFile>
 #include <QIODevice>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QString>
 #include <QStringLiteral>
+#include <QUrl>
+#include <QtEnvironmentVariables>
 
 #include <gtest/gtest.h>
 
@@ -231,6 +238,82 @@ TEST_F(Stm32Tools, ChesterLrwTargetIsAccepted) {
     auto unlocked = harness.call(QStringLiteral("stm32_unlock"),
                                  args({{"target", "lrw"}, {"confirm", true}}), 60s, true);
     EXPECT_FALSE(unlocked.isError()) << unlocked.errorCode() << " " << unlocked.errorDetail();
+}
+
+// Plan 0058 (amendment 2026-12-01 point 8, user decision "Keep for both"): `flash` without a source
+// flashes the target's prepared firmware wherever one exists - also the lora-modem firmware of
+// CHESTER `lrw` (here from a local HTTP fixture, the test-only HWIO_DESIGNATED_URL / _SHA256); the
+// LTE target's prepared firmware is an LTE bundle, so `flash` there still needs a source.
+TEST_F(Stm32Tools, ChesterLrwFlashWithoutASourceUsesThePreparedLoraModem) {
+    // Unset the test-only overrides also when an assertion ends the test early.
+    struct EnvironmentGuard {
+        EnvironmentGuard(const EnvironmentGuard&) = delete;
+        EnvironmentGuard& operator=(const EnvironmentGuard&) = delete;
+        EnvironmentGuard(EnvironmentGuard&&) = delete;
+        EnvironmentGuard& operator=(EnvironmentGuard&&) = delete;
+        EnvironmentGuard() = default;
+        ~EnvironmentGuard() {
+            qunsetenv("HWIO_DESIGNATED_URL");
+            qunsetenv("HWIO_DESIGNATED_SHA256");
+        }
+    } const environment;
+    hwio::firmware::test::HttpFixture http;
+    ASSERT_TRUE(http.listening());
+    const QByteArray hex = QByteArrayLiteral(":020000040800F2\n:0400000001020304F2\n:00000001FF\n");
+    http.set(QStringLiteral("/chester/lrw.hex"),
+             hwio::firmware::test::HttpFixture::Response::ok(hex));
+    qputenv("HWIO_DESIGNATED_URL", (http.baseUrl() + QStringLiteral("/lrw.hex")).toUtf8());
+    qputenv("HWIO_DESIGNATED_SHA256",
+            QCryptographicHash::hash(hex, QCryptographicHash::Sha256).toHex());
+    hwio::firmware::FirmwareCache cache(provider().root() / "cache");
+    hwio::firmware::FirmwareCatalog catalog(
+        hwio::firmware::CatalogOptions{
+            .baseUrl = QUrl(http.baseUrl()), .transferTimeout = 5s, .maxBodyBytes = 1024ULL * 1024},
+        &cache);
+
+    provider().settings().profile = hwio::device::ProfileRegistry::find("chester");
+    const QString connector =
+        QString::fromStdString((provider().root() / "connector").generic_string());
+    QFile cable(connector);
+    ASSERT_TRUE(cable.open(QIODevice::WriteOnly));
+    cable.write("lrw");
+    cable.close();
+    provider().scenario(QStringLiteral(R"({"probes": [{"serialNumber": 801000001,
+        "product": "Test Probe", "connectors": {"file": "%1", "initial": "app", "chips": {
+          "app": {"halted": true},
+          "lrw": {"family": "stm32l0", "devId": 1095, "flashKib": 192, "eepromBytes": 6144,
+                  "rdp": 0, "needsHalted": "app"}}}}]})")
+                            .arg(connector)
+                            .toUtf8());
+    Harness harness(provider(), hwio::mcp::Limits{}, &catalog);
+    auto call =
+        harness.call(QStringLiteral("connect"), args({{"device", device}, {"profile", "chester"}}));
+    ASSERT_FALSE(call.isError()) << call.errorCode() << " " << call.errorDetail();
+    harness.consent.requests.clear();
+
+    auto flash = harness.call(QStringLiteral("flash"), args({{"target", "lrw"}}), 60s, true);
+    ASSERT_FALSE(flash.isError()) << flash.errorCode() << " " << flash.errorDetail();
+    EXPECT_EQ(flash.structured().value(QStringLiteral("prepared")).toString(),
+              QStringLiteral("lora-modem for CHESTER 1.4.1"));
+    EXPECT_FALSE(flash.structured().contains(QStringLiteral("hint"))); // no wake window
+    ASSERT_EQ(harness.consent.requests.size(), 1U);
+    EXPECT_EQ(harness.consent.requests[0].categories,
+              hwio::mcp::ConsentCategories(hwio::mcp::ConsentCategory::Flash));
+    EXPECT_EQ(harness.consent.requests[0].details.value(QStringLiteral("firmware_name")).toString(),
+              QStringLiteral("lora-modem for CHESTER"));
+    EXPECT_EQ(http.requests(QStringLiteral("/chester/lrw.hex")), 1);
+    auto read =
+        harness.call(QStringLiteral("read_memory"),
+                     args({{"target", "lrw"}, {"address", "0x08000000"}, {"length", 4}}), 30s);
+    ASSERT_FALSE(read.isError()) << read.errorCode() << " " << read.errorDetail();
+    EXPECT_EQ(read.structured().value(QStringLiteral("hex")).toString(),
+              QStringLiteral("01020304"));
+
+    // The LTE target's prepared firmware is not an Intel HEX: a source is required.
+    harness.consent.requests.clear();
+    auto lte = harness.call(QStringLiteral("flash"), args({{"target", "lte"}}), 30s);
+    EXPECT_EQ(lte.errorCode(), "usage.invalid_argument");
+    EXPECT_TRUE(harness.consent.requests.empty());
 }
 
 } // namespace

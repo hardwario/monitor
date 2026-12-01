@@ -162,7 +162,7 @@ connected. `target` is `app` or `lte` (default: the console's target); a STICKER
 
 | Tool | Does |
 |---|---|
-| `flash` | Flashes a `.hex` file (`path`, absolute) or a catalog firmware (`catalog_id`; the download is checked against the SHA-256 on its catalog page when the page can be read), verifies it and attaches the console again *(flash)*. Without `path` and `catalog_id` it flashes the target's prepared firmware, if it has one (a STICKER: STICKER 2.0.0 release, downloaded once and SHA-256 verified) |
+| `flash` | Flashes a `.hex` file (`path`, absolute) or a catalog firmware (`catalog_id`; the download is checked against the SHA-256 on its catalog page when the page can be read), verifies it and attaches the console again *(flash)*. Without `path` and `catalog_id` it flashes the target's prepared firmware where one exists, downloaded once and SHA-256 verified: on a STICKER (target `app`) STICKER 2.0.0 release, on the CHESTER LoRaWAN module (target `lrw`) lora-modem for CHESTER. Other targets (CHESTER `app` and `lte`) need `path` or `catalog_id` |
 | `flash_lte` | Flashes an LTE bundle, a modem firmware zip or a `.hex` to the LTE MCU; needs nRF Util; 3 to 10 minutes *(flash)* |
 | `erase` | Erases the firmware (`scope: "code"`) or everything (`"all"`) *(erase)*; on a STICKER `"code"` (its default) keeps the serial number, keys and configuration |
 | `recover` | Removes read-back protection by erasing everything *(erase, uicr)* |
