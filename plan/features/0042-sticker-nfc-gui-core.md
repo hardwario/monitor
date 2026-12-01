@@ -1,7 +1,7 @@
 # 0042 — STICKER over NFC: GUI core (NFC transport, STICKER tab, Info, Commands, Configuration)
 
 - **Status:** Approved (2026-11-06 by Matej Strnad)
-- **Milestone:** STICKER NFC (plan 2 of 3, ADR-0349)
+- **Milestone:** release **2.1**, not 2.0.0 (user decision 2026-12-01: "it will be part of 2.1"); STICKER NFC (plan 2 of 3, ADR-0349)
 - **Author:** Matej Strnad (with Claude), 2026-11-06
 - **Related ADRs:** ADR-0340–ADR-0351; ADR-0003, ADR-0027, ADR-0043, ADR-0049, ADR-0059, ADR-0061, ADR-0081,
   ADR-0172, ADR-0228; *added 2026-11-24:* ADR-0386, ADR-0387 (plan 0052, views instead of dialogs), ADR-0067 (wizard
@@ -9,6 +9,8 @@
 - **Amendment 2026-11-24:** the alarm add/edit screen is a wizard view, not a dialog (user decision 2026-11-23,
   ADR-0411); all other screens of this plan follow plan 0052 (content in the page area, only `ConfirmDialog`
   confirmations stay modal). Amended passages are marked "2026-11-24".
+- **Amendment 2026-12-01 — Approved (Matej Strnad, 2026-12-01):** debug tools in Expert mode instead of an "Advanced
+  tools" toggle (ADR-0455); the alarm wizard's open points decided (ADR-0456). See [Amendment 2026-12-01](#amendment-2026-12-01).
 - **Depends on:** [0041](0041-sticker-nfc-backend-cli.md) (all backend operations, `StickerSession`, `KeyStore`)
 
 ## Context
@@ -149,3 +151,24 @@ None (0041 covers it).
      values", the tag changing, or the tab going read-only because the tag left the reader (cancel the wizard / keep
      it and apply to the new form / ask).
   4. Whether the unsaved-changes guard counts an open alarm wizard as unsaved changes.
+
+## Amendment 2026-12-01
+
+- **Status:** Approved (2026-12-01, Matej Strnad). ADR-0455, ADR-0456 (Accepted).
+
+1. **No "Advanced tools" toggle (ADR-0455, amends ADR-0351).** Goal 3 becomes: Settings → STICKER: key file (path,
+   status: N devices, warnings). The setting `sticker/advancedTools` is not created; the debug tools of plan 0043 are
+   shown in Expert mode (plan 0045). Step 2 builds the Settings section without the toggle.
+2. **Alarm wizard (ADR-0456), closing the four open points of 2026-11-24:**
+   - field-editing steps are `Embedded` steps with named controls in `qml/sticker/config/`;
+   - `WizardLauncher::start(wizardId, tabIndex, arguments)` with a `QVariantMap` (`{"mode": "add"}` /
+     `{"mode": "edit", "index": N}`);
+   - an open alarm wizard counts as unsaved changes: "Read from device", "Revert to read values", another STICKER on
+     the reader and closing the tab ask with the existing guard (Discard cancels the wizard); a page switch does not
+     ask;
+   - when the STICKER only leaves the reader the wizard stays and Finish changes the form only.
+3. **Field recovery prompt (plan 0041, addition 2026-11-24):** the tab shows `StickerSession` state `AwaitingReplace`
+   as "Lift the STICKER and place it back." (status line of the tab and the progress of the running command).
+4. **Tests added:** the guard with an open alarm wizard (Read from device / Revert / second STICKER / close tab →
+   Discard cancels the wizard, Stay keeps it); the launcher argument (add, edit N, edit of a missing index refused);
+   no debug-tools toggle in Settings; `AwaitingReplace` text.

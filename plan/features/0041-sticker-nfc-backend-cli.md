@@ -1,7 +1,7 @@
 # 0041 — STICKER over NFC: backend, CLI and MCP (`libs/hw/pcsc`, `libs/crypto`, `libs/sticker`, `hwio sticker …`)
 
 - **Status:** In progress (implementation started 2026-11-06; approved 2026-11-06 by Matej Strnad)
-- **Milestone:** STICKER NFC (plan 1 of 3, ADR-0349; followed by [0042](0042-sticker-nfc-gui-core.md) and
+- **Milestone:** release **2.1**, not 2.0.0 (user decision 2026-12-01: "it will be part of 2.1"); STICKER NFC (plan 1 of 3, ADR-0349; followed by [0042](0042-sticker-nfc-gui-core.md) and
   [0043](0043-sticker-nfc-gui-tools.md))
 - **Author:** Matej Strnad (with Claude), 2026-11-06
 - **Related ADRs:** ADR-0340–ADR-0351 (new); ADR-0004, ADR-0006, ADR-0007, ADR-0010, ADR-0022, ADR-0024, ADR-0026,

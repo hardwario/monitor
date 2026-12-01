@@ -1,9 +1,11 @@
 # 0043 — STICKER over NFC: GUI tools (templates and batch, history, 1-Wire, LoRaWAN keys, vendor changes, debug)
 
 - **Status:** Approved (2026-11-06 by Matej Strnad)
-- **Milestone:** STICKER NFC (plan 3 of 3, ADR-0349)
+- **Milestone:** release **2.1**, not 2.0.0 (user decision 2026-12-01: "it will be part of 2.1"); STICKER NFC (plan 3 of 3, ADR-0349)
 - **Author:** Matej Strnad (with Claude), 2026-11-06
 - **Related ADRs:** ADR-0340–ADR-0351
+- **Amendment 2026-12-01 — Approved (Matej Strnad, 2026-12-01):** the five open points of 2026-11-24 decided
+  (ADR-0457); debug tools in Expert mode (ADR-0455). See [Amendment 2026-12-01](#amendment-2026-12-01).
 - **Depends on:** [0041](0041-sticker-nfc-backend-cli.md), [0042](0042-sticker-nfc-gui-core.md)
 - **Amendment 2026-11-24:** screens are pages or views, never modal dialogs (plan
   [0052](0052-views-instead-of-dialogs.md), ADR-0386, ADR-0387); see "Views, not dialogs" under User experience. This
@@ -137,3 +139,27 @@ Settings: `sticker/templatesDir`. Charts drawn with QtQuick `Shapes` (no new mod
 5. **Alarm wizard in the template editor**: the editor reuses the 0042 form, whose alarm editor is a per-tab wizard
    view (ADR-0411). In the global templates area there is no device tab; options: the global wizard instance
    (ADR-0386: one global wizard at a time) or the template editor lives in a tab.
+
+## Amendment 2026-12-01
+
+- **Status:** Approved (2026-12-01, Matej Strnad). ADR-0457, ADR-0455 (Accepted). The open points 1–5 of 2026-11-24 are
+  closed.
+
+1. **Tools are pages (open point 1).** The STICKER tab's Tools page lists the tools; batch, history, 1-Wire slots,
+   LoRaWAN keys, vendor changes and (Expert mode) the debug tools are its sub-pages with Back. State is kept per tab; a
+   running batch scan or history download continues over a tab switch. No ADR-0387 content view.
+2. **Apply template (open point 2)** is a wizard view of the STICKER tab, id `sticker-apply-template`: choose
+   template → read the device → review the differences → write → result; progress and Cancel.
+3. **Vendor changes (open point 3)** are two wizard views of the tab, ids `sticker-change-key` and
+   `sticker-vendor-reset`: explain → confirm → progress → result (which key is valid now; `sticker.outcome_unknown`
+   guides to "read device info"). Their confirm step replaces the `ConfirmDialog` named under "Views, not dialogs".
+   Short text inputs (rename template, new template from hex, claim code token) are **inline fields**.
+4. **Templates area (open point 4)** is a **global page** "STICKER templates" (like Settings), reachable without a
+   device; setting `sticker/templatesDir`.
+5. **Alarm wizard in the template editor (open point 5):** the global wizard instance (ADR-0386) runs the alarm wizard
+   of plan 0042 (ADR-0411, ADR-0456) on the template's form.
+6. **Debug tools (ADR-0455):** goal 8 and step 1 read "visible only in Expert mode"; there is no Settings toggle to
+   wire.
+7. **Tests added:** a tab switch during a batch scan and during a history download keeps the operation and the page
+   state; the three wizards (steps, Cancel, a read-only key file → nothing sent, outcome unknown); debug tools hidden
+   in Basic and Advanced mode; inline rename / hex / token validation.
