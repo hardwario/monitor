@@ -25,6 +25,7 @@ hwio_add_backend_library(hwio_sticker
 # Plan 0041 steps 7-8: key CSV store and file formats.
 target_sources(hwio_sticker PRIVATE
     # KEYSTORE-FORMATS-SOURCES (begin)
+    include/hwio/sticker/formats/alarm_rules.h
     include/hwio/sticker/formats/config_file.h
     include/hwio/sticker/formats/config_json.h
     include/hwio/sticker/formats/config_migration.h
@@ -34,6 +35,7 @@ target_sources(hwio_sticker PRIVATE
     include/hwio/sticker/formats/saved_stickers.h
     include/hwio/sticker/formats/template.h
     include/hwio/sticker/key_store.h
+    src/formats/alarm_rules.cpp
     src/formats/config_file.cpp
     src/formats/config_json.cpp
     src/formats/config_migration.cpp

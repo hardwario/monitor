@@ -3,7 +3,11 @@
 // "Connect via ... | NFC" switch and the reader list, placing a STICKER opens its tab (rail with
 // Info and Commands only, the Info page), the Commands page's ConfirmDialog (Cancel sends nothing,
 // the confirmed reboot shows its result), the tag leaving ("Not on the reader"), the unknown-device
-// view and Settings → STICKER (key file, no "Advanced tools" toggle).
+// view and Settings → STICKER (key file, no "Advanced tools" toggle). Plan 0042 step 5: the
+// Configuration page (validation, changed highlight, the unsaved-changes question on a page
+// switch), the alarm wizard in the tab's wizard view (add, edit, a rail switch keeps the step, a
+// second wizard is refused, delete via ConfirmDialog) and the footers at 960 x 600 (English; Czech
+// comes with the translations, step 6).
 import QtQuick
 import QtTest
 import HardwarioMonitor
@@ -177,5 +181,170 @@ TestCase {
         const switches = findAll(section, "stickerAdvancedTools");
         compare(switches.length, 0);
         AppViewModel.closeSettings();
+    }
+
+    // ---- plan 0042 step 5 ------------------------------------------------------------------------
+
+    function rect(item) {
+        const point = item.mapToItem(window.contentItem, 0, 0);
+        return { x: point.x, y: point.y, w: item.width, h: item.height, name: item.objectName };
+    }
+
+    function checkInside(item) {
+        const r = rect(item);
+        verify(r.x >= -0.5 && r.x + r.w <= window.width + 0.5, `${r.name} is clipped: x=${r.x} w=${r.w}`);
+        verify(r.y >= -0.5 && r.y + r.h <= window.height + 0.5, `${r.name} is clipped: y=${r.y} h=${r.h}`);
+        verify(item.width >= item.implicitWidth - 0.5, `${r.name} is narrower than its text`);
+    }
+
+    // A button of the page that may be scrolled out of view.
+    function press(name) {
+        const button = visibleOne(name);
+        verify(button !== undefined, name);
+        verify(button.enabled, name + " is enabled");
+        button.clicked();
+    }
+
+    function typeInto(name, text) {
+        const field = visibleOne(name);
+        verify(field !== undefined, name);
+        field.forceActiveFocus(); // the field may be scrolled out of the page's view
+        field.selectAll();
+        keyClick(Qt.Key_Delete);
+        for (let i = 0; i < text.length; ++i)
+            keyClick(text[i]);
+        return field;
+    }
+
+    function config() {
+        return tab().pageViewModel("sticker-config");
+    }
+
+    // The STICKER's tab on the Configuration page with the configuration read.
+    function openConfig() {
+        verify(AppViewModel.stickerKeys.setFile(testSupport.stickerKeysFile()));
+        openSticker(2162190413);
+        tryVerify(() => config() !== undefined && config().hasForm && config().canRead, 20000);
+        AppViewModel.showPage("sticker-config");
+        tryVerify(() => visibleOne("stickerConfigPage") !== undefined, 5000);
+        tryVerify(() => visibleAll("configRow_application.interval_report").length === 1, 5000);
+    }
+
+    function test_configValidationAndUnsavedGuard() {
+        openConfig();
+        const titles = railTitles();
+        verify(titles.indexOf("Configuration") >= 0, titles);
+        verify(!visibleOne("configSave").enabled, "nothing to save");
+        compare(visibleOne("configChanges").text, "No changes");
+
+        typeInto("configField_application.interval_report", "30");
+        tryCompare(visibleOne("configError_application.interval_report"), "text",
+                   "Enter a whole number from 60 to 86400.");
+        verify(!visibleOne("configSave").enabled, "an invalid field blocks Save");
+        typeInto("configField_application.interval_report", "1800");
+        tryVerify(() => visibleAll("configError_application.interval_report").length === 0);
+        tryVerify(() => visibleOne("configSave").enabled);
+        compare(visibleOne("configRead_application.interval_report").text, "On the device: 900 s");
+        compare(visibleOne("configChanges").text, "Changed settings: 1");
+        compare(visibleOne("configFrames").text, "NFC messages to write: 1");
+
+        // A page switch asks: Stay keeps the page and the change.
+        AppViewModel.showPage("sticker-info");
+        const dialog = visibleOne("stickerConfigPage").discardDialog;
+        tryVerify(() => dialog.opened);
+        dialog.reject();
+        tryVerify(() => !dialog.visible);
+        compare(tab().currentPage, "sticker-config");
+        verify(config().hasChanges);
+        // Revert asks: Discard reverts.
+        press("configRevert");
+        tryVerify(() => dialog.opened);
+        dialog.accept();
+        tryVerify(() => !dialog.visible);
+        tryVerify(() => !config().hasChanges);
+        compare(visibleOne("configField_application.interval_report").text, "900");
+    }
+
+    function test_alarmWizard() {
+        openConfig();
+        tryVerify(() => visibleOne("alarmAdd").enabled, 5000);
+        press("alarmAdd");
+        tryVerify(() => visibleOne("wizardView") !== undefined, 5000);
+        compare(tab().wizard.wizardId, "sticker-alarm");
+        verify(visibleOne("alarmSensorStep") !== undefined);
+        click(visibleOne("wizardPrimary"));
+        tryVerify(() => visibleOne("alarmValueStep") !== undefined);
+        compare(visibleOne("alarmValue").currentText, "Temperature (SHT4x)");
+
+        // The rail: Configuration and back keeps the step; a second wizard is refused.
+        AppViewModel.showPage("sticker-config");
+        tryVerify(() => visibleOne("stickerConfigPage") !== undefined);
+        compare(visibleAll("configDiscardDialog").filter(d => d.opened).length, 0, "no question");
+        press("alarmAdd");
+        tryVerify(() => visibleOne("wizardView") !== undefined, 5000, "the running wizard is shown");
+        verify(visibleOne("alarmValueStep") !== undefined, "the step is kept");
+
+        click(visibleOne("wizardPrimary"));
+        tryVerify(() => visibleOne("alarmConditionStep") !== undefined);
+        typeInto("alarmLow", "10");
+        typeInto("alarmHigh", "30");
+        compare(visibleOne("wizardPrimary").text, "Add alarm");
+        click(visibleOne("wizardPrimary"));
+        tryVerify(() => visibleOne("stickerConfigPage") !== undefined, 5000);
+        tryVerify(() => visibleAll("alarmRow_1").length === 1);
+        verify(config().hasChanges, "the alarm is in the form");
+
+        // Edit.
+        press("alarmEdit_1");
+        tryVerify(() => visibleOne("wizardView") !== undefined, 5000);
+        compare(tab().wizard.title, "Edit alarm 2");
+        click(visibleOne("wizardCancel"));
+        tryVerify(() => visibleOne("stickerConfigPage") !== undefined, 5000);
+
+        // Delete asks with ConfirmDialog.
+        press("alarmDelete_1");
+        const dialog = visibleOne("stickerConfigPage").deleteDialog;
+        tryVerify(() => dialog.opened);
+        compare(dialog.title, "Delete Alarm 2?");
+        dialog.reject();
+        tryVerify(() => !dialog.visible);
+        verify(visibleAll("alarmRow_1").length === 1);
+        press("alarmDelete_1");
+        tryVerify(() => dialog.opened);
+        dialog.accept();
+        tryVerify(() => visibleAll("alarmRow_1").length === 0);
+        verify(!config().hasChanges, "an alarm added in the form only is gone again");
+    }
+
+    function test_footersFitAt960x600() {
+        openConfig();
+        window.width = 960;
+        window.height = 600;
+        waitForRendering(window.contentItem);
+        typeInto("configField_application.interval_report", "1800");
+        tryVerify(() => visibleOne("configSave").enabled);
+        waitForRendering(window.contentItem);
+        checkInside(visibleOne("configSave"));
+        checkInside(visibleOne("configRevert"));
+        verify(rect(visibleOne("configRevert")).x + visibleOne("configRevert").width
+               <= rect(visibleOne("configSave")).x + 0.5, "the buttons overlap");
+        config().confirmDiscard("revert");
+
+        press("alarmAdd");
+        tryVerify(() => visibleOne("wizardView") !== undefined, 5000);
+        for (let step = 0; step < 3; ++step) {
+            waitForRendering(window.contentItem);
+            for (const name of ["wizardPrimary", "wizardCancel", "wizardBack"]) {
+                const button = visibleOne(name);
+                if (button !== undefined)
+                    checkInside(button);
+            }
+            const footer = visibleOne("wizardFooter");
+            verify(footer.implicitWidth <= footer.width + 1, "footer " + footer.implicitWidth + " > " + footer.width);
+            if (step < 2)
+                click(visibleOne("wizardPrimary"));
+        }
+        click(visibleOne("wizardCancel"));
+        tryVerify(() => !tab().wizard.open);
     }
 }

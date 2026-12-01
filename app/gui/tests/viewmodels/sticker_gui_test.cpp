@@ -11,6 +11,10 @@
 #include "gui_test_support.h"
 #include "hwio/core/error.h"
 #include "hwio/hw/pcsc/fake_pcsc_api.h"
+#include "hwio/sticker/config_schema.h"
+#include "hwio/sticker/formats/alarm_rules.h"
+#include "hwio/sticker/proto/messages.h"
+#include "hwio/sticker/sticker_client.h"
 #include "settings_store.h"
 #include "viewmodels/app_view_model.h"
 #include "viewmodels/device_tab_list_model.h"
@@ -19,15 +23,20 @@
 #include "viewmodels/nfc_reader_list_model.h"
 #include "viewmodels/page_registry.h"
 #include "viewmodels/sticker_commands_view_model.h"
+#include "viewmodels/sticker_config_view_model.h"
 #include "viewmodels/sticker_info_view_model.h"
 #include "viewmodels/sticker_key_file.h"
 #include "viewmodels/sticker_tab_view_model.h"
 #include "viewmodels/ui_mode.h"
+#include "wizard/sticker_alarm_wizard.h"
+#include "wizard/wizard_launcher.h"
+#include "wizard/wizard_view_model.h"
 
 #include <QElapsedTimer>
 #include <QFile>
 #include <QObject>
 #include <QSet>
+#include <QSignalSpy>
 #include <QString>
 #include <QStringLiteral>
 #include <QUrl>
@@ -36,12 +45,16 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
+#include <string_view>
 #include <utility>
+#include <vector>
 
 namespace {
 
@@ -50,7 +63,11 @@ using hwio::gui::DeviceTabViewModel;
 using hwio::gui::NfcPickerViewModel;
 using hwio::gui::NfcReaderListModel;
 using hwio::gui::PageRegistry;
+using hwio::gui::StickerAlarmWizard;
 using hwio::gui::StickerCommandsViewModel;
+using hwio::gui::StickerConfigSection;
+using hwio::gui::StickerConfigSectionModel;
+using hwio::gui::StickerConfigViewModel;
 using hwio::gui::StickerInfoViewModel;
 using hwio::gui::StickerTabViewModel;
 using hwio::gui::test::waitFor;
@@ -152,8 +169,59 @@ protected:
         return ok;
     }
 
+    // Plan 0042 step 5: the STICKER on the reader, its tab on the Configuration page and the
+    // configuration read (automatically once the keys were handed over).
+    StickerConfigViewModel* openConfig() {
+        EXPECT_TRUE(app().stickerKeys()->setFile(writeKeys()));
+        NfcPickerViewModel& picker = activePicker(tab());
+        m_sticker = makeSticker(frontDoor);
+        m_api->setTag(picc, m_sticker);
+        EXPECT_TRUE(
+            waitFor([&] { return !tab().choosing() && tab().sticker()->canRun(); }, readWait));
+        picker.setActive(false);
+        auto* config = qobject_cast<StickerConfigViewModel*>(
+            tab().pageViewModel(QString::fromLatin1(StickerConfigViewModel::pageId)));
+        EXPECT_NE(config, nullptr);
+        if (config == nullptr) {
+            return nullptr;
+        }
+        EXPECT_TRUE(waitFor([&] { return config->hasForm() && !config->reading(); }, readWait));
+        tab().setCurrentPage(QString::fromLatin1(StickerConfigViewModel::pageId));
+        EXPECT_TRUE(waitFor([&] { return tab().sticker()->canRun(); }, readWait));
+        return config;
+    }
+
+    static void setText(StickerConfigSectionModel* section, const char* key, const QString& text) {
+        const int row = section->rowOf(QString::fromLatin1(key));
+        ASSERT_GE(row, 0) << key;
+        section->setValue(row, text);
+    }
+    static QVariant role(StickerConfigSectionModel* section, const char* key, int role) {
+        return section->data(section->index(section->rowOf(QString::fromLatin1(key))), role);
+    }
+
+    bool startAlarm(const QVariantMap& arguments) {
+        return app().launcher()->start(QStringLiteral("sticker-alarm"), -1, arguments);
+    }
+    StickerAlarmWizard* alarmWizard() {
+        return qobject_cast<StickerAlarmWizard*>(tab().wizard()->wizard());
+    }
+    // Runs the open alarm wizard through its steps with a temperature band.
+    void finishTemperatureAlarm(const QString& low, const QString& high) {
+        StickerAlarmWizard* wizard = alarmWizard();
+        ASSERT_NE(wizard, nullptr);
+        tab().wizard()->primary(); // Sensor -> Value
+        tab().wizard()->primary(); // Value -> Condition
+        ASSERT_EQ(wizard->step(), StickerAlarmWizard::Step::Condition);
+        wizard->setLowText(low);
+        wizard->setHighText(high);
+        wizard->setDwellText(QStringLiteral("60"));
+        tab().wizard()->primary(); // Finish
+    }
+
     std::shared_ptr<FakePcscApi> m_api;
     std::unique_ptr<AppViewModel> m_app;
+    std::shared_ptr<FakeSt25dv> m_sticker;
 };
 
 TEST_F(StickerGuiTest, PickerListsTheReadersWithoutTheSamSlotAndPreselectsTheOnlyOne) {
@@ -486,6 +554,420 @@ TEST_F(StickerGuiTest, PagesAreFilteredByTransportAndNewTabsOpenInTheLastTranspo
     app().newTab();
     EXPECT_TRUE(tab().isNfc());
     EXPECT_TRUE(tab().choosing());
+}
+
+// ---- plan 0042 step 5: the Configuration page and the alarm wizard ---------------------------
+
+// Every on-wire, NFC-readable setting is in exactly one section, has its own model (history
+// channels, alarm rules) or is excluded on purpose (not writable over NFC).
+TEST(StickerConfigSections, EverySettingHasOnePlace) {
+    std::set<std::string_view> names;
+    for (const hwio::sticker::Setting& setting : hwio::sticker::settings()) {
+        if (!setting.group || !setting.onWire || !setting.nfcReadable) {
+            continue;
+        }
+        const bool own = setting.name == "history_channels" ||
+                         (setting.group == hwio::sticker::proto::ConfigGroup::Alarms &&
+                          hwio::sticker::formats::alarmRuleIndex(setting.field).has_value());
+        const bool section =
+            StickerConfigViewModel::sectionOf(setting) != StickerConfigSection::None;
+        const bool excluded = StickerConfigViewModel::excluded(setting);
+        EXPECT_EQ(static_cast<int>(own) + static_cast<int>(section) + static_cast<int>(excluded), 1)
+            << setting.name;
+        EXPECT_TRUE(!excluded || !setting.nfcWritable) << setting.name;
+        EXPECT_TRUE(!setting.secret ||
+                    StickerConfigViewModel::sectionOf(setting) == StickerConfigSection::Keys)
+            << setting.name;
+        names.insert(setting.name);
+    }
+    EXPECT_EQ(names.size(), 70U); // 75 settings minus the 5 root identity fields
+}
+
+TEST_F(StickerGuiTest, ConfigFormTracksChangesValidationAndFrames) {
+    StickerConfigViewModel* config = openConfig();
+    ASSERT_NE(config, nullptr);
+    EXPECT_FALSE(config->hasChanges());
+    EXPECT_EQ(config->changesText(), QStringLiteral("No changes"));
+    EXPECT_EQ(config->framesNeeded(), 0);
+    EXPECT_FALSE(config->canSave());
+    EXPECT_EQ(config->measurement()->title(), QStringLiteral("Measurement & reporting"));
+    StickerConfigSectionModel* m = config->measurement();
+    EXPECT_EQ(role(m, "interval_report", StickerConfigSectionModel::ValueRole).toString(),
+              QStringLiteral("900"));
+    EXPECT_EQ(role(m, "interval_report", StickerConfigSectionModel::LabelRole).toString(),
+              QStringLiteral("Report interval"));
+    EXPECT_EQ(role(m, "interval_report", StickerConfigSectionModel::EditorRole).toString(),
+              QStringLiteral("number"));
+
+    // Out of the schema range: invalid, blocks save, nothing to write.
+    setText(m, "interval_report", QStringLiteral("30"));
+    EXPECT_FALSE(role(m, "interval_report", StickerConfigSectionModel::ValidRole).toBool());
+    EXPECT_EQ(role(m, "interval_report", StickerConfigSectionModel::ErrorRole).toString(),
+              QStringLiteral("Enter a whole number from 60 to 86400."));
+    EXPECT_TRUE(role(m, "interval_report", StickerConfigSectionModel::ChangedRole).toBool());
+    EXPECT_FALSE(config->valid());
+    EXPECT_FALSE(config->canSave());
+    EXPECT_EQ(config->changedCount(), 1);
+
+    setText(m, "interval_report", QStringLiteral("1800"));
+    EXPECT_TRUE(config->valid());
+    EXPECT_TRUE(role(m, "interval_report", StickerConfigSectionModel::ChangedRole).toBool());
+    EXPECT_EQ(role(m, "interval_report", StickerConfigSectionModel::ReadValueRole).toString(),
+              QStringLiteral("900 s"));
+    EXPECT_EQ(role(m, "interval_sample", StickerConfigSectionModel::ChangedRole).toBool(), false);
+    // An enum and a bool.
+    StickerConfigSectionModel* l = config->lorawan();
+    l->setValue(l->rowOf(QStringLiteral("lrw_region")), 1); // US915
+    l->setValue(l->rowOf(QStringLiteral("lrw_adr")), false);
+    EXPECT_EQ(role(l, "lrw_region", StickerConfigSectionModel::ReadValueRole).toString(),
+              QStringLiteral("EU868"));
+    EXPECT_EQ(config->changedCount(), 3);
+    EXPECT_EQ(config->changesText(), QStringLiteral("Changed settings: 3"));
+    EXPECT_TRUE(config->canSave());
+    EXPECT_EQ(config->framesNeeded(), 1);
+    EXPECT_EQ(config->framesText(), QStringLiteral("NFC messages to write: 1"));
+    // Only the changed fields are written.
+    const hwio::sticker::proto::ConfigValues pending = config->pendingChanges();
+    EXPECT_EQ(pending.fieldCount(), 3U);
+    EXPECT_NE(pending.find(hwio::sticker::proto::ConfigGroup::Application, 3), nullptr);
+
+    // Setting a field back to its read value is no change.
+    setText(m, "interval_report", QStringLiteral("900"));
+    EXPECT_EQ(config->changedCount(), 2);
+
+    // Revert asks (the guard), Discard reverts.
+    QSignalSpy asked(config, &StickerConfigViewModel::discardConfirmationNeeded);
+    config->revert();
+    ASSERT_EQ(asked.count(), 1);
+    EXPECT_EQ(asked.at(0).at(0).toString(), QStringLiteral("revert"));
+    EXPECT_TRUE(config->hasChanges()); // Stay: nothing happens
+    config->confirmDiscard(QStringLiteral("revert"));
+    EXPECT_FALSE(config->hasChanges());
+    EXPECT_EQ(role(l, "lrw_region", StickerConfigSectionModel::ValueRole).toInt(), 0);
+}
+
+TEST_F(StickerGuiTest, ConfigKeysAreMaskedUntilShownAndErrorsDoNotEchoThem) {
+    StickerConfigViewModel* config = openConfig();
+    ASSERT_NE(config, nullptr);
+    StickerConfigSectionModel* keys = config->keys();
+    const QString mask = role(keys, "lrw_nwkkey", StickerConfigSectionModel::ValueRole).toString();
+    EXPECT_FALSE(mask.contains(QStringLiteral("2b7e")));
+    EXPECT_FALSE(role(keys, "lrw_nwkkey", StickerConfigSectionModel::ReadValueRole)
+                     .toString()
+                     .contains(QStringLiteral("2b7e")));
+    EXPECT_TRUE(role(keys, "lrw_nwkkey", StickerConfigSectionModel::SecretRole).toBool());
+    EXPECT_FALSE(role(keys, "lrw_nwkkey", StickerConfigSectionModel::RevealedRole).toBool());
+    // A masked key is not edited.
+    setText(keys, "lrw_nwkkey", QStringLiteral("00"));
+    EXPECT_FALSE(config->hasChanges());
+    // JoinEUI is not a secret.
+    EXPECT_EQ(role(keys, "lrw_joineui", StickerConfigSectionModel::ValueRole).toString(),
+              QStringLiteral("70b3d57ed0000000"));
+
+    keys->reveal(keys->rowOf(QStringLiteral("lrw_nwkkey")), true);
+    EXPECT_EQ(role(keys, "lrw_nwkkey", StickerConfigSectionModel::ValueRole).toString(),
+              QStringLiteral("2b7e151628aed2a6abf7158809cf4f3c"));
+    setText(keys, "lrw_nwkkey", QStringLiteral("2b7e151628aed2a6abf71588ZZ"));
+    const QString error = role(keys, "lrw_nwkkey", StickerConfigSectionModel::ErrorRole).toString();
+    EXPECT_EQ(error, QStringLiteral("Enter exactly 32 hexadecimal digits."));
+    EXPECT_FALSE(error.contains(QStringLiteral("2b7e")));
+    keys->reveal(keys->rowOf(QStringLiteral("lrw_nwkkey")), false);
+    EXPECT_FALSE(role(keys, "lrw_nwkkey", StickerConfigSectionModel::ValueRole)
+                     .toString()
+                     .contains(QStringLiteral("2b7e")));
+}
+
+TEST_F(StickerGuiTest, ConfigSaveWritesOnlyTheChangedFieldsWithSaveOnTheLastFrame) {
+    StickerConfigViewModel* config = openConfig();
+    ASSERT_NE(config, nullptr);
+    setText(config->measurement(), "interval_report", QStringLiteral("1800"));
+    // Enough alarm rules for a second set_param frame.
+    for (std::uint32_t i = 1; i <= 12; ++i) {
+        ASSERT_TRUE(
+            config->setAlarm(i, hwio::sticker::formats::AlarmRule{.slot = 0,
+                                                                  .channel = 0,
+                                                                  .sensorType = 1,
+                                                                  .enabled = true,
+                                                                  .fromState = 0,
+                                                                  .toState = 1,
+                                                                  .lo = static_cast<float>(i),
+                                                                  .hi = 40,
+                                                                  .dwell = 0}));
+    }
+    const hwio::sticker::proto::ConfigValues pending = config->pendingChanges();
+    EXPECT_EQ(pending.fieldCount(), 13U);
+    const int frames = config->framesNeeded();
+    EXPECT_GE(frames, 2);
+    const auto split = hwio::sticker::splitSetParam(pending, true, false);
+    ASSERT_EQ(static_cast<int>(split.size()), frames);
+    for (std::size_t i = 0; i < split.size(); ++i) {
+        EXPECT_EQ(split.at(i).save.value_or(false), i + 1 == split.size());
+    }
+    const auto before = m_sticker->executed();
+    ASSERT_TRUE(config->canSave());
+    config->save();
+    EXPECT_TRUE(config->saving());
+    EXPECT_TRUE(tab().isBusy());
+    EXPECT_TRUE(waitFor([&] { return !config->saving(); }, 60s));
+    EXPECT_FALSE(config->error().valid()) << config->error().message().toStdString();
+    EXPECT_FALSE(tab().isBusy());
+    const auto after = m_sticker->executed();
+    const auto setParams = std::count(after.begin() + static_cast<std::ptrdiff_t>(before.size()),
+                                      after.end(), std::string("set_param"));
+    EXPECT_EQ(setParams, frames);
+    EXPECT_EQ(m_sticker->restarts(), 1);
+    const hwio::sticker::proto::ConfigValues persisted = m_sticker->persistedConfig();
+    const auto* report = persisted.find(hwio::sticker::proto::ConfigGroup::Application, 3);
+    ASSERT_NE(report, nullptr);
+    ASSERT_NE(std::get_if<std::uint32_t>(report), nullptr);
+    EXPECT_EQ(*std::get_if<std::uint32_t>(report), 1800U);
+    EXPECT_FALSE(config->hasChanges());
+    EXPECT_EQ(config->statusText(),
+              QStringLiteral("Saved. The STICKER restarted with the new configuration."));
+    // The form is read again after the restart.
+    EXPECT_TRUE(waitFor([&] { return !config->reading() && tab().sticker()->canRun(); }, readWait));
+    EXPECT_FALSE(config->hasChanges());
+    EXPECT_TRUE(config->alarm(12).has_value());
+}
+
+TEST_F(StickerGuiTest, ConfigGuardAsksOnReadPageSwitchAndTabClose) {
+    StickerConfigViewModel* config = openConfig();
+    ASSERT_NE(config, nullptr);
+    QSignalSpy asked(config, &StickerConfigViewModel::discardConfirmationNeeded);
+    // Nothing unsaved: Read from device reads without asking.
+    config->readFromDevice();
+    EXPECT_EQ(asked.count(), 0);
+    EXPECT_TRUE(waitFor([&] { return !config->reading() && config->canRead(); }, readWait));
+
+    setText(config->measurement(), "interval_report", QStringLiteral("1800"));
+    config->readFromDevice();
+    ASSERT_EQ(asked.count(), 1);
+    EXPECT_EQ(asked.at(0).at(0).toString(), QStringLiteral("read"));
+    EXPECT_FALSE(config->reading()); // Stay
+
+    // A page switch asks; Discard switches.
+    tab().setCurrentPage(QStringLiteral("sticker-info"));
+    EXPECT_EQ(tab().currentPage(), QString::fromLatin1(StickerConfigViewModel::pageId));
+    ASSERT_EQ(asked.count(), 2);
+    EXPECT_EQ(asked.at(1).at(0).toString(), QStringLiteral("page:sticker-info"));
+    config->confirmDiscard(QStringLiteral("page:sticker-info"));
+    EXPECT_EQ(tab().currentPage(), QStringLiteral("sticker-info"));
+    EXPECT_FALSE(config->hasChanges());
+
+    // Closing the tab asks; Discard closes it.
+    tab().setCurrentPage(QString::fromLatin1(StickerConfigViewModel::pageId));
+    setText(config->measurement(), "interval_report", QStringLiteral("1800"));
+    QSignalSpy closing(&app(), &AppViewModel::discardConfirmationNeeded);
+    DeviceTabViewModel* stickerTab = &tab();
+    app().closeTab(app().currentTab());
+    ASSERT_EQ(closing.count(), 1);
+    EXPECT_EQ(app().tabs()->indexOf(stickerTab), app().currentTab()); // Stay: still there
+    app().discardAndCloseTab(stickerTab);
+    EXPECT_LT(app().tabs()->indexOf(stickerTab), 0);
+}
+
+TEST_F(StickerGuiTest, ConfigHistoryChannelsAndCoverage) {
+    StickerConfigViewModel* config = openConfig();
+    ASSERT_NE(config, nullptr);
+    EXPECT_TRUE(config->coverageText().isEmpty()); // history off
+    StickerConfigSectionModel* h = config->history();
+    h->setValue(h->rowOf(QStringLiteral("history_enable")), true);
+    config->setHistoryChannel(0x00, true); // temperature
+    config->setHistoryChannel(0x01, true); // humidity
+    EXPECT_TRUE(config->historyChannelsChanged());
+    int checked = 0;
+    for (const QVariant& row : config->historyChannels()) {
+        checked += row.toMap().value(QStringLiteral("checked")).toBool() ? 1 : 0;
+    }
+    EXPECT_EQ(checked, 2);
+    // 3 B per record at 900 s: 9360 records, about 3 months.
+    EXPECT_EQ(config->coverageText(), QStringLiteral("The STICKER keeps about 3 mo of history."));
+    EXPECT_EQ(config->coverageDetail(),
+              QStringLiteral("3 B per record · 9360 records · 900 s report interval"));
+    config->setHistoryChannel(0x01, false);
+    EXPECT_EQ(config->coverageDetail(),
+              QStringLiteral("2 B per record · 14048 records · 900 s report interval"));
+}
+
+TEST_F(StickerGuiTest, AlarmWizardAddsAnAlarmToTheFormOnly) {
+    StickerConfigViewModel* config = openConfig();
+    ASSERT_NE(config, nullptr);
+    ASSERT_EQ(config->firstFreeAlarm(), 1U); // the fake has alarm_0
+    const auto before = m_sticker->executed();
+    ASSERT_TRUE(startAlarm({{QStringLiteral("mode"), QStringLiteral("add")}}));
+    EXPECT_TRUE(tab().wizard()->isOpen());
+    EXPECT_EQ(tab().wizard()->wizardId(), QStringLiteral("sticker-alarm"));
+    EXPECT_EQ(tab().currentPage(), DeviceTabViewModel::wizardPageId());
+    EXPECT_TRUE(config->alarmWizardOpen());
+    StickerAlarmWizard* wizard = alarmWizard();
+    ASSERT_NE(wizard, nullptr);
+    EXPECT_EQ(wizard->title(), QStringLiteral("Add alarm"));
+    EXPECT_EQ(wizard->plannedSteps().size(), 3U);
+    EXPECT_EQ(wizard->step(), StickerAlarmWizard::Step::Sensor);
+    EXPECT_FALSE(tab().wizard()->canBack());
+    EXPECT_EQ(
+        tab().wizard()->embeddedSource().toString(),
+        QStringLiteral("qrc:/qt/qml/HardwarioMonitor/qml/sticker/config/AlarmSensorStep.qml"));
+    EXPECT_EQ(wizard->sensorOptions().size(), 1); // no 1-Wire slot typed
+    tab().wizard()->primary();
+    EXPECT_EQ(wizard->step(), StickerAlarmWizard::Step::Value);
+    EXPECT_TRUE(tab().wizard()->canBack());
+    EXPECT_EQ(wizard->channel(), 0); // temperature
+    EXPECT_EQ(wizard->kind(), QStringLiteral("threshold"));
+    tab().wizard()->back();
+    EXPECT_EQ(wizard->step(), StickerAlarmWizard::Step::Sensor);
+    tab().wizard()->primary();
+    tab().wizard()->primary();
+    EXPECT_EQ(wizard->step(), StickerAlarmWizard::Step::Condition);
+
+    // Validation: limits needed, an inverted band blocks, the hold time is bounded.
+    tab().wizard()->primary();
+    EXPECT_EQ(wizard->errorText(), QStringLiteral("Enter the lower and upper limit (a number)."));
+    wizard->setLowText(QStringLiteral("30"));
+    wizard->setHighText(QStringLiteral("10"));
+    EXPECT_FALSE(tab().wizard()->canPrimary());
+    wizard->setLowText(QStringLiteral("-5,5"));
+    wizard->setHighText(QStringLiteral("30"));
+    wizard->setDwellText(QStringLiteral("4000"));
+    tab().wizard()->primary();
+    EXPECT_EQ(wizard->errorText(), QStringLiteral("Enter a hold time between 0 and 3600 s."));
+    EXPECT_TRUE(tab().wizard()->isOpen());
+    wizard->setDwellText(QStringLiteral("60"));
+    tab().wizard()->primary(); // Finish
+    EXPECT_FALSE(tab().wizard()->isOpen());
+    const auto rule = config->alarm(1);
+    ASSERT_TRUE(rule.has_value());
+    EXPECT_EQ(rule->lo, -5.5F);
+    EXPECT_EQ(rule->hi, 30.0F);
+    EXPECT_EQ(rule->dwell, 60.0F);
+    EXPECT_EQ(rule->sensorType, 1U);
+    EXPECT_TRUE(config->hasChanges());
+    EXPECT_TRUE(config->alarmChanged(1));
+    EXPECT_EQ(tab().currentPage(), QString::fromLatin1(StickerConfigViewModel::pageId));
+    // Nothing was sent.
+    EXPECT_EQ(m_sticker->executed(), before);
+
+    // The same alarm again is refused.
+    ASSERT_TRUE(startAlarm({{QStringLiteral("mode"), QStringLiteral("add")}}));
+    finishTemperatureAlarm(QStringLiteral("-5.5"), QStringLiteral("30"));
+    ASSERT_NE(alarmWizard(), nullptr);
+    EXPECT_EQ(alarmWizard()->errorText(),
+              QStringLiteral("An identical alarm exists already. Change it or cancel."));
+    // Cancel changes nothing.
+    const hwio::sticker::proto::ConfigValues form = config->pendingChanges();
+    tab().wizard()->cancel();
+    EXPECT_FALSE(tab().wizard()->isOpen());
+    EXPECT_EQ(config->pendingChanges(), form);
+    EXPECT_FALSE(config->alarm(2).has_value());
+}
+
+TEST_F(StickerGuiTest, AlarmWizardEditsAnAlarmAndTheLauncherArgumentIsChecked) {
+    StickerConfigViewModel* config = openConfig();
+    ASSERT_NE(config, nullptr);
+    ASSERT_TRUE(startAlarm({{QStringLiteral("mode"), QStringLiteral("add")}}));
+    finishTemperatureAlarm(QStringLiteral("10"), QStringLiteral("30"));
+    ASSERT_TRUE(config->alarm(1).has_value());
+
+    // Edit of a missing rule, an unknown mode and extra keys are refused; nothing opens.
+    EXPECT_FALSE(startAlarm(
+        {{QStringLiteral("mode"), QStringLiteral("edit")}, {QStringLiteral("index"), 7}}));
+    EXPECT_FALSE(startAlarm({{QStringLiteral("mode"), QStringLiteral("edit")}}));
+    EXPECT_FALSE(startAlarm({{QStringLiteral("mode"), QStringLiteral("copy")}}));
+    EXPECT_FALSE(tab().wizard()->isOpen());
+    // A wizard without arguments refuses arguments.
+    EXPECT_FALSE(app().launcher()->start(QStringLiteral("connect-device"), -1,
+                                         {{QStringLiteral("mode"), QStringLiteral("add")}}));
+    EXPECT_FALSE(tab().wizard()->isOpen());
+
+    ASSERT_TRUE(startAlarm(
+        {{QStringLiteral("mode"), QStringLiteral("edit")}, {QStringLiteral("index"), 1}}));
+    StickerAlarmWizard* wizard = alarmWizard();
+    ASSERT_NE(wizard, nullptr);
+    EXPECT_EQ(wizard->title(), QStringLiteral("Edit alarm 2"));
+    EXPECT_EQ(wizard->lowText(), QStringLiteral("10"));
+    EXPECT_EQ(wizard->highText(), QStringLiteral("30"));
+    EXPECT_EQ(wizard->dwellText(), QStringLiteral("60"));
+    // A second wizard in the tab is refused and the running one is shown.
+    QSignalSpy raised(tab().wizard(), &hwio::gui::WizardViewModel::raiseRequested);
+    EXPECT_FALSE(startAlarm({{QStringLiteral("mode"), QStringLiteral("add")}}));
+    EXPECT_EQ(raised.count(), 1);
+    EXPECT_EQ(alarmWizard(), wizard);
+
+    tab().wizard()->primary();
+    tab().wizard()->primary();
+    wizard->setHighText(QStringLiteral("35"));
+    tab().wizard()->primary();
+    EXPECT_FALSE(tab().wizard()->isOpen());
+    EXPECT_EQ(config->alarm(1)->hi, 35.0F);
+
+    // Enable / disable and delete in the list (the page confirms the delete).
+    config->setAlarmEnabled(1, false);
+    EXPECT_FALSE(config->alarm(1)->enabled);
+    config->deleteAlarm(1);
+    EXPECT_FALSE(config->alarm(1).has_value());
+    EXPECT_FALSE(config->hasChanges()); // a rule added in the form only is gone again
+    config->deleteAlarm(0);             // a read rule: cleared with zero bytes on save
+    EXPECT_FALSE(config->alarm(0).has_value());
+    EXPECT_TRUE(config->alarmChanged(0));
+    EXPECT_EQ(config->pendingChanges().fieldCount(), 1U);
+}
+
+// ADR-0456: an open alarm wizard counts as unsaved changes.
+TEST_F(StickerGuiTest, AnOpenAlarmWizardCountsAsUnsavedChanges) {
+    StickerConfigViewModel* config = openConfig();
+    ASSERT_NE(config, nullptr);
+    QSignalSpy asked(config, &StickerConfigViewModel::discardConfirmationNeeded);
+    ASSERT_TRUE(startAlarm({{QStringLiteral("mode"), QStringLiteral("add")}}));
+    EXPECT_FALSE(config->hasChanges());
+    EXPECT_TRUE(config->unsavedChanges());
+    EXPECT_EQ(config->unsavedText(),
+              QStringLiteral("An alarm is being edited and is not in the configuration yet. "
+                             "Discard it?"));
+
+    // A page switch does not ask (the rail stays usable, the step is kept).
+    tab().wizard()->primary();
+    tab().setCurrentPage(QString::fromLatin1(StickerConfigViewModel::pageId));
+    tab().setCurrentPage(QStringLiteral("sticker-info"));
+    EXPECT_EQ(tab().currentPage(), QStringLiteral("sticker-info"));
+    tab().setCurrentPage(DeviceTabViewModel::wizardPageId());
+    EXPECT_EQ(alarmWizard()->step(), StickerAlarmWizard::Step::Value);
+    EXPECT_EQ(asked.count(), 0);
+
+    // Read from device: asks; Stay keeps the wizard; Discard cancels it and reads.
+    config->readFromDevice();
+    ASSERT_EQ(asked.count(), 1);
+    EXPECT_TRUE(tab().wizard()->isOpen());
+    config->confirmDiscard(asked.at(0).at(0).toString());
+    EXPECT_FALSE(tab().wizard()->isOpen());
+    EXPECT_TRUE(waitFor([&] { return !config->reading() && tab().sticker()->canRun(); }, readWait));
+
+    // Revert: asks, Discard cancels the wizard.
+    ASSERT_TRUE(startAlarm({{QStringLiteral("mode"), QStringLiteral("add")}}));
+    config->revert();
+    ASSERT_EQ(asked.count(), 2);
+    EXPECT_EQ(asked.at(1).at(0).toString(), QStringLiteral("revert"));
+    config->confirmDiscard(QStringLiteral("revert"));
+    EXPECT_FALSE(tab().wizard()->isOpen());
+
+    // The STICKER leaves the reader: the wizard stays and Finish changes the form only.
+    ASSERT_TRUE(startAlarm({{QStringLiteral("mode"), QStringLiteral("add")}}));
+    m_api->setTag(picc, nullptr);
+    EXPECT_TRUE(
+        waitFor([&] { return tab().sticker()->state() == StickerTabViewModel::Absent; }, readWait));
+    EXPECT_TRUE(tab().wizard()->isOpen());
+    finishTemperatureAlarm(QStringLiteral("1"), QStringLiteral("2"));
+    EXPECT_FALSE(tab().wizard()->isOpen());
+    EXPECT_TRUE(config->alarm(1).has_value());
+
+    // Closing the tab with an open wizard asks; Discard cancels it and closes the tab.
+    ASSERT_TRUE(startAlarm({{QStringLiteral("mode"), QStringLiteral("add")}}));
+    QSignalSpy closing(&app(), &AppViewModel::discardConfirmationNeeded);
+    DeviceTabViewModel* stickerTab = &tab();
+    app().closeTab(app().tabs()->indexOf(stickerTab));
+    ASSERT_EQ(closing.count(), 1);
+    EXPECT_TRUE(stickerTab->wizard()->isOpen()); // Stay
+    app().discardAndCloseTab(stickerTab);
+    EXPECT_LT(app().tabs()->indexOf(stickerTab), 0);
 }
 
 } // namespace

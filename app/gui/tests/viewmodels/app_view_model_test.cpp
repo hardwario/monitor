@@ -186,7 +186,7 @@ TEST_F(AppViewModelTest, Theme) {
 TEST_F(AppViewModelTest, PagesAndGlobalPages) {
     const auto app = makeApp();
     const hwio::gui::PageListModel& pages = *app->pages();
-    ASSERT_EQ(pages.rowCount(), 6); // plan 0042: + STICKER Info and Commands
+    ASSERT_EQ(pages.rowCount(), 7); // plan 0042: + STICKER Info, Commands and Configuration
     const auto id = [&pages](int row) {
         return pages.data(pages.index(row), hwio::gui::PageListModel::PageIdRole).toString();
     };
@@ -195,8 +195,9 @@ TEST_F(AppViewModelTest, PagesAndGlobalPages) {
     EXPECT_EQ(id(2), QStringLiteral("test"));
     EXPECT_EQ(id(3), QStringLiteral("sticker-info"));
     EXPECT_EQ(id(4), QStringLiteral("sticker-commands"));
-    EXPECT_EQ(id(5), QStringLiteral("settings"));
-    EXPECT_TRUE(pages.data(pages.index(5), hwio::gui::PageListModel::GlobalRole).toBool());
+    EXPECT_EQ(id(5), QStringLiteral("sticker-config"));
+    EXPECT_EQ(id(6), QStringLiteral("settings"));
+    EXPECT_TRUE(pages.data(pages.index(6), hwio::gui::PageListModel::GlobalRole).toBool());
 
     ASSERT_NE(app->globalPageViewModel(QStringLiteral("settings")), nullptr);
     EXPECT_EQ(app->globalPageViewModel(QStringLiteral("settings"))->parent(), app.get());
@@ -317,7 +318,7 @@ TEST_F(AppViewModelTest, PageModelUpdatesTitlesOnly) {
     // Review S9: a language switch changes the titles (dataChanged), not the rows.
     const auto app = makeApp();
     hwio::gui::PageListModel& pages = *app->pages();
-    ASSERT_EQ(pages.rowCount(), 6);
+    ASSERT_EQ(pages.rowCount(), 7);
     QSignalSpy reset(&pages, &QAbstractItemModel::modelReset);
     QSignalSpy changed(&pages, &QAbstractItemModel::dataChanged);
     pages.retranslate();

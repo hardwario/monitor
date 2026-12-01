@@ -986,7 +986,22 @@ void AppViewModel::closeTab(int index, bool force) {
         }
         return;
     }
+    if (!force) {
+        if (const QString unsaved = tab->unsavedChangesText(); !unsaved.isEmpty()) {
+            discardConfirmationNeeded(tab, unsaved); // signal (plan 0042, ADR-0456)
+            return;
+        }
+    }
     removeTab(index);
+}
+
+void AppViewModel::discardAndCloseTab(DeviceTabViewModel* tab) {
+    const int index = m_tabs->indexOf(tab);
+    if (index < 0) {
+        return;
+    }
+    tab->discardUnsavedChanges(); // cancels the alarm wizard, reverts the form
+    closeTab(index, false);
 }
 
 void AppViewModel::closeTabObject(DeviceTabViewModel* tab, bool force) {

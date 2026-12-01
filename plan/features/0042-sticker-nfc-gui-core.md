@@ -1,6 +1,6 @@
 # 0042 — STICKER over NFC: GUI core (NFC transport, STICKER tab, Info, Commands, Configuration)
 
-- **Status:** In progress (steps 1–4 implemented 2026-12-01; approved 2026-11-06 by Matej Strnad)
+- **Status:** In progress (steps 1–5 implemented 2026-12-01; approved 2026-11-06 by Matej Strnad)
 - **Milestone:** release **2.1**, not 2.0.0 (user decision 2026-12-01: "it will be part of 2.1"); STICKER NFC (plan 2 of 3, ADR-0349)
 - **Author:** Matej Strnad (with Claude), 2026-11-06
 - **Related ADRs:** ADR-0340–ADR-0351; ADR-0003, ADR-0027, ADR-0043, ADR-0049, ADR-0059, ADR-0061, ADR-0081,
@@ -117,7 +117,7 @@ None (0041 covers it).
 - [x] 2. STICKER tab ViewModel + page filtering in `PageRegistry`; unknown-device view; Settings → STICKER section.
 - [x] 3. Info page.
 - [x] 4. Commands page with confirmations and reboot-window progress.
-- [ ] 5. Configuration form model + sections + alarm dialog + action bar + unsaved guard.
+- [x] 5. Configuration form model + sections + alarm dialog + action bar + unsaved guard.
       *Amended 2026-11-24 (ADR-0411):* "alarm dialog" → alarm **wizard** (wizard class with the Manager alarm-wizard
       steps, run in the tab's wizard view; ViewModel unit tests for its steps and validation).
 - [ ] 6. Translations (en/cs/de/pl/sk), glossary update.
@@ -175,8 +175,8 @@ None (0041 covers it).
 
 ## Implementation notes (2026-12-01)
 
-Steps 1–4 (and their part of step 7: ViewModel unit tests and Qt Quick tests) by the implementation agent. Steps 5,
-6, 8 and the screenshots are not done; every new user-visible string is marked translatable in English only
+Steps 1–4 (and their part of step 7: ViewModel unit tests and Qt Quick tests) by the implementation agent; step 5
+by a second one (below). Steps 6, 8 and the screenshots are not done; every new user-visible string is marked translatable in English only
 (`update_translations` was not run, so `check_translations` reports stale catalogs until step 6).
 
 **What was built**
@@ -256,6 +256,63 @@ Steps 1–4 (and their part of step 7: ViewModel unit tests and Qt Quick tests) 
    by itself; its STICKER comes back to it when the holder tab reads it. When the holder tab is closed meanwhile,
    nothing watches the reader until [Read again] on the Info page (opens a new session) or a new NFC tab. Same after
    Cancel (state Stopped). Is that enough, or should such a tab watch the reader itself?
+
+**Step 5 (2026-12-01, second implementation agent)**
+
+- `viewmodels/sticker_config_view_model.*` — `StickerConfigViewModel` (page `sticker-config`, "Configuration",
+  icon `settings`, order 62): one `StickerConfigSectionModel` per section (roles `value`, `readValue`, `changed`,
+  `valid`, `error`, plus `key`, `label`, `editor`, `options`, `unit`, `hint`, `secret`, `revealed`) and
+  `StickerAlarmListModel` (rules 0..15; a read rule deleted in the form stays listed as "deleted"). The form keeps the
+  read and the working `ConfigValues`; a typed number / hex text is kept as typed and validated with
+  `sticker::parseSettingValue` (own translated error texts, so a typed key is never echoed). "Save to device" =
+  `StickerClient::setParam(changes, save=true)` with only the changed NFC-writable fields; the meter is
+  `splitSetParam(...).size()` ("NFC messages to write: N"); the tab is busy while saving (Cancel = the non-blocking
+  cancel). The form is read automatically on `ready` / `resumed` when there is none yet, and on `restarted` only when
+  nothing is unsaved. Texts: `viewmodels/sticker_config_texts.*` (setting labels, units, enum values, registry
+  channel and sensor-type labels, alarm conditions — the schema / registry texts are English only).
+- Guard (ADR-0456): "Read from device" and "Revert to read values" ask (`discardConfirmationNeeded`, `ConfirmDialog`
+  Discard / Stay) when there are form changes or the alarm wizard is open; leaving the Configuration page asks only
+  for form changes (`DeviceTabViewModel::setCurrentPage` → `guardPageLeave`; moving to / from the wizard view never
+  asks); closing the tab asks through `AppViewModel::discardConfirmationNeeded` / `discardAndCloseTab` (Main.qml);
+  Discard cancels the alarm wizard and reverts the form.
+- Alarm wizard: `wizard/sticker_alarm_wizard.*` (`WizardId::StickerAlarm`, "sticker-alarm"), steps Sensor → Value →
+  Condition, each an `Embedded` step with a control in `qml/sticker/config/` (`AlarmSensorStep.qml`,
+  `AlarmValueStep.qml`, `AlarmConditionStep.qml`). `WizardLauncher::start(wizardId, tabIndex, arguments)` and the new
+  `Wizard::prepare(arguments, tab)` (default: accepts no arguments) — `{"mode":"add"}` takes the first free rule
+  (refused when 16 are used), `{"mode":"edit","index":N}` an occupied rule; anything else is refused before the view
+  opens. Finish writes the rule into the form (`setAlarm`), Cancel changes nothing.
+- Backend additions in `libs/sticker` (not listed by this plan): `formats/alarm_rules.*` (the 18-byte rule codec,
+  shape checks, duplicates, rule targets per slot, stale rules, the history record size and coverage — ports of the
+  Manager's `alarm_rule_v2.dart`, `alarm_targets.dart`, `history_coverage.dart` with their test vectors) and the
+  alarm columns of the registry in `formats/history.*` (`ChannelKind`, `momentary`, `alarmWatchdog`).
+- QML: `qml/sticker/ConfigPage.qml` (sections, History recorded values + coverage, Alarms list with Add / Edit /
+  enable / Delete via `ConfirmDialog`, pinned action bar), `qml/sticker/config/ConfigSection.qml` (generic rows).
+- Tests: `StickerGuiTest.Config*`, `AlarmWizard*`, `AnOpenAlarmWizardCountsAsUnsavedChanges`,
+  `StickerConfigSections.EverySettingHasOnePlace`, `AlarmRules.*` / `HistoryCoverage.*` (libs/sticker);
+  `tst_sticker.qml` `test_configValidationAndUnsavedGuard`, `test_alarmWizard`, `test_footersFitAt960x600`
+  (English only). `tst_gui.cpp` `resetTabs` discards unsaved configuration changes before closing tabs.
+- The Cancel of the reboot window and of a save is non-blocking now (plan 0041 note "2026-12-01: non-blocking
+  cancel"); open question 3 above is resolved.
+
+Small choices (following the Manager or existing patterns): the Manager's alarm editor is one form; its three parts
+(sensor slot, measured value, condition) are the three wizard steps. Section rows: LoRaWAN = radio mode, region,
+sub-band, network, DevEUI, activation, ADR, data rate, link check (Manager order); Keys = JoinEUI, DevAddr and the
+four session / root keys (only the four `secret` keys are masked); `calibration` is in Measurement & reporting;
+`sensorN_type` is a choice of the registry types. Not in the form: the five root identity fields (not on the wire),
+`vendor_reset_allow` and `p2p_*` (not writable over NFC); `history_channels` is the History checklist (max 24
+values), `alarm_0..15` the alarm list. Not done (Manager features beyond the plan text): hiding fields the firmware
+ignores (config_visibility.dart), "sensor switched off" warnings on alarms, gating the coverage estimate by
+capabilities. The coverage text uses unit abbreviations ("about 3 mo") and the alarm wizard's last button is "Add
+alarm" / "Apply changes" (no `%n` plurals until step 6). An enum value without a translation shows the schema name
+(EU868, DR3).
+
+Open questions of step 5 (not decided; nothing implemented for them):
+
+5. "Another STICKER placed on the reader" (ADR-0456 guard case): with the routing of steps 1–4 another STICKER
+   always goes to its own tab and the form of this tab is never replaced, so there is nothing to discard and no
+   question is asked. Should the tab still ask (and what would Stay do with the other STICKER)?
+6. Quit, switching device tabs and opening Settings do not ask about unsaved configuration changes (not in the
+   plan's guard list; the form is kept while the app runs). Should quitting ask?
 
 **Existing tests changed** (expectations only, no test disabled): the page and section lists of
 `AppViewModelTest.PagesAndGlobalPages`, `AppViewModelTest.PageModelUpdatesTitlesOnly`,

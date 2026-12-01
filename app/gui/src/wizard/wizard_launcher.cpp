@@ -10,6 +10,7 @@
 #include <QLoggingCategory>
 #include <QObject>
 #include <QString>
+#include <QVariantMap>
 #include <QtCore/qtmetamacros.h>
 
 #include <functional>
@@ -42,8 +43,8 @@ bool WizardLauncher::open(const QString& wizardId, const ErrorInfo& context, int
     return launch(wizardId, context, m_tabAt ? m_tabAt(tabIndex) : nullptr);
 }
 
-bool WizardLauncher::start(const QString& wizardId, int tabIndex) {
-    return open(wizardId, ErrorInfo(), tabIndex);
+bool WizardLauncher::start(const QString& wizardId, int tabIndex, const QVariantMap& arguments) {
+    return launch(wizardId, ErrorInfo(), m_tabAt ? m_tabAt(tabIndex) : nullptr, false, arguments);
 }
 
 bool WizardLauncher::openForTab(const QString& wizardId, DeviceTabViewModel* tab,
@@ -74,7 +75,8 @@ WizardLauncher::Refusal WizardLauncher::refusal(const QString& wizardId,
 }
 
 bool WizardLauncher::launch(const QString& wizardId, const ErrorInfo& context,
-                            DeviceTabViewModel* tab, bool fromRemote) {
+                            DeviceTabViewModel* tab, bool fromRemote,
+                            const QVariantMap& arguments) {
     const WizardDescriptor* descriptor = m_registry.find(wizardId);
     switch (refusal(wizardId, tab, fromRemote)) {
     case Refusal::None:
@@ -110,7 +112,14 @@ bool WizardLauncher::launch(const QString& wizardId, const ErrorInfo& context,
     WizardViewModel& instance = descriptor->perTab ? *tab->wizard() : m_global;
     // Ownership: the factory creates the wizard with the WizardViewModel as Qt parent.
     Wizard* wizard = descriptor->create(&instance);
-    return instance.start(wizard, context, descriptor->perTab ? tab : nullptr);
+    DeviceTabViewModel* wizardTab = descriptor->perTab ? tab : nullptr;
+    if (wizard != nullptr && !wizard->prepare(arguments, wizardTab)) {
+        // ADR-0456: e.g. "edit" of an alarm that does not exist; nothing opens.
+        qCInfo(lcGui).noquote() << "Wizard" << wizardId << "refused: its arguments";
+        wizard->deleteLater();
+        return false;
+    }
+    return instance.start(wizard, context, wizardTab);
 }
 
 } // namespace hwio::gui

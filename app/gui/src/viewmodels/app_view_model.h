@@ -267,12 +267,15 @@ public:
     // nullptr when the tab limit is reached.
     DeviceTabViewModel* appendTab();
     // Closes a tab. While a page of it is busy and !force: closeConfirmationNeeded. With force:
-    // cancels the operation and closes when the page has finished. The last tab is replaced by an
-    // empty Choose device tab.
+    // cancels the operation and closes when the page has finished. Plan 0042 (ADR-0456): with
+    // unsaved STICKER configuration changes (or an open alarm wizard) and !force:
+    // discardConfirmationNeeded. The last tab is replaced by an empty Choose device tab.
     Q_INVOKABLE void closeTab(int index, bool force = false);
     // The same for a tab object (the close confirmation keeps the tab, not its index; review S6).
     // Ignored when the tab is gone.
     Q_INVOKABLE void closeTabObject(hwio::gui::DeviceTabViewModel* tab, bool force);
+    // Plan 0042 (ADR-0456): [Discard] of the unsaved-changes question of a closing tab.
+    Q_INVOKABLE void discardAndCloseTab(hwio::gui::DeviceTabViewModel* tab);
     Q_INVOKABLE void nextTab();
     Q_INVOKABLE void previousTab();
     // Selects a per-tab page of the current tab (and leaves a global page).
@@ -350,6 +353,8 @@ signals:
     void jlinkLibraryChanged();
     void crashedLastRunChanged();
     void closeConfirmationNeeded(hwio::gui::DeviceTabViewModel* tab, const QString& text);
+    // Plan 0042: [Discard] -> discardAndCloseTab(tab), [Stay] -> nothing.
+    void discardConfirmationNeeded(hwio::gui::DeviceTabViewModel* tab, const QString& text);
     void quitConfirmationNeeded(const QString& text);
     void quitRequested();
     // Plan 0035: a tab changed its probe or closed, or a probe's firmware-update reservation

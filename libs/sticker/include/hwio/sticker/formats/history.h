@@ -42,10 +42,14 @@ struct V1HistoryMigration {
 [[nodiscard]] std::optional<proto::Bytes>
 normalizeHistoryChannels(std::span<const std::byte> value);
 
-// ---- sensor-type registry (history part) -------------------------------------------------------
+// ---- sensor-type registry (history and alarm parts) --------------------------------------------
 
 enum class HistoryEncoding : std::uint8_t { U8, I16, U16, I32, U32 };
 [[nodiscard]] std::size_t historyEncodingSize(HistoryEncoding encoding) noexcept;
+
+// The registry `kind` of a channel: how an alarm rule on it is read (alarm_rules.h); None = no
+// alarm target.
+enum class ChannelKind : std::uint8_t { None, Threshold, State, Rate };
 
 struct SensorChannelInfo {
     std::uint32_t channel = 0;
@@ -56,6 +60,10 @@ struct SensorChannelInfo {
     HistoryEncoding encoding = HistoryEncoding::U8;
     double scale = 1.0;   // history value = round(physical * scale)
     bool counter = false; // exact integer
+    // Alarm part of the registry (plan 0042 step 5, the alarm wizard; Manager sensor_types.dart).
+    ChannelKind kind = ChannelKind::None;
+    bool momentary = false;     // a momentary state (PIR / accelerometer motion)
+    bool alarmWatchdog = false; // alarm_only_watchdog: a built-in watchdog, no rule target
 };
 
 struct SensorTypeInfo {

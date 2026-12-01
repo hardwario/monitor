@@ -599,6 +599,8 @@ public:
         // Plan 0052: the open wizards (per tab and global) close first.
         for (int i = 0; i < m_app->tabs()->count(); ++i) {
             m_app->tabs()->at(i)->wizard()->cancel(true);
+            // Plan 0042: unsaved STICKER configuration changes would make closeTab ask.
+            m_app->tabs()->at(i)->discardUnsavedChanges();
         }
         m_app->globalWizard()->cancel(true);
         while (m_app->tabs()->count() > 1) {

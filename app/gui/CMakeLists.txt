@@ -93,6 +93,11 @@ set(HWIO_GUI_QML_FILES
     qml/shell/TabView.qml
     qml/shell/NfcReaderList.qml
     qml/sticker/CommandsPage.qml
+    qml/sticker/ConfigPage.qml
+    qml/sticker/config/AlarmConditionStep.qml
+    qml/sticker/config/AlarmSensorStep.qml
+    qml/sticker/config/AlarmValueStep.qml
+    qml/sticker/config/ConfigSection.qml
     qml/sticker/InfoPage.qml
     qml/sticker/UnknownStickerView.qml
     qml/wizard/FirmwareSourceStep.qml
@@ -225,6 +230,10 @@ qt_add_qml_module(hwio_gui
         src/viewmodels/nfc_reader_list_model.h
         src/viewmodels/sticker_commands_view_model.cpp
         src/viewmodels/sticker_commands_view_model.h
+        src/viewmodels/sticker_config_texts.cpp
+        src/viewmodels/sticker_config_texts.h
+        src/viewmodels/sticker_config_view_model.cpp
+        src/viewmodels/sticker_config_view_model.h
         src/viewmodels/sticker_info_view_model.cpp
         src/viewmodels/sticker_info_view_model.h
         src/viewmodels/sticker_key_file.cpp
@@ -259,6 +268,8 @@ qt_add_qml_module(hwio_gui
         src/wizard/report_view_model.h
         src/wizard/setup_wizard.cpp
         src/wizard/setup_wizard.h
+        src/wizard/sticker_alarm_wizard.cpp
+        src/wizard/sticker_alarm_wizard.h
         src/wizard/troubleshooting_topics.cpp
         src/wizard/troubleshooting_topics.h
         src/wizard/troubleshooting_wizard.cpp

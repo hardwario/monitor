@@ -9,6 +9,7 @@ add_executable(hwio_sticker_tests
 # Plan 0041 steps 7-8 (KeyStore, formats).
 target_sources(hwio_sticker_tests PRIVATE
     # KEYSTORE-FORMATS-TESTS (begin)
+    alarm_rules_test.cpp
     formats_config_test.cpp
     formats_misc_test.cpp
     key_store_test.cpp

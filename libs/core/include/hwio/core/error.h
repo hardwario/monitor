@@ -189,8 +189,9 @@ enum class WizardId : std::uint8_t {
     FlashFirmware,
     Troubleshooting,
     BlePairing,
-    LteUpdate, // plan 0033 (ADR-0234): the guided LTE firmware update
-    LrwUpdate, // plan 0040 (ADR-0352): the guided LoRaWAN module operations (GUI)
+    LteUpdate,    // plan 0033 (ADR-0234): the guided LTE firmware update
+    LrwUpdate,    // plan 0040 (ADR-0352): the guided LoRaWAN module operations (GUI)
+    StickerAlarm, // plan 0042 (ADR-0411, ADR-0456): add / edit a STICKER alarm rule (GUI)
 };
 
 struct ErrorInfo {

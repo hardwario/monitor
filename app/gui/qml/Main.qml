@@ -53,6 +53,12 @@ ApplicationWindow {
             closeDialog.open();
         }
 
+        function onDiscardConfirmationNeeded(tab: DeviceTabViewModel, text: string) {
+            discardCloseDialog.tab = tab;
+            discardCloseDialog.body = text;
+            discardCloseDialog.open();
+        }
+
         function onQuitRequested() {
             Qt.quit();
         }
@@ -196,6 +202,20 @@ ApplicationWindow {
         acceptText: qsTr("Cancel and close")
         rejectText: qsTr("Keep running")
         onAccepted: AppViewModel.closeTabObject(closeDialog.tab, true)
+    }
+
+    // Plan 0042 (ADR-0456): a tab with unsaved STICKER configuration changes (or an open alarm
+    // wizard) asks before it closes.
+    ConfirmDialog {
+        id: discardCloseDialog
+
+        property DeviceTabViewModel tab: null
+
+        objectName: "discardCloseDialog"
+        title: qsTr("Discard the changes?")
+        acceptText: qsTr("Discard")
+        rejectText: qsTr("Stay")
+        onAccepted: AppViewModel.discardAndCloseTab(discardCloseDialog.tab)
     }
 
     ConfirmDialog {

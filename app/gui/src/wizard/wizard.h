@@ -97,6 +97,13 @@ public:
     // before the tab shuts down its session (review V2); the wizard must not start anything on
     // the tab after that. The test wizard (app/gui/tests/support/test_wizard.*) shows the pattern.
     virtual void start(const ErrorInfo& context, DeviceTabViewModel* tab) = 0;
+    // ADR-0456: the launcher's arguments ({"mode": "add"} / {"mode": "edit", "index": N}), before
+    // the wizard is shown. False refuses the wizard (it is deleted, nothing opens). The default
+    // accepts no arguments: wizards without arguments are unchanged.
+    [[nodiscard]] virtual bool prepare(const QVariantMap& arguments, DeviceTabViewModel* tab) {
+        (void)tab;
+        return arguments.isEmpty();
+    }
     [[nodiscard]] virtual std::vector<WizardStep> plannedSteps() const = 0; // for the step list
     [[nodiscard]] virtual WizardStep current() const = 0;
     virtual void primary() = 0; // the default button

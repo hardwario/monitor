@@ -30,6 +30,7 @@
 #include "viewmodels/probe_picker_view_model.h"
 #include "viewmodels/remote_join_view_model.h"
 #include "viewmodels/remote_share_view_model.h"
+#include "viewmodels/sticker_config_view_model.h"
 #include "viewmodels/sticker_tab_view_model.h"
 #include "wizard/wizard.h"
 #include "wizard/wizard_registry.h"
@@ -439,8 +440,31 @@ void DeviceTabViewModel::setCurrentPage(const QString& pageId) {
                !pageDisabledReason(pageId).isEmpty()) {
         return;
     }
+    // Plan 0042: leaving the STICKER Configuration page with form changes asks (Discard / Stay);
+    // moving to and from the wizard view never asks (ADR-0456).
+    if (m_currentPage == QLatin1String(StickerConfigViewModel::pageId) &&
+        pageId != wizardPageId()) {
+        auto* config = qobject_cast<StickerConfigViewModel*>(
+            pageViewModel(QString::fromLatin1(StickerConfigViewModel::pageId)));
+        if (config != nullptr && !config->guardPageLeave(pageId)) {
+            return;
+        }
+    }
     m_currentPage = pageId;
     currentPageChanged(); // signal
+}
+
+QString DeviceTabViewModel::unsavedChangesText() const {
+    const auto* config = qobject_cast<const StickerConfigViewModel*>(
+        pageViewModel(QString::fromLatin1(StickerConfigViewModel::pageId)));
+    return config != nullptr ? config->unsavedText() : QString();
+}
+
+void DeviceTabViewModel::discardUnsavedChanges() {
+    if (auto* config = qobject_cast<StickerConfigViewModel*>(
+            pageViewModel(QString::fromLatin1(StickerConfigViewModel::pageId)))) {
+        config->discardChanges();
+    }
 }
 
 void DeviceTabViewModel::onWizardOpenChanged() {

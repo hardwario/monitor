@@ -16,6 +16,7 @@
 
 #include <QObject>
 #include <QString>
+#include <QVariantMap>
 #include <QtQmlIntegration>
 
 #include <cstdint>
@@ -50,8 +51,11 @@ public:
     // wizard is open in the same instance already (that one is shown).
     Q_INVOKABLE bool open(const QString& wizardId, const hwio::gui::ErrorInfo& context,
                           int tabIndex = -1);
-    // The same without an error (Help menu).
-    Q_INVOKABLE bool start(const QString& wizardId, int tabIndex = -1);
+    // The same without an error (Help menu). ADR-0456: `arguments` for the wizard
+    // (Wizard::prepare; e.g. {"mode": "edit", "index": 2} for sticker-alarm); refused (false) when
+    // the wizard does not accept them.
+    Q_INVOKABLE bool start(const QString& wizardId, int tabIndex = -1,
+                           const QVariantMap& arguments = {});
     // For DeviceTabViewModel::openWizard and the hand-offs between wizards (ADR-0297: with the
     // error as context). `fromRemote`: support's request on a shared tab (ADR-0363), not refused
     // while the setup wizard is open.
@@ -67,7 +71,7 @@ private:
     [[nodiscard]] Refusal refusal(const QString& wizardId, const DeviceTabViewModel* tab,
                                   bool fromRemote) const;
     bool launch(const QString& wizardId, const ErrorInfo& context, DeviceTabViewModel* tab,
-                bool fromRemote = false);
+                bool fromRemote = false, const QVariantMap& arguments = {});
 
     const WizardRegistry& m_registry;
     WizardViewModel& m_global;

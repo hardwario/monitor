@@ -385,6 +385,10 @@ public:
         return m_lastIdentity;
     }
     [[nodiscard]] QString busyConfirmText() const;
+    // Plan 0042 step 5 (ADR-0456): the unsaved-changes question of the STICKER Configuration page
+    // (form changes or an open alarm wizard; "" = nothing unsaved) and its [Discard].
+    [[nodiscard]] QString unsavedChangesText() const;
+    void discardUnsavedChanges();
     // Plan 0014: set by the MCP provider before configure() (never persisted): the client's
     // display name and its key (RequestContext::clientKey; only that client may close the tab,
     // ADR-0260).
