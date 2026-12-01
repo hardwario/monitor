@@ -11,6 +11,7 @@
 #include "viewmodels/ui_mode.h"
 #include "wizard/sticker_alarm_wizard.h"
 #include "wizard/sticker_apply_template_wizard.h"
+#include "wizard/sticker_key_change_wizard.h"
 
 #include <QObject>
 #include <QString>
@@ -36,24 +37,29 @@ void registerStickerToolPages(AppViewModel& app) {
         return StickerTemplatesViewModel::directoryOf(app.settingsStore());
     };
     // ADR-0457 point 1: the Tools page; its tools are sub-pages with Back.
-    pages.add(PageDescriptor{
-        .id = QString::fromLatin1(StickerToolsViewModel::pageId),
-        .titleSourceText = QT_TRANSLATE_NOOP("Pages", "Tools"),
-        .icon = QStringLiteral("more"),
-        .qml = qmlUrl("sticker/tools/ToolsPage.qml"),
-        .order = 63,
-        .global = false,
-        .needsOperations = false,
-        .createViewModel = [&app, folder](DeviceTabViewModel* tab) -> QObject* {
-            // Qt parent ownership: the tab.
-            // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
-            auto* vm = new StickerToolsViewModel(
-                tab, StickerToolsViewModel::Services{.mode = app.uiMode(), .templatesDir = folder});
-            QObject::connect(&app, &AppViewModel::languageChanged, vm,
-                             &StickerToolsViewModel::retranslate);
-            return vm;
-        },
-        .transports = nfc});
+    pages.add(
+        PageDescriptor{.id = QString::fromLatin1(StickerToolsViewModel::pageId),
+                       .titleSourceText = QT_TRANSLATE_NOOP("Pages", "Tools"),
+                       .icon = QStringLiteral("more"),
+                       .qml = qmlUrl("sticker/tools/ToolsPage.qml"),
+                       .order = 63,
+                       .global = false,
+                       .needsOperations = false,
+                       .createViewModel = [&app, folder](DeviceTabViewModel* tab) -> QObject* {
+                           // Qt parent ownership: the tab.
+                           // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
+                           auto* vm = new StickerToolsViewModel(
+                               tab, StickerToolsViewModel::Services{
+                                        .mode = app.uiMode(),
+                                        .templatesDir = folder,
+                                        .copy = [&app](const QString& text, const QString& toast) {
+                                            app.copyToClipboard(text, toast);
+                                        }});
+                           QObject::connect(&app, &AppViewModel::languageChanged, vm,
+                                            &StickerToolsViewModel::retranslate);
+                           return vm;
+                       },
+                       .transports = nfc});
     // ADR-0457 points 4 and 5: the global page "STICKER templates", a row like Settings; a
     // template's alarms on the global wizard instance.
     pages.add(PageDescriptor{.id = QString::fromLatin1(StickerTemplatesViewModel::pageId),
@@ -78,6 +84,7 @@ void registerStickerToolPages(AppViewModel& app) {
         return templates != nullptr && templates->editing() ? templates->editor() : nullptr;
     });
     registerStickerApplyTemplateWizard(app, folder); // ADR-0457 point 2
+    registerStickerKeyChangeWizards(app);            // ADR-0457 point 3
 }
 
 } // namespace

@@ -12,6 +12,12 @@
 // Ownership: a page view model, child of its DeviceTabViewModel (Qt parent); the tool view models
 // are its children. GUI thread only. Bounded: the fixed tool list.
 
+#include "viewmodels/sticker/sticker_batch_view_model.h"
+#include "viewmodels/sticker/sticker_debug_tools_view_model.h"
+#include "viewmodels/sticker/sticker_history_view_model.h"
+#include "viewmodels/sticker/sticker_lrw_keys_view_model.h"
+#include "viewmodels/sticker/sticker_w1_slots_view_model.h"
+
 #include <QObject>
 #include <QPointer>
 #include <QString>
@@ -24,8 +30,6 @@
 namespace hwio::gui {
 
 class DeviceTabViewModel;
-class StickerBatchViewModel;
-class StickerHistoryViewModel;
 class UiModeController;
 
 class StickerToolsViewModel : public QObject {
@@ -35,19 +39,26 @@ class StickerToolsViewModel : public QObject {
 
     // [{id, title, description, wizard}] in the mode of the user; `wizard` = a wizard id.
     Q_PROPERTY(QVariantList tools READ tools NOTIFY toolsChanged)
-    // "" (the list), "batch", "history", "debug".
+    // "" (the list), "batch", "history", "w1", "lrw-keys", "debug".
     Q_PROPERTY(QString currentTool READ currentTool NOTIFY currentToolChanged)
     Q_PROPERTY(QString currentTitle READ currentTitle NOTIFY currentToolChanged)
     Q_PROPERTY(hwio::gui::StickerBatchViewModel* batch READ batch CONSTANT)
     Q_PROPERTY(hwio::gui::StickerHistoryViewModel* history READ history CONSTANT)
+    Q_PROPERTY(hwio::gui::StickerW1SlotsViewModel* w1 READ w1 CONSTANT)
+    Q_PROPERTY(hwio::gui::StickerLrwKeysViewModel* lrwKeys READ lrwKeys CONSTANT)
+    Q_PROPERTY(hwio::gui::StickerDebugToolsViewModel* debug READ debug CONSTANT)
 
 public:
     static constexpr const char* pageId = "sticker-tools";
     static constexpr const char* applyTemplateWizardId = "sticker-apply-template";
+    static constexpr const char* changeKeyWizardId = "sticker-change-key";
+    static constexpr const char* vendorResetWizardId = "sticker-vendor-reset";
 
     struct Services {
         UiModeController* mode = nullptr; // outlives the tabs; may be null (no debug tools)
         std::function<std::filesystem::path()> templatesDir;
+        // AppViewModel::copyToClipboard (the LoRaWAN keys' "Copy").
+        std::function<void(const QString& text, const QString& toast)> copy;
     };
 
     StickerToolsViewModel(DeviceTabViewModel* tab, Services services);
@@ -57,6 +68,12 @@ public:
     [[nodiscard]] QString currentTitle() const;
     [[nodiscard]] StickerBatchViewModel* batch() const { return m_batch; }
     [[nodiscard]] StickerHistoryViewModel* history() const { return m_history; }
+    [[nodiscard]] StickerW1SlotsViewModel* w1() const { return m_w1; }
+    [[nodiscard]] StickerLrwKeysViewModel* lrwKeys() const { return m_lrwKeys; }
+    [[nodiscard]] StickerDebugToolsViewModel* debug() const { return m_debug; }
+    // Unsaved changes of a tool (the 1-Wire slots): the question, "" = none; Discard reverts.
+    [[nodiscard]] QString unsavedText() const;
+    void discardChanges();
     // The debug tools entry is offered (Expert mode).
     [[nodiscard]] bool debugToolsShown() const;
 
@@ -73,8 +90,11 @@ signals:
 private:
     QPointer<DeviceTabViewModel> m_tab;
     Services m_services;
-    StickerBatchViewModel* m_batch = nullptr;     // child
-    StickerHistoryViewModel* m_history = nullptr; // child
+    StickerBatchViewModel* m_batch = nullptr;      // child
+    StickerHistoryViewModel* m_history = nullptr;  // child
+    StickerW1SlotsViewModel* m_w1 = nullptr;       // child
+    StickerLrwKeysViewModel* m_lrwKeys = nullptr;  // child
+    StickerDebugToolsViewModel* m_debug = nullptr; // child
     QString m_current;
 };
 

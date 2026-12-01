@@ -1,6 +1,7 @@
 #include "viewmodels/sticker_key_file.h"
 
 #include "gui_log.h"
+#include "hwio/core/error.h"
 #include "hwio/core/json.h"
 #include "hwio/core/result.h"
 #include "hwio/sticker/key_store.h"
@@ -19,6 +20,7 @@
 
 #include <array>
 #include <cstdint>
+#include <expected>
 #include <filesystem>
 #include <optional>
 #include <utility>
@@ -159,6 +161,36 @@ QString StickerKeyFile::nameOf(std::uint32_t serial) const {
     }
     const std::optional<sticker::DeviceKeys> keys = m_keys->find(serial);
     return keys ? toQString(keys->name) : QString();
+}
+
+Status StickerKeyFile::stageNewSecret(std::uint32_t serial, const crypto::SecretKey& next) {
+    reloadIfChanged();
+    if (!m_keys) {
+        return std::unexpected(makeError(ErrorCode::StickerUnknownDevice, "no key file loaded"));
+    }
+    Status staged = m_keys->stageNewSecret(serial, next);
+    load(); // the file as written (or unchanged)
+    return staged;
+}
+
+Status StickerKeyFile::commitNewSecret(std::uint32_t serial) {
+    reloadIfChanged();
+    if (!m_keys) {
+        return std::unexpected(makeError(ErrorCode::StickerUnknownDevice, "no key file loaded"));
+    }
+    Status committed = m_keys->commitNewSecret(serial);
+    load();
+    return committed;
+}
+
+Status StickerKeyFile::rollbackNewSecret(std::uint32_t serial) {
+    reloadIfChanged();
+    if (!m_keys) {
+        return std::unexpected(makeError(ErrorCode::StickerUnknownDevice, "no key file loaded"));
+    }
+    Status rolledBack = m_keys->rollbackNewSecret(serial);
+    load();
+    return rolledBack;
 }
 
 void StickerKeyFile::retranslate() {

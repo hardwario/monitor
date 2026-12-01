@@ -9,6 +9,7 @@
 #include "hwio/hw/pcsc/types.h"
 #include "hwio/sticker/clock.h"
 #include "hwio/sticker/config_schema.h"
+#include "hwio/sticker/formats/alarm_rules.h"
 #include "hwio/sticker/proto/messages.h"
 #include "hwio/sticker/st25dv_mailbox.h"
 #include "hwio/sticker/wire_codec.h"
@@ -486,8 +487,33 @@ struct FakeSt25dv::State {
         return true;
     }
 
+    // Plan 0043 test seam (FakeStickerOptions::rejectUntypedW1Targets).
+    [[nodiscard]] bool checkAlarmTargets(const proto::ConfigValues& config,
+                                         proto::Response& r) const {
+        const auto alarms = config.groups.find(proto::ConfigGroup::Alarms);
+        if (!options.rejectUntypedW1Targets || alarms == config.groups.end()) {
+            return true;
+        }
+        for (const auto& [number, value] : alarms->second) {
+            const auto* bytes = std::get_if<proto::Bytes>(&value);
+            const auto rule = bytes != nullptr ? formats::decodeAlarmRule(*bytes) : std::nullopt;
+            if (!rule || rule->slot < 1 || rule->slot > formats::alarmSlotMax) {
+                continue;
+            }
+            const proto::FieldValue* type =
+                staged.find(proto::ConfigGroup::Sensors, 22 + rule->slot); // sensorN_type
+            const auto* id = type != nullptr ? std::get_if<std::uint32_t>(type) : nullptr;
+            if (id == nullptr || *id != rule->sensorType) {
+                r = error(r.seq, proto::DeviceErrorCode::OutOfRange, "",
+                          (proto::configGroupNumber(proto::ConfigGroup::Alarms) * 100) + number);
+                return false;
+            }
+        }
+        return true;
+    }
+
     void respond(Channel channel, const proto::SetParam& body, proto::Response& r) {
-        if (!checkSetParam(channel, body.config, r)) {
+        if (!checkSetParam(channel, body.config, r) || !checkAlarmTargets(body.config, r)) {
             return;
         }
         if (body.alarmsReplace.value_or(false)) {

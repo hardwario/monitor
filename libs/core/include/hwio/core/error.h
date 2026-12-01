@@ -197,6 +197,8 @@ enum class WizardId : std::uint8_t {
     // Plan 0043 (ADR-0457): a template's alarm rule on the global STICKER templates page (GUI).
     StickerTemplateAlarm,
     StickerApplyTemplate, // plan 0043 (ADR-0457): apply a template to the tab's STICKER (GUI)
+    StickerChangeKey,     // plan 0043 (ADR-0457 point 3): change the secret key (GUI)
+    StickerVendorReset,   // plan 0043 (ADR-0457 point 3): vendor reset (GUI)
 };
 
 struct ErrorInfo {

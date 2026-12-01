@@ -22,8 +22,20 @@ Item {
     property string pendingDelete: "" // waiting for the confirmation
     property string pendingExport: ""
     property errorInfo noError
+    property url pendingImport
     // Tests.
     readonly property alias deleteDialog: deleteDialog
+    readonly property alias replaceDialog: replaceDialog
+
+    Connections {
+        target: page.model
+
+        function onReplaceConfirmationNeeded(url: url, name: string) {
+            page.pendingImport = url;
+            replaceDialog.title = qsTr("Replace the template “%1”?").arg(name);
+            replaceDialog.open();
+        }
+    }
 
     Binding on model {
         value: page.vm
@@ -466,6 +478,17 @@ Item {
             page.pendingDelete = "";
         }
         onRejected: page.pendingDelete = ""
+    }
+
+    ConfirmDialog {
+        id: replaceDialog
+
+        objectName: "templateReplaceDialog"
+        consequence: qsTr("A template of this name is in the folder already; importing replaces it.")
+        acceptText: qsTr("Replace")
+        rejectText: qsTr("Cancel")
+        destructive: true
+        onAccepted: page.model.importFile(page.pendingImport, true)
     }
 
     FileDialog {

@@ -1,6 +1,7 @@
-// The Tools page of a STICKER tab (plan/features/0043-sticker-nfc-gui-tools.md step 1; ADR-0457
+// The Tools page of a STICKER tab (plan/features/0043-sticker-nfc-gui-tools.md steps 1-9; ADR-0457
 // point 1, ADR-0455): the list of tools; a tool opens as a sub-page of Tools with Back ("Scan
-// many", "History", Expert mode: "Debug tools") or as a wizard view of the tab ("Apply template").
+// many", "History", "1-Wire slots", "LoRaWAN keys", Expert mode: "Debug tools") or as a wizard
+// view of the tab ("Apply template", "Change secret key", "Vendor reset").
 // The sub-pages stay instantiated, so their state survives a page or tab switch; a running scan or
 // download goes on. Everything comes from StickerToolsViewModel; gets `tab` and `vm` from the
 // PageHost (page contract).
@@ -27,6 +28,14 @@ Item {
     }
 
     objectName: "stickerToolsPage"
+
+    // Back: the 1-Wire slots ask first when they have changes.
+    function goBack() {
+        if (page.tool === "w1")
+            w1Tool.requestBack();
+        else
+            page.model.back();
+    }
 
     function openEntry(entry: var) {
         if (entry.wizard !== "")
@@ -138,7 +147,7 @@ Item {
                 text: qsTr("Back")
                 iconName: "up"
                 Accessible.description: qsTr("Back to the list of tools")
-                onClicked: page.model.back()
+                onClicked: page.goBack()
             }
 
             Label {
@@ -175,20 +184,33 @@ Item {
                 history: page.model ? page.model.history : null
             }
 
-            EmptyState {
+            W1Tool {
+                id: w1Tool
+
+                anchors.fill: parent
+                visible: page.tool === "w1"
+                w1: page.model ? page.model.w1 : null
+                onLeave: page.model.back()
+            }
+
+            LrwKeysTool {
+                anchors.fill: parent
+                visible: page.tool === "lrw-keys"
+                keys: page.model ? page.model.lrwKeys : null
+            }
+
+            DebugTool {
                 objectName: "debugTools"
-                anchors.centerIn: parent
-                width: Math.min(560, parent.width - 2 * Theme.spacingXl)
+                anchors.fill: parent
                 visible: page.tool === "debug"
-                headline: qsTr("Debug tools")
-                text: qsTr("The raw NFC console and the claim tools come in a later version.")
+                debug: page.model ? page.model.debug : null
             }
         }
     }
 
     Keys.onEscapePressed: event => {
         if (page.tool !== "" && page.model !== null) {
-            page.model.back();
+            page.goBack();
             event.accepted = true;
         } else {
             event.accepted = false;

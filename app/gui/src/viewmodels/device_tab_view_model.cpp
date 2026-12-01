@@ -30,6 +30,7 @@
 #include "viewmodels/probe_picker_view_model.h"
 #include "viewmodels/remote_join_view_model.h"
 #include "viewmodels/remote_share_view_model.h"
+#include "viewmodels/sticker/sticker_tools_view_model.h"
 #include "viewmodels/sticker_config_view_model.h"
 #include "viewmodels/sticker_tab_view_model.h"
 #include "wizard/wizard.h"
@@ -457,13 +458,24 @@ void DeviceTabViewModel::setCurrentPage(const QString& pageId) {
 QString DeviceTabViewModel::unsavedChangesText() const {
     const auto* config = qobject_cast<const StickerConfigViewModel*>(
         pageViewModel(QString::fromLatin1(StickerConfigViewModel::pageId)));
-    return config != nullptr ? config->unsavedText() : QString();
+    QString text = config != nullptr ? config->unsavedText() : QString();
+    // Plan 0043 step 6: the 1-Wire slots of the Tools page.
+    if (const auto* tools = qobject_cast<const StickerToolsViewModel*>(
+            pageViewModel(QString::fromLatin1(StickerToolsViewModel::pageId)));
+        text.isEmpty() && tools != nullptr) {
+        text = tools->unsavedText();
+    }
+    return text;
 }
 
 void DeviceTabViewModel::discardUnsavedChanges() {
     if (auto* config = qobject_cast<StickerConfigViewModel*>(
             pageViewModel(QString::fromLatin1(StickerConfigViewModel::pageId)))) {
         config->discardChanges();
+    }
+    if (auto* tools = qobject_cast<StickerToolsViewModel*>(
+            pageViewModel(QString::fromLatin1(StickerToolsViewModel::pageId)))) {
+        tools->discardChanges(); // plan 0043 step 6
     }
 }
 

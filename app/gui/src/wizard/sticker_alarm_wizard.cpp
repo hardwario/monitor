@@ -108,6 +108,10 @@ bool StickerAlarmWizard::prepare(const QVariantMap& arguments, DeviceTabViewMode
         m_index = static_cast<std::uint32_t>(index);
         m_editing = true;
         m_initial = config->alarm(m_index);
+        if (m_form && m_initial && m_initial->slot >= 1 &&
+            m_initial->slot <= formats::alarmSlotMax) {
+            m_assumed.at(m_initial->slot - 1) = m_initial->sensorType; // the type the rule names
+        }
     } else {
         return false;
     }
@@ -163,7 +167,17 @@ void StickerAlarmWizard::start(const ErrorInfo& context, DeviceTabViewModel* tab
 }
 
 formats::SlotTypes StickerAlarmWizard::slotTypes() const {
+    if (m_form) {
+        return m_assumed; // plan 0043 point 9: the type the user named for a 1-Wire slot
+    }
     return m_config ? m_config->slotTypes() : formats::SlotTypes{};
+}
+
+int StickerAlarmWizard::sensorSlot() const noexcept {
+    if (m_form && m_slot >= 1 && m_slot <= formats::alarmSlotMax) {
+        return static_cast<int>(m_slot | (m_assumed.at(m_slot - 1) << 8U));
+    }
+    return static_cast<int>(m_slot);
 }
 
 std::vector<const formats::SensorChannelInfo*> StickerAlarmWizard::targets() const {
@@ -377,6 +391,27 @@ void StickerAlarmWizard::finish() {
 
 QVariantList StickerAlarmWizard::sensorOptions() const {
     QVariantList options;
+    if (m_form) {
+        // A template (plan 0043 amendment point 9, "All channels"): the built-in sensors and every
+        // 1-Wire sensor type on every slot; the rule names the slot and the type.
+        options.append(QVariantMap{
+            {QStringLiteral("value"), 0},
+            {QStringLiteral("text"), texts::slotText(0, formats::sensorTypeMotherboard)}});
+        for (std::uint32_t slot = 1; slot <= formats::alarmSlotMax; ++slot) {
+            for (const formats::SensorTypeInfo& type : formats::sensorTypes()) {
+                formats::SlotTypes types{};
+                types.at(slot - 1) = type.id;
+                if (type.id == formats::sensorTypeMotherboard ||
+                    formats::alarmTargets(slot, types).empty()) {
+                    continue;
+                }
+                options.append(
+                    QVariantMap{{QStringLiteral("value"), static_cast<int>(slot | (type.id << 8U))},
+                                {QStringLiteral("text"), texts::slotText(slot, type.id)}});
+            }
+        }
+        return options;
+    }
     const formats::SlotTypes types = slotTypes();
     for (const std::uint32_t slot : formats::alarmSlots(types)) {
         options.append(QVariantMap{
@@ -527,16 +562,42 @@ QString StickerAlarmWizard::dwellHint() const {
 }
 
 void StickerAlarmWizard::setSensorSlot(int slot) {
-    if (slot < 0 || static_cast<std::uint32_t>(slot) == m_slot) {
-        return;
-    }
-    const std::vector<std::uint32_t> available = formats::alarmSlots(slotTypes());
-    if (std::ranges::find(available, static_cast<std::uint32_t>(slot)) == available.end()) {
+    if (slot < 0) {
         return;
     }
     // The same value on the new slot when it has one (two probes of one type), else its first.
     const formats::SensorChannelInfo* previous = channelInfo();
-    m_slot = static_cast<std::uint32_t>(slot);
+    if (m_form) {
+        // A template: slot | type << 8 (sensorOptions).
+        const auto value = static_cast<std::uint32_t>(slot);
+        const std::uint32_t number = value & 0xFFU;
+        const std::uint32_t type = value >> 8U;
+        if (number > formats::alarmSlotMax || (number == 0 && type != 0) ||
+            (number >= 1 && formats::alarmTargets(number,
+                                                  [&] {
+                                                      formats::SlotTypes types{};
+                                                      types.at(number - 1) = type;
+                                                      return types;
+                                                  }())
+                                .empty())) {
+            return;
+        }
+        if (number == m_slot && (number == 0 || m_assumed.at(number - 1) == type)) {
+            return;
+        }
+        if (number >= 1) {
+            m_assumed.at(number - 1) = type;
+        }
+    } else {
+        if (static_cast<std::uint32_t>(slot) == m_slot) {
+            return;
+        }
+        const std::vector<std::uint32_t> available = formats::alarmSlots(slotTypes());
+        if (std::ranges::find(available, static_cast<std::uint32_t>(slot)) == available.end()) {
+            return;
+        }
+    }
+    m_slot = static_cast<std::uint32_t>(slot) & 0xFFU;
     m_channel.reset();
     const auto list = targets();
     for (const formats::SensorChannelInfo* channel : list) {

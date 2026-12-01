@@ -61,6 +61,9 @@ struct FakeStickerOptions {
     std::uint32_t configPageFields = 12; // fields per get_config page (paging)
     std::uint32_t historyRecords = 3;    // history pages (one record each)
     std::vector<proto::Bytes> w1Roms;    // devices on the 1-Wire bus
+    // Plan 0043 (test seam, not verified on hardware): set_param refuses an alarm rule that targets
+    // a 1-Wire slot without a sensor type with OUT_OF_RANGE and the rule's field.
+    bool rejectUntypedW1Targets = false;
 };
 
 class FakeSt25dv final : public hw::pcsc::IFakeTag {

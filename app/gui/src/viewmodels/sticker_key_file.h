@@ -14,6 +14,8 @@
 //
 // Ownership: a child of AppViewModel (property `stickerKeys`). GUI thread only.
 
+#include "hwio/core/result.h"
+#include "hwio/crypto/secret_key.h"
 #include "hwio/sticker/key_store.h"
 #include "settings_store.h"
 #include "viewmodels/error_info.h"
@@ -77,6 +79,14 @@ public:
     [[nodiscard]] std::optional<sticker::DeviceKeys> find(std::uint32_t serial);
     // The name of `serial` in the file ("" = none) without reloading.
     [[nodiscard]] QString nameOf(std::uint32_t serial) const;
+    // Plan 0043 step 8 (ADR-0344): a key change - staged before the command is sent (the current
+    // key becomes previous_secret_key), committed when the STICKER answered with the new key,
+    // rolled back when it certainly did not apply it. The file is written by sticker::KeyStore
+    // (FILE.bak, atomic rename); the file is loaded again afterwards. Errors as KeyStore
+    // (sticker.keys_write_failed: nothing may be sent), sticker.unknown_device (no file loaded).
+    [[nodiscard]] Status stageNewSecret(std::uint32_t serial, const crypto::SecretKey& next);
+    [[nodiscard]] Status commitNewSecret(std::uint32_t serial);
+    [[nodiscard]] Status rollbackNewSecret(std::uint32_t serial);
 
     void retranslate();
 

@@ -97,7 +97,10 @@ public:
     [[nodiscard]] bool editing() const noexcept { return m_editing; }
 
     [[nodiscard]] QVariantList sensorOptions() const;
-    [[nodiscard]] int sensorSlot() const noexcept { return static_cast<int>(m_slot); }
+    // The chosen sensor option: the slot; in the template variant a 1-Wire slot as
+    // slot | type << 8 (a template carries no slot types: the user names the type, plan 0043
+    // amendment point 9).
+    [[nodiscard]] int sensorSlot() const noexcept;
     [[nodiscard]] QString staleText() const;
     [[nodiscard]] QVariantList channelOptions() const;
     [[nodiscard]] int channel() const { return m_channel ? static_cast<int>(*m_channel) : -1; }
@@ -133,6 +136,7 @@ private:
     void finish();
 
     std::function<StickerConfigViewModel*()> m_form; // the template variant
+    sticker::formats::SlotTypes m_assumed{};         // the template variant: the named types
     QPointer<DeviceTabViewModel> m_tab;
     QPointer<StickerConfigViewModel> m_config;
     Step m_step = Step::Sensor;

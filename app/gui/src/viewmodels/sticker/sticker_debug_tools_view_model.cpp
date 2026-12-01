@@ -1,0 +1,371 @@
+#include "viewmodels/sticker/sticker_debug_tools_view_model.h"
+
+#include "gui_log.h"
+#include "hwio/core/error.h"
+#include "hwio/core/json.h"
+#include "hwio/core/result.h"
+#include "hwio/crypto/secret_key.h"
+#include "hwio/hw/pcsc/reader_quirks.h"
+#include "hwio/hw/pcsc/reader_worker.h"
+#include "hwio/hw/pcsc/tag_link.h"
+#include "hwio/hw/pcsc/types.h"
+#include "hwio/sticker/sticker_client.h"
+#include "viewmodels/device_tab_view_model.h"
+#include "viewmodels/error_info.h"
+#include "viewmodels/sticker_tab_view_model.h"
+#include "workers/nfc_service.h"
+
+#include <QLoggingCategory>
+#include <QMetaObject>
+#include <QObject>
+#include <QPointer>
+#include <QString>
+#include <QStringList>
+#include <QStringLiteral>
+
+#include <array>
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace hwio::gui {
+
+namespace {
+
+using namespace std::chrono_literals;
+
+constexpr auto tagWait = 5s;
+constexpr auto frameTimeout = 500ms;
+constexpr auto fieldOff = 300ms;
+
+QString hexText(std::span<const std::byte> bytes) {
+    QStringList parts;
+    for (const std::byte b : bytes) {
+        parts.append(
+            QStringLiteral("%1").arg(std::to_integer<int>(b), 2, 16, QLatin1Char('0')).toUpper());
+    }
+    return parts.join(QLatin1Char(' '));
+}
+
+// Hex bytes, separated by spaces or not; nullopt when it is not hex.
+std::optional<std::vector<std::byte>> parseHex(const QString& line) {
+    QString digits;
+    for (const QChar c : line) {
+        if (c.isSpace() || c == QLatin1Char(':') || c == QLatin1Char('-')) {
+            continue;
+        }
+        digits.append(c);
+    }
+    if (digits.startsWith(QLatin1String("0x"), Qt::CaseInsensitive)) {
+        digits = digits.mid(2);
+    }
+    if (digits.isEmpty() || digits.size() % 2 != 0) {
+        return std::nullopt;
+    }
+    std::vector<std::byte> bytes;
+    for (qsizetype i = 0; i < digits.size(); i += 2) {
+        bool ok = false;
+        const uint value = digits.mid(i, 2).toUInt(&ok, 16);
+        if (!ok) {
+            return std::nullopt;
+        }
+        bytes.push_back(static_cast<std::byte>(value));
+    }
+    return bytes;
+}
+
+} // namespace
+
+StickerDebugToolsViewModel::StickerDebugToolsViewModel(DeviceTabViewModel* tab, QString busyPage,
+                                                       QObject* parent)
+    : QObject(parent), m_tab(tab), m_sticker(tab != nullptr ? tab->sticker() : nullptr),
+      m_busyPage(std::move(busyPage)) {
+    if (m_sticker) {
+        connect(m_sticker, &StickerTabViewModel::changed, this, [this] {
+            // The tab's session has ended: the console takes the reader now.
+            if (m_opening && !m_sticker->stopping() && !m_sticker->hasSession()) {
+                startWorker();
+            }
+            emit changed();
+        });
+    }
+    if (m_tab) {
+        connect(m_tab, &DeviceTabViewModel::busyChanged, this,
+                &StickerDebugToolsViewModel::changed);
+    }
+}
+
+StickerDebugToolsViewModel::~StickerDebugToolsViewModel() { shutdown(); }
+
+void StickerDebugToolsViewModel::shutdown() {
+    if (m_worker) {
+        m_worker->stop(); // joins; no job runs after this
+        m_worker.reset();
+    }
+}
+
+std::optional<std::uint8_t>
+StickerDebugToolsViewModel::refusedCommand(std::span<const std::byte> frame) {
+    if (frame.size() < 2) {
+        return std::nullopt;
+    }
+    // As `hwio nfc console` (refusedConsoleCommand): the command byte after the flags.
+    const auto command = std::to_integer<std::uint8_t>(frame[1]);
+    constexpr std::array<std::uint8_t, 3> locks{0x22, 0x28, 0x2A};
+    for (const std::uint8_t lock : locks) {
+        if (command == lock) {
+            return command;
+        }
+    }
+    return std::nullopt;
+}
+
+QString StickerDebugToolsViewModel::lockRefusalText() {
+    return tr("Lock commands are blocked: they make the tag read-only for ever.");
+}
+
+bool StickerDebugToolsViewModel::canOpenConsole() const {
+    return !m_worker && !m_opening && m_sticker && !m_sticker->reader().isEmpty() &&
+           !m_sticker->operationRunning() && m_tab && !m_tab->isBusy();
+}
+
+QString StickerDebugToolsViewModel::fieldRecoveryText() const {
+    if (!m_worker) {
+        return {};
+    }
+    return m_recovery == hw::pcsc::FieldRecovery::RfDataObjects
+               ? tr("\"cycle\" switches the RF field off and on.")
+               : tr("\"cycle\" asks you to lift the STICKER and place it back (this reader has no "
+                    "RF off/on).");
+}
+
+bool StickerDebugToolsViewModel::canClaim() const {
+    return !m_worker && !m_opening && !m_claiming && m_sticker && m_sticker->canRun() && m_tab &&
+           !m_tab->isBusy();
+}
+
+void StickerDebugToolsViewModel::setTabBusy(bool busy, const QString& text) {
+    if (busy && m_tab && !m_tabBusy) {
+        m_tabBusy = true;
+        m_tab->setBusy(m_busyPage, text, tr("The raw NFC console is open. Close it and the tab?"),
+                       [this] { closeConsole(); });
+    } else if (!busy && m_tabBusy && m_tab) {
+        m_tabBusy = false;
+        m_tab->clearBusy(m_busyPage);
+    }
+}
+
+void StickerDebugToolsViewModel::openConsole() {
+    if (!canOpenConsole()) {
+        return;
+    }
+    m_reader = m_sticker->reader();
+    m_opening = true;
+    m_error = ErrorInfo();
+    setTabBusy(true, tr("Raw NFC console open"));
+    if (m_sticker->hasSession()) {
+        m_sticker->cancelOperations(); // non-blocking; changed() follows when it has ended
+    }
+    if (!m_sticker->stopping() && !m_sticker->hasSession()) {
+        startWorker();
+    }
+    emit changed();
+}
+
+void StickerDebugToolsViewModel::startWorker() {
+    m_opening = false;
+    NfcService* nfc = m_sticker ? m_sticker->hooks().nfc : nullptr;
+    std::shared_ptr<hw::pcsc::IPcscApi> api = nfc != nullptr ? nfc->api() : nullptr;
+    if (!api) {
+        m_error = ErrorInfo(makeError(ErrorCode::DependencyPcscNotFound, "no PC/SC backend"));
+        setTabBusy(false, {});
+        emit changed();
+        return;
+    }
+    m_recovery = hw::pcsc::quirksFor(m_reader.toStdString()).fieldRecovery;
+    m_worker = std::make_unique<hw::pcsc::ReaderWorker>(std::move(api), m_reader.toStdString());
+    qCInfo(lcGui) << "NFC console: open on" << m_reader;
+    addLine(tr("Console open on %1.").arg(m_reader));
+    emit changed();
+}
+
+void StickerDebugToolsViewModel::closeConsole() {
+    if (m_opening) {
+        m_opening = false;
+    }
+    const bool wasOpen = static_cast<bool>(m_worker);
+    shutdown();
+    m_sending = false;
+    setTabBusy(false, {});
+    if (wasOpen) {
+        qCInfo(lcGui) << "NFC console: closed";
+        addLine(tr("Console closed."));
+        if (m_sticker) {
+            m_sticker->readAgain(); // the STICKER session again
+        }
+    }
+    emit changed();
+}
+
+void StickerDebugToolsViewModel::addLine(const QString& line) {
+    m_lines.append(line);
+    while (static_cast<std::size_t>(m_lines.size()) > maxLines) {
+        m_lines.removeFirst();
+    }
+    emit linesChanged();
+}
+
+void StickerDebugToolsViewModel::clearLines() {
+    m_lines.clear();
+    emit linesChanged();
+}
+
+bool StickerDebugToolsViewModel::send(const QString& line) {
+    if (!m_worker || m_sending) {
+        return false;
+    }
+    const QString trimmed = line.trimmed();
+    const bool cycle = trimmed.compare(QLatin1String("cycle"), Qt::CaseInsensitive) == 0;
+    std::vector<std::byte> frame;
+    if (!cycle) {
+        auto parsed = parseHex(trimmed);
+        if (!parsed || parsed->empty() || parsed->size() > hw::pcsc::maxFrameSize) {
+            addLine(tr("Not a frame: hexadecimal bytes expected (1 to 260)."));
+            return false;
+        }
+        if (const std::optional<std::uint8_t> refused = refusedCommand(*parsed)) {
+            // Never sent (plan 0043 "Notable texts").
+            addLine(QStringLiteral("> %1").arg(hexText(*parsed)));
+            addLine(tr("Refused (0x%1): %2")
+                        .arg(*refused, 2, 16, QLatin1Char('0'))
+                        .arg(lockRefusalText()));
+            return false;
+        }
+        frame = std::move(*parsed);
+    }
+    addLine(cycle ? QStringLiteral("> cycle") : QStringLiteral("> %1").arg(hexText(frame)));
+    if (cycle && m_recovery == hw::pcsc::FieldRecovery::AskUser) {
+        addLine(StickerTabViewModel::liftAndReplaceText()); // ADR-0412
+    }
+    m_sending = true;
+    emit changed();
+    const hw::pcsc::FieldRecovery recovery = m_recovery;
+    const Status posted =
+        m_worker->post([this, cycle, frame, recovery](hw::pcsc::ReaderWorker::Session& session) {
+            QString text;
+            auto link = session.acquire(tagWait);
+            if (!link) {
+                text = QStringLiteral("! ") + toQString(link.error().message);
+            } else if (cycle) {
+                const Status cycled = (*link)->cycleField(fieldOff, tagWait);
+                text = !cycled ? QStringLiteral("! ") + toQString(cycled.error().message)
+                       : recovery == hw::pcsc::FieldRecovery::RfDataObjects
+                           ? tr("< field cycled (RF off/on)")
+                           : tr("< STICKER placed back");
+            } else {
+                auto response = (*link)->transceive(frame, frameTimeout);
+                if (!response && response.error().code == ErrorCode::NfcTagLost) {
+                    session.release(hw::pcsc::Disposition::Leave);
+                }
+                text = response ? QStringLiteral("< ") + hexText(*response)
+                                : QStringLiteral("! ") + toQString(response.error().message);
+            }
+            // Back on the GUI thread (the worker is stopped before this object goes away).
+            QMetaObject::invokeMethod(
+                this,
+                [this, text] {
+                    m_sending = false;
+                    addLine(text);
+                    emit changed();
+                },
+                Qt::QueuedConnection);
+        });
+    if (!posted) {
+        m_sending = false;
+        addLine(QStringLiteral("! ") + toQString(posted.error().message));
+        emit changed();
+        return false;
+    }
+    return true;
+}
+
+QString StickerDebugToolsViewModel::tokenError(const QString& token) const {
+    if (token.trimmed().isEmpty()) {
+        return tr("Enter the claim code: 32 hexadecimal digits.");
+    }
+    // The same format as a key (32 hex digits); the backend message could quote the input.
+    return crypto::SecretKey::fromHex(token.trimmed().toStdString())
+               ? QString()
+               : tr("The claim code is 32 hexadecimal digits.");
+}
+
+void StickerDebugToolsViewModel::rearmClaim() { claim(std::nullopt); }
+
+bool StickerDebugToolsViewModel::writeClaimCode(const QString& token) {
+    if (!tokenError(token).isEmpty()) {
+        return false;
+    }
+    auto key = crypto::SecretKey::fromHex(token.trimmed().toStdString());
+    claim(sticker::proto::Bytes(key->bytes().begin(), key->bytes().end()));
+    return true;
+}
+
+void StickerDebugToolsViewModel::claim(std::optional<sticker::proto::Bytes> token) {
+    if (!canClaim()) {
+        return;
+    }
+    const QPointer<StickerDebugToolsViewModel> self(this);
+    const bool submitted = m_sticker->submit<sticker::ClaimActiveResult>(
+        QStringLiteral("claim-active"),
+        [token](sticker::StickerClient& client) { return client.claimActive(token); },
+        [this, self](Result<sticker::ClaimActiveResult> result) {
+            if (!self) {
+                return;
+            }
+            m_claiming = false;
+            if (m_tab) {
+                m_tab->clearBusy(m_busyPage);
+            }
+            if (!result) {
+                m_error = ErrorInfo(result.error());
+                m_claimText.clear();
+                emit changed();
+                return;
+            }
+            m_error = ErrorInfo();
+            m_claimText = tr("The claim window is open; claim token %1.")
+                              .arg(hexText(result->claim.claimToken).remove(QLatin1Char(' ')));
+            if (result->restart.backOnline && m_sticker) {
+                m_sticker->restarted(); // signal
+            }
+            emit changed();
+        });
+    if (submitted) {
+        m_claiming = true;
+        m_claimText.clear();
+        if (m_tab) {
+            m_tab->setBusy(m_busyPage, tr("Opening the claim window"),
+                           tr("The claim window of the STICKER is being opened. Cancel it and "
+                              "close the tab?"),
+                           [this] {
+                               if (m_sticker) {
+                                   m_sticker->cancelOperations();
+                               }
+                           });
+        }
+        emit changed();
+    }
+}
+
+void StickerDebugToolsViewModel::dismissError() {
+    m_error = ErrorInfo();
+    emit changed();
+}
+
+} // namespace hwio::gui

@@ -790,6 +790,37 @@ QVariantList StickerConfigViewModel::historyChannels() const {
         }
     }
     const bool full = selected.size() >= formats::historyChannelsSize;
+    if (m_templateMode) {
+        // Plan 0043 amendment point 9 ("All channels"): a template is written for STICKERs it
+        // has never seen, so every channel of every 1-Wire sensor type is offered on each slot
+        // (an entry names the slot and the channel; types sharing a channel number share it).
+        std::vector<std::uint32_t> offered;
+        for (std::uint32_t slot = 0; slot <= formats::alarmSlotMax; ++slot) {
+            for (const formats::SensorTypeInfo& type : formats::sensorTypes()) {
+                if ((slot == 0) != (type.id == formats::sensorTypeMotherboard)) {
+                    continue;
+                }
+                for (const formats::SensorChannelInfo& channel : type.channels) {
+                    const std::uint32_t entry = (slot << 5U) | channel.channel;
+                    if (std::ranges::find(offered, entry) != offered.end()) {
+                        continue;
+                    }
+                    offered.push_back(entry);
+                    const bool checked = std::ranges::find(selected, entry) != selected.end();
+                    const QString text = slot == 0 ? texts::channelText(type, channel)
+                                                   : QStringLiteral("s%1 · %2 · %3")
+                                                         .arg(slot)
+                                                         .arg(texts::sensorTypeText(type.id))
+                                                         .arg(texts::channelText(type, channel));
+                    rows.append(QVariantMap{{QStringLiteral("entry"), static_cast<int>(entry)},
+                                            {QStringLiteral("text"), text},
+                                            {QStringLiteral("checked"), checked},
+                                            {QStringLiteral("enabled"), checked || !full}});
+                }
+            }
+        }
+        return rows;
+    }
     const formats::SlotTypes types = slotTypes();
     for (std::uint32_t slot = 0; slot <= formats::alarmSlotMax; ++slot) {
         const formats::SensorTypeInfo* type = formats::alarmSlotSensorType(slot, types);

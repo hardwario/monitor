@@ -159,7 +159,9 @@ public:
     Q_INVOKABLE bool newFromForm(const QString& name);
     Q_INVOKABLE bool newEmpty(const QString& name);
     Q_INVOKABLE bool newFromHex(const QString& name, const QString& hex);
-    Q_INVOKABLE bool importFile(const QUrl& url);
+    // A template of the same name is not replaced silently: replaceConfirmationNeeded asks first
+    // (ConfirmDialog Replace / Cancel -> importFile(url, true)).
+    Q_INVOKABLE bool importFile(const QUrl& url, bool replace = false);
     Q_INVOKABLE bool rename(const QString& name, const QString& newName);
     Q_INVOKABLE bool remove(const QString& name);
     Q_INVOKABLE bool exportFile(const QString& name, const QUrl& url);
@@ -187,6 +189,8 @@ signals:
     void sourcesChanged();
     // The editor has unsaved changes and is to be closed: [Discard] -> closeEditor(true).
     void discardConfirmationNeeded(const QString& text);
+    // Importing `url` would replace the template `name`.
+    void replaceConfirmationNeeded(const QUrl& url, const QString& name);
 
 private:
     [[nodiscard]] sticker::formats::TemplateStore store() const;

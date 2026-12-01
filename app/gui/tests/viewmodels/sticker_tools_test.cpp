@@ -23,9 +23,12 @@
 #include "viewmodels/nfc_picker_view_model.h"
 #include "viewmodels/nfc_reader_list_model.h"
 #include "viewmodels/sticker/sticker_batch_view_model.h"
+#include "viewmodels/sticker/sticker_debug_tools_view_model.h"
 #include "viewmodels/sticker/sticker_history_view_model.h"
+#include "viewmodels/sticker/sticker_lrw_keys_view_model.h"
 #include "viewmodels/sticker/sticker_templates_view_model.h"
 #include "viewmodels/sticker/sticker_tools_view_model.h"
+#include "viewmodels/sticker/sticker_w1_slots_view_model.h"
 #include "viewmodels/sticker_config_view_model.h"
 #include "viewmodels/sticker_key_file.h"
 #include "viewmodels/sticker_tab_view_model.h"
@@ -33,6 +36,7 @@
 #include "viewmodels/ui_mode_controller.h"
 #include "wizard/sticker_alarm_wizard.h"
 #include "wizard/sticker_apply_template_wizard.h"
+#include "wizard/sticker_key_change_wizard.h"
 #include "wizard/wizard_launcher.h"
 #include "wizard/wizard_view_model.h"
 
@@ -40,6 +44,7 @@
 #include <QList>
 #include <QObject>
 #include <QPointF>
+#include <QRegularExpression>
 #include <QString>
 #include <QStringList>
 #include <QStringLiteral>
@@ -52,6 +57,7 @@
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -67,10 +73,14 @@ using hwio::gui::StickerApplyTemplateWizard;
 using hwio::gui::StickerBatchViewModel;
 using hwio::gui::StickerConfigSectionModel;
 using hwio::gui::StickerConfigViewModel;
+using hwio::gui::StickerDebugToolsViewModel;
 using hwio::gui::StickerHistoryViewModel;
+using hwio::gui::StickerKeyChangeWizard;
+using hwio::gui::StickerLrwKeysViewModel;
 using hwio::gui::StickerTabViewModel;
 using hwio::gui::StickerTemplatesViewModel;
 using hwio::gui::StickerToolsViewModel;
+using hwio::gui::StickerW1SlotsViewModel;
 using hwio::gui::UiMode;
 using hwio::gui::test::waitFor;
 using hwio::hw::pcsc::FakePcscApi;
@@ -84,11 +94,16 @@ const std::string picc =
 constexpr std::uint32_t frontDoor = 2162190413;
 constexpr std::uint32_t backDoor = 2162190414;
 
-std::shared_ptr<FakeSt25dv> makeSticker(std::uint32_t serial, std::uint32_t historyRecords = 3) {
+std::shared_ptr<FakeSt25dv>
+makeSticker(std::uint32_t serial, std::uint32_t historyRecords = 3,
+            const std::function<void(FakeStickerOptions&)>& tweak = {}) {
     FakeStickerOptions options;
     options.serial = serial;
     options.rebootReads = 4;
     options.historyRecords = historyRecords;
+    if (tweak) {
+        tweak(options);
+    }
     return std::make_shared<FakeSt25dv>(options);
 }
 
@@ -164,7 +179,7 @@ protected:
         NfcPickerViewModel& picker = *t.nfcPicker();
         picker.setActive(true);
         EXPECT_TRUE(waitFor([&] { return picker.readers()->count() >= 1; }, readWait));
-        m_sticker = makeSticker(serial, historyRecords);
+        m_sticker = makeSticker(serial, historyRecords, m_tweak);
         m_api->setTag(picc, m_sticker);
         const bool ok =
             waitFor([&] { return !tab().choosing() && tab().sticker()->canRun(); }, readWait);
@@ -208,6 +223,7 @@ protected:
     std::shared_ptr<FakePcscApi> m_api;
     std::unique_ptr<AppViewModel> m_app;
     std::shared_ptr<FakeSt25dv> m_sticker;
+    std::function<void(FakeStickerOptions&)> m_tweak; // the next openSticker()'s fake options
 };
 
 QStringList toolIds(const StickerToolsViewModel& tools) {
@@ -227,7 +243,9 @@ TEST_F(StickerToolsTest, ToolsPageListsTheToolsAndTheDebugToolsOnlyInExpertMode)
     ASSERT_NE(t, nullptr);
     ASSERT_TRUE(app().uiMode()->choose(UiMode::Basic));
     EXPECT_EQ(toolIds(*t), (QStringList{QStringLiteral("batch"), QStringLiteral("apply-template"),
-                                        QStringLiteral("history")}));
+                                        QStringLiteral("history"), QStringLiteral("w1"),
+                                        QStringLiteral("lrw-keys"), QStringLiteral("change-key"),
+                                        QStringLiteral("vendor-reset")}));
     ASSERT_TRUE(app().uiMode()->choose(UiMode::Advanced));
     EXPECT_FALSE(toolIds(*t).contains(QStringLiteral("debug")));
     t->openTool(QStringLiteral("debug"));
@@ -705,6 +723,366 @@ TEST_F(StickerToolsTest, ConfigFileExportAndImportFillTheFormOnly) {
     EXPECT_TRUE(form.error().valid());
     EXPECT_FALSE(form.hasChanges());
     form.dismissError();
+}
+
+// ---- step 6: 1-Wire slots -----------------------------------------------------------------------
+
+TEST_F(StickerToolsTest, W1SlotsReadScanAssignSwapClearAndSaveInOneWrite) {
+    const auto rom = [](std::uint8_t last) {
+        return hwio::sticker::proto::Bytes{
+            std::byte{0x28}, std::byte{0xFF}, std::byte{0x00}, std::byte{0x11},
+            std::byte{0x22}, std::byte{0x33}, std::byte{0x44}, static_cast<std::byte>(last)};
+    };
+    m_tweak = [&rom](FakeStickerOptions& o) { o.w1Roms = {rom(0xA1), rom(0xB2)}; };
+    ASSERT_TRUE(openSticker());
+    StickerW1SlotsViewModel& w1 = *tools()->w1();
+    ASSERT_TRUE(w1.canRead());
+    w1.read();
+    ASSERT_TRUE(waitFor([&] { return w1.hasSlots() && !w1.busy(); }, readWait));
+    ASSERT_EQ(w1.slotRows().size(), 4);
+    EXPECT_TRUE(w1.slotRows().front().toMap().value(QStringLiteral("empty")).toBool());
+    w1.scan();
+    ASSERT_TRUE(waitFor([&] { return w1.scannedOnce() && !w1.busy(); }, readWait));
+    ASSERT_EQ(w1.scanned().size(), 2);
+    const QString a = w1.scanned().at(0).toMap().value(QStringLiteral("rom")).toString();
+    const QString b = w1.scanned().at(1).toMap().value(QStringLiteral("rom")).toString();
+    EXPECT_EQ(a, QStringLiteral("28FF0011223344A1"));
+    w1.assign(1, a);
+    w1.assign(2, b);
+    w1.assign(3, a); // moves: a ROM sits in one slot at most
+    const auto romOf = [&w1](int slot) {
+        return w1.slotRows().at(slot - 1).toMap().value(QStringLiteral("rom")).toString();
+    };
+    EXPECT_EQ(romOf(1), QString());
+    EXPECT_EQ(romOf(3), a);
+    w1.swap(2, 3);
+    EXPECT_EQ(romOf(2), a);
+    EXPECT_EQ(romOf(3), b);
+    w1.clear(3);
+    EXPECT_EQ(romOf(3), QString());
+    EXPECT_TRUE(w1.hasChanges());
+
+    // The guard: Back and closing the tab ask.
+    QString asked;
+    QObject::connect(&w1, &StickerW1SlotsViewModel::discardConfirmationNeeded,
+                     [&asked](const QString& action, const QString&) { asked = action; });
+    EXPECT_FALSE(w1.guardLeave(QStringLiteral("back")));
+    EXPECT_EQ(asked, QStringLiteral("back"));
+    EXPECT_FALSE(tab().unsavedChangesText().isEmpty());
+    w1.read(); // asks too
+    EXPECT_EQ(asked, QStringLiteral("read"));
+
+    // One set_param with save.
+    ASSERT_TRUE(w1.canSave());
+    w1.save();
+    EXPECT_TRUE(tab().isBusy());
+    ASSERT_TRUE(waitFor([&] { return !w1.busy() && !tab().isBusy(); }, readWait));
+    EXPECT_FALSE(w1.error().valid()) << w1.error().message().toStdString();
+    EXPECT_FALSE(w1.hasChanges());
+    EXPECT_TRUE(tab().unsavedChangesText().isEmpty());
+    ASSERT_TRUE(waitFor([&] { return w1.canRead(); }, readWait));
+    w1.read();
+    ASSERT_TRUE(waitFor([&] { return !w1.busy(); }, readWait));
+    EXPECT_EQ(romOf(2), a); // read back from the STICKER
+    EXPECT_TRUE(w1.guardLeave(QStringLiteral("back")));
+}
+
+// ---- step 7: LoRaWAN keys -----------------------------------------------------------------------
+
+TEST_F(StickerToolsTest, LrwKeysAreMaskedUntilShownAndExportedOnlyOnRequest) {
+    ASSERT_TRUE(openSticker());
+    StickerLrwKeysViewModel& keys = *tools()->lrwKeys();
+    keys.read();
+    ASSERT_TRUE(waitFor([&] { return !keys.reading() && keys.count() == 1; }, readWait));
+    const QVariantList fields =
+        keys.devices().front().toMap().value(QStringLiteral("fields")).toList();
+    ASSERT_FALSE(fields.isEmpty());
+    QString secretKey;
+    for (const QVariant& field : fields) {
+        const QVariantMap f = field.toMap();
+        if (f.value(QStringLiteral("secret")).toBool()) {
+            EXPECT_FALSE(f.value(QStringLiteral("revealed")).toBool());
+            EXPECT_FALSE(f.value(QStringLiteral("value")).toString().contains(QLatin1Char('0')));
+            secretKey = f.value(QStringLiteral("key")).toString();
+        }
+    }
+    ASSERT_FALSE(secretKey.isEmpty());
+    keys.reveal(QStringLiteral("2162190413"), secretKey, true);
+    bool shown = false;
+    for (const QVariant& field :
+         keys.devices().front().toMap().value(QStringLiteral("fields")).toList()) {
+        if (field.toMap().value(QStringLiteral("key")).toString() == secretKey) {
+            shown = field.toMap().value(QStringLiteral("revealed")).toBool();
+        }
+    }
+    EXPECT_TRUE(shown);
+    // A second read of the same STICKER replaces its entry.
+    keys.read();
+    ASSERT_TRUE(waitFor([&] { return !keys.reading(); }, readWait));
+    EXPECT_EQ(keys.count(), 1);
+
+    for (const char* name : {"keys.json", "keys.csv", "keys.txt"}) {
+        const std::filesystem::path file = root() / name;
+        ASSERT_TRUE(keys.exportFile(fileUrl(file))) << name;
+        EXPECT_TRUE(readFile(file).contains(QStringLiteral("2162190413"))) << name;
+    }
+    EXPECT_TRUE(readFile(root() / "keys.txt").contains(QStringLiteral("DevEUI")));
+    keys.copyAll();
+    keys.clearList();
+    EXPECT_EQ(keys.count(), 0);
+    EXPECT_TRUE(keys.devices().isEmpty());
+}
+
+// ---- step 8: vendor changes ---------------------------------------------------------------------
+
+TEST_F(StickerToolsTest, ChangeKeyWritesTheKeyFileFirstAndTheNewKeyIsValid) {
+    ASSERT_TRUE(openSticker());
+    const std::string before = m_sticker->secretKeyHex();
+    ASSERT_TRUE(app().launcher()->start(QStringLiteral("sticker-change-key"), -1));
+    auto* wizard = qobject_cast<StickerKeyChangeWizard*>(tab().wizard()->wizard());
+    ASSERT_NE(wizard, nullptr);
+    EXPECT_EQ(wizard->step(), StickerKeyChangeWizard::Step::Explain);
+    tab().wizard()->primary(); // -> confirm
+    EXPECT_EQ(wizard->step(), StickerKeyChangeWizard::Step::Confirm);
+    EXPECT_TRUE(wizard->confirmText().contains(QStringLiteral("keys.csv")));
+    tab().wizard()->primary(); // the key file, then the command
+    EXPECT_EQ(wizard->step(), StickerKeyChangeWizard::Step::Progress);
+    EXPECT_FALSE(wizard->canCancel());
+    // Staged before anything is sent: the key file has the previous key.
+    EXPECT_TRUE(readFile(root() / "keys.csv").contains(QStringLiteral("previous_secret_key")));
+    ASSERT_TRUE(
+        waitFor([&] { return wizard->step() == StickerKeyChangeWizard::Step::Result; }, readWait));
+    EXPECT_TRUE(wizard->succeeded()) << wizard->resultText().toStdString();
+    EXPECT_EQ(wizard->validKey(), QStringLiteral("new"));
+    EXPECT_NE(m_sticker->secretKeyHex(), before);
+    QString row; // the Front door row of the key file
+    for (const QString& line : readFile(root() / "keys.csv").split(QLatin1Char('\n'))) {
+        if (line.startsWith(QStringLiteral("2162190413,"))) {
+            row = line;
+        }
+    }
+    EXPECT_TRUE(row.contains(QString::fromStdString(m_sticker->secretKeyHex())));
+    EXPECT_FALSE(row.contains(QString::fromStdString(before))); // committed: no previous key
+    tab().wizard()->primary();
+    ASSERT_TRUE(waitFor([&] { return !tab().wizard()->isOpen(); }));
+    EXPECT_TRUE(waitFor([&] { return tab().sticker()->canRun(); }, readWait));
+}
+
+TEST_F(StickerToolsTest, VendorResetWithAReadOnlyKeyFileSendsNothing) {
+    ASSERT_TRUE(openSticker());
+    const std::string before = m_sticker->secretKeyHex();
+    const QString keysPath = QString::fromStdU16String((root() / "keys.csv").u16string());
+    QFile::setPermissions(keysPath, QFile::ReadOwner);
+    QFile::setPermissions(QString::fromStdU16String(root().u16string()),
+                          QFile::ReadOwner | QFile::ExeOwner);
+    ASSERT_TRUE(app().launcher()->start(QStringLiteral("sticker-vendor-reset"), -1));
+    auto* wizard = qobject_cast<StickerKeyChangeWizard*>(tab().wizard()->wizard());
+    ASSERT_NE(wizard, nullptr);
+    EXPECT_FALSE(wizard->missingVendorKey());
+    const int sent = m_api->transceiveCount();
+    tab().wizard()->primary();
+    tab().wizard()->primary();
+    QFile::setPermissions(QString::fromStdU16String(root().u16string()),
+                          QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+    QFile::setPermissions(keysPath, QFile::ReadOwner | QFile::WriteOwner);
+    ASSERT_EQ(wizard->step(), StickerKeyChangeWizard::Step::Result);
+    EXPECT_EQ(wizard->resultText(),
+              QStringLiteral("The new key could not be saved to the key file, so nothing was "
+                             "sent to the STICKER."));
+    EXPECT_EQ(wizard->validKey(), QStringLiteral("old"));
+    EXPECT_EQ(m_api->transceiveCount(), sent); // nothing went to the tag
+    EXPECT_EQ(m_sticker->secretKeyHex(), before);
+    EXPECT_FALSE(tab().isBusy());
+}
+
+TEST_F(StickerToolsTest, KeyChangeWithAnUnknownOutcomeKeepsBothKeysAndGuidesToDeviceInfo) {
+    m_tweak = [](FakeStickerOptions& o) { o.retransmitCache = false; };
+    ASSERT_TRUE(openSticker());
+    const std::string before = m_sticker->secretKeyHex();
+    ASSERT_TRUE(app().launcher()->start(QStringLiteral("sticker-change-key"), -1));
+    auto* wizard = qobject_cast<StickerKeyChangeWizard*>(tab().wizard()->wizard());
+    ASSERT_NE(wizard, nullptr);
+    tab().wizard()->primary();
+    // The reply is lost (and not in a retransmit cache): the outcome is unknown.
+    m_sticker->dropReplies(1);
+    tab().wizard()->primary();
+    ASSERT_TRUE(
+        waitFor([&] { return wizard->step() == StickerKeyChangeWizard::Step::Result; }, readWait));
+    EXPECT_EQ(wizard->validKey(), QStringLiteral("unknown")) << wizard->resultText().toStdString();
+    EXPECT_TRUE(wizard->outcomeUnknown());
+    // Both keys stay in the key file (the Front door row has the new and the previous key).
+    QString row;
+    for (const QString& line : readFile(root() / "keys.csv").split(QLatin1Char('\n'))) {
+        if (line.startsWith(QStringLiteral("2162190413,"))) {
+            row = line;
+        }
+    }
+    EXPECT_TRUE(row.contains(QString::fromStdString(before)));
+    EXPECT_EQ(row.count(QRegularExpression(QStringLiteral("[0-9a-f]{32}"))), 3); // + vendor
+    ASSERT_FALSE(wizard->current().actions.isEmpty()); // "Read device info"
+    EXPECT_EQ(wizard->current().actions.front().toMap().value(QStringLiteral("id")).toString(),
+              QStringLiteral("read-device-info"));
+}
+
+// ---- step 9: debug tools ------------------------------------------------------------------------
+
+TEST_F(StickerToolsTest, RawConsoleRefusesLockCommandsWithoutSendingThem) {
+    ASSERT_TRUE(openSticker());
+    StickerDebugToolsViewModel& debug = *tools()->debug();
+    ASSERT_TRUE(debug.canOpenConsole());
+    debug.openConsole();
+    ASSERT_TRUE(waitFor([&] { return debug.consoleOpen(); }, readWait));
+    EXPECT_TRUE(tab().isBusy());
+    // A read (get system info) goes out and answers.
+    ASSERT_TRUE(debug.send(QStringLiteral("02 2B")));
+    ASSERT_TRUE(waitFor([&] { return !debug.sending(); }, readWait));
+    EXPECT_TRUE(debug.lines().back().startsWith(QStringLiteral("< ")))
+        << debug.lines().back().toStdString();
+    // Lock commands never reach the tag (the fake's frame count).
+    const int sent = m_api->transceiveCount();
+    for (const char* frame : {"02 22 00", "02 28", "02 2A", "22 22 00"}) {
+        EXPECT_FALSE(debug.send(QString::fromLatin1(frame))) << frame;
+    }
+    EXPECT_EQ(m_api->transceiveCount(), sent);
+    EXPECT_TRUE(debug.lines().back().contains(StickerDebugToolsViewModel::lockRefusalText()));
+    EXPECT_FALSE(debug.send(QStringLiteral("zz")));
+    // Bounded history.
+    for (int i = 0; i < 600; ++i) {
+        (void)debug.send(QStringLiteral("02 22 00"));
+    }
+    EXPECT_EQ(static_cast<std::size_t>(debug.lines().size()), StickerDebugToolsViewModel::maxLines);
+    debug.closeConsole();
+    EXPECT_FALSE(debug.consoleOpen());
+    EXPECT_FALSE(tab().isBusy());
+    EXPECT_TRUE(waitFor([&] { return tab().sticker()->canRun(); }, readWait));
+}
+
+TEST_F(StickerToolsTest, ClaimToolsValidateTheTokenInlineAndOpenTheClaimWindow) {
+    ASSERT_TRUE(openSticker());
+    StickerDebugToolsViewModel& debug = *tools()->debug();
+    EXPECT_FALSE(debug.tokenError(QString()).isEmpty());
+    EXPECT_FALSE(debug.tokenError(QStringLiteral("abc")).isEmpty());
+    EXPECT_TRUE(debug.tokenError(QStringLiteral("00112233445566778899aabbccddeeff")).isEmpty());
+    EXPECT_FALSE(debug.writeClaimCode(QStringLiteral("xyz")));
+    ASSERT_TRUE(debug.canClaim());
+    ASSERT_TRUE(debug.writeClaimCode(QStringLiteral("00112233445566778899aabbccddeeff")));
+    ASSERT_TRUE(waitFor([&] { return !debug.claiming(); }, readWait));
+    EXPECT_FALSE(debug.error().valid()) << debug.error().message().toStdString();
+    EXPECT_TRUE(debug.claimText().contains(QStringLiteral("00112233445566778899AABBCCDDEEFF")))
+        << debug.claimText().toStdString();
+    ASSERT_TRUE(waitFor([&] { return debug.canClaim(); }, readWait));
+    debug.rearmClaim();
+    ASSERT_TRUE(waitFor([&] { return !debug.claiming(); }, readWait));
+    EXPECT_FALSE(debug.claimText().isEmpty());
+}
+
+// ---- amendment point 8: only the setup wizard blocks the tabs' wizards ------------------------
+
+TEST_F(StickerToolsTest, ATemplateAlarmWizardDoesNotBlockTheTabsWizardsTheSetupWizardDoes) {
+    ASSERT_TRUE(openSticker());
+    saveIntervalTemplate("Office", 900);
+    StickerTemplatesViewModel& t = *templates();
+    ASSERT_TRUE(t.edit(QStringLiteral("Office")));
+    ASSERT_TRUE(
+        app().launcher()->start(QStringLiteral("sticker-template-alarm"), -1,
+                                QVariantMap{{QStringLiteral("mode"), QStringLiteral("add")}}));
+    ASSERT_TRUE(app().globalWizard()->isOpen());
+    EXPECT_TRUE(app().launcher()->start(QStringLiteral("sticker-apply-template"), 0));
+    EXPECT_TRUE(tab(0).wizard()->isOpen());
+    tab(0).wizard()->cancel(true);
+    ASSERT_TRUE(waitFor([&] { return !tab(0).wizard()->isOpen(); }));
+    EXPECT_TRUE(
+        app().launcher()->start(QStringLiteral("sticker-alarm"), 0,
+                                QVariantMap{{QStringLiteral("mode"), QStringLiteral("add")}}));
+    hwio::gui::test::closeAllWizards(app());
+    // The first-run setup still blocks them (ADR-0391).
+    ASSERT_TRUE(app().launcher()->start(QStringLiteral("first-run-setup"), -1));
+    ASSERT_TRUE(app().globalWizard()->isOpen());
+    EXPECT_FALSE(app().launcher()->start(QStringLiteral("sticker-apply-template"), 0));
+    EXPECT_FALSE(tab(0).wizard()->isOpen());
+}
+
+// ---- amendment point 9: every channel in a template; the device's refusal shown ---------------
+
+TEST_F(StickerToolsTest, TemplateOffersEveryChannelAndApplyShowsTheRefusedSetting) {
+    m_tweak = [](FakeStickerOptions& o) { o.rejectUntypedW1Targets = true; };
+    ASSERT_TRUE(openSticker());
+    saveIntervalTemplate("Probes", 900);
+    StickerTemplatesViewModel& t = *templates();
+    ASSERT_TRUE(t.edit(QStringLiteral("Probes")));
+    bool w1History = false;
+    for (const QVariant& row : t.editor()->historyChannels()) {
+        w1History = w1History || row.toMap()
+                                     .value(QStringLiteral("text"))
+                                     .toString()
+                                     .startsWith(QStringLiteral("s1 · "));
+    }
+    EXPECT_TRUE(w1History);
+    ASSERT_TRUE(
+        app().launcher()->start(QStringLiteral("sticker-template-alarm"), -1,
+                                QVariantMap{{QStringLiteral("mode"), QStringLiteral("add")}}));
+    auto* wizard = qobject_cast<StickerAlarmWizard*>(app().globalWizard()->wizard());
+    ASSERT_NE(wizard, nullptr);
+    int w1Option = -1;
+    for (const QVariant& option : wizard->sensorOptions()) {
+        const int value = option.toMap().value(QStringLiteral("value")).toInt();
+        if ((value & 0xFF) == 1 && w1Option < 0) {
+            w1Option = value;
+        }
+    }
+    ASSERT_GT(w1Option, 0) << "a 1-Wire slot is offered";
+    wizard->setSensorSlot(w1Option);
+    EXPECT_EQ(wizard->sensorSlot(), w1Option);
+    ASSERT_FALSE(wizard->channelOptions().isEmpty());
+    app().globalWizard()->primary(); // Sensor -> Value
+    app().globalWizard()->primary(); // Value -> Condition
+    ASSERT_EQ(wizard->step(), StickerAlarmWizard::Step::Condition);
+    wizard->setLowText(QStringLiteral("10"));
+    wizard->setHighText(QStringLiteral("30"));
+    wizard->setDwellText(QStringLiteral("60"));
+    app().globalWizard()->primary();
+    ASSERT_TRUE(waitFor([&] { return !app().globalWizard()->isOpen(); }));
+    ASSERT_TRUE(t.saveEdit()) << t.editErrorText().toStdString();
+    t.closeEditor(true);
+
+    // The STICKER has no 1-Wire sensor typed: it refuses the alarm; the wizard names it.
+    ASSERT_TRUE(app().launcher()->start(
+        QStringLiteral("sticker-apply-template"), 0,
+        QVariantMap{{QStringLiteral("template"), QStringLiteral("Probes")}}));
+    auto* apply = qobject_cast<StickerApplyTemplateWizard*>(tab(0).wizard()->wizard());
+    ASSERT_NE(apply, nullptr);
+    tab(0).wizard()->primary();
+    ASSERT_TRUE(waitFor([&] { return apply->step() == StickerApplyTemplateWizard::Step::Review; },
+                        readWait));
+    tab(0).wizard()->primary();
+    ASSERT_TRUE(waitFor([&] { return apply->step() == StickerApplyTemplateWizard::Step::Result; },
+                        readWait));
+    EXPECT_FALSE(apply->succeeded());
+    EXPECT_TRUE(apply->resultText().contains(QStringLiteral("Alarm 1")))
+        << apply->resultText().toStdString();
+    EXPECT_TRUE(apply->error().valid());
+}
+
+// ---- review fix: an import never replaces a template silently ---------------------------------
+
+TEST_F(StickerToolsTest, ImportingATemplateOfAnExistingNameAsksFirst) {
+    app();
+    StickerTemplatesViewModel& t = *templates();
+    saveIntervalTemplate("Office", 900);
+    const std::filesystem::path file = root() / "office.json";
+    ASSERT_TRUE(t.exportFile(QStringLiteral("Office"), fileUrl(file)));
+    saveIntervalTemplate("Office", 600); // the folder's version differs now
+    QString asked;
+    QObject::connect(&t, &StickerTemplatesViewModel::replaceConfirmationNeeded,
+                     [&asked](const QUrl&, const QString& name) { asked = name; });
+    EXPECT_FALSE(t.importFile(fileUrl(file)));
+    EXPECT_EQ(asked, QStringLiteral("Office"));
+    const hwio::sticker::Setting* report = hwio::sticker::findSetting("interval_report");
+    EXPECT_EQ(std::get<std::uint32_t>(*t.list().front().config.find(*report->group, report->field)),
+              600U);
+    ASSERT_TRUE(t.importFile(fileUrl(file), true)); // [Replace]
+    EXPECT_EQ(std::get<std::uint32_t>(*t.list().front().config.find(*report->group, report->field)),
+              900U);
 }
 
 } // namespace

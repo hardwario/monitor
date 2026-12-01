@@ -148,6 +148,8 @@ TestCase {
         click(visibleOne("toolBack"));
         click(visibleOne("tool_debug"));
         tryVerify(() => visibleOne("debugTools") !== undefined);
+        verify(visibleOne("debugConsoleOpen") !== undefined, "the raw NFC console");
+        verify(visibleOne("debugRearmClaim") !== undefined);
         compare(openPopups().length, 0);
         AppViewModel.uiMode.chooseMode(UiMode.Basic);
         tryVerify(() => visibleOne("toolsList") !== undefined, 5000, "back to the list");
@@ -271,5 +273,73 @@ TestCase {
         tryVerify(() => visibleOne("configExport") !== undefined && visibleOne("configExport").enabled, 20000);
         verify(visibleOne("configImport").enabled);
         compare(openPopups().length, 0);
+    }
+
+    function test_w1SlotsGuardOnBack() {
+        openSticker(2162190413);
+        const tools = showTools();
+        click(visibleOne("tool_w1"));
+        tryVerify(() => visibleOne("w1Tool") !== undefined);
+        tryVerify(() => visibleOne("w1Read").enabled, 10000);
+        click(visibleOne("w1Read"));
+        tryVerify(() => visibleOne("w1Slots") !== undefined, 20000);
+        click(visibleOne("w1SlotUp_2")); // swap of two empty slots: no change
+        verify(!tools.w1.hasChanges);
+        click(visibleOne("toolBack"));
+        tryVerify(() => visibleOne("toolsList") !== undefined, 5000, "no question without changes");
+    }
+
+    function test_lrwKeysMasked() {
+        openSticker(2162190413);
+        const tools = showTools();
+        click(visibleOne("tool_lrw-keys"));
+        tryVerify(() => visibleOne("lrwRead") !== undefined && visibleOne("lrwRead").enabled, 10000);
+        click(visibleOne("lrwRead"));
+        tryVerify(() => tools.lrwKeys.count === 1, 20000);
+        tryVerify(() => visibleOne("lrwDevice_2162190413") !== undefined);
+        const value = visibleOne("lrwValue_2162190413_lorawan.lrw_appkey");
+        if (value !== undefined)
+            verify(value.text.indexOf("•") === 0, "masked until shown");
+        compare(openPopups().length, 0);
+        click(visibleOne("lrwClear"));
+        tryCompare(tools.lrwKeys, "count", 0);
+    }
+
+    function test_vendorChangesAreWizardViews() {
+        openSticker(2162190413);
+        showTools();
+        click(visibleOne("tool_change-key"));
+        tryVerify(() => tab().wizard.open, 5000);
+        tryVerify(() => visibleOne("wizardView") !== undefined, 5000);
+        compare(openPopups().length, 0, "a wizard view, not a dialog");
+        tab().wizard.primary(); // explain -> confirm
+        tryVerify(() => visibleOne("keyChangeConfirm") !== undefined);
+        verify(visibleOne("keyChangeConfirm").text.indexOf("sticker-keys.csv") >= 0);
+        tab().wizard.cancel(true);
+        tryVerify(() => !tab().wizard.open, 5000);
+        showTools();
+        click(visibleOne("tool_vendor-reset"));
+        tryVerify(() => tab().wizard.open, 5000);
+        compare(openPopups().length, 0);
+        tab().wizard.cancel(true);
+        tryVerify(() => !tab().wizard.open, 5000);
+    }
+
+    function test_importAsksBeforeReplacing() {
+        const vm = templates();
+        verify(vm.newEmpty("Office"));
+        vm.editor.measurement.setValue(vm.editor.measurement.rowOf("interval_report"), "600");
+        verify(vm.saveEdit());
+        vm.closeEditor(false);
+        AppViewModel.openGlobalPage("sticker-templates");
+        tryVerify(() => visibleOne("stickerTemplatesPage") !== undefined);
+        const file = templatesFolder() + "/../office-export.json";
+        verify(vm.exportFile("Office", file));
+        verify(!vm.importFile(file, false));
+        const page = visibleOne("stickerTemplatesPage");
+        tryVerify(() => page.replaceDialog.opened, 5000, "Replace / Cancel");
+        page.replaceDialog.reject();
+        tryVerify(() => !page.replaceDialog.opened);
+        AppViewModel.closeGlobal("sticker-templates");
     }
 }

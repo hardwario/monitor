@@ -4,6 +4,8 @@
 #include "hwio/core/error.h"
 #include "hwio/core/json.h"
 #include "hwio/core/result.h"
+#include "hwio/sticker/config_schema.h"
+#include "hwio/sticker/formats/alarm_rules.h"
 #include "hwio/sticker/formats/config_migration.h"
 #include "hwio/sticker/formats/template.h"
 #include "hwio/sticker/proto/messages.h"
@@ -12,6 +14,7 @@
 #include "viewmodels/device_tab_view_model.h"
 #include "viewmodels/error_info.h"
 #include "viewmodels/sticker/sticker_template_apply.h"
+#include "viewmodels/sticker_config_texts.h"
 #include "viewmodels/sticker_tab_view_model.h"
 #include "wizard/wizard.h"
 #include "wizard/wizard_registry.h"
@@ -19,6 +22,8 @@
 #include <QLoggingCategory>
 #include <QObject>
 #include <QPointer>
+#include <QRegularExpression>
+#include <QRegularExpressionMatch>
 #include <QString>
 #include <QStringList>
 #include <QStringLiteral>
@@ -43,6 +48,31 @@ namespace formats = sticker::formats;
 namespace apply = sticker_template_apply;
 
 const QString control = QStringLiteral("sticker-apply-template");
+
+// The setting a device error names ("OUT_OF_RANGE (alarms.alarm_0)", sticker_client.cpp
+// deviceError) as the form labels it; "" when it names none.
+QString refusedSetting(const Error& error) {
+    if (error.code != ErrorCode::StickerDeviceError) {
+        return {};
+    }
+    const QRegularExpressionMatch match =
+        QRegularExpression(QStringLiteral("\\(([a-z_]+\\.[a-z0-9_]+)\\)"))
+            .match(QString::fromStdString(error.detail));
+    if (!match.hasMatch()) {
+        return {};
+    }
+    const sticker::Setting* setting = sticker::findSetting(match.captured(1).toStdString());
+    if (setting == nullptr || !setting->group) {
+        return match.captured(1);
+    }
+    for (std::uint32_t index = 0; index < formats::alarmRuleCount; ++index) {
+        if (*setting->group == sticker::proto::ConfigGroup::Alarms &&
+            setting->field == formats::alarmRuleField(index)) {
+            return StickerApplyTemplateWizard::tr("Alarm %1").arg(index + 1);
+        }
+    }
+    return sticker_config_texts::settingLabel(*setting);
+}
 
 } // namespace
 
@@ -390,6 +420,15 @@ void StickerApplyTemplateWizard::onWritten(std::uint64_t run,
         qCInfo(lcGui) << "Apply template: write failed:" << toQString(idOf(result.error().code));
         m_succeeded = false;
         m_error = ErrorInfo(result.error());
+        if (const QString setting = refusedSetting(result.error()); !setting.isEmpty()) {
+            // Plan 0043 amendment point 9: the device names the setting it refused (e.g. an alarm
+            // on a 1-Wire slot the STICKER has no sensor for).
+            m_result = tr("The STICKER refused “%1”, so the template was not saved. Check that "
+                          "the STICKER has the sensors the template's alarms and history name.")
+                           .arg(setting);
+            emit changed();
+            return;
+        }
         m_result = result.error().code == ErrorCode::Cancelled
                        ? tr("Cancelled. The STICKER may have kept a part of the template; read "
                             "it again on the Info page.")

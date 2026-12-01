@@ -396,7 +396,18 @@ bool StickerTemplatesViewModel::newFromHex(const QString& name, const QString& h
     return saveNew(std::move(*t));
 }
 
-bool StickerTemplatesViewModel::importFile(const QUrl& url) {
+bool StickerTemplatesViewModel::importFile(const QUrl& url, bool replace) {
+    if (!replace) {
+        auto incoming = formats::readTemplateFile(files::fsPath(url));
+        if (!incoming) {
+            setError(incoming.error());
+            return false;
+        }
+        if (const QString name = utf8(incoming->name); find(name)) {
+            emit replaceConfirmationNeeded(url, name); // never replaced silently
+            return false;
+        }
+    }
     formats::TemplateStore folder = store();
     auto t = folder.importFile(files::fsPath(url));
     if (!t) {
