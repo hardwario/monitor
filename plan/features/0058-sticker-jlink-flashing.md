@@ -1,6 +1,9 @@
 # 0058 — STICKER firmware over J-Link (`sticker` profile target, STM32WL family)
 
-- **Status:** Approved (2026-11-24, Matej Strnad: "approve both as recommended" — all decisions as recommended; D12 and D20 are questions to the user and stay open)
+- **Status:** In progress (2026-12-01: phases A and B implemented on branch `strnad/impl-0058-sticker-jlink`, see
+  [Implementation notes](#implementation-notes-2026-12-01); A5's download check, Phase 0, C and D open). Approved
+  2026-11-24 (Matej Strnad: "approve both as recommended" — all decisions as recommended; D12 and D20 are questions to
+  the user and stay open)
 - **Amendment 2026-12-01 — Approved (Matej Strnad, 2026-12-01):** MCP limits (D21, D22; ADR-0452, ADR-0453), the
   build order and the gated unlock (D23; ADR-0454); see [Amendment 2026-12-01](#amendment-2026-12-01). Passages
   touched by it are marked "2026-12-01".
@@ -371,23 +374,24 @@ Firmware-only erase ≤ 240 KiB; curated parts ≤ 32.
 
 ### Phase A — framework and backend
 
-- [ ] A1 `Stm32Protection` with `Stm32OptionMethod`; L0 values renamed only; RDP-2 guard for both methods; 0039 tests
+- [x] A1 `Stm32Protection` with `Stm32OptionMethod`; L0 values renamed only; RDP-2 guard for both methods; 0039 tests
       green unchanged.
-- [ ] A2 WL option-byte sequence in `JLinkProgrammer`; fake J-Link STM32WL model (`"family": "stm32wl"`: IDCODE `0x497`,
+- [x] A2 WL option-byte sequence in `JLinkProgrammer`; fake J-Link STM32WL model (`"family": "stm32wl"`: IDCODE `0x497`,
       OPTR / OPTSTRT / OBL_LAUNCH, mass erase on regression, `0xFF` erased, Stop2 = no answer until "battery
       reinserted", connect under reset); tests for every path.
-- [ ] A3 Family-specific ranges and erased value in `stm32Target()`; WL parts in `stm32_parts.h`; invariants test.
-- [ ] A4 Profile: `preserved` ranges, `EraseScope::Code` over the writable range, `destroysIdentity`, `connectUnderReset`,
+- [x] A3 Family-specific ranges and erased value in `stm32Target()`; WL parts in `stm32_parts.h`; invariants test.
+- [x] A4 Profile: `preserved` ranges, `EraseScope::Code` over the writable range, `destroysIdentity`, `connectUnderReset`,
       `wakeRetry`; `sticker:app` target; `checkFlashWrite` rule; tests.
 - [ ] A5 Prepared firmware entries (download once with the user's OK, SHA-256 vs F16 and `SHA256SUMS`, address range
-      U7 recorded in the notes); tests for the entries.
-- [ ] A6 `ProgramPhase::WaitingForWake`, result hint `DisconnectProbe`, error texts (EN source).
+      U7 recorded in the notes); tests for the entries. *2026-12-01: the entries (F16 digests) and their tests are
+      done; the one-time download check is open (it needs the user's OK; nothing was downloaded).*
+- [x] A6 `ProgramPhase::WaitingForWake`, result hint `DisconnectProbe`, error texts (EN source).
 
 ### Phase B — CLI and MCP
 
-- [ ] B1 `hwio sticker app info|flash|reset|erase|unlock[|console]`; end-to-end tests on the fake J-Link (flash
+- [x] B1 `hwio sticker app info|flash|reset|erase|unlock[|console]`; end-to-end tests on the fake J-Link (flash
       keeps `storage`, storage-range refusal, wake retry, erase scopes, unlock).
-- [ ] B2 MCP: target addressing, refusal of full erase / unlock for `preserved` targets; tests; `plan/0004-mcp.md`.
+- [x] B2 MCP: target addressing, refusal of full erase / unlock for `preserved` targets; tests; `plan/0004-mcp.md`.
 
 ### Phase C — GUI
 
@@ -473,11 +477,12 @@ Firmware-only erase ≤ 240 KiB; curated parts ≤ 32.
 
 ### Additional implementation steps (2026-12-01)
 
-- [ ] A7 `Stm32Protection::unlockVerified`, `target.unlock_not_available` (texts en + cs/de/pl/sk), device-layer
-      refusal; tests (WL refused, L0 unchanged, test profile with the flag set runs the WL path).
-- [ ] A8 ADR-0416 profile data on `sticker:app`; profile tests (console file and history redaction of
+- [x] A7 `Stm32Protection::unlockVerified`, `target.unlock_not_available` (texts en + cs/de/pl/sk), device-layer
+      refusal; tests (WL refused, L0 unchanged, test profile with the flag set runs the WL path). *2026-12-01: the
+      English texts only; cs / de / pl / sk (catalogs and troubleshooting pages) are open, see the notes.*
+- [x] A8 ADR-0416 profile data on `sticker:app`; profile tests (console file and history redaction of
       `config secret-key <hex>` and of the command forms; `refusedFromRemote` for every listed command).
-- [ ] B3 MCP: `refuseFullEraseOverMcp` refusals (STICKER target and generic STM32WL part; STM32L0 unchanged);
+- [x] B3 MCP: `refuseFullEraseOverMcp` refusals (STICKER target and generic STM32WL part; STM32L0 unchanged);
       console redaction and command refusal on a `refuseRemoteSensitive` local target; tests with the fake J-Link
       STICKER debug scenario (`config show` output never contains the key bytes in any MCP reply); `docs/en/mcp.md`
       and `plan/0004-mcp.md`.
@@ -492,3 +497,134 @@ Firmware-only erase ≤ 240 KiB; curated parts ≤ 32.
 - MCP console: a scripted `config show` on the fake debug STICKER — no reply of any console tool or resource contains
   a secret value; `config secret-key 0011…` and `settings erase` from an AI client are not sent.
 
+## Implementation notes (2026-12-01)
+
+Phases A and B (without A5's download check) on branch `strnad/impl-0058-sticker-jlink`, built and tested on the fake
+J-Link only (no hardware was used). Phase 0, C and D are not started.
+
+### What was built
+
+- **A1** `jlink::Stm32Protection` gained `Stm32OptionMethod` (`OptionWord`, `OptrRegister`), `optStartMask`,
+  `erasedValue` and `unlockVerified`. The L0 field names (`pecrOffset`, `peKeyOffset`, `peKeys`, `peLockMask`, …) were
+  **kept** and documented as "PECR (OptrRegister: CR)" etc., so that the plan-0039 data and its tests stay unchanged
+  bit for bit (renaming them would have changed the 0039 test sources). `dataEepromArea` stayed an `AddressRange`
+  (empty for STM32WL) instead of `std::optional`, for the same reason and because the GUI reads it. The RDP-2 guard
+  is `stm32WritesRdpLevel2()`: every programmer write refuses 0xCC in bits 7:0 of the option word (OptionWord) and of
+  FLASH_OPTR (any method); unit-tested for both. `identify()` of an OptrRegister family reads no option word.
+- **A2** `JLinkProgrammer::programRdpLevel0()` runs the WL sequence (clear SR errors, KEYR, OPTKEYR, FLASH_OPTR with
+  RDP 0xAA and the other bits kept, CR.OPTSTRT, wait BSY, CR.OBL_LAUNCH with OPTSTRT cleared). Mock-register tests in
+  `libs/hw/jlink/tests/stm32wl_programmer_test.cpp`. The fake J-Link has an STM32WL model (`"family": "stm32wl"`:
+  IDCODE 0x497 at 0xE0042000, F_SIZE, the L4-style FLASH interface, mass erase to 0xFF on a regression, 0xFF erased
+  flash, `"asleepUntilMs"` for Stop2 and `"resetWired"` for connect under reset via `ExecCommand("SetResetType = 2")`).
+- **A3** `stm32_parts.h`: the STM32WL family data, `Stm32FamilyData` per part (protection, memory-write ranges,
+  `refuseFullEraseOverMcp`), the part `stm32wle5-256k` (`STM32WLE5CC`, DEV_ID 0x497, 256 KiB, RAM 64 KiB),
+  `stm32Target()` with the family's ranges and a `defaultErase` parameter. The `stm32` profile has 10 targets now
+  (plan-0039 tests that counted 9 parts were adjusted: `stm32 chips` list size, the L0 part table counts L0 parts).
+- **A4** `TargetProfile` gained `preserved`, `connectUnderReset` (`ConnectUnderReset::Off | Fallback`), `wakeRetry`,
+  `refuseFullEraseOverMcp` and `expertFirmware`; helpers `erasesWholeChip()`, `destroysIdentity()`,
+  `checkUnlockAvailable()`. `sticker:app` is built from `stm32Target()` (flash 0x08000000–0x0803C000, preserved
+  0x0803C000–0x08040000, `defaultErase = Code`, RTT `Terminal` / `Logger`, empty prompt, guide slot
+  `sticker-swd-cable`). `checkFlashWrite()` refuses any record in a preserved range first ("This file would
+  overwrite the STICKER's identity and settings (0x0803C000-0x0803FFFF). Use a STICKER firmware image.").
+  `EraseScope::Code` on an STM32 target with preserved ranges programs 0xFF over `flash` (`eraseCode()`) and reads it
+  back (≤ 240 KiB); without preserved ranges it is the 0039 mass erase. A flash with `eraseAll` on a target with
+  preserved ranges is refused (usage.invalid_argument). The wake window lives in the session worker
+  (`wakeTarget()`): after a failed connect one connect under reset (Fallback), then `WaitingForWake` with
+  elapsed / total seconds and one connect attempt a second (no-power readings during the window count as "asleep");
+  `SessionOptions::wakeWindow` overrides the target's 60 s (bounded by `maxWakeWindow` = 300 s). Flash / erase /
+  reset / unlock / memory operations and `identifyTarget` use it. Tests: `libs/device/tests/sticker_profile_test.cpp`,
+  `sticker_jlink_test.cpp` (real sessions on the fake: flash keeps `storage`, the storage refusal, both erase scopes,
+  the wake window and its end, connect under reset, the gated unlock, and the WL unlock path with a test-only profile
+  whose family has `unlockVerified = true`).
+- **A5 (partly)** `designatedFirmware` = STICKER 2.0.0 release, `expertFirmware` = debug and provisioning, all with the
+  F16 SHA-256 values, `cacheTag = "sticker"`, `AppHex`; tested as data. Nothing was downloaded.
+- **A6** `ProgramPhase::WaitingForWake` (`"waitingForWake"`; GUI step title "Waiting for the device to wake"),
+  `plannedPhasesWithWake()`, `OperationResult::hint` with `OperationHint::DisconnectProbe` (set after a successful
+  flash of a target with a wake window; `operationHintText()`), the STICKER `target.protected` and
+  `target.connect_failed` (wake window ended) texts, all English source texts (`QT_TRANSLATE_NOOP`).
+- **A7** `Stm32Protection::unlockVerified` (L0 true, WL false), the new error `target.unlock_not_available` (default
+  texts of ADR-0454, English anchor in `docs/en/troubleshooting.md`), refused in `runUnlock()` before the chip is
+  touched, in `hwio sticker app unlock` / `hwio stm32 unlock` before the question; `target.protected` of an unverified
+  family offers no unlock.
+- **A8** ADR-0416 lists on `sticker:app`: `sensitiveCommandPrefixes` (the 7 secret `config` keys and
+  `settings vendor-reset`), `sensitiveOutputPrefixes` (the 7 keys), `refuseRemoteSensitive`, `remoteRefusedSetters`
+  (`config serial-number`, `config nonce-counter`), `remoteRefusedCommands` (`settings erase / vendor-reset /
+  factory-reset`, `nfc write / clear / regw`). Tests of `refusedFromRemote()` for every listed command and of the
+  console-file / history redaction (`ConsoleRedaction`, `matchSensitiveCommand`).
+- **B1** `hwio sticker app info|flash|reset|erase|unlock|console` (`app/cli/src/sticker_app_commands.cpp`); `flash`
+  without FILE downloads the prepared release (`chesterCatalog()` designated download, as `chester lrw`),
+  `--wait-for-wake` 0–300 (default 60), `--json` `"hint": "disconnectProbe"`; `erase` = firmware only, `erase --all`
+  prints what is lost also with `--yes`; the console is the `chester app console` code made reusable
+  (`registerConsoleCommand()` / `ConsoleTarget`). End-to-end tests `app/cli/tests/sticker_app_e2e_test.cpp`.
+- **B2 / B3** MCP: no new tools. `fullEraseRefused()` refuses on `refuseFullEraseOverMcp` targets, before any consent
+  and without reaching the device: `stm32_erase` (the whole tool: it is always a full erase - the ADR names
+  `erase_all`, which this tool does not have), `erase` whenever `erasesWholeChip()` (so also scope `code` on the
+  generic STM32WL chip, which is a mass erase there), `stm32_unlock`, `stm32_flash` with `erase_all`. Console:
+  `visibleLine()` / `visibleCommand()` apply `ConsoleRedaction` for a local console whose target has
+  `refuseRemoteSensitive` (read_terminal, read_log, wait_for_state, send_command output and echoed command, the
+  resources); `checkLocalCommand()` refuses `send_command` / `wait_for_state` commands that `refusedFromRemote()`
+  matches (`mcp.tool_not_allowed`, an audit marker, no consent). Tests `libs/mcp_tools/tests/sticker_jlink_tools_test.cpp`
+  (every JSON-RPC message of the console calls and the resources is searched for the key bytes). `docs/en/mcp.md`,
+  `docs/en/cli.md`, `plan/0004-mcp.md` updated.
+
+### Deviations and mechanical choices
+
+- Field names of `Stm32Protection` kept (see A1); `dataEepromArea` not made optional.
+- `hint = DisconnectProbe` is set after every successful flash of a target with a wake window (the STICKER), not
+  only for "a release image": the image has no version (Non-goals) and the hint is true for every image.
+- The connect-under-reset call is `JLinkProbe::selectConnectUnderReset()` = `ExecCommand("SetResetType = 2")`
+  (and `"SetResetType = 0"` when the retry failed), one function marked unverified (P0.3).
+- `minTargetMillivolts` of `sticker:app` stays 1000 mV (stm32Target's value); the plan names no other.
+- The GUI only got what the build and its tests need now that STICKER has a J-Link target: the phase title, the
+  illustration slot `sticker-swd-cable` (a placeholder SVG in Git LFS, the `stm32-swd-cable` frame, D20 open). The
+  STICKER now appears where the GUI lists profiles with J-Link targets; Phase C has not been designed into it.
+- MCP texts are plain English (ADR-0103), as the other MCP errors.
+- `target.unlock_not_available` maps to `target.recover_failed` for rc.4 peers (libs/remote baseline, as
+  `target.unlock_failed`).
+- Pre-existing tests changed because the `sticker` profile has a target now and the `stm32` profile a tenth chip:
+  `Profiles.VendorInvariants` (STM32 targets with preserved ranges: `defaultErase = Code`, RTT allowed, flash +
+  preserved = part size), `Profiles.EveryProfileIsConsistent` (an NFC profile may have targets),
+  `Profiles.StickerIsAnNfcProfileWithoutTargets` (renamed `…WithOneJLinkTarget`), `Stm32Profile.Stm32L0PartTable`
+  (counts the L0 parts), `Stm32Cli.ChipsListsTheCuratedParts` (10 chips), `ProbePickerTest.OneProfileAndTheConsoleTarget`
+  (3 profiles) and `ProbePickerTest.Stm32DeviceHasAChipChoice` (10 chips).
+- The echo of `settings vendor-reset <key>` on the empty-prompt shell is redacted by the existing echo rule; no
+  output prefix was added for it (tested).
+
+### Open questions
+
+- **The `storage` range is readable over MCP (and the CLI / GUI memory reads).** The "no secret over MCP" rule is
+  implemented for the console paths (ADR-0453). `read_memory` (inline or `to_file`) on `sticker:app` - and on the
+  generic `stm32wle5-256k` chip - still returns the bytes of 0x0803C000-0x0803FFFF, i.e. the NVS with the secret key,
+  claim and vendor tokens and LoRaWAN keys of a real STICKER (the MCP test reads it as its "nothing changed" check).
+  Which ranges (`preserved` only, or the whole flash of STM32WL), which targets (also the generic chip) and which
+  error to use is a decision for the user; nothing was blocked.
+- **GUI before Phase C.** STICKER now has a J-Link target, so the device picker lists it and its Flash page shows what
+  the STM32 page shows: "Erase the whole chip first" (the backend refuses it for a preserved target), **Erase chip…**
+  in Maintenance with the STM32 confirmation (it works: it makes the STICKER factory-blank, not yet Expert-only /
+  typed as D10 wants) and **Unlock (erase)…** (the backend refuses it with target.unlock_not_available). Phase C (C1,
+  C3, C6) changes this.
+- **MCP `flash` without a file** ("`flash` without a file uses the prepared release image", MCP section): not built.
+  The `flash` tool requires exactly one of `path`, `catalog_id`, `prepared_id` (the last for remote devices only),
+  and `libs/mcp_tools` has no designated-firmware download for local devices. Changing the tool's argument rules
+  (e.g. `prepared_id` for local targets with a designated firmware, or no source at all) is an interface decision.
+- **Translations and other-language docs**: `target.unlock_not_available` makes `I18n.ErrorTextsDifferFromEnglishInCzech`,
+  `I18n.EveryLanguageTranslatesErrorTexts` and `DocsAnchors.EveryErrorIdHasAnAnchorInEveryLanguage` fail until the
+  cs / de / pl / sk catalogs (`update_translations`) and the four other `troubleshooting.md` files get the entry; both
+  were out of scope of this step. All new user-visible strings are marked; the `.ts` catalogs are stale.
+- `send_command` refusals name STICKER in their text (ADR-0453 wording); only the STICKER has `refuseRemoteSensitive`.
+
+### Unverified until Phase 0 (as implemented)
+
+| Item | Implemented as | Phase 0 |
+|---|---|---|
+| Generic STM32WL parts | only `stm32wle5-256k` (D4 fallback) | P0.1 |
+| Identification | DEV_ID 0x497 at 0xE0042000, F_SIZE 0x1FFF75E0, OPTR RDP byte at 0x58004020 | P0.1 |
+| WL memory-write ranges | peripherals 0x40000000–0x40030000, 0x48000000–0x48002000, 0x58000000–0x58010000, PPB; denied FLASH 0x58004000–0x58004400, FPB, SCS | P0.1 (U9) |
+| Unlock | sequence implemented and tested on the mock / fake; switched off (`unlockVerified = false`, `target.unlock_not_available`) | P0.4 |
+| Connect under reset | `Fallback`, `SetResetType = 2` | P0.3 |
+| RTT | buffers `Terminal` / `Logger`, empty prompt | P0.6 |
+| Reset after flashing | as for STM32L0 (reset, go) | P0.7 |
+| SWD speed | automatic | P0.8 |
+| Wake window | 60 s (CLI 0–300 s) | P0.10 |
+| Erase firmware | 0xFF programmed over 0x08000000–0x0803C000, read back | P0.5 |
+| Prepared firmware | F16 digests; download check (A5) not done | A5 |
