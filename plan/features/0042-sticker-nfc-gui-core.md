@@ -124,7 +124,7 @@ None (0041 covers it).
       steps, run in the tab's wizard view; ViewModel unit tests for its steps and validation).
 - [ ] 6. Translations (en/cs/de/pl/sk), glossary update.
 - [ ] 7. Qt Quick tests (fake NFC scenarios), ViewModel unit tests; screenshots for docs (LFS).
-- [ ] 8. User docs: GUI part of "STICKER over NFC".
+- [x] 8. User docs: GUI part of "STICKER over NFC". *2026-12-01: en / cs / de / pl / sk; screenshots open.*
 
 ## Tests and verification
 
@@ -359,7 +359,7 @@ Open questions of step 5 (not decided; nothing implemented for them):
   by a watching tab that is not its own goes to its tab or a new tab, as the routing of steps 1-4 already did for
   a tab holding a session.
 
-**Amendment point 8 (2026-12-01, fourth implementation agent)**
+**Amendment point 8 and step 8 (2026-12-01, fourth implementation agent)**
 
 - [x] 8. Quit with unsaved changes: `AppViewModel::canQuit()` asks after the busy check
   (`quitDiscardConfirmationNeeded(text)`; the text is the tab's `unsavedChangesText()`, or "Several STICKER tabs
@@ -374,6 +374,15 @@ Open questions of step 5 (not decided; nothing implemented for them):
   (`QuitSignals`, SIGTERM / SIGINT / SIGHUP) close the window like the user, so they ask too - as they already did
   for a busy page. Tests: `StickerGuiTest.QuitAsksAboutUnsavedConfigurationChanges`,
   `CancelAndQuitStillAsksAboutUnsavedChanges`; `tst_sticker.qml` `test_quitWithUnsavedChanges`.
+- [x] Step 8 (docs): `docs/<lang>/sticker-nfc.md` "In the desktop app" (Connect via NFC, the STICKER tab and its
+  device bar, Info, Commands, Configuration with the alarm guide and Save to device, the unsaved-changes question,
+  the unknown-device view), the key file in Settings › STICKER, "Lift the STICKER and place it back" in the app; the
+  intro now says what is in the app and what only on the command line (history, 1-Wire, LoRaWAN keys, key changes).
+  English written from the QML and the ViewModels; cs / de / pl / sk translated by translation agents with the same
+  anchors (they kept each language file's existing convention for UI labels: cs / pl new sections use translated
+  labels, de / sk English labels with a translation in parentheses). No screenshots (they need the user's review).
+  `docs/en/cli.md`: the `hwio sticker template …` / `batch scan` commands and the `--out` options of plan 0041 were
+  missing and were added.
 
 **Existing tests changed** (expectations only, no test disabled): the page and section lists of
 `AppViewModelTest.PagesAndGlobalPages`, `AppViewModelTest.PageModelUpdatesTitlesOnly`,

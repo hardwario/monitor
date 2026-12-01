@@ -219,6 +219,12 @@ hint names the chips the entry covers. Chips of one category with the same flash
 cannot tell them apart, so one entry covers them all. The STM32L010 value line is not covered. `hwio stm32 chips`
 prints the list.
 
+The list also has **STM32WLE5 / WLE4, 256 KiB**, the chip of a HARDWARIO STICKER. Connect a STICKER as **STICKER**
+instead ([Updating STICKER firmware](sticker-firmware.md)): only then does HARDWARIO Monitor protect its serial
+number, keys and configuration (as the generic chip, **Erase chip…** erases them, and a file may overwrite them).
+Unlocking an STM32WL chip is not available yet
+([target.unlock_not_available](troubleshooting.md#target.unlock_not_available)).
+
 **Flash page:** step 1 has one card, **Firmware for &lt;chip&gt;**, which takes a **.hex or .bin file**. A `.bin` file has
 no addresses: enter its **Start address** (default `0x08000000`, the start of the flash). Options:
 

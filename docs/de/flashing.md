@@ -247,6 +247,12 @@ KiB**; der Hinweis nennt die Chips, die der Eintrag abdeckt. Chips einer Kategor
 dieselbe ID und sind für die App nicht unterscheidbar, deshalb deckt ein Eintrag sie alle ab. Die Value Line
 STM32L010 wird nicht abgedeckt. `hwio stm32 chips` gibt die Liste aus.
 
+Die Liste enthält auch **STM32WLE5 / WLE4, 256 KiB**, den Chip eines HARDWARIO STICKER. Verbinden Sie einen STICKER
+stattdessen als **STICKER** ([STICKER-Firmware aktualisieren](sticker-firmware.md)): Nur dann schützt HARDWARIO
+Monitor seine Seriennummer, seine Schlüssel und seine Konfiguration (als generischer Chip löscht **Erase chip…**,
+Chip löschen…, sie, und eine Datei kann sie überschreiben). Das Entsperren eines STM32WL-Chips ist noch nicht verfügbar
+([target.unlock_not_available](troubleshooting.md#target.unlock_not_available)).
+
 **Seite Flash:** Schritt 1 hat eine einzige Karte, **Firmware for &lt;chip&gt;** (Firmware für &lt;Chip&gt;), die eine **.hex or
 .bin file** (`.hex`- oder `.bin`-Datei) annimmt. Eine `.bin`-Datei enthält keine Adressen: Geben Sie ihre **Start
 address** (Startadresse) ein (Standard `0x08000000`, der Anfang des Flash). Optionen:

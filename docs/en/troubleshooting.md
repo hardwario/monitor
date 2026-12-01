@@ -97,9 +97,10 @@ Error codes: [`target.rtt_not_found`](#target.rtt_not_found), [`target.rtt_buffe
 - If verification fails again and again, set a lower J-Link speed.
 - If the MCU is read-back protected, recover it. Recover erases the whole MCU, including the UICR and the Product Information Block. See [Recover](flashing.md#recover).
 - On an STM32 chip: if the chip is read-out protected (RDP level 1), unlock it; unlocking erases the whole chip, including its data EEPROM. Check that you chose the right chip. See [Flashing STM32 chips](flashing.md#stm32-chips).
+- On a STICKER: a STICKER with the release firmware sleeps and does not answer the J-Link; remove its battery and insert it again while HARDWARIO Monitor keeps trying. See [Updating STICKER firmware](sticker-firmware.md#sleeping-sticker).
 - If the firmware also writes the UICR, allow it on purpose: **Allow writing UICR** on the **Flash** page, or `--allow-uicr` in the CLI. See [UICR and the Product Information Block](flashing.md#uicr-and-the-product-information-block).
 
-Error codes: [`target.protected`](#target.protected), [`target.program_failed`](#target.program_failed), [`firmware.verify_failed`](#firmware.verify_failed), [`firmware.uicr_in_image`](#firmware.uicr_in_image), [`firmware.out_of_range`](#firmware.out_of_range), [`target.recover_failed`](#target.recover_failed), [`target.wrong_chip`](#target.wrong_chip), [`target.permanently_protected`](#target.permanently_protected), [`target.unlock_failed`](#target.unlock_failed), [`firmware.bin_address_required`](#firmware.bin_address_required).
+Error codes: [`target.protected`](#target.protected), [`target.program_failed`](#target.program_failed), [`firmware.verify_failed`](#firmware.verify_failed), [`firmware.uicr_in_image`](#firmware.uicr_in_image), [`firmware.out_of_range`](#firmware.out_of_range), [`target.recover_failed`](#target.recover_failed), [`target.wrong_chip`](#target.wrong_chip), [`target.permanently_protected`](#target.permanently_protected), [`target.unlock_failed`](#target.unlock_failed), [`target.unlock_not_available`](#target.unlock_not_available), [`firmware.bin_address_required`](#firmware.bin_address_required).
 
 <a id="the-j-link-is-on-the-lte-connector"></a>
 ### The J-Link is on the LTE connector
@@ -497,6 +498,8 @@ The message can include the measured voltage, as in "The device has no power (`<
 
 The J-Link works but cannot reach the MCU. Variants name the MCU, for example "Could not connect to the device's `<device>` MCU." or "The type of the `<target>` MCU could not be read." A protected MCU may need [Recover](flashing.md#recover).
 
+On a STICKER the error comes after the 60-second wake window: the STICKER did not answer while HARDWARIO Monitor kept trying. Reinsert the battery during the window, and check the cable and the battery. See [A sleeping STICKER](sticker-firmware.md#sleeping-sticker).
+
 <a id="target.rtt_not_found"></a>
 #### `target.rtt_not_found`
 
@@ -611,6 +614,8 @@ nRF Util reported LOW_VOLTAGE while it programmed the modem firmware ("Failed to
 Recover removes the protection but erases the MCU completely, including the Product Information Block. See [Recover](flashing.md#recover). For a named MCU the suggestion is "Run `hwio <profile> <target> recover` (erases the MCU)."; in the desktop app use **Recover…** under **Maintenance** on the **Flash** page (shown in the Expert mode, **Settings › General › Mode**, or once when the troubleshooting guide sends you there).
 
 On an STM32 chip (RDP level 1) the message is "The chip is read-out protected (RDP level 1). Unlocking erases the whole chip, including its data EEPROM." and the suggestion "Unlock the chip (this erases it): `hwio stm32 unlock --chip <chip>`." In the desktop app press **Unlock…** in the error or **Unlock (erase)…** under **Maintenance**. The firmware on the chip is lost and cannot be backed up first. See [Flashing STM32 chips](flashing.md#stm32-chips).
+
+On a STICKER the message is "This STICKER is read-out protected. Unlocking erases the whole chip, including its serial number, keys and configuration; HARDWARIO must provision it again." with the suggestion "Unlocking this chip is not available yet; contact HARDWARIO support." (the same suggestion appears for the STM32 chip `stm32wle5-256k`). See [`target.unlock_not_available`](#target.unlock_not_available).
 
 <a id="target.program_failed"></a>
 #### `target.program_failed`
@@ -800,7 +805,7 @@ Unlocking waits up to 60 s for the chip to erase itself and come back at RDP lev
 - **Probably:** The unlock procedure for STM32WL chips has not been verified on hardware.
 - **What to do:** Contact HARDWARIO support.
 
-HARDWARIO Monitor does not unlock a read-out protected STM32WL chip (a STICKER, or the STM32 chip `stm32wle5-256k`) until the procedure has been tested on real chips. `hwio sticker app unlock` and `hwio stm32 unlock` stop with this error before they touch the chip. A STICKER is expected to be delivered without read-out protection.
+HARDWARIO Monitor does not unlock a read-out protected STM32WL chip (a STICKER, or the STM32 chip `stm32wle5-256k`) until the procedure has been tested on real chips. `hwio sticker app unlock` and `hwio stm32 unlock` stop with this error before they touch the chip, and the desktop app does not offer **Unlock** for such a chip. The STICKER firmware 2.0.0 does not turn on read-out protection. See [Updating STICKER firmware](sticker-firmware.md#maintenance).
 
 <a id="category-firmware"></a>
 <a id="nfc.no_tag"></a>
@@ -841,6 +846,8 @@ was not lifted and placed back.* See [STICKER over NFC](sticker-nfc.md#lift-and-
 
 - **Probably:** The NFC mailbox cannot be enabled.
 - **What to do:** Update the firmware over J-Link, or configure it with the HARDWARIO Manager app on Android.
+
+In the desktop app the message offers **Update over J-Link…**. See [Updating STICKER firmware](sticker-firmware.md) and its [checklist for firmware 1.4](sticker-firmware.md#updating-from-firmware-1-4).
 
 <a id="sticker.firmware_not_answering"></a>
 #### `sticker.firmware_not_answering`
@@ -937,6 +944,8 @@ HARDWARIO Monitor checks the file content, not the extension. Variants: "The fil
 - **What to do:** Check that the firmware is for this MCU.
 
 The message can give the address, as in "The firmware does not fit the `<target>` MCU (address `<addr>`)." The variant "The firmware writes into the Product Information Block (address `<addr>`)." means the image would overwrite the Product Information Block, which is never allowed.
+
+On a STICKER the variant "This file would overwrite the STICKER's identity and settings (0x0803C000-0x0803FFFF). Use a STICKER firmware image." means the file has data in the range that holds the serial number, keys and configuration; such a file is never flashed. See [Updating STICKER firmware](sticker-firmware.md#flash-in-the-app).
 
 <a id="firmware.uicr_in_image"></a>
 #### `firmware.uicr_in_image`

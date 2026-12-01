@@ -3,12 +3,15 @@
 [Dokumentacja](index.md) › STICKER przez NFC
 
 HARDWARIO Monitor konfiguruje HARDWARIO STICKER przez czytnik NFC podłączony do komputera, oferując funkcje aplikacji
-mobilnej HARDWARIO Manager: informacje o urządzeniu, polecenia, konfigurację, historię, sloty 1-Wire, klucze LoRaWAN i
-zmiany kluczy. Komunikuje się z firmware STICKER 2.0 przez jego skrzynkę NFC (mailbox). Firmware nie można
-zaktualizować przez NFC (STICKER nie ma do tego bootloadera); wgraj go przez J-Link.
+mobilnej HARDWARIO Manager. Komunikuje się z firmware STICKER 2.0 przez jego skrzynkę NFC (mailbox). Firmware nie można
+zaktualizować przez NFC (STICKER nie ma do tego bootloadera); wgraj go przez J-Link: zobacz
+[Aktualizacja firmware STICKER](sticker-firmware.md).
 
-Ta wersja udostępnia STICKER przez NFC w wierszu poleceń (`hwio sticker`, `hwio nfc`) oraz jako narzędzia MCP tylko do
-odczytu; aplikacja desktopowa otrzyma tę funkcję w jednej z kolejnych wersji.
+- **Aplikacja desktopowa** pokazuje informacje o urządzeniu, wykonuje polecenia i edytuje konfigurację, łącznie z
+  alarmami ([W aplikacji desktopowej](#desktop-app)).
+- **Wiersz poleceń** (`hwio sticker`, `hwio nfc`) odczytuje także historię i obsługuje sloty 1-Wire, klucze LoRaWAN i
+  zmiany kluczy ([Wiersz poleceń](#command-line)).
+- **Asystenci AI** otrzymują narzędzia MCP tylko do odczytu ([Serwer MCP](../en/mcp.md)).
 
 <a id="nfc-reader"></a>
 ## Czytnik NFC
@@ -42,9 +45,113 @@ gdy urządzenie jest zasilane.
 Firmware STICKER budzi się, gdy pojawia się pole NFC czytnika, dlatego Monitor musi czasem uruchomić pole ponownie: po
 restarcie urządzenia STICKER (`--save`, polecenia restartu, resetu i zmiany kluczy) oraz po około dwóch minutach bez
 odpowiedzi. Tylko w ACR1552 Monitor wyłącza i włącza w tym celu pole; w innych czytnikach może to spowodować, że
-czytnik straci tag, dopóki nie zostanie odłączony (zaobserwowano w ACS ACR1581). W takich czytnikach wiersz poleceń
-zamiast tego prosi: gdy wypisze **Lift the STICKER and place it back.**, podnieś na chwilę STICKER i połóż go
-z powrotem na czytniku. `hwio nfc readers` pokazuje metodę w kolumnie **FIELD RECOVERY** (`rf-off-on` lub `ask-user`).
+czytnik straci tag, dopóki nie zostanie odłączony (zaobserwowano w ACS ACR1581). W takich czytnikach Monitor zamiast
+tego prosi: gdy aplikacja (na pasku urządzenia karty i w postępie wykonywanego polecenia) pokaże **Podnieś STICKER i
+połóż go z powrotem.** albo wiersz poleceń wypisze **Lift the STICKER and place it back.**, podnieś na chwilę STICKER
+i połóż go z powrotem na czytniku. `hwio nfc readers` pokazuje metodę w kolumnie **FIELD RECOVERY** (`rf-off-on` lub
+`ask-user`).
+
+<a id="desktop-app"></a>
+## W aplikacji desktopowej
+
+<a id="connect-via-nfc"></a>
+### Połączenie przez NFC
+
+1. W karcie **Nowe urządzenie** wybierz **Połącz przez** › **NFC**. **Odczytaj STICKER** wyświetla czytniki NFC
+   podłączone do tego komputera ze stanem **Tag obecny** lub **Brak tagu**; lista odświeża się sama. Jedyny czytnik
+   zostaje wybrany automatycznie; czytnik używany przez inną kartę pokazuje **W użyciu (karta N)**.
+2. Połóż STICKER na czytniku. Wiersz stanu zmienia się z **Połóż STICKER na czytniku.** na **Odczytywanie
+   STICKER…**, a STICKER otwiera się w karcie.
+
+Bez czytnika strona pokazuje **Brak czytnika NFC** z przyciskiem **Uruchom sprawdzanie**, który otwiera raport
+diagnostyczny (sprawdza on także usługę kart inteligentnych). STICKER położony na czytniku później otwiera się we
+własnej karcie; STICKER, który ma już kartę, wraca do tej karty.
+
+<a id="sticker-tab"></a>
+### Karta STICKER
+
+Karta nosi nazwę urządzenia STICKER (jego nazwę z [pliku kluczy](#key-file), na przykład **STICKER · Front door**).
+Jej strony to **Informacje**, **Polecenia** i **Konfiguracja** (<kbd>Ctrl</kbd>+<kbd>1</kbd>, <kbd>Ctrl</kbd>+<kbd>2</kbd>,
+<kbd>Ctrl</kbd>+<kbd>3</kbd>).
+
+**Pasek urządzenia** u góry pokazuje czytnik i stan urządzenia STICKER: **Na czytniku**, **Odczytywanie STICKER…**,
+**Oczekiwanie na restart urządzenia STICKER (do 2 min)…**, **Podnieś STICKER i połóż go z powrotem.**
+([dlaczego](#lift-and-replace)), **Nie ma na czytniku — połóż go z powrotem, aby kontynuować** lub **Zatrzymano —
+odczytaj STICKER ponownie**. Ma dwa przyciski:
+
+- **Odczytaj ponownie** ponownie odczytuje STICKER leżący na czytniku; strony pokazują nowe wartości.
+- **Wybierz inne urządzenie** przywraca kartę do strony **Wybierz urządzenie**.
+
+Gdy podniesiesz STICKER z czytnika, karta zachowuje odczytane dane i pokazuje je tylko do odczytu. Połóż ten sam
+STICKER z powrotem, a karta odczyta go ponownie sama, także po anulowanym poleceniu. Inny STICKER położony na
+czytniku otwiera się we własnej karcie.
+
+<a id="info-page"></a>
+### Informacje
+
+- Pierwsza karta pokazuje **Nazwa**, **Numer seryjny**, **Firmware**, **Wersja konfiguracji**, **Przejęcie** (**Otwarty
+  do przejęcia** lub **Nieotwarty do przejęcia**), **Bateria** i **Ostatnia usterka** oraz flagi stanu urządzenia
+  STICKER jako etykiety (na przykład **Słaba bateria** lub **Czas nieustawiony**). **Odczytaj ponownie** odczytuje ją
+  ponownie; **Zaktualizuj firmware przez J-Link…** otwiera [Aktualizacja firmware STICKER](sticker-firmware.md) w
+  nowej karcie.
+- **Radio** pokazuje stan łącza LoRaWAN i jego liczniki.
+- **Czujniki** pokazuje wartości po naciśnięciu **Zmierz teraz**. STICKER odczytuje wszystkie czujniki i wysyła
+  wartości także przez LoRaWAN.
+
+<a id="commands-page"></a>
+### Polecenia
+
+Polecenia są podzielone na trzy grupy:
+
+| Grupa | Polecenia |
+|---|---|
+| **Narzędzia** | **Synchronizuj czas**, **Próbkuj dane**, **Dołącz do LoRaWAN**, **Brzęczyk** |
+| **Konserwacja** | **Zapisz ustawienia**, **Uruchom ponownie**, **Wyzeruj liczniki**, **Tryb kalibracji** |
+| **Reset** | **Reset urządzenia**, **Reset LoRaWAN**, **Reset fabryczny** |
+
+Każdy wiersz opisuje, co robi polecenie. Polecenia z grup **Konserwacja** i **Reset** najpierw pytają i podają
+skutek, na przykład **STICKER uruchomi się ponownie i utraci sesję LoRaWAN.** dla **Reset LoRaWAN**. Wynik pojawia się
+pod poleceniem. Po poleceniu, które restartuje STICKER, strona czeka do około dwóch minut, aż znów odpowie
+(**Oczekiwanie na restart urządzenia STICKER (do 2 min)…**, z przyciskiem **Anuluj**). Gdy polecenie jest wykonywane,
+zamknięcie karty wymaga potwierdzenia.
+
+<a id="configuration-page"></a>
+### Konfiguracja
+
+Strona odczytuje konfigurację urządzenia STICKER przy otwarciu karty; **Odczytaj z urządzenia** odczytuje ją ponownie.
+Ustawienia są w sekcjach **LoRaWAN**, **Pomiary i raportowanie**, **Czujniki**, **Historia**, **Alarmy** i **Klucze**.
+
+- Zmienione ustawienie jest wyróżnione i pokazuje wartość w urządzeniu STICKER (**W urządzeniu: 900 s**). Nieprawidłowa
+  wartość pokazuje, co jest dozwolone (na przykład **Wpisz liczbę całkowitą od 60 do 86400.**), i blokuje zapis.
+- **Historia** wybiera **Rejestrowane wartości** (do 24) i szacuje, jak długo STICKER je przechowuje (**STICKER
+  przechowuje historię z około ….**).
+- **Klucze** pokazuje klucze LoRaWAN zamaskowane; **Pokaż** odsłania klucz na tej stronie i umożliwia jego edycję.
+- Pasek na dole pokazuje **Brak zmian** lub **Zmienione ustawienia: N** i **Wiadomości NFC do zapisu: N**.
+  **Przywróć odczytane wartości** odrzuca zmiany. **Zapisz w urządzeniu** zapisuje tylko zmienione ustawienia; STICKER
+  je zachowuje i się restartuje. Przed **Zapisz w urządzeniu** nic nie jest wysyłane do urządzenia STICKER.
+
+<a id="alarms"></a>
+**Alarmy** wyświetla reguły alarmów urządzenia STICKER (do 16), każdą z przełącznikiem, który ją włącza lub wyłącza,
+oraz z **Edytuj** i **Usuń**. **Dodaj alarm** i **Edytuj** otwierają w karcie kreator z trzema krokami: **Czujnik**
+(wbudowany czujnik lub slot 1-Wire), **Wartość** (mierzona wartość do obserwowania) i **Warunek** (na przykład dolna i
+górna granica oraz jak długo wartość musi pozostawać poza nimi). Jego ostatni przycisk, **Dodaj alarm** lub **Zastosuj
+zmiany**, zmienia tylko formularz; alarm zostaje zapisany dopiero przez **Zapisz w urządzeniu**. Gdy kreator jest
+otwarty, nadal można przeglądać pozostałe strony karty. **Usuń** najpierw pyta; STICKER zachowuje alarm do **Zapisz w
+urządzeniu**.
+
+<a id="unsaved-changes"></a>
+Niezapisane zmiany (także otwarty kreator alarmu) nie przepadają bez ostrzeżenia. **Odczytaj z urządzenia**,
+**Przywróć odczytane wartości**, zamknięcie karty, **Wybierz inne urządzenie** i zamknięcie HARDWARIO Monitor najpierw
+pytają: **Odrzuć** czy **Zostań**. Opuszczenie strony **Konfiguracja** pyta tylko wtedy, gdy zmieniono ustawienia.
+Przełączenie na inną kartę lub do Ustawień zachowuje zmiany i o nic nie pyta.
+
+<a id="unknown-sticker"></a>
+### STICKER, którego nie ma w pliku kluczy
+
+Bez klucza tajnego karta pokazuje **STICKER N nie ma w pliku kluczy** z przyciskiem **Wybierz plik kluczy…** oraz to,
+co można odczytać bez klucza: **Numer seryjny**, **Firmware**, **Wersja konfiguracji** i **Przejęcie** (z tokenem
+przejęcia, dopóki okno przejęcia jest otwarte). Gdy wybierzesz plik kluczy zawierający ten STICKER, karta otworzy jego
+strony.
 
 <a id="key-file"></a>
 ## Plik kluczy
@@ -59,7 +166,10 @@ serial,name,secret_key,vendor_key,tags
 
 - `serial` (dziesiętnie) jest wymagany; `name`, `secret_key`, `vendor_key` (każdy po 32 cyfry szesnastkowe; dozwolone
   są `0x`, spacje, `:` i `-`) oraz `tags` (rozdzielone `;`) są opcjonalne. Pozostałe kolumny są zachowywane.
-- Wskaż plik opcją `--keys FILE` lub zmienną środowiskową `HWIO_STICKER_KEYS`.
+- W aplikacji desktopowej wybierz plik w **Ustawienia › STICKER** (**Plik kluczy**, **Przeglądaj…**; wyświetlane w
+  każdym trybie). Sekcja pokazuje **Urządzenia w pliku kluczy: N** oraz wiersze, których nie udało się użyć. HARDWARIO
+  Monitor wczytuje plik ponownie, gdy zmieni się on na dysku; **Wczytaj ponownie** robi to natychmiast.
+- W wierszu poleceń wskaż plik opcją `--keys FILE` lub zmienną środowiskową `HWIO_STICKER_KEYS`.
 - Gdy Monitor zmienia klucz (`hwio sticker set-key`, `vendor-reset`), zapisuje plik **przed** wysłaniem polecenia:
   kopię zapasową `FILE.bak`, nowy klucz w `secret_key` i stary w kolumnie `previous_secret_key`. Poprzedni klucz jest
   usuwany, gdy tylko STICKER odpowie z nowym kluczem. Jeśli nie można zapisać pliku, polecenie nie jest wysyłane.
@@ -99,7 +209,7 @@ Polecenia, które restartują, resetują lub zmieniają klucze, pytają o potwie
 | No NFC reader is connected. | Podłącz czytnik; w systemie Linux odłącz go i podłącz ponownie po zainstalowaniu `libccid`. |
 | No STICKER on the reader. | Połóż STICKER płasko na czytniku, anteną w dół; odczekaj kilka sekund. |
 | The STICKER does not respond. | Sprawdź baterię; po jej włożeniu odczekaj kilka sekund. |
-| This STICKER runs firmware 1.4 … | Zaktualizuj firmware przez J-Link lub użyj aplikacji Manager na Androidzie. |
+| This STICKER runs firmware 1.4 … | [Zaktualizuj firmware przez J-Link](sticker-firmware.md) (**Aktualizuj przez J-Link…** w aplikacji) lub użyj aplikacji Manager na Androidzie. |
 | The STICKER firmware does not answer. | Firmware 2.0 się zawiesił: wyjmij baterię, włóż ją ponownie i połóż STICKER z powrotem na czytniku. |
 | The STICKER was not lifted and placed back. | Podnieś STICKER, gdy wiersz poleceń o to poprosi, połóż go z powrotem i spróbuj ponownie. |
 | The STICKER was moved away from the reader. | Pozostaw go na czytniku. Jeśli leżał na nim cały czas, odłącz czytnik i podłącz go ponownie. |

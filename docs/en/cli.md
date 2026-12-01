@@ -420,17 +420,22 @@ Commands marked * ask before they run (`--yes` in scripts).
 | `hwio sticker claim-info` | Serial number and claim token while the claim window is open (no key needed) |
 | `hwio sticker info` | Device info: status, battery, uptime, DevEUI, active alarms |
 | `hwio sticker radio-state` | Radio link state and counters |
-| `hwio sticker config get [--section S]` | The configuration (`lorawan`, `application`, `sensors`, `alarms`, `p2p`) |
+| `hwio sticker config get [--section S] [--out FILE]` | The configuration (`lorawan`, `application`, `sensors`, `alarms`, `p2p`); `--out` writes a config export (`.json` or `.csv`, Manager format) |
 | `hwio sticker config set KEY=VALUE… [--save]` | Changes settings, e.g. `application.interval_report=900`; with `--save`* stored and the STICKER restarts |
 | `hwio sticker param get KEY…` | Reads the named settings |
-| `hwio sticker history [--max-pages N] [--from T] [--to T]` | The measurement history (default at most 400 pages) |
+| `hwio sticker history [--max-pages N] [--from T] [--to T] [--out FILE]` | The measurement history (default at most 400 pages); `--out` writes it as CSV (Manager columns) |
 | `hwio sticker w1 scan` | The ROMs of the devices on the 1-Wire bus |
 | `hwio sticker w1 assign SLOT ROM` / `w1 clear SLOT` | Assigns / clears a 1-Wire slot (1–4)*; saved, the STICKER restarts |
-| `hwio sticker lrw-keys` | LoRaWAN identity and keys from the configuration |
+| `hwio sticker lrw-keys [--out FILE]` | LoRaWAN identity and keys from the configuration; `--out` writes them (`.json`, `.csv` or `.txt`, Manager format) |
 | `hwio sticker command NAME` | `sample`, `clock-sync`, `join`, `buzzer [--kind K] [--repeat S]`; and* `save`, `reboot`, `reset-counters`, `calibration`, `device-reset`, `lrw-reset`, `factory-reset` |
 | `hwio sticker set-key` | A new random secret key*: written to the key file first, then sent, confirmed with the new key |
 | `hwio sticker vendor-reset` | Vendor reset with the vendor token and a new random secret key* (key file as `set-key`) |
 | `hwio sticker claim-active [--token HEX]` | Opens the claim window again*, optionally with a new claim token |
+| `hwio sticker template list` / `show NAME [--hex]` / `delete NAME` | Configuration templates (one file each, Manager format) in the template folder (`--dir DIR`; default: in the application data); `--hex` prints the hex share string |
+| `hwio sticker template save NAME` | Saves the configuration of the STICKER as a template |
+| `hwio sticker template apply NAME [--save]` | Applies a template to the STICKER; with `--save`* stored and the STICKER restarts |
+| `hwio sticker template import [FILE] [--hex HEX --name NAME]` / `export NAME FILE` | Imports a template file or a hex share string / writes a template to a file |
+| `hwio sticker batch scan [--out FILE] [--format json\|csv] [--count N]` | Reads the configuration of each STICKER placed on the reader in turn, until Ctrl+C or N STICKERs; `--out` writes them (Manager export) |
 
 Restarting commands wait until the STICKER answers again (up to about 2 minutes); JSON has `restarted`, `backOnline`.
 Exit codes: no reader or reader errors 5, STICKER errors (no power, rejected, no answer, legacy firmware) 6, missing

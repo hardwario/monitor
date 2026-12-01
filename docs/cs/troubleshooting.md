@@ -97,9 +97,10 @@ Kódy chyb: [`target.rtt_not_found`](#target.rtt_not_found), [`target.rtt_buffer
 - Pokud ověření selhává opakovaně, nastavte nižší rychlost J-Linku.
 - Pokud je MCU chráněný proti čtení, obnovte ho (recover). Obnovení smaže celý MCU, včetně UICR a bloku informací o produktu. Viz [Obnovení (recover)](flashing.md#obnovení-recover).
 - U čipu STM32: pokud je čip chráněný proti čtení (RDP úroveň 1), odemkněte ho; odemčení smaže celý čip, včetně datové EEPROM. Zkontrolujte, že jste zvolili správný čip. Viz [Flashování čipů STM32](flashing.md#stm32-chips).
+- U zařízení STICKER: STICKER s produkčním firmwarem spí a J-Linku neodpovídá; vyjměte jeho baterii a vložte ji znovu, zatímco to HARDWARIO Monitor dál zkouší. Viz [Aktualizace firmwaru STICKER](sticker-firmware.md#sleeping-sticker).
 - Pokud firmware zapisuje také do UICR, povolte to záměrně: **Povolit zápis UICR** na stránce **Nahrát FW**, nebo `--allow-uicr` v CLI. Viz [UICR a blok informací o produktu](flashing.md#uicr-a-blok-informací-o-produktu).
 
-Kódy chyb: [`target.protected`](#target.protected), [`target.program_failed`](#target.program_failed), [`firmware.verify_failed`](#firmware.verify_failed), [`firmware.uicr_in_image`](#firmware.uicr_in_image), [`firmware.out_of_range`](#firmware.out_of_range), [`target.recover_failed`](#target.recover_failed), [`target.wrong_chip`](#target.wrong_chip), [`target.permanently_protected`](#target.permanently_protected), [`target.unlock_failed`](#target.unlock_failed), [`firmware.bin_address_required`](#firmware.bin_address_required).
+Kódy chyb: [`target.protected`](#target.protected), [`target.program_failed`](#target.program_failed), [`firmware.verify_failed`](#firmware.verify_failed), [`firmware.uicr_in_image`](#firmware.uicr_in_image), [`firmware.out_of_range`](#firmware.out_of_range), [`target.recover_failed`](#target.recover_failed), [`target.wrong_chip`](#target.wrong_chip), [`target.permanently_protected`](#target.permanently_protected), [`target.unlock_failed`](#target.unlock_failed), [`target.unlock_not_available`](#target.unlock_not_available), [`firmware.bin_address_required`](#firmware.bin_address_required).
 
 <a id="the-j-link-is-on-the-lte-connector"></a>
 ### J-Link je na konektoru LTE
@@ -491,6 +492,8 @@ Zpráva může obsahovat naměřené napětí, například „Zařízení nemá 
 
 J-Link funguje, ale nedosáhne na MCU. Varianty uvádějí MCU, například „K MCU `<device>` zařízení se nepodařilo připojit.“ nebo „Typ MCU `<target>` nelze přečíst.“ Chráněný MCU může potřebovat [obnovení (recover)](flashing.md#obnovení-recover).
 
+U zařízení STICKER přichází chyba po uplynutí 60sekundového okna pro probuzení: STICKER neodpověděl, zatímco to HARDWARIO Monitor dál zkoušel. Během okna baterii vyjměte a znovu vložte a zkontrolujte kabel a baterii. Viz [Spící STICKER](sticker-firmware.md#sleeping-sticker).
+
 <a id="target.rtt_not_found"></a>
 #### `target.rtt_not_found`
 
@@ -602,6 +605,8 @@ nRF Util při nahrávání firmwaru modemu ohlásil LOW_VOLTAGE („Failed to co
 Obnovení (recover) ochranu odstraní, ale MCU úplně smaže, včetně bloku informací o produktu. Viz [Obnovení (recover)](flashing.md#obnovení-recover). U konkrétního MCU zní doporučení „Spusťte `hwio <profile> <target> recover` (vymaže MCU).“; v desktopové aplikaci použijte **Obnovit (recover)…** v části **Údržba** na stránce **Nahrát FW** (zobrazí se v režimu Expertní, **Nastavení › Obecné › Režim**, nebo jednou, když vás tam pošle průvodce řešením problémů).
 
 U čipu STM32 (RDP úroveň 1) zní zpráva „Čip je chráněný proti čtení (RDP úroveň 1). Odemčení smaže celý čip, včetně jeho datové EEPROM.“ a doporučení „Odemkněte čip (tím se smaže): `hwio stm32 unlock --chip <chip>`.“ V desktopové aplikaci stiskněte **Odemknout…** v chybě nebo **Odemknout (smazat)…** v části **Údržba**. Firmware v čipu se ztratí a předem ho nejde zálohovat. Viz [Flashování čipů STM32](flashing.md#stm32-chips).
+
+U zařízení STICKER zní zpráva „Tento STICKER je chráněný proti čtení. Odemčení smaže celý čip, včetně jeho sériového čísla, klíčů a konfigurace; HARDWARIO ho musí znovu zprovoznit.“ s doporučením „Odemčení tohoto čipu zatím není k dispozici; obraťte se na podporu HARDWARIO.“ (stejné doporučení se zobrazí u čipu STM32 `stm32wle5-256k`). Viz [`target.unlock_not_available`](#target.unlock_not_available).
 
 <a id="target.program_failed"></a>
 #### `target.program_failed`
@@ -783,6 +788,16 @@ RDP úroveň 2 čipu STM32 natrvalo vypne ladicí přístup; nemůže ji odstran
 
 Odemčení čeká až 60 s, než se čip smaže a vrátí se na RDP úroveň 0. Použijte **Odemknout (smazat)…** v části **Údržba** na stránce **Nahrát FW**, nebo `hwio stm32 unlock`. Viz [Flashování čipů STM32](flashing.md#stm32-chips).
 
+<a id="target.unlock_not_available"></a>
+#### `target.unlock_not_available`
+
+**Odemčení tohoto čipu zatím není k dispozici.**
+
+- **Pravděpodobně:** Postup odemčení čipů STM32WL nebyl ověřen na hardwaru.
+- **Co dělat:** Obraťte se na podporu HARDWARIO.
+
+HARDWARIO Monitor neodemkne čip STM32WL chráněný proti čtení (STICKER nebo čip STM32 `stm32wle5-256k`), dokud nebude postup otestován na skutečných čipech. `hwio sticker app unlock` a `hwio stm32 unlock` skončí touto chybou dřív, než se čipu dotknou, a desktopová aplikace u takového čipu **Odemknout** nenabízí. Firmware STICKER 2.0.0 ochranu proti čtení nezapíná. Viz [Aktualizace firmwaru STICKER](sticker-firmware.md#maintenance).
+
 <a id="category-firmware"></a>
 <a id="nfc.no_tag"></a>
 #### `nfc.no_tag`
@@ -822,6 +837,8 @@ zpět.* Viz [STICKER přes NFC](sticker-nfc.md#lift-and-replace).
 
 - **Pravděpodobně:** Schránku NFC nelze zapnout.
 - **Co dělat:** Aktualizujte firmware přes J-Link, nebo zařízení nakonfigurujte aplikací HARDWARIO Manager v Androidu.
+
+V desktopové aplikaci zpráva nabízí **Aktualizovat přes J-Link…**. Viz [Aktualizace firmwaru STICKER](sticker-firmware.md) a její [kontrolní seznam pro firmware 1.4](sticker-firmware.md#updating-from-firmware-1-4).
 
 <a id="sticker.firmware_not_answering"></a>
 #### `sticker.firmware_not_answering`
@@ -918,6 +935,8 @@ HARDWARIO Monitor kontroluje obsah souboru, ne příponu. Varianty: „Soubor ne
 - **Co dělat:** Zkontrolujte, že je firmware určen pro tento MCU.
 
 Zpráva může uvádět adresu, například „Firmware neodpovídá MCU `<target>` (adresa `<addr>`).“ Varianta „Firmware zapisuje do bloku informací o produktu (PIB) (adresa `<addr>`).“ znamená, že by obraz přepsal blok informací o produktu, což není nikdy povoleno.
+
+U zařízení STICKER varianta „Tento soubor by přepsal identitu a nastavení zařízení STICKER (0x0803C000-0x0803FFFF). Použijte obraz firmwaru STICKER.“ znamená, že soubor obsahuje data v oblasti se sériovým číslem, klíči a konfigurací; takový soubor se nikdy nenahraje. Viz [Aktualizace firmwaru STICKER](sticker-firmware.md#flash-in-the-app).
 
 <a id="firmware.uicr_in_image"></a>
 #### `firmware.uicr_in_image`

@@ -36,8 +36,7 @@ enum class DocsTopic : std::uint8_t {
     BluetoothPairing,  // bluetooth.md#pairing
     StickerNfc,        // sticker-nfc.md (plan 0041)
     StickerNfcKeyFile, // sticker-nfc.md#key-file
-    // Plan 0058 (D18): "Updating STICKER firmware" with the 1.4 -> 2.0 checklist. Until that page
-    // exists (a later docs step) the entry points to sticker-nfc.md (the STICKER page).
+    // Plan 0058 (D18): sticker-firmware.md#updating-from-firmware-1-4 (the 1.4 -> 2.0 checklist).
     StickerFirmwareUpdate,
     Troubleshooting,       // troubleshooting.md
     TroubleNoProbe,        // troubleshooting.md#no-j-link-found

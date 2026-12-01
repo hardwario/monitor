@@ -66,9 +66,9 @@ constexpr std::array topicTable{
     userPage(DocsTopic::BluetoothPairing, "bluetooth", "pairing"),
     userPage(DocsTopic::StickerNfc, "sticker-nfc"),
     userPage(DocsTopic::StickerNfcKeyFile, "sticker-nfc", "key-file"),
-    // Plan 0058: the page "Updating STICKER firmware" comes with the docs step; until then the
-    // STICKER page.
-    userPage(DocsTopic::StickerFirmwareUpdate, "sticker-nfc"),
+    // Plan 0058 (D18): the Flash card's link "Updating from firmware 1.4?" - the checklist of the
+    // page "Updating STICKER firmware".
+    userPage(DocsTopic::StickerFirmwareUpdate, "sticker-firmware", "updating-from-firmware-1-4"),
     userPage(DocsTopic::Troubleshooting, "troubleshooting"),
     userPage(DocsTopic::TroubleNoProbe, "troubleshooting", "no-j-link-found"),
     userPage(DocsTopic::TroubleProbeBusy, "troubleshooting",

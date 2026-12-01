@@ -234,6 +234,12 @@ wybierz układ i naciśnij **Connect**.
 flash mają ten sam identyfikator i aplikacja nie potrafi ich odróżnić, dlatego obejmuje je jedna pozycja. Seria
 STM32L010 (value line) nie jest obsługiwana. Listę wypisuje `hwio stm32 chips`.
 
+Lista zawiera także **STM32WLE5 / WLE4, 256 KiB**, układ urządzenia HARDWARIO STICKER. Podłącz STICKER jako
+**STICKER** ([Aktualizacja firmware STICKER](sticker-firmware.md)): tylko wtedy HARDWARIO Monitor chroni jego numer
+seryjny, klucze i konfigurację (jako ogólny układ **Erase chip…** (wymaż układ) je wymazuje, a plik może je
+nadpisać). Odblokowanie układu STM32WL nie jest jeszcze dostępne
+([target.unlock_not_available](troubleshooting.md#target.unlock_not_available)).
+
 **Strona Flash:** krok 1 ma jedną kartę, **Firmware for &lt;chip&gt;** (firmware dla układu), która przyjmuje **.hex or
 .bin file** (plik `.hex` lub `.bin`). Plik `.bin` nie zawiera adresów: podaj jego **Start address** (adres
 początkowy; domyślnie `0x08000000`, początek pamięci flash). Opcje:

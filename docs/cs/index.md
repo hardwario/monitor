@@ -2,7 +2,7 @@
 
 HARDWARIO Monitor je nástroj pro konzoli, log a flashování zařízení HARDWARIO CHESTER: desktopová aplikace
 (`hwio-monitor`) a nástroj pro příkazovou řádku (`hwio`) pro Windows, macOS a Linux. Se zařízením komunikuje přes
-sondu SEGGER J-Link a přes Bluetooth LE.
+sondu SEGGER J-Link a přes Bluetooth LE a konfiguruje HARDWARIO STICKER přes čtečku NFC.
 
 Další jazyky: [English](../en/index.md) · [Deutsch](../de/index.md) · [Slovenčina](../sk/index.md) ·
 [Polski](../pl/index.md)
@@ -16,8 +16,10 @@ Další jazyky: [English](../en/index.md) · [Deutsch](../de/index.md) · [Slove
 5. [Bluetooth LE](bluetooth.md): konzole přes Bluetooth, párování
 6. [Vzdálená podpora](remote-support.md): sdílení konzole s podporou HARDWARIO, připojení k relaci
 7. [STICKER přes NFC](sticker-nfc.md): konfigurace STICKER přes čtečku NFC, soubor s klíči
-8. [Řešení problémů](troubleshooting.md): časté problémy a všechny kódy chyb
-9. [Soukromí a uložená data](privacy.md): kontrola aktualizací, diagnostická zpráva, kde se ukládají data
+8. [Aktualizace firmwaru STICKER](sticker-firmware.md): nahrání firmwaru do zařízení STICKER přes J-Link, aktualizace
+   z firmwaru 1.4
+9. [Řešení problémů](troubleshooting.md): časté problémy a všechny kódy chyb
+10. [Soukromí a uložená data](privacy.md): kontrola aktualizací, diagnostická zpráva, kde se ukládají data
 
 ## Referenční příručka (jen anglicky)
 

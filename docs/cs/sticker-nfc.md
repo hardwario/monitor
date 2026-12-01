@@ -3,12 +3,15 @@
 [Dokumentace](index.md) › STICKER přes NFC
 
 HARDWARIO Monitor konfiguruje HARDWARIO STICKER přes čtečku NFC připojenou k počítači a nabízí přitom funkce mobilní
-aplikace HARDWARIO Manager: informace o zařízení, příkazy, konfiguraci, historii, sloty 1-Wire, klíče LoRaWAN a změny
-klíčů. S firmwarem STICKER 2.0 komunikuje přes jeho schránku NFC (mailbox). Firmware nelze přes NFC aktualizovat
-(STICKER pro to nemá bootloader); nahrajte ho přes J-Link.
+aplikace HARDWARIO Manager. S firmwarem STICKER 2.0 komunikuje přes jeho schránku NFC (mailbox). Firmware nelze přes
+NFC aktualizovat (STICKER pro to nemá bootloader); nahrajte ho přes J-Link: viz
+[Aktualizace firmwaru STICKER](sticker-firmware.md).
 
-Tato verze nabízí STICKER přes NFC v příkazové řádce (`hwio sticker`, `hwio nfc`) a jako nástroje MCP jen pro čtení;
-desktopová aplikace ho bude podporovat v některé z dalších verzí.
+- **Desktopová aplikace** zobrazuje informace o zařízení, spouští příkazy a upravuje konfiguraci včetně alarmů
+  ([V desktopové aplikaci](#desktop-app)).
+- **Příkazová řádka** (`hwio sticker`, `hwio nfc`) navíc čte historii a pracuje se sloty 1-Wire, klíči LoRaWAN
+  a změnami klíčů ([Příkazová řádka](#command-line)).
+- **AI asistenti** mají k dispozici nástroje MCP jen pro čtení ([Server MCP](../en/mcp.md)).
 
 <a id="nfc-reader"></a>
 ## Čtečka NFC
@@ -42,9 +45,108 @@ když je zařízení napájené.
 Firmware zařízení STICKER se probouzí, když se objeví pole NFC čtečky, proto musí Monitor někdy pole restartovat: po
 restartu zařízení STICKER (`--save`, příkazy pro restart, reset a změnu klíčů) a asi po dvou minutách bez odpovědi.
 Pole kvůli tomu vypíná a zapíná jen u ACR1552; u jiných čteček to může způsobit, že čtečka tag ztratí, dokud ji
-neodpojíte (stalo se u ACS ACR1581). U takových čteček se příkazová řádka místo toho zeptá: když vypíše **Lift the
-STICKER and place it back.**, na chvíli STICKER zvedněte a položte ho zpět na čtečku. `hwio nfc readers` ukazuje
-způsob ve sloupci **FIELD RECOVERY** (`rf-off-on` nebo `ask-user`).
+neodpojíte (stalo se u ACS ACR1581). U takových čteček se Monitor místo toho zeptá: když aplikace (v liště zařízení
+karty a v průběhu běžícího příkazu) zobrazí **Zvedněte STICKER a položte ho zpět.** nebo příkazová řádka vypíše
+**Lift the STICKER and place it back.**, na chvíli STICKER zvedněte a položte ho zpět na čtečku. `hwio nfc readers`
+ukazuje způsob ve sloupci **FIELD RECOVERY** (`rf-off-on` nebo `ask-user`).
+
+<a id="desktop-app"></a>
+## V desktopové aplikaci
+
+<a id="connect-via-nfc"></a>
+### Připojení přes NFC
+
+1. Na kartě **Nové zařízení** zvolte **Připojit přes** › **NFC**. **Načíst STICKER** vypíše čtečky NFC připojené
+   k tomuto počítači se stavem **Tag přítomen** nebo **Žádný tag**; seznam se obnovuje sám. Jediná čtečka se vybere
+   za vás; u čtečky, kterou používá jiná karta, je **Používá se (karta N)**.
+2. Položte STICKER na čtečku. Stavový řádek se změní z **Položte STICKER na čtečku.** na **Načítání zařízení
+   STICKER…** a STICKER se otevře v kartě.
+
+Bez čtečky stránka ukáže **Žádná čtečka NFC** s tlačítkem **Spustit kontroly**, které otevře diagnostickou zprávu
+(kontroluje i službu čipových karet). STICKER položený na čtečku později se otevře ve vlastní kartě; STICKER, který už
+kartu má, se vrátí do ní.
+
+<a id="sticker-tab"></a>
+### Karta STICKER
+
+Karta se jmenuje podle zařízení STICKER (podle jeho názvu ze [souboru s klíči](#key-file), například
+**STICKER · Front door**). Její stránky jsou **Informace**, **Příkazy** a **Konfigurace** (<kbd>Ctrl</kbd>+<kbd>1</kbd>,
+<kbd>Ctrl</kbd>+<kbd>2</kbd>, <kbd>Ctrl</kbd>+<kbd>3</kbd>).
+
+**Lišta zařízení** nahoře ukazuje čtečku a stav zařízení STICKER: **Na čtečce**, **Načítání zařízení STICKER…**,
+**Čekání na restart zařízení STICKER (až 2 min)…**, **Zvedněte STICKER a položte ho zpět.**
+([proč](#lift-and-replace)), **Není na čtečce — pro pokračování ho položte zpět** nebo **Zastaveno — načtěte STICKER
+znovu**. Má dvě tlačítka:
+
+- **Načíst znovu** znovu načte STICKER na čtečce; stránky ukážou nové hodnoty.
+- **Vybrat jiné zařízení** vrátí kartu na **Vyberte zařízení**.
+
+Když STICKER ze čtečky zvednete, karta si ponechá načtená data a zobrazí je jen pro čtení. Položte stejný STICKER zpět
+a karta ho sama načte znovu, i po zrušeném příkazu. Jiný STICKER položený na čtečku se otevře ve vlastní kartě.
+
+<a id="info-page"></a>
+### Informace
+
+- První karta ukazuje **Název**, **Sériové číslo**, **Firmware**, **Verze konfigurace**, **Převzetí** (**Otevřeno pro
+  převzetí** nebo **Neotevřeno pro převzetí**), **Baterie** a **Poslední porucha** a stavové příznaky zařízení STICKER
+  jako štítky (například **Slabá baterie** nebo **Čas nenastaven**). **Načíst znovu** je načte znovu; **Aktualizovat
+  firmware přes J-Link…** otevře [Aktualizaci firmwaru STICKER](sticker-firmware.md) v nové kartě.
+- **Rádio** ukazuje stav spojení LoRaWAN a jeho čítače.
+- **Senzory** ukazuje hodnoty po stisknutí **Změřit teď**. STICKER přečte všechny senzory a hodnoty také odešle přes
+  LoRaWAN.
+
+<a id="commands-page"></a>
+### Příkazy
+
+Příkazy jsou ve třech skupinách:
+
+| Skupina | Příkazy |
+|---|---|
+| **Nástroje** | **Synchronizovat čas**, **Změřit data**, **Připojit k LoRaWAN**, **Bzučák** |
+| **Údržba** | **Uložit nastavení**, **Restartovat**, **Vynulovat čítače**, **Kalibrační režim** |
+| **Reset** | **Reset zařízení**, **Reset LoRaWAN**, **Tovární reset** |
+
+Každý řádek popisuje, co příkaz dělá. Příkazy skupin **Údržba** a **Reset** se nejprve zeptají a uvedou následek,
+například **STICKER se restartuje a ztratí relaci LoRaWAN.** u **Reset LoRaWAN**. Výsledek se zobrazí pod příkazem.
+Po příkazu, který STICKER restartuje, stránka čeká asi až dvě minuty, než znovu odpoví (**Čekání na restart zařízení
+STICKER (až 2 min)…**, s tlačítkem **Zrušit**). Zavření karty během běžícího příkazu se nejprve zeptá.
+
+<a id="configuration-page"></a>
+### Konfigurace
+
+Stránka načte konfiguraci zařízení STICKER při otevření karty; **Načíst ze zařízení** ji načte znovu. Nastavení jsou
+v sekcích **LoRaWAN**, **Měření a odesílání**, **Senzory**, **Historie**, **Alarmy** a **Klíče**.
+
+- Změněné nastavení je zvýrazněné a ukazuje hodnotu v zařízení STICKER (**V zařízení: 900 s**). Neplatná hodnota
+  ukáže, co je povoleno (například **Zadejte celé číslo od 60 do 86400.**), a zablokuje uložení.
+- **Historie** volí **Zaznamenávané hodnoty** (až 24) a odhaduje, jak dlouho je STICKER uchová (**STICKER uchová
+  historii asi za ….**).
+- **Klíče** ukazuje klíče LoRaWAN maskované; **Zobrazit** klíč na této stránce odhalí a umožní ho upravit.
+- Lišta dole ukazuje **Žádné změny** nebo **Změněná nastavení: N** a **Zprávy NFC k zápisu: N**.
+  **Vrátit načtené hodnoty** změny zahodí. **Uložit do zařízení** zapíše jen změněná nastavení; STICKER je uloží
+  a restartuje se. Před **Uložit do zařízení** se do zařízení STICKER nic neodešle.
+
+<a id="alarms"></a>
+**Alarmy** vypisuje pravidla alarmů zařízení STICKER (až 16), každé s přepínačem, který ho zapne nebo vypne,
+a s tlačítky **Upravit** a **Smazat**. **Přidat alarm** a **Upravit** otevřou v kartě průvodce se třemi kroky:
+**Senzor** (vestavěný senzor nebo slot 1-Wire), **Hodnota** (sledovaná měřená hodnota) a **Podmínka** (například
+dolní a horní mez a jak dlouho musí hodnota zůstat mimo ně). Jeho poslední tlačítko, **Přidat alarm** nebo **Použít
+změny**, mění jen formulář; alarm se zapíše tlačítkem **Uložit do zařízení**. Když je průvodce otevřený, ostatní
+stránky karty si lze stále prohlížet. **Smazat** se nejprve zeptá; STICKER si alarm ponechá až do **Uložit do
+zařízení**.
+
+<a id="unsaved-changes"></a>
+Neuložené změny (i otevřený průvodce alarmem) se neztratí bez upozornění. **Načíst ze zařízení**, **Vrátit načtené
+hodnoty**, zavření karty, **Vybrat jiné zařízení** a ukončení HARDWARIO Monitor se nejprve zeptají: **Zahodit** nebo
+**Zůstat**. Odchod ze stránky **Konfigurace** se zeptá, jen když byla změněna nastavení. Přepnutí na jinou kartu nebo
+do Nastavení změny ponechá a nezeptá se.
+
+<a id="unknown-sticker"></a>
+### STICKER, který není v souboru s klíči
+
+Bez tajného klíče karta ukáže **STICKER N není v souboru s klíči** s tlačítkem **Vybrat soubor s klíči…** a to, co
+lze přečíst bez klíče: **Sériové číslo**, **Firmware**, **Verze konfigurace** a **Převzetí** (s tokenem pro převzetí,
+dokud je okno pro převzetí otevřené). Jakmile zvolíte soubor s klíči, který STICKER obsahuje, karta otevře své stránky.
 
 <a id="key-file"></a>
 ## Soubor s klíči
@@ -59,7 +161,10 @@ serial,name,secret_key,vendor_key,tags
 
 - `serial` (desítkově) je povinný; `name`, `secret_key`, `vendor_key` (každý 32 šestnáctkových číslic; povolené jsou
   `0x`, mezery, `:` a `-`) a `tags` (oddělené `;`) jsou nepovinné. Ostatní sloupce se zachovají.
-- Soubor zadejte volbou `--keys FILE` nebo proměnnou prostředí `HWIO_STICKER_KEYS`.
+- V desktopové aplikaci zvolte soubor v **Nastavení › STICKER** (**Soubor s klíči**, **Procházet…**; zobrazí se
+  v každém režimu). Sekce ukazuje **Zařízení v souboru s klíči: N** a řádky, které nemohla použít. HARDWARIO Monitor
+  soubor načte znovu, když se na disku změní; **Načíst znovu** to udělá hned.
+- V příkazové řádce zadejte soubor volbou `--keys FILE` nebo proměnnou prostředí `HWIO_STICKER_KEYS`.
 - Když Monitor mění klíč (`hwio sticker set-key`, `vendor-reset`), zapíše soubor **dřív**, než odešle příkaz: zálohu
   `FILE.bak`, nový klíč do `secret_key` a starý do sloupce `previous_secret_key`. Předchozí klíč se odstraní, jakmile
   STICKER odpoví s novým klíčem. Pokud soubor nelze zapsat, příkaz se neodešle.
@@ -98,7 +203,7 @@ příkazy popisuje [Příkazová řádka](../en/cli.md#sticker-over-nfc-hwio-sti
 | Není připojena žádná čtečka NFC. | Připojte čtečku; v Linuxu ji po instalaci `libccid` odpojte a znovu připojte. |
 | Na čtečce není žádný STICKER. | Položte STICKER naplocho na čtečku, anténou dolů; dejte mu několik sekund. |
 | STICKER neodpovídá. | Zkontrolujte baterii; po jejím vložení počkejte několik sekund. |
-| Tento STICKER má firmware 1.4 … | Aktualizujte firmware přes J-Link, nebo použijte aplikaci Manager v Androidu. |
+| Tento STICKER má firmware 1.4 … | [Aktualizujte firmware přes J-Link](sticker-firmware.md) (v aplikaci **Aktualizovat přes J-Link…**), nebo použijte aplikaci Manager v Androidu. |
 | Firmware zařízení STICKER neodpovídá. | Firmware 2.0 se zasekl: vyjměte baterii, vložte ji znovu a položte STICKER zpět na čtečku. |
 | STICKER nebyl zvednut a položen zpět. | Zvedněte STICKER, když o to příkazová řádka požádá, položte ho zpět a zkuste to znovu. |
 | STICKER byl odsunut ze čtečky. | Nechte ho na čtečce. Pokud na ní ležel celou dobu, odpojte čtečku a znovu ji připojte. |

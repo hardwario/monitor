@@ -214,6 +214,9 @@ TEST_F(StickerJLinkGui, FlashCardOffersThePreparedFirmware) {
     EXPECT_EQ(flash().updateGuideText(), QStringLiteral("Updating from firmware 1.4?"));
     EXPECT_TRUE(flash().updateGuideUrl().toString().startsWith(
         QStringLiteral("https://github.com/hardwario/monitor/blob/")));
+    // The checklist of the page "Updating STICKER firmware" (docs step of plan 0058 C5).
+    EXPECT_TRUE(flash().updateGuideUrl().toString().endsWith(
+        QStringLiteral("/docs/en/sticker-firmware.md#updating-from-firmware-1-4")));
     EXPECT_TRUE(source().designatedAvailable());
     EXPECT_TRUE(source().designatedActive());
     EXPECT_EQ(source().designatedTitle(), QStringLiteral("STICKER 2.0.0 (recommended)"));

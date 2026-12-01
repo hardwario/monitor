@@ -402,8 +402,9 @@ Firmware-only erase ≤ 240 KiB; curated parts ≤ 32.
 - [x] C3 Maintenance actions by user mode; typed confirmations.
 - [x] C4 NFC tab links (needs 0042): legacy-firmware button, Info-page link, preselection in Connect via J-Link.
 - [ ] C5 Qt Quick tests; translations (cs, de, pl, sk; 0 unfinished); docs page "Updating STICKER firmware" in five
-      languages, with the 1.4 → 2.0 checklist. *2026-12-01: the Qt Quick and ViewModel tests are done; the
-      translations and the docs page are open (see "Phase C" in the implementation notes).*
+      languages, with the 1.4 → 2.0 checklist. *2026-12-01: the Qt Quick and ViewModel tests and the docs page
+      (`docs/<lang>/sticker-firmware.md`, five languages) are done; the UI translations (cs / de / pl / sk catalogs)
+      are open (see "Phase C" and "Docs" in the implementation notes).*
 
 ### Phase D — HIL
 
@@ -735,4 +736,24 @@ count, and a download from github.com would fail the overridden SHA-256).
 - The Connect wizard's Power step keeps its `chester-power` illustration for STICKER (existing code; the power hint
   text is the STICKER's).
 - C5 translations and the docs page; Phase 0 and D.
+
+### Docs (2026-12-01, C5 docs part)
+
+- New page `docs/<lang>/sticker-firmware.md` "Updating STICKER firmware" (en, cs, de, pl, sk; in each `index.md`):
+  what is needed (J-Link, JP1 10-pin 1.27 mm, charged battery), the GUI flow (Connect via J-Link → STICKER, the
+  links from the NFC tab, the Flash card with STICKER 2.0.0 / the Expert images / own file), identity kept and the
+  storage refusal, a sleeping STICKER (reinsert the battery, 60 s), disconnecting the J-Link afterwards, the
+  checklist "Updating from firmware 1.4" (F18), Maintenance by mode (Erase everything destroys serial number,
+  secret key, claim token, LoRaWAN keys, configuration; only HARDWARIO can provision again), Unlock not available,
+  `hwio sticker app …`, the MCP limits; a short note lists what is not verified on hardware (connect under reset,
+  the wake window, identity kept by a Monitor flash).
+- `DocsTopic::StickerFirmwareUpdate` → `sticker-firmware#updating-from-firmware-1-4` (the card's link is "Updating
+  from firmware 1.4?"); `StickerJLinkGui` checks the URL.
+- `troubleshooting.md` (five languages): `target.unlock_not_available` in cs / de / pl / sk; STICKER paragraphs
+  under `target.connect_failed`, `target.protected`, `sticker.legacy_firmware`, `firmware.out_of_range`; the
+  sentence "A STICKER is expected to be delivered without read-out protection" replaced by the verified F28 fact.
+  `flashing.md`: a note on the generic STM32WLE5 chip.
+- Facts stated from the plan, not from code: F18 (what 1.4 → 2.0 keeps and loses; `nfc clear` on the debug
+  firmware - Monitor has no own function to clear the old NFC records). D20 (JP1 populated on production units,
+  cable) stays open; the page names only the connector as the profile's guide does.
 

@@ -213,6 +213,11 @@ nápověda uvádí čipy, které položka pokrývá. Čipy jedné kategorie se s
 aplikace je nerozliší, proto je pokrývá jedna položka. Řada STM32L010 (value line) podporovaná není. Seznam vypíše
 `hwio stm32 chips`.
 
+Seznam obsahuje také **STM32WLE5 / WLE4, 256 KiB**, čip zařízení HARDWARIO STICKER. STICKER místo toho připojte jako
+**STICKER** ([Aktualizace firmwaru STICKER](sticker-firmware.md)): jen tak HARDWARIO Monitor chrání jeho sériové
+číslo, klíče a konfiguraci (jako obecný čip je **Smazat čip…** smaže a soubor je může přepsat). Odemčení čipu STM32WL
+zatím není k dispozici ([target.unlock_not_available](troubleshooting.md#target.unlock_not_available)).
+
 **Stránka Nahrát FW:** krok 1 má jedinou kartu **Firmware pro &lt;čip&gt;**, která přijímá **soubor .hex nebo .bin**. Soubor
 `.bin` neobsahuje adresy: zadejte jeho **Počáteční adresu** (výchozí `0x08000000`, začátek paměti flash). Možnosti:
 

@@ -2,7 +2,7 @@
 
 HARDWARIO Monitor is the console, log and flashing tool for HARDWARIO CHESTER devices: a desktop app
 (`hwio-monitor`) and a command-line tool (`hwio`) for Windows, macOS and Linux. It talks to the device over a SEGGER
-J-Link probe and over Bluetooth LE.
+J-Link probe and over Bluetooth LE, and configures HARDWARIO STICKER over an NFC reader.
 
 Other languages: [Čeština](../cs/index.md) · [Deutsch](../de/index.md) · [Slovenčina](../sk/index.md) ·
 [Polski](../pl/index.md)
@@ -16,8 +16,9 @@ Other languages: [Čeština](../cs/index.md) · [Deutsch](../de/index.md) · [Sl
 5. [Bluetooth LE](bluetooth.md): the console over Bluetooth, pairing
 6. [Remote support](remote-support.md): sharing the console with HARDWARIO Support, joining a session
 7. [STICKER over NFC](sticker-nfc.md): configure STICKER through an NFC reader, the key file
-8. [Troubleshooting](troubleshooting.md): common problems and every error code
-9. [Privacy and stored data](privacy.md): update check, diagnostic report, where data is stored
+8. [Updating STICKER firmware](sticker-firmware.md): flashing STICKER over J-Link, updating from firmware 1.4
+9. [Troubleshooting](troubleshooting.md): common problems and every error code
+10. [Privacy and stored data](privacy.md): update check, diagnostic report, where data is stored
 
 ## Reference (English only)
 
