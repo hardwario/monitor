@@ -74,6 +74,7 @@
 #include <QTemporaryDir>
 #include <QThread>
 #include <QUrl>
+#include <QUuid>
 #include <QVariant>
 #include <QVariantMap>
 #include <QtContainerFwd>
@@ -279,6 +280,46 @@ public:
         const auto image = hwio::firmware::FirmwareImage::fromSegments(std::move(segments));
         return write(name, image ? QByteArray::fromStdString(hwio::firmware::test::toHex(*image))
                                  : QByteArray());
+    }
+
+    // ---- plan 0058 Phase C: STICKER over J-Link -------------------------------------------------
+    // A J-Link STICKER tab on probe `serial` (the scenario's chip should be "family": "stm32wl").
+    Q_INVOKABLE bool configureStickerTab(int index, int serial, const QString& product) {
+        hwio::gui::DeviceTabViewModel* tab = m_app->tabs()->at(index);
+        return tab != nullptr && tab->configure(QStringLiteral("sticker"), QStringLiteral("app"),
+                                                static_cast<std::uint32_t>(serial), product);
+    }
+    // The prepared STICKER firmware of this test process comes from a local HTTP fixture (64 bytes
+    // 0x3C at 0x08000000, then 16 unique bytes; test-only HWIO_DESIGNATED_URL / _SHA256 - never
+    // github.com). Returns the fixture's request count of it so far (-1 when the fixture does not
+    // listen).
+    Q_INVOKABLE int useStickerFirmware() {
+        if (!m_stickerFirmware) {
+            m_stickerFirmware.emplace();
+            std::vector<hwio::firmware::Segment> segments;
+            segments.push_back(hwio::firmware::Segment{
+                .address = 0x08000000, .data = std::vector<std::byte>(64, std::byte{0x3C})});
+            // Unique bytes after them: never in the firmware cache of an earlier run.
+            const QByteArray unique = QUuid::createUuid().toRfc4122();
+            std::vector<std::byte> tail;
+            for (const char c : unique) {
+                tail.push_back(static_cast<std::byte>(c));
+            }
+            segments.push_back(hwio::firmware::Segment{.address = 0x08000040, .data = tail});
+            const auto image = hwio::firmware::FirmwareImage::fromSegments(std::move(segments));
+            const QByteArray hex =
+                image ? QByteArray::fromStdString(hwio::firmware::test::toHex(*image))
+                      : QByteArray();
+            m_stickerFirmware->set(QStringLiteral("/chester/sticker.hex"),
+                                   hwio::firmware::test::HttpFixture::Response::ok(hex));
+            qputenv("HWIO_DESIGNATED_URL",
+                    (m_stickerFirmware->baseUrl() + QStringLiteral("/sticker.hex")).toUtf8());
+            qputenv("HWIO_DESIGNATED_SHA256",
+                    QCryptographicHash::hash(hex, QCryptographicHash::Sha256).toHex());
+        }
+        return m_stickerFirmware->listening()
+                   ? m_stickerFirmware->requests(QStringLiteral("/chester/sticker.hex"))
+                   : -1;
     }
 
     // Plan 0012: a Bluetooth tab (as restored: Disconnected).
@@ -1132,6 +1173,7 @@ private:
     std::unique_ptr<hwio::remote::testing::FakeRelay> m_relay;            // plan 0044
     std::unique_ptr<hwio::remote::testing::RawParticipant> m_participant; // declared after it
     QStringList m_openedUrls;                                             // interceptConsoleUrls()
+    std::optional<hwio::firmware::test::HttpFixture> m_stickerFirmware;   // useStickerFirmware()
     QTcpServer m_blocker;                                                 // blockPort()
     QStringList m_consentOutcomes;                                        // requestConsent()
     bool m_aiCancelled = false;                                           // setAiBusy()
