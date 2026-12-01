@@ -454,7 +454,8 @@ TEST_F(Environment, NoProbeIsRefinedByTheUsbScan) {
 }
 
 #ifdef Q_OS_LINUX
-// Plan 0047: a SEGGER device this account cannot open explains the empty list (as usbAccessOr).
+// Plan 0047: a SEGGER device this account cannot open explains the empty list (as libs/device's
+// explainProbeError).
 TEST_F(Environment, NoProbeWithoutUsbAccessIsUsbAccessDenied) {
     if (::geteuid() == 0) {
         GTEST_SKIP() << "root can open every node";

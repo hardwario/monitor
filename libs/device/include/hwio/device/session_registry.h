@@ -46,17 +46,24 @@ struct RegistryOptions {
     // (usbProbeScanner()). Shared by the sessions' worker threads: an injected scanner must be
     // safe to call from several threads (the production scanners keep no state).
     std::shared_ptr<diag::IUsbProbeScanner> usbScanner;
+    // Plan 0047 Amendment 1 (R1, ADR-0072): the trees the USB access check of the probe tools and
+    // refineNoProbeError() reads (Linux; test builds: $HWIO_TEST_USB_SYSFS_ROOT and its sibling
+    // "dev" take precedence).
+    std::filesystem::path usbSysfsRoot = "/sys";
+    std::filesystem::path usbDevRoot = "/dev";
 
     // JLinkLibrary::defaultInstanceRoot(), ProbeLock::defaultDirectory(),
     // ConsoleFileSink::defaultDirectory().
     [[nodiscard]] static RegistryOptions defaults();
 };
 
-// Plan 0047 (ADR-0441): `error` (a probe.not_found) refined by one USB scan, for a caller that
-// knows the J-Link library lists no probe (`hwio jlink list`): diag::noProbeError() of the scan of
+// Plan 0047 (ADR-0441): `error` (a probe.not_found) refined, for a caller that knows the J-Link
+// library lists no probe (`hwio jlink list`). Amendment 1 (R1): the order of the session worker —
+// usb.access_denied first when this user cannot open a J-Link's USB device node (ADR-0072, Linux;
+// options.usbSysfsRoot / usbDevRoot), otherwise diag::noProbeError() of one USB scan of
 // options.usbScanner, or of the platform default when it is nullptr (Windows: cfgmgr32, macOS:
-// none, elsewhere: sysfs on /sys; test builds: $HWIO_TEST_USB_SYSFS_ROOT). A refined
-// probe.not_found keeps error.message; error.detail is appended.
+// none, elsewhere: sysfs on options.usbSysfsRoot; test builds: $HWIO_TEST_USB_SYSFS_ROOT). A
+// refined probe.not_found keeps error.message; error.detail is appended.
 [[nodiscard]] Error refineNoProbeError(const RegistryOptions& options, const Error& error);
 
 struct ProbeStatus {

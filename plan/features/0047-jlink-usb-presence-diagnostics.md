@@ -235,6 +235,41 @@ Checks run on the diag check threads as today. The scanner is stateless and re-e
   Main's Connect wizard starts `probe.driver_missing` on the Probe step, as `probe.not_found`; an rc.4 peer
   of a support session receives it as `probe.not_found` (plan 0059's baseline mapping).
 
+## Amendment 1 — review findings before 2.0.0-rc.6 (2026-12-01)
+
+An independent review of the code merged for rc.6 found two defects in the refinement of `probe.not_found`
+(ADR-0441). Approved 2026-12-01, Matej Strnad: "Fix 1, 3 and 5" (finding 5 is in plan 0060, Amendment 1).
+
+- **R1 — USB access first, everywhere (Linux).** Only the session worker checks the USB access rights
+  (`usbAccessOr`, ADR-0072) before the USB scan. `refineNoProbeError()` (`libs/device/src/session_registry.cpp`),
+  used by `hwio jlink list`, `jlink info`, `jlink update-firmware` and the GUI firmware worker (`probe_tools.cpp`),
+  goes straight to the scan: without the udev rule the user reads "The J-Link is connected, but the J-Link Software
+  does not list it. Close other programs…". Fix: one shared helper in `libs/device` does what the worker does
+  (a `usb.access_denied` from `diag::checkUsbAccess` / `usbAccessDeniedError` takes precedence, then the scan); the
+  worker and `refineNoProbeError()` both use it, so the order cannot differ again. The sysfs / dev roots come from
+  the options as they do in the worker (test overrides unchanged). No new text.
+- **R2 — a network J-Link is not refined.** The error "The J-Link N is a network J-Link; network J-Links are not
+  supported for sessions yet." is a `probe.not_found` and, with no USB probe listed, got the USB cable hint or was
+  replaced by `probe.driver_missing`. Fix: this error is never refined (not by the USB scan and not replaced); it is
+  recognised by how `JLinkProbe::open()` creates it (a flag or a distinct internal marker the implementation picks —
+  not by comparing texts), in the worker and in `probe_tools.cpp`.
+- [x] R1 implemented with tests: `hwio jlink list` / `jlink info` with a fake sysfs tree whose J-Link node is not
+      accessible give `usb.access_denied`, not the refined `probe.not_found`.
+- [x] R2 implemented with tests: open by the serial number of a network probe with no USB probe keeps message, cause
+      and suggestion of the network error, also when the fake scanner reports a missing driver.
+
+Implementation notes (2026-12-01, to be confirmed by the user): the helper is `detail::explainProbeError()` with
+`detail::usbRoots()` (`libs/device/src/no_probe.*`); the network error is marked by
+`JLinkProbe::openRejectedNetworkProbe()`. Beyond the text above: (1) in test builds `$HWIO_TEST_USB_SYSFS_ROOT` now
+also selects the access check's sysfs root and its sibling `dev` directory (otherwise the CLI test would read the
+machine's `/sys` and `/dev`); Release builds are unaffected; (2) `RegistryOptions` gained `usbSysfsRoot` / `usbDevRoot`
+(defaults `/sys`, `/dev`); (3) the probe tools now run the access check on every failed open by serial number, as the
+worker does; (4) `hwio jlink list` without access still starts with "No J-Link probe found.", followed by the
+`usb.access_denied` cause and suggestion (`data.noProbe.code` is `usb.access_denied`).
+
+Not in this amendment (after C1 on a real Windows PC): the driver check in the wizards on Windows, the
+classification of generic / vanished device nodes, the advice for a disabled device.
+
 ## Risks and open points
 
 - **R1** Which device node of a composite J-Link carries the J-Link driver (SEGGER's driver vs WinUSB, per
