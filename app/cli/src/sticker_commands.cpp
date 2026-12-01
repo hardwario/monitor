@@ -20,6 +20,7 @@
 #include "hwio/sticker/sticker_client.h"
 #include "nfc_support.h"
 #include "output.h"
+#include "sticker_app_commands.h"
 
 #include <QIODevice>
 #include <QJsonArray>
@@ -1530,9 +1531,10 @@ void onCommand(CLI::App* command, CommandSlot& slot, const std::shared_ptr<Optio
 
 } // namespace
 
-void registerStickerCommands(CLI::App& app, CommandSlot& slot, const GlobalOptions& /*globals*/) {
+void registerStickerCommands(CLI::App& app, CommandSlot& slot, const GlobalOptions& globals) {
     CLI::App* sticker =
-        app.add_subcommand("sticker", "HARDWARIO STICKER over NFC (configuration, commands)");
+        app.add_subcommand("sticker", "HARDWARIO STICKER: configuration and commands over NFC; "
+                                      "`app`: firmware over J-Link");
     sticker->require_subcommand(1);
 
     const auto simple =
@@ -1745,6 +1747,9 @@ void registerStickerCommands(CLI::App& app, CommandSlot& slot, const GlobalOptio
         ->add_option("--count", batchOptions->count, "Stop after N STICKERs (0 = until Ctrl+C)")
         ->capture_default_str();
     onCommand(scanBatch, slot, batchOptions, batchScan);
+
+    // Plan 0058 (ADR-0409): the J-Link target `app` (no NFC reader is used by these).
+    registerStickerAppCommands(*sticker, slot, globals);
 }
 
 } // namespace hwio::cli

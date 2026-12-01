@@ -13,6 +13,7 @@ add_executable(hwio_cli_tests
     flash_commands_test.cpp
     flash_e2e_test.cpp
     stm32_e2e_test.cpp
+    sticker_app_e2e_test.cpp
     jlink_e2e_test.cpp
     lrw_e2e_test.cpp
     main.cpp

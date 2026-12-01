@@ -22,6 +22,7 @@
 
 #include <CLI/App.hpp>
 
+#include <chrono>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -37,6 +38,9 @@ void registerStm32Commands(CLI::App& app, CommandSlot& slot, const GlobalOptions
 struct Stm32CommandTarget {
     const device::DeviceProfile* profile = nullptr;
     std::string targetId;
+    // Plan 0058 (ADR-0410): `--wait-for-wake` (SessionOptions::wakeWindow); nullopt = the
+    // target's own window.
+    std::optional<std::chrono::seconds> wakeWindow = std::nullopt;
 };
 
 [[nodiscard]] Result<CommandResult> stm32Info(const Context& context, const GlobalOptions& globals,

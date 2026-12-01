@@ -126,7 +126,7 @@ Result<OperationOutcome> run(const Context& context, const GlobalOptions& global
                              const Stm32CommandTarget& target, ProgressUi& ui,
                              const StartFn& start) {
     return runOperation(context, globals, group, own, target.targetId, ui, start, std::nullopt,
-                        target.profile);
+                        target.profile, target.wakeWindow);
 }
 
 // The unlock hint of `target` in the CLI's words.
@@ -140,6 +140,10 @@ std::string unlockCommand(const Stm32CommandTarget& target) {
 std::string rdpNote(int rdpLevel, const Stm32CommandTarget& unlockTarget) {
     switch (rdpLevel) {
     case 1:
+        // ADR-0454: no unlock is offered for a family whose sequence is not verified.
+        if (!device::checkUnlockAvailable(targetOf(unlockTarget))) {
+            return " (unlocking this chip is not available yet; contact HARDWARIO support)";
+        }
         return std::format(" (unlock: `{}`, erases the chip)", unlockCommand(unlockTarget));
     case 2:
         return " (permanent)";
@@ -295,7 +299,13 @@ Result<CommandResult> stm32FlashFile(const Context& context, const GlobalOptions
     data.insert(QStringLiteral("image"), loaded->json);
     data.insert(QStringLiteral("erasedAll"), options.eraseAll);
     data.insert(QStringLiteral("halted"), options.halt);
-    return CommandResult{.data = data, .humanText = std::string(completed), .streamed = false};
+    std::string text(completed);
+    // Plan 0058 (ADR-0410): e.g. "disconnect the J-Link and reinsert the battery" (STICKER).
+    if (const std::optional<device::OperationHint> hint = outcome->result.hint) {
+        data.insert(QStringLiteral("hint"), toQString(device::operationHintId(*hint)));
+        text += "\n" + toStdString(device::operationHintText(*hint, profileTarget).english);
+    }
+    return CommandResult{.data = data, .humanText = text, .streamed = false};
 }
 
 Result<CommandResult> stm32Erase(const Context& context, const GlobalOptions& globals,
@@ -323,6 +333,10 @@ Result<CommandResult> stm32Erase(const Context& context, const GlobalOptions& gl
 Result<CommandResult> stm32Unlock(const Context& context, const GlobalOptions& globals,
                                   const ProbeOptions& group, const ProbeOptions& own,
                                   const Stm32CommandTarget& target, bool yes) {
+    // ADR-0454: an unverified family stops here, before the question and before the chip.
+    if (Status available = device::checkUnlockAvailable(targetOf(target)); !available) {
+        return std::unexpected(std::move(available).error());
+    }
     const std::string question = std::format(
         "Unlocking removes the read-out protection of the {}. The chip then erases ALL its flash "
         "and data EEPROM; the firmware on it is lost.\nContinue? [y/N] ",
@@ -361,7 +375,8 @@ Result<CommandResult> stm32Reset(const Context& context, const GlobalOptions& gl
 
 void registerStm32Commands(CLI::App& app, CommandSlot& slot, const GlobalOptions& globals) {
     CLI::App* stm32 = app.add_subcommand(
-        "stm32", "STM32 chips over J-Link (curated STM32L0 parts; see `hwio stm32 chips`)");
+        "stm32",
+        "STM32 chips over J-Link (curated STM32L0 and STM32WL parts; see `hwio stm32 chips`)");
     stm32->require_subcommand(1);
     auto group = std::make_shared<ProbeOptions>();
     addProbeOptions(*stm32, *group);

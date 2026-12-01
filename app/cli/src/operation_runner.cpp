@@ -15,6 +15,7 @@
 
 #include <QLoggingCategory>
 
+#include <chrono>
 #include <expected>
 #include <filesystem>
 #include <format>
@@ -48,7 +49,8 @@ Result<std::unique_ptr<OperationRunner>>
 OperationRunner::open(const Context& context, const GlobalOptions& globals,
                       const ProbeOptions& group, const ProbeOptions& own, std::string_view targetId,
                       ProgressUi& ui, std::optional<std::filesystem::path> nrfUtil,
-                      const device::DeviceProfile* profile) {
+                      const device::DeviceProfile* profile,
+                      std::optional<std::chrono::seconds> wakeWindow) {
     auto location = locateJLinkLibrary(globals);
     if (!location) {
         return std::unexpected(std::move(location).error());
@@ -72,6 +74,7 @@ OperationRunner::open(const Context& context, const GlobalOptions& globals,
     options.latencyMs = target.defaultLatencyMs;
     options.autoReconnect = false;
     options.attachRtt = false;
+    options.wakeWindow = wakeWindow; // plan 0058
     if (nrfUtil) {
         options.nrfUtil = nrfutil::defaultLocatorOptions(std::move(nrfUtil), nullptr);
     }
@@ -140,14 +143,13 @@ void OperationRunner::showTarget(const device::OperationResult& result) {
     }
 }
 
-Result<OperationOutcome> runOperation(const Context& context, const GlobalOptions& globals,
-                                      const ProbeOptions& group, const ProbeOptions& own,
-                                      std::string_view targetId, ProgressUi& ui,
-                                      const StartFn& start,
-                                      std::optional<std::filesystem::path> nrfUtil,
-                                      const device::DeviceProfile* profile) {
+Result<OperationOutcome>
+runOperation(const Context& context, const GlobalOptions& globals, const ProbeOptions& group,
+             const ProbeOptions& own, std::string_view targetId, ProgressUi& ui,
+             const StartFn& start, std::optional<std::filesystem::path> nrfUtil,
+             const device::DeviceProfile* profile, std::optional<std::chrono::seconds> wakeWindow) {
     auto runner = OperationRunner::open(context, globals, group, own, targetId, ui,
-                                        std::move(nrfUtil), profile);
+                                        std::move(nrfUtil), profile, wakeWindow);
     if (!runner) {
         return std::unexpected(std::move(runner).error());
     }
