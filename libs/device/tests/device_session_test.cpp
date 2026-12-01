@@ -1,8 +1,10 @@
 // DeviceSession with an in-process scripted J-Link (plan/features/0002, phase D1). Run under
 // ASan/UBSan and TSan by the sanitizer presets.
 
+#include "fake_usb_probe_scanner.h"
 #include "hwio/core/error.h"
 #include "hwio/core/result.h"
+#include "hwio/core/usb_probe_scanner.h"
 #include "hwio/device/console_line.h"
 #include "hwio/device/console_log.h"
 #include "hwio/device/console_session.h"
@@ -68,10 +70,11 @@ constexpr std::uint32_t defaultSerial = 801000001;
 class Session : public ::testing::Test {
 protected:
     Session()
-        : m_registry(std::make_unique<SessionRegistry>(
-              hwio::device::RegistryOptions{.instanceRoot = root() / "instances",
-                                            .lockDirectory = root() / "locks",
-                                            .consoleDirectory = root() / "console"})) {}
+        : m_registry(std::make_unique<SessionRegistry>(hwio::device::RegistryOptions{
+              .instanceRoot = root() / "instances",
+              .lockDirectory = root() / "locks",
+              .consoleDirectory = root() / "console",
+              .usbScanner = std::make_shared<hwio::test::FakeUsbProbeScanner>()})) {}
 
     [[nodiscard]] fs::path root() const { return {m_dir.path().toStdString()}; }
 
@@ -110,6 +113,7 @@ protected:
         hooks.timing.rtt.staleRetryDelay = std::chrono::milliseconds(5);
         hooks.timing.rtt.writeTimeout = std::chrono::milliseconds(100);
         hooks.cycles = m_cycles;
+        hooks.usbScanner = m_usbScanner;
         return hooks;
     }
 
@@ -135,6 +139,8 @@ protected:
 
     [[nodiscard]] ScriptedTarget& target() { return *m_target; }
     [[nodiscard]] SessionRegistry& registry() { return *m_registry; }
+    // Plan 0047: the USB scan of the sessions (read after the worker reported its state).
+    [[nodiscard]] hwio::test::FakeUsbProbeScanner& usbScanner() { return *m_usbScanner; }
     void destroyRegistry() { m_registry = nullptr; }
     [[nodiscard]] int loadCount() const { return m_loads.load(); }
     void setLoadDelay(std::chrono::milliseconds delay) { m_loadDelay = delay; }
@@ -197,6 +203,8 @@ private:
     std::chrono::milliseconds m_reconnectInterval{60};
     std::shared_ptr<std::atomic<std::uint64_t>> m_cycles =
         std::make_shared<std::atomic<std::uint64_t>>(0);
+    std::shared_ptr<hwio::test::FakeUsbProbeScanner> m_usbScanner =
+        std::make_shared<hwio::test::FakeUsbProbeScanner>();
 };
 
 TEST_F(Session, ConnectsAndDeliversLines) {
@@ -599,6 +607,64 @@ TEST_F(Session, NoProbeIsStopped) {
     ASSERT_TRUE(waitFor([&] { return events.reached(ConnectionState::Stopped); }));
     EXPECT_EQ(events.connections.back().error.value_or(hwio::Error{}).code,
               ErrorCode::ProbeNotFound);
+}
+
+// Plan 0047 (ADR-0441): no probe listed -> one USB scan refines the error.
+TEST_F(Session, NoProbeWithBrokenDriverIsDriverMissing) {
+    target().set([](ScriptedTarget& t) { t.probes.clear(); });
+    usbScanner().setResult(std::vector<hwio::diag::UsbProbeDevice>{
+        {.instanceId = "USB\\VID_1366&PID_0105\\000801000001",
+         .productId = 0x0105,
+         .serialNumber = 801000001,
+         .driver = hwio::diag::UsbProbeDevice::Driver::Missing,
+         .driverDetail = "no driver",
+         .problemCode = 28}});
+    auto session = open(options());
+    ASSERT_TRUE(session);
+    Recorder events(**session);
+    ASSERT_TRUE(waitFor([&] { return events.reached(ConnectionState::Stopped); }));
+    const hwio::Error error = events.connections.back().error.value_or(hwio::Error{});
+    EXPECT_EQ(error.code, ErrorCode::ProbeDriverMissing);
+    EXPECT_EQ(usbScanner().scanCount(), 1);
+}
+
+TEST_F(Session, NoProbeBySerialKeepsTheSerialMessage) {
+    target().set([](ScriptedTarget& t) { t.probes.clear(); });
+    SessionOptions opts = options();
+    opts.probeSn = 123;
+    auto session = open(opts);
+    ASSERT_TRUE(session);
+    Recorder events(**session);
+    ASSERT_TRUE(waitFor([&] { return events.reached(ConnectionState::Stopped); }));
+    const hwio::Error error = events.connections.back().error.value_or(hwio::Error{});
+    EXPECT_EQ(error.code, ErrorCode::ProbeNotFound);
+    EXPECT_NE(error.message.find("123"), std::string::npos) << error.message;
+    // No SEGGER device (the fake's empty scan): the cable hint is added.
+    EXPECT_NE(error.suggestion.find("cable that carries data"), std::string::npos)
+        << error.suggestion;
+    EXPECT_NE(error.detail.find("probe(s) listed"), std::string::npos) << error.detail;
+    EXPECT_EQ(usbScanner().scanCount(), 1);
+}
+
+TEST_F(Session, BySerialWithOtherProbesListedIsNotScanned) {
+    SessionOptions opts = options();
+    opts.probeSn = 123; // the scripted target lists defaultSerial only
+    auto session = open(opts);
+    ASSERT_TRUE(session);
+    Recorder events(**session);
+    ASSERT_TRUE(waitFor([&] { return events.reached(ConnectionState::Stopped); }));
+    const hwio::Error error = events.connections.back().error.value_or(hwio::Error{});
+    EXPECT_EQ(error.code, ErrorCode::ProbeNotFound);
+    // Plan 0060 B3 (D10): the listed J-Links are named instead (JLinkProbe::open()).
+    EXPECT_EQ(error.suggestion, "Use one of these serial numbers, or connect the J-Link 123.");
+    EXPECT_EQ(usbScanner().scanCount(), 0);
+}
+
+TEST_F(Session, ListedProbeIsNotScanned) {
+    Recorder* events = nullptr;
+    auto session = openConnected(options(), events);
+    ASSERT_NE(session, nullptr);
+    EXPECT_EQ(usbScanner().scanCount(), 0);
 }
 
 TEST_F(Session, LibraryErrorIsStoppedEvenWithAutoReconnect) {

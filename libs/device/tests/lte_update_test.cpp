@@ -4,6 +4,7 @@
 // ApplicationBackup and every path of LteUpdateProcedure (happy, wrong connector, cancel before
 // and after the erase, no copy, failures and retries of each flash).
 
+#include "fake_usb_probe_scanner.h"
 #include "hwio/core/error.h"
 #include "hwio/device/application_backup.h"
 #include "hwio/device/device_session.h"
@@ -99,10 +100,11 @@ protected:
     }
 
     void resetRegistry() {
-        m_registry = std::make_unique<SessionRegistry>(
-            hwio::device::RegistryOptions{.instanceRoot = root() / "instances",
-                                          .lockDirectory = root() / "locks",
-                                          .consoleDirectory = root() / "console"});
+        m_registry = std::make_unique<SessionRegistry>(hwio::device::RegistryOptions{
+            .instanceRoot = root() / "instances",
+            .lockDirectory = root() / "locks",
+            .consoleDirectory = root() / "console",
+            .usbScanner = std::make_shared<hwio::test::FakeUsbProbeScanner>()});
     }
 
     [[nodiscard]] fs::path root() const { return {m_dir.path().toStdString()}; }

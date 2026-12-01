@@ -4,6 +4,7 @@
 // locks, the J-Link library copies and console files; the fake J-Link library with a scenario; an
 // AppViewModel factory.
 
+#include "fake_usb_probe_scanner.h"
 #include "hwio/core/settings.h"
 #include "hwio/device/session_registry.h"
 #include "pages/builtin_pages.h"
@@ -91,7 +92,9 @@ protected:
     [[nodiscard]] device::RegistryOptions registryOptions() const {
         return device::RegistryOptions{.instanceRoot = root() / "instances",
                                        .lockDirectory = root() / "locks",
-                                       .consoleDirectory = root() / "console"};
+                                       .consoleDirectory = root() / "console",
+                                       .usbScanner =
+                                           std::make_shared<hwio::test::FakeUsbProbeScanner>()};
     }
 
     // An AppViewModel with the built-in pages and the contract test page.

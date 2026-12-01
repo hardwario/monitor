@@ -31,7 +31,7 @@ hwio_apply_target_defaults(hwio_mcp_tools_tests)
 target_include_directories(hwio_mcp_tools_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${PROJECT_SOURCE_DIR}/libs/mcp/tests")
-target_link_libraries(hwio_mcp_tools_tests PRIVATE hwio::mcp_tools GTest::gmock Qt6::Network)
+target_link_libraries(hwio_mcp_tools_tests PRIVATE hwio::mcp_tools hwio::core_test_support GTest::gmock Qt6::Network)
 target_compile_definitions(hwio_mcp_tools_tests PRIVATE
     "HWIO_MCP_TOOLS_GOLDEN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/golden\"")
 
