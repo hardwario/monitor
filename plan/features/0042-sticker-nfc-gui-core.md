@@ -10,7 +10,8 @@
   ADR-0411); all other screens of this plan follow plan 0052 (content in the page area, only `ConfirmDialog`
   confirmations stay modal). Amended passages are marked "2026-11-24".
 - **Amendment 2026-12-01 — Approved (Matej Strnad, 2026-12-01):** debug tools in Expert mode instead of an "Advanced
-  tools" toggle (ADR-0455); the alarm wizard's open points decided (ADR-0456). See [Amendment 2026-12-01](#amendment-2026-12-01).
+  tools" toggle (ADR-0455); the alarm wizard's open points decided (ADR-0456); device bar, page shortcuts and automatic re-read
+  (ADR-0459). See [Amendment 2026-12-01](#amendment-2026-12-01).
 - **Depends on:** [0041](0041-sticker-nfc-backend-cli.md) (all backend operations, `StickerSession`, `KeyStore`)
 
 ## Context
@@ -172,6 +173,12 @@ None (0041 covers it).
 4. **Tests added:** the guard with an open alarm wizard (Read from device / Revert / second STICKER / close tab →
    Discard cancels the wizard, Stay keeps it); the launcher argument (add, edit N, edit of a missing index refused);
    no debug-tools toggle in Settings; `AwaitingReplace` text.
+5. **Device bar (ADR-0459, decided 2026-12-01):** the NFC STICKER tab's device bar offers "Read again" and "Choose
+   another device" (through the unsaved-changes guard); no Connect / Disconnect.
+6. **Page shortcuts (ADR-0459):** Ctrl+1–9 select the first to ninth page the current tab shows; rail hints follow.
+7. **Automatic re-read (ADR-0459):** a STICKER tab reads its STICKER when the same serial is placed on the reader
+   again, also after a cancelled reading or a hand-off of its session; tests for both, and for Ctrl+1 = Info in a
+   STICKER tab with CHESTER tabs unchanged.
 
 ## Implementation notes (2026-12-01)
 
