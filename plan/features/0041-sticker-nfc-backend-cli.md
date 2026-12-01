@@ -780,3 +780,12 @@ Bench checklist (step 23 and the ACR1581 part of 17; user present, re-plug ready
    `SCardConnect` and N-1 a) `SCardReconnect(UNPOWER)` (needs `IPcscApi::reconnect`): 20 in a row without losing the
    card (≤ 3 s), the STICKER sees an edge (idle > 120 s then the recovery → answers; control: same idle without it →
    does not answer), and after `command reboot` the bootstrap succeeds without a lift.
+
+**2026-12-01: non-blocking cancel** (implementation agent of plan 0042 step 5; found in plan 0042 steps 1–4: Cancel in
+the reboot window blocked the GUI thread for about 5 s in `StickerSession::close()`). `StickerSession::cancel()`
+asks the worker to end and returns at once (`ReaderWorker::requestStop()`: request stop, close the queue,
+`SCardCancel`, no join); the running operation ends with `cancelled`, jobs not yet started are dropped, the worker's
+`onExit` still clears MB_EN and then reports completion as state `Ended` (`stateChanged`, queued). `close()` and the
+destructor stay blocking (CLI, MCP) and after a cancel only join the ended worker; the session stays registered
+until then. The GUI's Cancel (`StickerTabViewModel::cancelOperations`) uses `cancel()`, keeps the stopped session
+until `Ended` and destroys it then ([Read again] waits for it). Test: `StickerSessionTest.CancelReturnsAtOnceAndStillClearsMbEn`.

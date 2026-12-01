@@ -60,9 +60,9 @@ bool StickerInfoViewModel::canRead() const {
         return false;
     }
     // Without a session (stopped, or handed to another tab): [Read again] opens a new one.
-    return m_sticker->canRun() ||
-           (!m_sticker->hasSession() && (m_sticker->state() == StickerTabViewModel::Stopped ||
-                                         m_sticker->state() == StickerTabViewModel::Absent));
+    return m_sticker->canRun() || (!m_sticker->hasSession() && !m_sticker->stopping() &&
+                                   (m_sticker->state() == StickerTabViewModel::Stopped ||
+                                    m_sticker->state() == StickerTabViewModel::Absent));
 }
 
 bool StickerInfoViewModel::canMeasure() const {

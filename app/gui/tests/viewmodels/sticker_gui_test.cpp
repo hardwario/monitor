@@ -38,7 +38,6 @@
 
 #include <chrono>
 #include <cstdint>
-#include <iostream>
 #include <memory>
 #include <optional>
 #include <string>
@@ -390,10 +389,10 @@ TEST_F(StickerGuiTest, CancelInTheRebootWindowClosesTheSession) {
     QElapsedTimer timer;
     timer.start();
     commands->cancel();
-    // Plan 0042 implementation note: StickerSession::close() blocks the GUI thread while it waits
-    // for the running operation (up to 5 s, then the worker is stopped).
-    std::cout << "[ cancel ] StickerSession::close() took " << timer.elapsed() << " ms\n";
-    EXPECT_TRUE(waitFor([&] { return commands->runningId().isEmpty(); }));
+    // Plan 0041 note 2026-12-01: the cancel does not block the GUI thread (it used to wait up to
+    // 5 s in StickerSession::close()); the command ends with `cancelled` at once.
+    EXPECT_LT(timer.elapsed(), 500);
+    EXPECT_TRUE(commands->runningId().isEmpty());
     EXPECT_FALSE(commands->results()
                      .value(QStringLiteral("reboot"))
                      .toMap()
@@ -405,6 +404,8 @@ TEST_F(StickerGuiTest, CancelInTheRebootWindowClosesTheSession) {
     // [Read again] on the Info page opens a new session on the same reader.
     auto* info =
         qobject_cast<StickerInfoViewModel*>(tab().pageViewModel(QStringLiteral("sticker-info")));
+    // [Read again] waits until the stopped session's worker has ended (it holds the reader).
+    EXPECT_TRUE(waitFor([&] { return !tab().sticker()->stopping(); }));
     EXPECT_TRUE(info->canRead());
     EXPECT_FALSE(info->canMeasure());
     m_api->setTag(picc, makeSticker(frontDoor));

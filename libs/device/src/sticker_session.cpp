@@ -74,6 +74,9 @@ StickerSession::StickerSession(Passkey /*key*/, SessionRegistry& registry, Optio
             m_mailbox->setStateChangedHandler({});
             m_mailbox->finish();
         }
+        if (m_cancelled.load()) {
+            publishState(sticker::SessionState::Ended); // cancel() has completed
+        }
     };
     m_worker = std::make_unique<hw::pcsc::ReaderWorker>(m_options.api, m_options.reader,
                                                         std::move(workerOptions));
@@ -106,7 +109,7 @@ void StickerSession::publishState(sticker::SessionState state) {
 }
 
 Status StickerSession::post(std::string name, Job job) {
-    if (m_closed) {
+    if (m_closed || m_cancelled.load()) {
         return std::unexpected(makeError(ErrorCode::Cancelled, "the STICKER session is closed"));
     }
     return m_worker->post([this, name = std::move(name),
@@ -128,7 +131,7 @@ Status StickerSession::post(std::string name, Job job) {
 std::future<Result<sticker::proto::BasicInfo>> StickerSession::open() {
     auto promise = std::make_shared<std::promise<Result<sticker::proto::BasicInfo>>>();
     auto future = promise->get_future();
-    if (m_closed) {
+    if (m_closed || m_cancelled.load()) {
         promise->set_value(std::unexpected(makeError(ErrorCode::Cancelled, "closed")));
         return future;
     }
@@ -179,6 +182,16 @@ void StickerSession::close() {
         return;
     }
     m_closed = true;
+    if (m_cancelled.load()) {
+        // cancel() stopped the worker already (onExit finished the mailbox): only the join.
+        m_worker->stop();
+        m_client.reset();
+        m_mailbox.reset();
+        m_clock.reset();
+        m_state.store(sticker::SessionState::Ended);
+        m_registry->removeSticker(this);
+        return;
+    }
     // Finish on the worker (MB_EN cleared, the tag released), then stop and join it.
     std::promise<void> finished;
     std::future<void> done = finished.get_future();
@@ -203,6 +216,14 @@ void StickerSession::close() {
     m_clock.reset();
     m_state.store(sticker::SessionState::Ended);
     m_registry->removeSticker(this);
+}
+
+void StickerSession::cancel() {
+    if (m_closed || m_cancelled.exchange(true)) {
+        return;
+    }
+    qCInfo(log::lcSticker) << "STICKER session cancelled";
+    m_worker->requestStop(); // returns at once; onExit clears MB_EN and publishes Ended
 }
 
 } // namespace hwio::device

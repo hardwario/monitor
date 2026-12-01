@@ -12,7 +12,9 @@
 //
 // stop(): request stop, close the queue (jobs not yet started are dropped: their callers see the
 // queue closed through their own promises), SCardCancel, join with the ADR-0130 warning.
-// Thread safety: post()/stop() from any thread.
+// requestStop() (plan 0041 note 2026-12-01): the same without the join; it returns at once and the
+// thread ends by itself (onExit still runs); stop() or the destructor joins it later.
+// Thread safety: post()/requestStop()/stop() from any thread.
 
 #include "hwio/core/bounded_queue.h"
 #include "hwio/core/result.h"
@@ -83,7 +85,14 @@ public:
 
     // Errors: internal.queue_full (queueCapacity jobs pending), cancelled (stopped).
     [[nodiscard]] Status post(Job job);
+    // Non-blocking: asks the thread to end (idempotent). Jobs not yet started are dropped.
+    void requestStop();
+    // requestStop() and join.
     void stop();
+    // The thread has ended (after onExit, the card released).
+    [[nodiscard]] bool finished() const noexcept {
+        return m_finished.load(std::memory_order_acquire);
+    }
 
 private:
     void run(const std::stop_token& stop);
@@ -110,7 +119,8 @@ private:
     std::optional<RawHandle> m_cancelHandle; // guarded by m_cancelMutex
     std::atomic<bool> m_finished{false};
     std::mutex m_stopMutex;
-    bool m_stopped = false; // guarded by m_stopMutex
+    bool m_stopRequested = false; // guarded by m_stopMutex
+    bool m_joined = false;        // guarded by m_stopMutex
     std::jthread m_thread;
 };
 

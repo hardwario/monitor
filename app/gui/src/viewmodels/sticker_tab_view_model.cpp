@@ -153,6 +153,8 @@ bool StickerTabViewModel::openOn(const QString& reader) {
     if (m_session) {
         dropSession(true);
     }
+    // A cancelled session still holds the reader: join its (stopped) worker now.
+    m_retiring.reset();
     m_reader = reader;
     std::shared_ptr<hw::pcsc::IPcscApi> api = m_hooks.nfc != nullptr ? m_hooks.nfc->api() : nullptr;
     Result<std::unique_ptr<device::StickerSession>> created =
@@ -342,6 +344,15 @@ void StickerTabViewModel::dropSession(bool deliver) {
     // Deleted on the next event-loop turn: this may run inside one of its signals.
     std::shared_ptr<device::StickerSession> retired(std::move(m_session));
     QMetaObject::invokeMethod(this, [retired] {}, Qt::QueuedConnection);
+    releaseSessionState();
+    if (deliver) {
+        deliverReady();
+    } else {
+        m_pending.clear();
+    }
+}
+
+void StickerTabViewModel::releaseSessionState() {
     if (m_nfcHeld && m_hooks.nfc != nullptr) {
         m_nfcHeld = false;
         m_hooks.nfc->release();
@@ -350,11 +361,35 @@ void StickerTabViewModel::dropSession(bool deliver) {
     m_rechecking = false;
     m_keyed = false;
     m_closedGeneration = m_generation; // its operations end now (cancelled when not done)
-    if (deliver) {
-        deliverReady();
-    } else {
-        m_pending.clear();
+}
+
+void StickerTabViewModel::retireSession() {
+    if (!m_session) {
+        return;
     }
+    m_session->disconnect(this);
+    m_retiring.reset(); // an earlier cancelled session: its worker has ended or ends now
+    m_retiring = std::move(m_session);
+    // Plan 0041 note 2026-12-01: returns at once; the worker reports Ended when it has finished.
+    connect(m_retiring.get(), &device::StickerSession::stateChanged, this, [this](int state) {
+        if (static_cast<sticker::SessionState>(state) != sticker::SessionState::Ended) {
+            return;
+        }
+        // Not inside the session's own signal: destroyed (joined) on the next turn.
+        QMetaObject::invokeMethod(
+            this,
+            [this] {
+                if (m_retiring) {
+                    qCInfo(lcGui) << "STICKER: the cancelled session has ended";
+                    m_retiring.reset();
+                    changed(); // signal: stopping
+                }
+            },
+            Qt::QueuedConnection);
+    });
+    m_retiring->cancel();
+    releaseSessionState();
+    deliverReady(); // pending operations end with `cancelled` now
 }
 
 void StickerTabViewModel::scheduleDelivery() {
@@ -452,6 +487,9 @@ void StickerTabViewModel::recheck() {
 }
 
 void StickerTabViewModel::readAgain() {
+    if (m_retiring) {
+        return; // a cancelled session is still ending (stopping(); [Read again] waits for it)
+    }
     if (!m_session) {
         if (!m_reader.isEmpty()) {
             (void)openOn(m_reader);
@@ -483,8 +521,8 @@ void StickerTabViewModel::cancelOperations() {
     if (!m_session) {
         return;
     }
-    qCInfo(lcGui) << "STICKER: cancelled; closing the session";
-    dropSession(true);
+    qCInfo(lcGui) << "STICKER: cancelled; stopping the session";
+    retireSession();
     setError(std::nullopt);
     setState(m_basic ? Stopped : Idle);
 }
@@ -504,6 +542,10 @@ void StickerTabViewModel::reset() {
 void StickerTabViewModel::shutdown() {
     m_pending.clear(); // the pages go away: no callbacks
     dropSession(false);
+    if (m_retiring) {
+        m_retiring->disconnect(this);
+        m_retiring.reset(); // joins its stopped worker
+    }
 }
 
 void StickerTabViewModel::retranslate() { changed(); } // signal: statusText

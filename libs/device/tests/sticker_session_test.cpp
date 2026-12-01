@@ -17,8 +17,10 @@
 #include <gtest/gtest.h>
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
+#include <future>
 #include <memory>
 #include <optional>
 #include <string>
@@ -177,6 +179,56 @@ TEST_F(StickerSessionTest, CloseThatCancelsAnOperationClearsMbEn) {
     EXPECT_FALSE(cancelled);
     EXPECT_FALSE(tag()->mbEn());
     EXPECT_EQ(api()->openCards(), 0);
+}
+
+// Plan 0041 note 2026-12-01: cancel() returns at once while an operation runs (the GUI thread
+// never blocks on hardware); the worker still clears MB_EN, reports Ended, and close() afterwards
+// only joins it.
+TEST_F(StickerSessionTest, CancelReturnsAtOnceAndStillClearsMbEn) {
+    auto session = create();
+    ASSERT_NE(session, nullptr);
+    ASSERT_TRUE(session->open().get());
+    tag()->busyReplies(1000); // "stream busy" again and again: ~6 s of backoff with MB_EN set
+    auto info = session->run<sticker::proto::Info>("info", [](sticker::StickerClient& client) {
+        client.setOwnerKey(*crypto::SecretKey::fromHex("000102030405060708090a0b0c0d0e0f"));
+        return client.info();
+    });
+    auto queued = session->run<sticker::proto::BasicInfo>(
+        "basic", [](sticker::StickerClient& client) { return client.basicInfo(); });
+    std::this_thread::sleep_for(200ms);
+    EXPECT_TRUE(tag()->mbEn());
+
+    const auto started = std::chrono::steady_clock::now();
+    session->cancel();
+    EXPECT_LT(std::chrono::steady_clock::now() - started, 100ms);
+    session->cancel(); // idempotent
+
+    // The running operation ends with `cancelled` soon (not after the 5 s grace of close()).
+    ASSERT_EQ(info.wait_for(2s), std::future_status::ready);
+    EXPECT_FALSE(info.get());
+    // Completion: state Ended, MB_EN cleared on the worker before the link was released.
+    const auto deadline = std::chrono::steady_clock::now() + 2s;
+    while (session->state() != sticker::SessionState::Ended &&
+           std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::sleep_for(10ms);
+    }
+    EXPECT_EQ(session->state(), sticker::SessionState::Ended);
+    EXPECT_FALSE(tag()->mbEn());
+    // Nothing new is taken after a cancel.
+    auto late = session->run<sticker::proto::BasicInfo>(
+        "late", [](sticker::StickerClient& client) { return client.basicInfo(); });
+    ASSERT_EQ(late.wait_for(0s), std::future_status::ready);
+    EXPECT_FALSE(late.get());
+
+    const auto closing = std::chrono::steady_clock::now();
+    session->close(); // only the join of the ended worker
+    EXPECT_LT(std::chrono::steady_clock::now() - closing, 1s);
+    EXPECT_EQ(registry().stickerSessionCount(), 0U);
+    EXPECT_EQ(api()->openCards(), 0);
+    // The job that never ran was dropped (its promise goes with the worker's queue).
+    session.reset();
+    ASSERT_EQ(queued.wait_for(0s), std::future_status::ready);
+    EXPECT_THROW((void)queued.get(), std::future_error);
 }
 
 // ADR-0412: on an ACR1581 a restart is waited out by asking the user, never with RF off/on.

@@ -24,8 +24,9 @@
 // Operations for the pages: submit() runs a function with the StickerClient on the worker; its
 // result is delivered on the GUI thread (operationFinished of the session, or at once when it could
 // not be posted). Pending operations are bounded by the worker's queue
-// (hw::pcsc::ReaderWorker::queueCapacity). cancelOperations() closes the session (the only way to
-// stop a wait for a restart; StickerSession::close() waits up to 5 s for the running operation).
+// (hw::pcsc::ReaderWorker::queueCapacity). cancelOperations() stops the session without blocking
+// (StickerSession::cancel(), plan 0041 note 2026-12-01): pending operations end with `cancelled` at
+// once; the stopped session is kept ("stopping") until its worker reports Ended, then destroyed.
 //
 // Ownership: child of its DeviceTabViewModel (Qt parent). GUI thread only.
 
@@ -152,6 +153,8 @@ public:
     [[nodiscard]] ErrorInfo error() const { return m_error; }
     [[nodiscard]] QVariantMap claimInfo() const { return m_claim; }
     [[nodiscard]] bool hasSession() const noexcept { return static_cast<bool>(m_session); }
+    // A cancelled session's worker is still ending (cancelOperations()); no new session yet.
+    [[nodiscard]] bool stopping() const noexcept { return static_cast<bool>(m_retiring); }
     // The reader of the open session ("" = none): another tab cannot use it.
     [[nodiscard]] QString sessionReader() const { return m_session ? m_reader : QString(); }
 
@@ -171,8 +174,8 @@ public:
     // The unknown-device view: [Choose key file] (a local file URL); the keys are looked up again.
     Q_INVOKABLE void chooseKeyFile(const QUrl& url);
     Q_INVOKABLE void dismissError();
-    // Closes the session (Cancel of a running operation): pending operations end with `cancelled`;
-    // the state is Stopped.
+    // Stops the session without blocking (Cancel of a running operation): pending operations end
+    // with `cancelled`; the state is Stopped.
     void cancelOperations();
     // Closes the session and forgets the STICKER (the tab goes back to choosing). Pending
     // operations end with `cancelled`.
@@ -248,6 +251,8 @@ private:
     void deliverReady();
     void connectSession();
     void dropSession(bool deliver);
+    void releaseSessionState();
+    void retireSession();
     void onSessionState(int state);
     void onReaders();
     void readClaimInfo();
@@ -258,6 +263,8 @@ private:
 
     Hooks m_hooks;
     std::unique_ptr<device::StickerSession> m_session;
+    // Cancelled, its worker still ending (at most one; a second cancel joins the first).
+    std::unique_ptr<device::StickerSession> m_retiring;
     std::vector<Pending> m_pending; // bounded by the worker queue (ReaderWorker::queueCapacity)
     std::uint64_t m_generation = 0; // of the current session (counted up per session)
     std::uint64_t m_closedGeneration = 0; // sessions up to this one are closed: force delivery

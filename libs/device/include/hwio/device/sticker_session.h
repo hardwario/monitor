@@ -101,8 +101,16 @@ public:
     }
 
     // Finishes the mailbox session (MB_EN cleared), releases the reader and stops the worker.
-    // Idempotent; the destructor calls it.
+    // Idempotent; the destructor calls it. Blocks: waits up to 5 s for a running operation, then
+    // cancels it and joins the worker (CLI, MCP, destructor).
     void close();
+    // Non-blocking cancel (plan 0041 note 2026-12-01; the GUI thread never blocks on hardware):
+    // asks the worker to end and returns at once. The running operation is cancelled (its future
+    // gets `cancelled`), jobs not yet started are dropped (broken promise), no new ones are taken.
+    // The worker then clears MB_EN (ReaderWorker onExit) and reports completion with state Ended
+    // (stateChanged, queued). The session stays registered until close() / the destructor, which
+    // then only joins the ended worker. Idempotent; nothing after close().
+    void cancel();
 
 signals:
     void stateChanged(int state); // sticker::SessionState
@@ -136,6 +144,7 @@ private:
     mutable std::mutex m_basicMutex;
     std::optional<sticker::proto::BasicInfo> m_basic; // guarded by m_basicMutex
     bool m_closed = false;                            // owner thread
+    std::atomic<bool> m_cancelled{false};             // cancel(): read on the worker (onExit)
 };
 
 } // namespace hwio::device

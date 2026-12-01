@@ -52,21 +52,30 @@ ReaderWorker::~ReaderWorker() { stop(); }
 
 Status ReaderWorker::post(Job job) { return m_jobs.push(std::move(job)); }
 
-void ReaderWorker::stop() {
+void ReaderWorker::requestStop() {
     {
         const std::scoped_lock lock(m_stopMutex);
-        if (m_stopped) {
+        if (m_stopRequested) {
             return;
         }
-        m_stopped = true;
+        m_stopRequested = true;
     }
     m_thread.request_stop();
     m_jobs.close();
+    const std::scoped_lock lock(m_cancelMutex);
+    if (m_cancelHandle) {
+        m_api->cancel(*m_cancelHandle); // the only cross-thread PC/SC call (ADR-0341)
+    }
+}
+
+void ReaderWorker::stop() {
+    requestStop();
     {
-        const std::scoped_lock lock(m_cancelMutex);
-        if (m_cancelHandle) {
-            m_api->cancel(*m_cancelHandle); // the only cross-thread PC/SC call (ADR-0341)
+        const std::scoped_lock lock(m_stopMutex);
+        if (m_joined) {
+            return;
         }
+        m_joined = true;
     }
     if (!detail::waitFinished(m_finished, stopWarningAfter)) {
         qCWarning(log::lcNfc).noquote()
