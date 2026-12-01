@@ -38,6 +38,7 @@
 #include <QStringList>
 #include <QStringLiteral>
 #include <QUrl>
+#include <QUuid>
 #include <QVariantList>
 #include <QVariantMap>
 #include <QtEnvironmentVariables>
@@ -83,6 +84,12 @@ protected:
         std::vector<Segment> segments;
         segments.push_back(
             Segment{.address = 0x08000000, .data = std::vector<std::byte>(64, std::byte{0x3C})});
+        // Unique bytes after them: never in the firmware cache of an earlier run.
+        std::vector<std::byte> tail;
+        for (const char c : QUuid::createUuid().toRfc4122()) {
+            tail.push_back(static_cast<std::byte>(c));
+        }
+        segments.push_back(Segment{.address = 0x08000040, .data = std::move(tail)});
         const auto image = FirmwareImage::fromSegments(std::move(segments));
         ASSERT_TRUE(image);
         const QByteArray hex = QByteArray::fromStdString(hwio::firmware::test::toHex(*image));

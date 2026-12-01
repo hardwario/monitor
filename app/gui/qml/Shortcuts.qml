@@ -51,19 +51,17 @@ Item {
         onActivated: AppViewModel.shortcutOverlayVisible = true
     }
 
-    // Ctrl+1, Ctrl+2, ...: the per-tab pages in rail order.
+    // Ctrl+1, Ctrl+2, ...: the Nth page the current tab shows, in rail order (ADR-0459).
     Instantiator {
-        model: AppViewModel.pages
+        model: AppViewModel.pageShortcutCount
 
         delegate: Shortcut {
             id: pageShortcut
 
-            required property string pageId
-            required property bool isGlobal
+            required property int index
 
-            enabled: !pageShortcut.isGlobal
-            sequence: shortcuts.registry.portableText("page." + pageShortcut.pageId)
-            onActivated: AppViewModel.showPage(pageShortcut.pageId)
+            sequence: shortcuts.registry.portableText("page." + (pageShortcut.index + 1))
+            onActivated: AppViewModel.showPageNumber(pageShortcut.index + 1)
         }
     }
 }

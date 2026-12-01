@@ -18,6 +18,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <memory>
 
@@ -111,7 +112,13 @@ TEST(ShortcutRegistry, GroupsMergeAlternatives) {
         general[0].toMap().value(QStringLiteral("keys")).toString().contains(QStringLiteral(", ")));
 }
 
-class ShellShortcuts : public hwio::gui::test::GuiTest {};
+class ShellShortcuts : public hwio::gui::test::GuiTest {
+protected:
+    static int perTabPages(hwio::gui::AppViewModel& app) {
+        return static_cast<int>(std::ranges::count_if(
+            app.pageRegistry().pages(), [](const auto& page) { return !page.global; }));
+    }
+};
 
 TEST_F(ShellShortcuts, TheShellMapHasNoDuplicates) {
     const std::unique_ptr<hwio::gui::AppViewModel> app = makeApp();
@@ -123,7 +130,8 @@ TEST_F(ShellShortcuts, TheShellMapHasNoDuplicates) {
         EXPECT_FALSE(seen.contains(key)) << key.toStdString();
         seen.insert(key);
     }
-    // ADR-0051 shell shortcuts, plus Ctrl+1..3 for Console, Flash and the test page.
+    // ADR-0051 shell shortcuts, plus Ctrl+1..N (ADR-0459: positional - the Nth page the current
+    // tab shows; one per per-tab page, at most 9).
     const ShortcutRegistry& registry = *app->shortcuts();
     EXPECT_EQ(registry.portableText(QStringLiteral("tab.new")), QStringLiteral("Ctrl+T"));
     EXPECT_EQ(registry.portableText(QStringLiteral("tab.close")), QStringLiteral("Ctrl+W"));
@@ -133,9 +141,11 @@ TEST_F(ShellShortcuts, TheShellMapHasNoDuplicates) {
     EXPECT_EQ(registry.portableText(QStringLiteral("device.toggle")),
               QStringLiteral("Ctrl+Shift+D"));
     EXPECT_EQ(registry.portableText(QStringLiteral("device.reconnect")), QStringLiteral("F4"));
-    EXPECT_EQ(registry.portableText(QStringLiteral("page.console")), QStringLiteral("Ctrl+1"));
-    EXPECT_EQ(registry.portableText(QStringLiteral("page.flash")), QStringLiteral("Ctrl+2"));
-    EXPECT_EQ(registry.portableText(QStringLiteral("page.test")), QStringLiteral("Ctrl+3"));
+    EXPECT_EQ(registry.portableText(QStringLiteral("page.1")), QStringLiteral("Ctrl+1"));
+    EXPECT_EQ(registry.portableText(QStringLiteral("page.2")), QStringLiteral("Ctrl+2"));
+    EXPECT_EQ(registry.portableText(QStringLiteral("page.3")), QStringLiteral("Ctrl+3"));
+    EXPECT_EQ(app->pageShortcutCount(), std::min(9, perTabPages(*app)));
+    EXPECT_TRUE(registry.portableText(QStringLiteral("page.console")).isEmpty());
     EXPECT_EQ(registry.portableText(QStringLiteral("test.action")), QStringLiteral("Ctrl+Shift+Y"));
     EXPECT_TRUE(registry.portableText(QStringLiteral("page.settings")).isEmpty());
 }

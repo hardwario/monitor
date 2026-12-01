@@ -7,7 +7,9 @@
 // Configuration page (validation, changed highlight, the unsaved-changes question on a page
 // switch), the alarm wizard in the tab's wizard view (add, edit, a rail switch keeps the step, a
 // second wizard is refused, delete via ConfirmDialog) and the footers at 960 x 600 (English; Czech
-// comes with the translations, step 6).
+// comes with the translations, step 6). Amendment 2026-12-01 (ADR-0459): the device bar's [Read
+// again] / [Choose another device] and the page shortcuts; plan 0058 C4: the Info page's link to
+// the update over J-Link.
 import QtQuick
 import QtTest
 import HardwarioMonitor
@@ -155,6 +157,50 @@ TestCase {
         tryVerify(() => visibleAll("commandResult_reboot").length === 1, 30000);
         compare(visibleOne("commandResult_reboot").text, "The STICKER restarted and answers again.");
         compare(visibleAll("commandProgress").length, 0);
+    }
+
+    // ADR-0459 (amendment 2026-12-01 point 5): the device bar's [Read again] and [Choose another
+    // device].
+    function test_deviceBarActions() {
+        verify(AppViewModel.stickerKeys.setFile(testSupport.stickerKeysFile()));
+        openSticker(2162190413);
+        tryVerify(() => visibleAll("stickerReadAgain").length === 1 && visibleOne("stickerReadAgain").enabled, 20000);
+        verify(visibleOne("stickerChooseAnother").enabled);
+        compare(visibleAll("connectionAction").length, 0, "no Connect / Disconnect");
+        click(visibleOne("stickerReadAgain"));
+        tryCompare(tab(), "state", DeviceTabViewModel.Connected, 20000);
+        click(visibleOne("stickerChooseAnother"));
+        tryCompare(tab(), "state", DeviceTabViewModel.ChoosingDevice);
+        compare(tab().transport, "nfc");
+    }
+
+    // ADR-0459 (point 6): Ctrl+1-9 select the Nth page the STICKER tab shows; the rail hints follow.
+    function test_pageShortcuts() {
+        verify(AppViewModel.stickerKeys.setFile(testSupport.stickerKeysFile()));
+        openSticker(2162190413);
+        keyClick(Qt.Key_2, Qt.ControlModifier);
+        tryCompare(tab(), "currentPage", "sticker-commands");
+        keyClick(Qt.Key_1, Qt.ControlModifier);
+        tryCompare(tab(), "currentPage", "sticker-info");
+        const info = visibleAll("railItem").filter(item => item.text === "Info")[0];
+        compare(info.shortcutId, "page.1");
+        const commands = visibleAll("railItem").filter(item => item.text === "Commands")[0];
+        compare(commands.shortcutId, "page.2");
+    }
+
+    // Plan 0058 C4: the Info page's [Update firmware over J-Link…] opens a new tab on Connect via
+    // J-Link with STICKER preselected; this tab stays.
+    function test_updateOverJLinkLink() {
+        verify(AppViewModel.stickerKeys.setFile(testSupport.stickerKeysFile()));
+        openSticker(2162190413);
+        const stickerTab = tab();
+        tryVerify(() => visibleAll("infoUpdateOverJLink").length === 1);
+        click(visibleOne("infoUpdateOverJLink"));
+        tryCompare(AppViewModel.tabs, "count", 2);
+        verify(tab() !== stickerTab);
+        compare(tab().transport, "jlink");
+        compare(tab().picker.profileId, "sticker");
+        compare(stickerTab.transport, "nfc");
     }
 
     function test_unknownSticker() {

@@ -1035,4 +1035,136 @@ TEST_F(StickerGuiTest, InfoPageLinkOpensTheUpdateOverJLink) {
     EXPECT_EQ(nfcTab->sticker()->state(), StickerTabViewModel::Ready); // the NFC tab stays
 }
 
+// ---- plan 0042 amendment 2026-12-01 points 5-7 (ADR-0459) ---------------------------------------
+
+// Point 5: the device bar's [Read again] and [Choose another device] (through the unsaved-changes
+// guard: Stay keeps the tab, Discard reverts the form and goes back to Choose device).
+TEST_F(StickerGuiTest, DeviceBarReadAgainAndChooseAnotherDeviceThroughTheGuard) {
+    StickerConfigViewModel* config = openConfig();
+    ASSERT_NE(config, nullptr);
+    StickerTabViewModel& sticker = *tab().sticker();
+    EXPECT_TRUE(sticker.canReadAgain());
+    auto* info =
+        qobject_cast<StickerInfoViewModel*>(tab().pageViewModel(QStringLiteral("sticker-info")));
+    ASSERT_TRUE(waitFor([&] { return info->hasInfo() && !info->reading(); }, readWait));
+    QSignalSpy resumed(&sticker, &StickerTabViewModel::resumed);
+    sticker.readAgain();
+    EXPECT_EQ(resumed.count(), 1); // the pages read again
+    ASSERT_TRUE(waitFor([&] { return sticker.canRun() && !info->reading(); }, readWait));
+
+    QSignalSpy asked(&tab(), &DeviceTabViewModel::chooseAnotherConfirmationNeeded);
+    setText(config->measurement(), "interval_report", QStringLiteral("1800"));
+    tab().chooseAnotherDevice();
+    ASSERT_EQ(asked.count(), 1);
+    EXPECT_FALSE(tab().choosing()); // Stay
+    EXPECT_TRUE(config->hasChanges());
+    tab().discardAndChooseAnotherDevice();
+    EXPECT_TRUE(tab().choosing());
+    EXPECT_EQ(tab().transport(), DeviceTabViewModel::nfcTransport());
+    EXPECT_FALSE(sticker.hasSession());
+    EXPECT_EQ(sticker.state(), StickerTabViewModel::Idle);
+}
+
+TEST_F(StickerGuiTest, ChooseAnotherDeviceWithoutChangesGoesBackAtOnce) {
+    ASSERT_TRUE(app().stickerKeys()->setFile(writeKeys()));
+    ASSERT_TRUE(openSticker());
+    QSignalSpy asked(&tab(), &DeviceTabViewModel::chooseAnotherConfirmationNeeded);
+    tab().chooseAnotherDevice();
+    EXPECT_EQ(asked.count(), 0);
+    EXPECT_TRUE(tab().choosing());
+}
+
+// Point 6: Ctrl+1-9 select the Nth page the current tab shows (rail order); a CHESTER tab keeps
+// Console / Flash.
+TEST_F(StickerGuiTest, PageShortcutsNumberThePagesTheTabShows) {
+    ASSERT_TRUE(app().stickerKeys()->setFile(writeKeys()));
+    ASSERT_TRUE(openSticker());
+    EXPECT_EQ(app().shortcuts()->portableText(QStringLiteral("page.1")), QStringLiteral("Ctrl+1"));
+    EXPECT_TRUE(app().shortcuts()->portableText(QStringLiteral("page.console")).isEmpty());
+    EXPECT_EQ(tab().pageAt(1), QStringLiteral("sticker-info"));
+    EXPECT_EQ(tab().pageAt(2), QStringLiteral("sticker-commands"));
+    EXPECT_EQ(tab().pageNumber(QStringLiteral("sticker-commands")), 2);
+    EXPECT_EQ(tab().pageNumber(QStringLiteral("console")), 0);
+    app().showPageNumber(2);
+    EXPECT_EQ(tab().currentPage(), QStringLiteral("sticker-commands"));
+    app().showPageNumber(1);
+    EXPECT_EQ(tab().currentPage(), QStringLiteral("sticker-info"));
+    app().showPageNumber(9); // no ninth page: nothing changes
+    EXPECT_EQ(tab().currentPage(), QStringLiteral("sticker-info"));
+
+    app().newTab();
+    ASSERT_TRUE(tab().configure(QStringLiteral("chester"), QStringLiteral("app"), 801000001,
+                                QStringLiteral("Test Probe")));
+    EXPECT_EQ(tab().pageAt(1), QStringLiteral("console"));
+    EXPECT_EQ(tab().pageAt(2), QStringLiteral("flash"));
+    EXPECT_EQ(tab().pageNumber(QStringLiteral("sticker-info")), 0);
+    app().showPageNumber(2);
+    EXPECT_EQ(tab().currentPage(), QStringLiteral("flash"));
+    app().showPageNumber(1);
+    EXPECT_EQ(tab().currentPage(), QStringLiteral("console"));
+}
+
+// Point 7: after Cancel the tab reads its STICKER again when it is placed on the reader again
+// (not while it still lies there).
+TEST_F(StickerGuiTest, AutomaticReReadAfterCancel) {
+    ASSERT_TRUE(app().stickerKeys()->setFile(writeKeys()));
+    NfcPickerViewModel& picker = activePicker(tab());
+    m_api->setTag(picc, makeSticker(frontDoor, 100000)); // never back within the test
+    ASSERT_TRUE(waitFor([&] { return tab().sticker()->canRun(); }, readWait));
+    picker.setActive(false);
+    auto* commands = qobject_cast<StickerCommandsViewModel*>(
+        tab().pageViewModel(QStringLiteral("sticker-commands")));
+    ASSERT_TRUE(waitFor([&] { return commands->canRun(); }, readWait));
+    ASSERT_TRUE(commands->run(QStringLiteral("reboot")));
+    ASSERT_TRUE(waitFor([&] { return tab().sticker()->rebootWait(); }, readWait));
+    commands->cancel();
+    StickerTabViewModel& sticker = *tab().sticker();
+    ASSERT_EQ(sticker.state(), StickerTabViewModel::Stopped);
+    EXPECT_TRUE(sticker.watching());
+    ASSERT_TRUE(waitFor([&] { return !sticker.stopping(); }));
+    // Still on the reader: no read.
+    hwio::gui::test::spin(1s);
+    EXPECT_EQ(sticker.state(), StickerTabViewModel::Stopped);
+    EXPECT_FALSE(sticker.hasSession());
+
+    m_api->setTag(picc, nullptr);
+    hwio::gui::test::spin(1s);
+    EXPECT_FALSE(sticker.hasSession());
+    m_api->setTag(picc, makeSticker(frontDoor));
+    EXPECT_TRUE(waitFor([&] { return sticker.canRun(); }, readWait));
+    EXPECT_EQ(app().tabs()->count(), 1);
+    EXPECT_FALSE(sticker.watching());
+}
+
+// Point 7: after its session was handed to another tab, and that tab was closed, the tab reads its
+// STICKER again when it is placed on the reader (the other STICKER lying there is not read).
+TEST_F(StickerGuiTest, AutomaticReReadAfterHandOff) {
+    ASSERT_TRUE(app().stickerKeys()->setFile(writeKeys(true)));
+    ASSERT_TRUE(openSticker());
+    DeviceTabViewModel* first = &tab();
+    m_api->setTag(picc, nullptr);
+    ASSERT_TRUE(waitFor([&] { return first->sticker()->state() == StickerTabViewModel::Absent; },
+                        readWait));
+    m_api->setTag(picc, makeSticker(backDoor));
+    ASSERT_TRUE(waitFor([&] { return app().tabs()->count() == 2; }, readWait));
+    DeviceTabViewModel* second = app().tabs()->at(1);
+    ASSERT_TRUE(waitFor([&] { return second->sticker()->canRun(); }, readWait));
+    EXPECT_FALSE(first->sticker()->hasSession());
+    EXPECT_TRUE(first->sticker()->watching());
+
+    // The holder tab goes away while the other STICKER lies on the reader: it is not read.
+    app().closeTab(1);
+    ASSERT_EQ(app().tabs()->count(), 1);
+    hwio::gui::test::spin(1s);
+    EXPECT_FALSE(first->sticker()->hasSession());
+    EXPECT_EQ(app().tabs()->count(), 1);
+
+    m_api->setTag(picc, nullptr);
+    hwio::gui::test::spin(1s);
+    m_api->setTag(picc, makeSticker(frontDoor));
+    EXPECT_TRUE(waitFor([&] { return first->sticker()->canRun(); }, readWait));
+    EXPECT_EQ(first->sticker()->serial(), std::optional<std::uint32_t>(frontDoor));
+    EXPECT_EQ(app().tabs()->count(), 1);
+}
+
 } // namespace

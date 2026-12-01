@@ -321,6 +321,36 @@ Open questions of step 5 (not decided; nothing implemented for them):
 6. Quit, switching device tabs and opening Settings do not ask about unsaved configuration changes (not in the
    plan's guard list; the form is kept while the app runs). Should quitting ask?
 
+**Amendment points 5-7 (2026-12-01, third implementation agent; ADR-0459)**
+
+- [x] 5. Device bar of the NFC STICKER tab: [Read again] (`StickerTabViewModel::readAgain`, enabled by the new
+  `canReadAgain`, disabled while the tab is busy) and [Choose another device]
+  (`DeviceTabViewModel::chooseAnotherDevice`: with unsaved configuration changes or an open alarm wizard it emits
+  `chooseAnotherConfirmationNeeded`, the device bar's `ConfirmDialog` Discard / Stay →
+  `discardAndChooseAnotherDevice`); no Connect / Disconnect. Open question 1 above is resolved.
+- [x] 6. Page shortcuts are positional: the shell registers `page.1` … `page.N` (Ctrl+1 … Ctrl+N, N = the number of
+  per-tab pages, at most 9); `AppViewModel::showPageNumber(n)` shows `DeviceTabViewModel::pageAt(n)` - the Nth page
+  the tab shows (`pageAvailable`, registry order); the rail hint is `page.<pageNumber(pageId)>`. In a STICKER tab
+  Ctrl+1 = Info, Ctrl+2 = Commands, Ctrl+3 = Configuration; CHESTER tabs unchanged (Console, Flash). The F1
+  overlay shows one row "Ctrl+1, Ctrl+2, … — Show the page at this position in the rail" (mechanical choice: the
+  descriptions of the positional entries are equal, so the overlay merges them). Open question 2 is resolved.
+- [x] 7. Automatic re-read: while a tab has its STICKER but no session (Absent after a hand-off, Stopped after
+  Cancel or an error) it watches its reader with its own `NfcService` reference (the session's reference is handed
+  over, so the snapshot stays); it is armed only after the reader was seen without a tag (the STICKER still lying
+  there after Cancel, or the other STICKER after a hand-off, is not read), waits for a cancelled session's worker,
+  and does not start when another tab holds a session on the reader (`Hooks::readerBusy` =
+  `tabUsingNfcReader`: that tab reads the tag itself and its operation is never interrupted). A failed automatic
+  open is only logged; a tag lost again during the read leaves the tab Absent. Open question 4 is resolved.
+- Tests: `StickerGuiTest.DeviceBarReadAgainAndChooseAnotherDeviceThroughTheGuard`,
+  `ChooseAnotherDeviceWithoutChangesGoesBackAtOnce`, `PageShortcutsNumberThePagesTheTabShows` (Ctrl+1 = Info in a
+  STICKER tab, CHESTER unchanged), `AutomaticReReadAfterCancel`, `AutomaticReReadAfterHandOff`; `tst_sticker.qml`
+  `test_deviceBarActions`, `test_pageShortcuts`, `test_updateOverJLinkLink` (plan 0058 C4). Changed expectation:
+  `ShellShortcuts.TheShellMapHasNoDuplicates` (`page.1` … instead of `page.console` …).
+- Known behaviour (not decided, reported): a watching tab and a visible NFC picker of a choosing tab on the same
+  reader react to the same placement; whichever reads first wins (the other sees the reader in use). A STICKER read
+  by a watching tab that is not its own goes to its tab or a new tab, as the routing of steps 1-4 already did for
+  a tab holding a session.
+
 **Existing tests changed** (expectations only, no test disabled): the page and section lists of
 `AppViewModelTest.PagesAndGlobalPages`, `AppViewModelTest.PageModelUpdatesTitlesOnly`,
 `DeviceTabTest.PageViewModelsInRegistryOrder`, `SettingsTest.SectionsInRegistryOrder`, `SettingsTest.SectionsPerMode`

@@ -246,6 +246,10 @@ public:
     Q_INVOKABLE [[nodiscard]] QString pageDisabledReason(const QString& pageId) const;
     // Plan 0042: the per-tab page is registered for this tab's transport (rail, setCurrentPage).
     Q_INVOKABLE [[nodiscard]] bool pageAvailable(const QString& pageId) const;
+    // ADR-0459: the Nth (1-based) page this tab shows in the rail (pageAvailable, registry order);
+    // "" when there is none. pageNumber(): the position of `pageId` (1..9), 0 = none (no shortcut).
+    Q_INVOKABLE [[nodiscard]] QString pageAt(int number) const;
+    Q_INVOKABLE [[nodiscard]] int pageNumber(const QString& pageId) const;
     [[nodiscard]] ConnectionViewModel* connection() const { return m_connection; }
     [[nodiscard]] QObjectList pageViewModels() const { return m_pageViewModels; }
     [[nodiscard]] QString currentPage() const { return m_currentPage; }
@@ -377,6 +381,11 @@ public:
     // troubleshooting, flash) is open on the tab; that wizard calls chooseAnotherProbeForWizard().
     void chooseAnotherProbe();
     void chooseAnotherProbeForWizard();
+    // ADR-0459: the device bar's [Choose another device] of an NFC STICKER tab: through the
+    // unsaved-changes guard (chooseAnotherConfirmationNeeded; [Discard] ->
+    // discardAndChooseAnotherDevice()). Ignored while the tab is busy.
+    Q_INVOKABLE void chooseAnotherDevice();
+    Q_INVOKABLE void discardAndChooseAnotherDevice();
     // The D-11 toast.
     [[nodiscard]] static QString wizardOwnsDeviceText();
     [[nodiscard]] bool isBusy() const noexcept { return m_busy.has_value(); }
@@ -442,6 +451,9 @@ signals:
     // Plan 0044: the remote session replaced the log with the host's history (the console views
     // reload their rows).
     void consoleReplaced();
+    // ADR-0459: [Choose another device] with unsaved STICKER configuration changes (Discard /
+    // Stay).
+    void chooseAnotherConfirmationNeeded(const QString& text);
 
 private:
     struct BusyState {

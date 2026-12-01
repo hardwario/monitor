@@ -150,10 +150,9 @@ QVariantList ShortcutRegistry::groups() const {
                         : entry.scope;
         }
         Group& group = groupFor(key, title);
-        // Page switching (Ctrl+1, ...) uses the page title (context "Pages").
-        const QString description = QCoreApplication::translate(
-            entry.id.startsWith(QStringLiteral("page.")) ? "Pages" : "Shortcuts",
-            entry.descriptionSourceText);
+        // ADR-0459: page switching (Ctrl+1, ...) is positional; its entries share one row.
+        const QString description =
+            QCoreApplication::translate("Shortcuts", entry.descriptionSourceText);
         const QString keys = entry.sequence.toString(QKeySequence::NativeText);
         const auto row = group.descriptions.indexOf(description);
         if (row >= 0) {

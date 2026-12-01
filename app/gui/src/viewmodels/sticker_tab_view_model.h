@@ -20,6 +20,13 @@
 //   a new one reads it, which goes to the `identified` hook (another tab).
 // - The session states RebootWait and AwaitingReplace show in statusText ("Lift the STICKER and
 //   place it back.", ADR-0412).
+// - Automatic re-read (amendment 2026-12-01 point 7, ADR-0459): while the tab has its STICKER but
+//   no session (Absent after the session was handed to another tab, Stopped after Cancel or an
+//   error) it watches its reader (holding an NfcService reference): once the reader was seen
+//   without a tag and a tag is placed again, a new session reads it - unless another tab holds a
+//   session on that reader (Hooks::readerBusy: its running operation is never interrupted; that
+//   tab reads the tag itself). The same serial continues in this tab; another STICKER goes to its
+//   own tab (`identified`). A cancelled session's worker is waited for first.
 //
 // Operations for the pages: submit() runs a function with the StickerClient on the worker; its
 // result is delivered on the GUI thread (operationFinished of the session, or at once when it could
@@ -80,6 +87,8 @@ class StickerTabViewModel : public QObject {
     Q_PROPERTY(bool unknownDevice READ unknownDevice NOTIFY changed)
     // Owner-channel commands can be sent now (Ready, keys known, no operation running).
     Q_PROPERTY(bool canRun READ canRun NOTIFY changed)
+    // ADR-0459: the device bar's [Read again] can run now.
+    Q_PROPERTY(bool canReadAgain READ canReadAgain NOTIFY changed)
     Q_PROPERTY(bool operationRunning READ operationRunning NOTIFY changed)
     // The tab's status line (device bar).
     Q_PROPERTY(QString statusText READ statusText NOTIFY changed)
@@ -123,6 +132,8 @@ public:
         std::function<void(const Error& error)> openFailed;
         // Test seam: the time a new session waits for the tag (default 25 s, as the CLI).
         std::chrono::milliseconds tagWait{25000};
+        // ADR-0459: another tab holds a session on this reader (the automatic re-read waits).
+        std::function<bool(const QString& reader)> readerBusy;
     };
 
     StickerTabViewModel(Hooks hooks, QObject* parent);
@@ -144,6 +155,9 @@ public:
     }
     [[nodiscard]] bool unknownDevice() const noexcept { return m_unknown; }
     [[nodiscard]] bool canRun() const;
+    [[nodiscard]] bool canReadAgain() const;
+    // ADR-0459: the tab watches its reader for its STICKER (no session, Absent or Stopped).
+    [[nodiscard]] bool watching() const;
     [[nodiscard]] bool operationRunning() const noexcept { return !m_pending.empty(); }
     [[nodiscard]] QString statusText() const;
     [[nodiscard]] QString stateKind() const;
@@ -165,8 +179,9 @@ public:
     [[nodiscard]] QString sessionReader() const { return m_session ? m_reader : QString(); }
 
     // Opens a session on `reader` (state Reading). False when the backend or the registry refuse
-    // (the error is set and openFailed called).
-    bool openOn(const QString& reader);
+    // (the error is set and openFailed called; `automatic` (ADR-0459): only logged, and a tag that
+    // left again during the read is no error).
+    bool openOn(const QString& reader, bool automatic = false);
     // The tab keeps the session that read `basic`: keys are looked up and handed to the worker.
     void accept(const sticker::proto::BasicInfo& basic);
     // Hands the open session to another tab (state Idle, or Absent when this tab had a STICKER).
@@ -258,9 +273,16 @@ private:
     void connectSession();
     void dropSession(bool deliver);
     void releaseSessionState();
+    // The session's NfcService reference: kept for the watch, or released.
+    void keepNfcForWatch();
     void retireSession();
     void onSessionState(int state);
     void onReaders();
+    // ADR-0459: the watch (NfcService reference, arming) follows watching(); a read starts when
+    // armed and the tag is there.
+    void updateWatch();
+    void tryAutomaticRead();
+    void releaseNfc();
     void readClaimInfo();
     void lookUpKeysAgain();
     void recheck();
@@ -281,7 +303,9 @@ private:
     QString m_name;
     bool m_unknown = false;
     bool m_keyed = false;       // the keys were handed to the client
-    bool m_nfcHeld = false;     // a reference of the NfcService is held
+    bool m_nfcHeld = false;     // a reference of the NfcService is held (the session's)
+    bool m_watchHeld = false;   // ADR-0459: a reference held for the watch
+    bool m_armed = false;       // ADR-0459: the reader was seen without a tag since the watch began
     bool m_rechecking = false;  // the tag came back: reading its basic info
     bool m_keysChanged = false; // another key file while the STICKER is unknown
     bool m_delivering = false;

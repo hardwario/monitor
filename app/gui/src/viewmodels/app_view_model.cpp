@@ -209,18 +209,23 @@ AppViewModel::AppViewModel(AppOptions options, QObject* parent)
     if (m_options.registerExtensions) {
         m_options.registerExtensions(*this);
     }
-    // Ctrl+1, Ctrl+2, ... for the per-tab pages in rail order (ADR-0051).
-    int pageNumber = 1;
+    // Ctrl+1, Ctrl+2, ... (ADR-0051; ADR-0459: the Nth page the current tab shows, in rail order -
+    // "page.1" … "page.9", one per possible position).
+    int perTabPages = 0;
     for (const PageDescriptor& page : m_pages.pages()) {
         m_shortcuts->setScopeTitle(page.id, page.titleSourceText);
-        if (page.global || pageNumber > 9) {
-            continue;
+        if (!page.global) {
+            ++perTabPages;
         }
-        logFailure("page shortcut",
-                   m_shortcuts->add(QStringLiteral("page.") + page.id,
-                                    QKeySequence(QStringLiteral("Ctrl+%1").arg(pageNumber)),
-                                    ShortcutRegistry::globalScope, page.titleSourceText));
-        ++pageNumber;
+    }
+    m_pageShortcutCount = std::min(perTabPages, 9);
+    for (int number = 1; number <= m_pageShortcutCount; ++number) {
+        logFailure(
+            "page shortcut",
+            m_shortcuts->add(
+                QStringLiteral("page.%1").arg(number),
+                QKeySequence(QStringLiteral("Ctrl+%1").arg(number)), ShortcutRegistry::globalScope,
+                QT_TRANSLATE_NOOP("Shortcuts", "Show the page at this position in the rail")));
     }
     createGlobalPages();
 
@@ -1096,6 +1101,19 @@ void AppViewModel::previousTab() {
     const int rows = m_tabs->rowTotal();
     if (rows > 1) {
         setCurrentTab((m_currentTab + rows - 1) % rows);
+    }
+}
+
+void AppViewModel::showPageNumber(int number) {
+    // ADR-0459: the device tab the page would be shown in (from Settings: the last device tab).
+    DeviceTabViewModel* tab = globalPage().isEmpty()
+                                  ? currentTabViewModel()
+                                  : m_tabs->at(std::clamp(m_lastDeviceTab, 0, m_tabs->count() - 1));
+    if (tab == nullptr) {
+        return;
+    }
+    if (const QString pageId = tab->pageAt(number); !pageId.isEmpty()) {
+        showPage(pageId);
     }
 }
 

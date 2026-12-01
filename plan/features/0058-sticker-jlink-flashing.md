@@ -396,12 +396,13 @@ Firmware-only erase ≤ 240 KiB; curated parts ≤ 32.
 
 ### Phase C — GUI
 
-- [ ] C1 Device picker entry STICKER (J-Link); tab with Flash / Maintenance [/ Console].
-- [ ] C2 Flash card, Stop2 waiting state with countdown, result hint, 1.4 link (docs page section).
-- [ ] C3 Maintenance actions by user mode; typed confirmations.
-- [ ] C4 NFC tab links (needs 0042): legacy-firmware button, Info-page link, preselection in Connect via J-Link.
+- [x] C1 Device picker entry STICKER (J-Link); tab with Flash / Maintenance [/ Console].
+- [x] C2 Flash card, Stop2 waiting state with countdown, result hint, 1.4 link (docs page section).
+- [x] C3 Maintenance actions by user mode; typed confirmations.
+- [x] C4 NFC tab links (needs 0042): legacy-firmware button, Info-page link, preselection in Connect via J-Link.
 - [ ] C5 Qt Quick tests; translations (cs, de, pl, sk; 0 unfinished); docs page "Updating STICKER firmware" in five
-      languages, with the 1.4 → 2.0 checklist.
+      languages, with the 1.4 → 2.0 checklist. *2026-12-01: the Qt Quick and ViewModel tests are done; the
+      translations and the docs page are open (see "Phase C" in the implementation notes).*
 
 ### Phase D — HIL
 
@@ -493,7 +494,7 @@ Firmware-only erase ≤ 240 KiB; curated parts ≤ 32.
       STICKER debug scenario (`config show` output never contains the key bytes in any MCP reply); `docs/en/mcp.md`
       and `plan/0004-mcp.md`.
 - [x] B4 MCP: memory reads overlapping `mcpUnreadable` refused; tests.
-- [ ] C6 GUI: no **Unlock** action for a target of an unverified family; `target.protected` text for it.
+- [x] C6 GUI: no **Unlock** action for a target of an unverified family; `target.protected` text for it.
 
 ### Tests added (2026-12-01)
 
@@ -644,3 +645,83 @@ J-Link only (no hardware was used). Phase 0, C and D are not started.
   verifies the writable range only, resources carry no memory, remote devices have no `read_memory`.
 - **MCP `flash` without a file:** see the open questions above (built). For a target with preserved ranges the
   `flash` tool also checks the image against them before the consent prompt (the worker checks again).
+
+### Phase C (2026-12-01, GUI; built and tested on the fake J-Link only)
+
+C1-C4 and C6 and the tests of C5; the C5 translations (cs / de / pl / sk) and the docs page "Updating STICKER
+firmware" are open. Every new user-visible string is marked translatable in English only (`update_translations` was
+not run; `check_translations` reports stale catalogs until then).
+
+**What was built**
+
+- **C1** The device picker already lists STICKER (a profile with a J-Link target). The J-Link STICKER tab is an
+  ordinary J-Link tab (`sticker`, console target `app`) with the pages Console and Flash; Maintenance is the Flash
+  page's maintenance section (the existing layout). `FlashViewModel::kindAllowed`: a tab whose console target is an
+  STM32 has only the STM32 card (it showed the CHESTER Application and LTE cards before).
+- **C2** The card "STICKER firmware" (`kinds()`): `FirmwareSourceViewModel` gives the STM32 kind the two sources of
+  the LTE / LoRaWAN cards when its target has prepared firmware - "STICKER 2.0.0 (recommended)" preselected, in
+  Expert mode also the `expertFirmware` images (`designatedChoices`, `designatedChoice`; each choice its own entry
+  of the designated map, key `app#1` / `app#2`; an alternative is reset to the recommended one outside Expert mode)
+  and "Use your own file…". The card always shows "Flashing keeps the serial number, keys and configuration of the
+  STICKER." and the link "Updating from firmware 1.4? ↗" (`updateGuideText` / `updateGuideUrl`). No "Erase the whole
+  chip first" (`eraseChipAvailable` false for a target with preserved ranges; `setEraseChip(true)` refused; the
+  flash request never sets `eraseAll` there) and no "Keep data EEPROM" (STM32WL has no data EEPROM). The download
+  of a profile without a catalog page goes through `FirmwareServices::designatedCatalog()` (a catalog without base
+  URL; the designated download needs only the cache). Wake window: `waitingForWake`, `wakeText` ("The STICKER is
+  asleep. Remove the battery and insert it again — Monitor keeps trying for 60 seconds."), `wakeCountdownText`
+  ("Still trying for 42 s"), Cancel also for a reset; the planned phases come from `plannedPhasesWithWake()`.
+  Result: "STICKER flashed with 2.0.0." for prepared firmware (own file: "Firmware flashed and verified in N s.")
+  and `resultHintText` = `operationHintText(DisconnectProbe)` on its own line.
+- **C3** Maintenance on a target with preserved ranges: [Reset] in every mode (no [Reset and halt]: the plan lists
+  Reset only), [Erase firmware (keeps identity)] in Advanced and Expert mode (`EraseScope::Code`), [Erase everything
+  (factory-blank)…] in Expert mode only. Its confirmation names Serial number, Secret key, Claim token, LoRaWAN keys,
+  Configuration, Firmware and is typed: `ConfirmDialog` got `confirmPrompt` / `typedText` / `typedAccepted` (the field
+  is cleared whenever the dialog opens); `FlashViewModel::confirm(typed)` runs only when `confirmationAccepts(typed)`
+  (the word `erase`, translatable, trimmed, case-insensitive). The invokables `eraseAll()`, `recover()`,
+  `requestConfirmation()`, `confirm()`, `setEraseChip()`, `triggerCustomAction()` and `revealRecover()` are all
+  checked in the view model: no path erases the whole chip of a STICKER in Basic or Advanced mode, and in Expert mode
+  only the typed confirmation does.
+- **C4** `sticker.legacy_firmware` offers [Update over J-Link…] in the NFC picker and in the tab's error panel
+  (`NfcPickerViewModel::readErrorActionText`, `StickerTabViewModel::errorActionText`; it replaces the panel's Retry,
+  which cannot help); the Info page has [Update firmware over J-Link…]. Both call
+  `DeviceTabViewModel::updateStickerOverJLink()` → `AppViewModel::openJLinkTab("sticker")`: a new tab on Connect via
+  J-Link with STICKER preselected (not stored as `ui/lastTransport`) and the Connect wizard opened with
+  `{"profile": "sticker"}` (`ConnectWizard::prepare`): its probe picker has STICKER preselected and its Cable step is
+  the STICKER guide (`sticker-swd-cable`). The NFC tab stays as it is.
+- **C6** No Unlock for a family whose unlock is not verified (`checkUnlockAvailable()`): `recoverAvailable()`,
+  `errorCustomActionText()` / `triggerCustomAction()` and the target.protected hand-off (`revealRecover`) offer
+  nothing there; `target.protected` already says "Unlocking this chip is not available yet; contact HARDWARIO
+  support." (A7). This also hides Unlock on the generic `stm32wle5-256k` chip (ADR-0454: "the GUI does not show
+  Unlock for such a target"); its generic [Erase chip…] is unchanged (D5).
+- Share with support stays unavailable on the J-Link STICKER tab (plan 0059 A0 guard, unchanged; tested).
+- Docs topic `DocsTopic::StickerFirmwareUpdate` (QML id `sticker-firmware-update`) in the central table.
+
+**Tests** `app/gui/tests/viewmodels/sticker_jlink_gui_test.cpp` (`StickerJLinkGui.*`: the card, the wake window and
+its Cancel, `MaintenanceActionsPerMode` - every action and invokable in Basic, Advanced and Expert mode with the fake's
+`storage` read back after each, the typed confirmation, the firmware-only erase keeping `storage`, no Unlock, the
+generic STM32WL chip, no sharing), `StickerGuiTest.LegacyFirmwareOffersTheUpdateOverJLink` /
+`InfoPageLinkOpensTheUpdateOverJLink`, `app/gui/tests/tst_sticker_jlink.qml` (card, Expert alternatives, waiting
+state, result hint, Cancel, actions per mode, typed confirmation dialog, no Unlock, Share disabled). No network: the
+prepared firmware comes from a local `HttpFixture` (test-only `HWIO_DESIGNATED_URL` / `HWIO_DESIGNATED_SHA256`, set
+before the application exists; unique bytes so the cache never serves it; the tests check the fixture's request
+count, and a download from github.com would fail the overridden SHA-256).
+
+**Deviations and mechanical choices**
+
+- The docs topic points to `sticker-nfc.md` (the STICKER page, no anchor) until the page "Updating STICKER
+  firmware" exists: a topic naming a missing page fails `DocsAnchors.EveryTopicAnchorExistsInEveryLanguage`. The
+  docs step changes that one table row.
+- The Expert alternatives are titled from the profile entries ("STICKER debug 2.0.0", "STICKER provisioning 2.0.0"),
+  not "STICKER 2.0.0 debug (console over J-Link)" as the plan's example.
+- "Keep data EEPROM" is hidden for every STM32 family without a data EEPROM (also the generic STM32WL chip), as the
+  Design section says.
+
+**Open (not decided / not done)**
+
+- D14's "This firmware has no console" for a release STICKER on the Console page and what Connect shows for a
+  release unit asleep in Stop2 were not designed here (unverified until P0.6 / P0.3); the tab behaves as any J-Link
+  tab whose target does not answer or has no RTT.
+- The Connect wizard's Power step keeps its `chester-power` illustration for STICKER (existing code; the power hint
+  text is the STICKER's).
+- C5 translations and the docs page; Phase 0 and D.
+

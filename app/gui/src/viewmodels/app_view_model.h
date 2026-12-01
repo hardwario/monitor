@@ -104,6 +104,8 @@ class AppViewModel : public QObject {
 
     Q_PROPERTY(QString version READ version CONSTANT)
     Q_PROPERTY(QString buildInfo READ buildInfo CONSTANT)
+    // ADR-0459: the number of page shortcuts registered ("page.1" … "page.<count>", at most 9).
+    Q_PROPERTY(int pageShortcutCount READ pageShortcutCount CONSTANT)
     Q_PROPERTY(QString language READ language NOTIFY languageChanged)
     Q_PROPERTY(QVariantList availableLanguages READ availableLanguages CONSTANT)
     Q_PROPERTY(QString theme READ theme WRITE setTheme NOTIFY themeChanged) // system|light|dark
@@ -280,6 +282,9 @@ public:
     Q_INVOKABLE void previousTab();
     // Selects a per-tab page of the current tab (and leaves a global page).
     Q_INVOKABLE void showPage(const QString& pageId);
+    // ADR-0459: Ctrl+N - the Nth page (1..9) the current device tab shows, in rail order.
+    Q_INVOKABLE void showPageNumber(int number);
+    [[nodiscard]] int pageShortcutCount() const noexcept { return m_pageShortcutCount; }
     // 0021 (ADR-0172): opens the Settings tab (the only global page).
     Q_INVOKABLE void openGlobalPage(const QString& pageId);
     // Closes the Settings tab.
@@ -444,8 +449,9 @@ private:
     QPointer<LanguageManager> m_languageManager;                  // non-owning, owned by main()
     QPointer<QWindow> m_window; // non-owning, owned by the QML engine
     QVariantList m_availableLanguages;
-    int m_currentTab = 0;    // a row of m_tabs (the Settings row too)
-    int m_lastDeviceTab = 0; // the device tab to return to from the Settings tab
+    int m_currentTab = 0;        // a row of m_tabs (the Settings row too)
+    int m_lastDeviceTab = 0;     // the device tab to return to from the Settings tab
+    int m_pageShortcutCount = 0; // ADR-0459: "page.1" … (at most 9)
     QString m_settingsSection;
     int m_windowWidth = 1280;
     // Plan 0052: the open content view and the tab it belongs to (m_overlayTab; or the Settings

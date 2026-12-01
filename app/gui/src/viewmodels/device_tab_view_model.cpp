@@ -216,7 +216,13 @@ void DeviceTabViewModel::createNfc() {
                         m_nfcPicker->setReadError(ErrorInfo(error));
                     }
                 },
-            .tagWait = std::chrono::milliseconds(25000)},
+            .tagWait = std::chrono::milliseconds(25000),
+            // ADR-0459: the automatic re-read never takes a reader another tab reads on.
+            .readerBusy =
+                [this](const QString& reader) {
+                    return m_context.tabUsingNfcReader &&
+                           m_context.tabUsingNfcReader(reader, this) >= 0;
+                }},
         this);
     connect(m_nfcPicker, &NfcPickerViewModel::readRequested, this, [this](const QString& reader) {
         if (!m_choosing || !isNfc()) {
@@ -367,6 +373,30 @@ bool DeviceTabViewModel::pageAvailable(const QString& pageId) const {
     }
     const PageDescriptor* page = m_context.pages->find(pageId);
     return page != nullptr && !page->global && PageRegistry::availableFor(*page, m_transport);
+}
+
+QString DeviceTabViewModel::pageAt(int number) const {
+    int position = 0;
+    for (const QString& pageId : m_pageIds) {
+        if (pageAvailable(pageId) && ++position == number) {
+            return pageId;
+        }
+    }
+    return {};
+}
+
+int DeviceTabViewModel::pageNumber(const QString& pageId) const {
+    int position = 0;
+    for (const QString& id : m_pageIds) {
+        if (!pageAvailable(id)) {
+            continue;
+        }
+        ++position;
+        if (id == pageId) {
+            return position <= 9 ? position : 0;
+        }
+    }
+    return 0;
 }
 
 // Plan 0052 (ADR-0386): the tab's wizard (a child, Qt parent ownership).
@@ -1071,6 +1101,27 @@ void DeviceTabViewModel::reconnect() {
         }
     }
     connectDevice();
+}
+
+void DeviceTabViewModel::chooseAnotherDevice() {
+    // ADR-0459: the NFC STICKER tab's [Choose another device] goes through the unsaved-changes
+    // guard (plan 0042, ADR-0456): form changes or an open alarm wizard ask first.
+    if (isBusy()) {
+        return;
+    }
+    if (const QString unsaved = unsavedChangesText(); !unsaved.isEmpty()) {
+        chooseAnotherConfirmationNeeded(unsaved); // signal
+        return;
+    }
+    chooseAnotherProbe();
+}
+
+void DeviceTabViewModel::discardAndChooseAnotherDevice() {
+    if (isBusy()) {
+        return;
+    }
+    discardUnsavedChanges(); // cancels the alarm wizard, reverts the form
+    chooseAnotherProbe();
 }
 
 QString DeviceTabViewModel::wizardOwnsDeviceText() {

@@ -3,7 +3,8 @@
 // Connect / Cancel / Disconnect (a remote support tab: Leave session / Join again, ADR-0429) and the ⋯ Advanced popover. Plan 0012: a Bluetooth tab shows the
 // device chip (name · RSSI) with the Bluetooth icon. Plan 0014: Cancel of a running AI operation.
 // Plan 0042: a STICKER tab shows its reader and the STICKER's state (StickerTabViewModel); it has
-// no Connect / Disconnect and no Advanced options.
+// no Connect / Disconnect and no Advanced options. ADR-0459: it has [Read again] and [Choose
+// another device] (unsaved configuration changes ask first: Discard / Stay).
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -146,6 +147,23 @@ Rectangle {
             Layout.fillWidth: true
         }
 
+        // ADR-0459: the NFC STICKER tab's actions.
+        HButton {
+            objectName: "stickerReadAgain"
+            visible: !bar.choosing && bar.sticker
+            text: qsTr("Read again")
+            enabled: bar.tab.sticker.canReadAgain && bar.tab.busyPage === ""
+            onClicked: bar.tab.sticker.readAgain()
+        }
+
+        HButton {
+            objectName: "stickerChooseAnother"
+            visible: !bar.choosing && bar.sticker
+            text: qsTr("Choose another device")
+            enabled: bar.tab.busyPage === ""
+            onClicked: bar.tab.chooseAnotherDevice()
+        }
+
         HButton {
             objectName: "chooseAnotherProbe"
             visible: !bar.choosing && !bar.sticker && bar.connection.canChooseAnotherProbe
@@ -208,6 +226,26 @@ Rectangle {
             checked: popover.visible
             onClicked: popover.visible ? popover.close() : popover.open()
         }
+    }
+
+    Connections {
+        target: bar.tab
+
+        function onChooseAnotherConfirmationNeeded(text: string) {
+            chooseAnotherDialog.body = text;
+            chooseAnotherDialog.open();
+        }
+    }
+
+    // ADR-0459 (plan 0042, ADR-0456): unsaved configuration changes before another device.
+    ConfirmDialog {
+        id: chooseAnotherDialog
+
+        objectName: "chooseAnotherDiscardDialog"
+        title: qsTr("Discard the changes?")
+        acceptText: qsTr("Discard")
+        rejectText: qsTr("Stay")
+        onAccepted: bar.tab.discardAndChooseAnotherDevice()
     }
 
     AdvancedPopover {

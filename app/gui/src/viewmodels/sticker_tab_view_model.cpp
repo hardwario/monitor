@@ -97,6 +97,22 @@ bool StickerTabViewModel::canRun() const {
     return m_session && m_state == Ready && m_keyed && !m_unknown && m_pending.empty();
 }
 
+bool StickerTabViewModel::canReadAgain() const {
+    if (m_retiring) {
+        return false;
+    }
+    if (!m_session) {
+        return !m_reader.isEmpty() && m_state != Reading;
+    }
+    return m_pending.empty() && !m_rechecking &&
+           (m_state == Absent || (m_state == Ready && m_basic));
+}
+
+bool StickerTabViewModel::watching() const {
+    return !m_session && m_basic && !m_reader.isEmpty() &&
+           (m_state == Absent || m_state == Stopped);
+}
+
 QString StickerTabViewModel::statusText() const {
     switch (m_state) {
     case Idle:
@@ -148,7 +164,62 @@ void StickerTabViewModel::setState(State state) {
     if (state != m_state) {
         m_state = state;
     }
+    updateWatch();
     changed(); // signal
+}
+
+void StickerTabViewModel::releaseNfc() {
+    if (m_hooks.nfc == nullptr) {
+        m_nfcHeld = false;
+        m_watchHeld = false;
+        return;
+    }
+    if (std::exchange(m_nfcHeld, false)) {
+        m_hooks.nfc->release();
+    }
+    if (std::exchange(m_watchHeld, false)) {
+        m_hooks.nfc->release();
+    }
+}
+
+void StickerTabViewModel::updateWatch() {
+    if (m_hooks.nfc == nullptr) {
+        return;
+    }
+    if (!watching()) {
+        m_armed = false;
+        if (std::exchange(m_watchHeld, false)) {
+            m_hooks.nfc->release();
+        }
+        return;
+    }
+    if (!m_watchHeld) {
+        m_watchHeld = true;
+        m_armed = false;
+        m_hooks.nfc->acquire(); // the reader snapshots while the tab watches
+    }
+    // Armed only after the reader was seen without a tag: the STICKER still lying there after a
+    // Cancel (or the other STICKER after a hand-off) is not read again.
+    const hw::pcsc::ReaderInfo* info = m_hooks.nfc->reader(toStdString(m_reader));
+    if (info != nullptr && !info->tagPresent) {
+        m_armed = true;
+    }
+}
+
+void StickerTabViewModel::tryAutomaticRead() {
+    if (!watching() || m_retiring || !m_armed || m_hooks.nfc == nullptr) {
+        return;
+    }
+    const hw::pcsc::ReaderInfo* info = m_hooks.nfc->reader(toStdString(m_reader));
+    if (info == nullptr || !info->tagPresent) {
+        return;
+    }
+    if (m_hooks.readerBusy && m_hooks.readerBusy(m_reader)) {
+        return; // another tab reads it (its operation is never interrupted)
+    }
+    m_armed = false;
+    qCInfo(lcGui) << "STICKER: a tag on" << m_reader << "- reading it again";
+    (void)openOn(m_reader, true);
 }
 
 void StickerTabViewModel::setError(std::optional<Error> error) {
@@ -156,7 +227,7 @@ void StickerTabViewModel::setError(std::optional<Error> error) {
     changed(); // signal
 }
 
-bool StickerTabViewModel::openOn(const QString& reader) {
+bool StickerTabViewModel::openOn(const QString& reader, bool automatic) {
     if (m_session) {
         dropSession(true);
     }
@@ -180,6 +251,9 @@ bool StickerTabViewModel::openOn(const QString& reader) {
     if (!created) {
         qCInfo(lcGui) << "STICKER: no session on" << reader
                       << toQString(idOf(created.error().code));
+        if (automatic) {
+            return false; // ADR-0459: the next placement tries again
+        }
         setError(created.error());
         setState(m_basic ? Stopped : Idle);
         if (m_hooks.openFailed) {
@@ -194,10 +268,16 @@ bool StickerTabViewModel::openOn(const QString& reader) {
     setState(Reading);
     qCInfo(lcGui) << "STICKER: reading on" << reader;
     track<sticker::proto::BasicInfo>(
-        m_session->open(), [this](Result<sticker::proto::BasicInfo> basic) {
+        m_session->open(), [this, automatic](Result<sticker::proto::BasicInfo> basic) {
             if (!basic) {
                 qCInfo(lcGui) << "STICKER: reading failed:" << toQString(idOf(basic.error().code));
                 dropSession(true);
+                if (automatic && m_basic &&
+                    (basic.error().code == ErrorCode::NfcTagLost ||
+                     basic.error().code == ErrorCode::NfcNoTag)) {
+                    setState(Absent); // ADR-0459: lifted again; the next placement is read
+                    return;
+                }
                 setError(basic.error());
                 setState(m_basic ? Stopped : Idle);
                 if (m_hooks.openFailed) {
@@ -225,7 +305,11 @@ void StickerTabViewModel::connectSession() {
     m_sessionState = m_session->state();
     if (m_hooks.nfc != nullptr && !m_nfcHeld) {
         m_nfcHeld = true;
-        m_hooks.nfc->acquire(); // the tag's presence (Absent)
+        if (std::exchange(m_watchHeld, false)) {
+            m_armed = false; // the watch's reference becomes the session's
+        } else {
+            m_hooks.nfc->acquire(); // the tag's presence (Absent)
+        }
     }
 }
 
@@ -316,10 +400,7 @@ std::unique_ptr<device::StickerSession> StickerTabViewModel::takeSession() {
     }
     m_session->disconnect(this);
     std::unique_ptr<device::StickerSession> session = std::move(m_session);
-    if (m_nfcHeld && m_hooks.nfc != nullptr) {
-        m_nfcHeld = false;
-        m_hooks.nfc->release();
-    }
+    keepNfcForWatch();
     m_sessionState = sticker::SessionState::Idle;
     m_error = ErrorInfo();
     setState(m_basic ? Absent : Idle);
@@ -359,11 +440,24 @@ void StickerTabViewModel::dropSession(bool deliver) {
     }
 }
 
-void StickerTabViewModel::releaseSessionState() {
-    if (m_nfcHeld && m_hooks.nfc != nullptr) {
+void StickerTabViewModel::keepNfcForWatch() {
+    // ADR-0459: a tab that keeps its STICKER watches the reader next: the session's reference
+    // goes to the watch (the reader snapshot is kept); updateWatch() releases it otherwise.
+    if (!m_nfcHeld || m_hooks.nfc == nullptr) {
         m_nfcHeld = false;
+        return;
+    }
+    m_nfcHeld = false;
+    if (m_basic && !m_reader.isEmpty() && !m_watchHeld) {
+        m_watchHeld = true;
+        m_armed = false;
+    } else {
         m_hooks.nfc->release();
     }
+}
+
+void StickerTabViewModel::releaseSessionState() {
+    keepNfcForWatch();
     m_sessionState = sticker::SessionState::Idle;
     m_rechecking = false;
     m_keyed = false;
@@ -389,7 +483,9 @@ void StickerTabViewModel::retireSession() {
                 if (m_retiring) {
                     qCInfo(lcGui) << "STICKER: the cancelled session has ended";
                     m_retiring.reset();
-                    changed(); // signal: stopping
+                    updateWatch();
+                    tryAutomaticRead(); // ADR-0459: placed again meanwhile
+                    changed();          // signal: stopping
                 }
             },
             Qt::QueuedConnection);
@@ -445,6 +541,11 @@ void StickerTabViewModel::onSessionState(int state) {
 }
 
 void StickerTabViewModel::onReaders() {
+    if (watching()) {
+        updateWatch();      // arms when the reader is seen without a tag
+        tryAutomaticRead(); // ADR-0459
+        return;
+    }
     if (!m_session || m_reader.isEmpty() || m_hooks.nfc == nullptr) {
         return;
     }
@@ -536,6 +637,7 @@ void StickerTabViewModel::cancelOperations() {
 
 void StickerTabViewModel::reset() {
     dropSession(true);
+    releaseNfc();
     m_basic.reset();
     m_name.clear();
     m_unknown = false;
@@ -549,6 +651,7 @@ void StickerTabViewModel::reset() {
 void StickerTabViewModel::shutdown() {
     m_pending.clear(); // the pages go away: no callbacks
     dropSession(false);
+    releaseNfc();
     if (m_retiring) {
         m_retiring->disconnect(this);
         m_retiring.reset(); // joins its stopped worker

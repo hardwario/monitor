@@ -264,7 +264,11 @@ Item {
         acceptText: page.model ? page.model.confirmation.acceptText ?? "" : ""
         // Plan 0058 (ADR-0407): typed on a STICKER; the view model checks the word.
         confirmPrompt: page.model ? page.model.confirmation.confirmPrompt ?? "" : ""
-        typedAccepted: page.model ? page.model.confirmationAccepts(confirmDialog.typedText) : false
+        typedAccepted: {
+            // Read so that the binding is evaluated again for every new confirmation.
+            const pending = page.model ? page.model.confirmation : null;
+            return pending !== null && page.model.confirmationAccepts(confirmDialog.typedText);
+        }
         onAccepted: page.model.confirm(confirmDialog.typedText)
     }
 
