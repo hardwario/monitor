@@ -25,7 +25,6 @@
 #include "hwio/device/session_events.h"
 #include "hwio/device/session_key.h"
 #include "hwio/diag/check.h"
-#include "hwio/diag/usb_access.h"
 #include "hwio/firmware/firmware_image.h"
 #include "hwio/firmware/program_progress.h"
 #include "hwio/hw/jlink/clock.h"
@@ -379,8 +378,8 @@ private:
         if (!m_serial) {
             bool noneListed = false;
             if (auto chosen = chooseProbe(stop, noneListed); !chosen) {
-                return std::unexpected(
-                    noProbeOr(usbAccessOr(std::move(chosen).error()), noneListed));
+                return std::unexpected(explainProbeError(std::move(chosen).error(), false,
+                                                         [noneListed] { return noneListed; }));
             }
         }
         auto info = m_probe->open(m_serial);
@@ -400,47 +399,28 @@ private:
         return {};
     }
 
-    // A failed m_probe->open(): usb.access_denied first (usbAccessOr), then a probe.not_found is
-    // refined when the library lists no probe at all (plan 0047; the open-by-serial case: the list
-    // is read again only on this failure path). With other probes listed the error stays as it is.
+    // A failed m_probe->open() (also reopenProbe()): explainProbeError(). The open-by-serial case:
+    // the list is read again only on this failure path, and only for a probe.not_found (plan
+    // 0047); with other probes listed the error stays as it is.
     [[nodiscard]] Error openError(Error error) {
-        error = usbAccessOr(std::move(error));
-        if (error.code != ErrorCode::ProbeNotFound) {
-            return error;
-        }
-        const auto probes = m_probe->list();
-        return noProbeOr(std::move(error), probes && probes->empty());
+        return explainProbeError(std::move(error), m_probe->openRejectedNetworkProbe(), [this] {
+            const auto probes = m_probe->list();
+            return probes && probes->empty();
+        });
     }
 
-    // Plan 0047 (ADR-0441): a probe.not_found with no probe listed is refined by one USB scan
-    // (probe.driver_missing or a probe.not_found with the likely cause); only then is it scanned.
-    // A usb.access_denied (usbAccessOr) has already taken precedence.
-    [[nodiscard]] Error noProbeOr(Error error, bool noneListed) {
-        if (error.code != ErrorCode::ProbeNotFound || !noneListed) {
-            return error;
-        }
+    // Plan 0047 Amendment 1: detail::explainProbeError(), the order shared with the probe tools —
+    // a network J-Link's error unchanged (R2), then usb.access_denied (ADR-0072, review V7: without
+    // access the library may not list the probe at all), then a probe.not_found with no probe
+    // listed refined by one USB scan (ADR-0441). The scanner is created on first use.
+    [[nodiscard]] Error explainProbeError(Error error, bool networkProbe,
+                                          const std::function<bool()>& noneListed) {
         if (!m_config.usbScanner) {
             m_config.usbScanner = detail::defaultUsbProbeScanner(m_config.usbSysfsRoot);
         }
-        return detail::refineNoProbe(error, *m_config.usbScanner);
-    }
-
-    // ADR-0072 (Linux): a probe that cannot be opened because this user has no access to its USB
-    // device node is reported as usb.access_denied instead of probe.open_failed, and instead of
-    // probe.not_found (review V7): without access the library may not list the probe at all.
-    [[nodiscard]] Error usbAccessOr(Error error) const {
-        if (error.code != ErrorCode::ProbeOpenFailed && error.code != ErrorCode::ProbeNotFound) {
-            return error;
-        }
-        const auto devices = diag::checkUsbAccess(m_config.usbSysfsRoot, m_config.usbDevRoot);
-        if (!devices) {
-            return error;
-        }
-        if (auto denied = diag::usbAccessDeniedError(*devices)) {
-            denied->detail += "; " + error.detail;
-            return std::move(*denied);
-        }
-        return error;
+        return detail::explainProbeError(
+            std::move(error), networkProbe, noneListed,
+            detail::usbRoots(m_config.usbSysfsRoot, m_config.usbDevRoot), m_config.usbScanner);
     }
 
     [[nodiscard]] Status attachRtt(const std::stop_token& stop) {

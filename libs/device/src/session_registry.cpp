@@ -4,7 +4,6 @@
 #include "hwio/core/json.h"
 #include "hwio/core/localized_text.h"
 #include "hwio/core/result.h"
-#include "hwio/core/usb_probe_scanner.h"
 #include "hwio/device/ble_lock.h"
 #include "hwio/device/console_file_sink.h"
 #include "hwio/device/console_session.h"
@@ -27,7 +26,6 @@
 #include <cstdint>
 #include <expected>
 #include <format>
-#include <memory>
 #include <optional>
 #include <qobject.h>
 #include <utility>
@@ -40,13 +38,15 @@ RegistryOptions RegistryOptions::defaults() {
     return RegistryOptions{.instanceRoot = jlink::JLinkLibrary::defaultInstanceRoot(),
                            .lockDirectory = ProbeLock::defaultDirectory(),
                            .consoleDirectory = ConsoleFileSink::defaultDirectory(),
-                           .usbScanner = nullptr};
+                           .usbScanner = nullptr,
+                           .usbSysfsRoot = "/sys",
+                           .usbDevRoot = "/dev"};
 }
 
 Error refineNoProbeError(const RegistryOptions& options, const Error& error) {
-    const std::shared_ptr<diag::IUsbProbeScanner> scanner =
-        options.usbScanner ? options.usbScanner : detail::defaultUsbProbeScanner("/sys");
-    return detail::refineNoProbe(error, *scanner);
+    return detail::explainProbeError(
+        error, false, [] { return true; },
+        detail::usbRoots(options.usbSysfsRoot, options.usbDevRoot), options.usbScanner);
 }
 
 SessionRegistry::SessionRegistry(RegistryOptions options) : m_options(std::move(options)) {

@@ -414,6 +414,38 @@ TEST_F(ProbeFirmwareToolsTest, AlreadyUpToDateWhenUpdatedMeanwhile) {
     EXPECT_EQ(toasts, QStringList{QStringLiteral("The J-Link firmware is already up to date.")});
 }
 
+// Plan 0060 Amendment 1 (B4, ADR-0428): an Unknown status that the library had nothing to write
+// for is not reported as "up to date" (the CLI's sentence without the serial number).
+TEST_F(ProbeFirmwareToolsTest, NothingWrittenForAnUncomparedVersionIsNotUpToDate) {
+    QStringList toasts;
+    auto vm = makeViewModel(
+        ProbeFirmwareWorker::Tools{
+            .inspect =
+                [](const auto&, const auto&, std::uint32_t serial) {
+                    auto details = outdatedDetails(serial);
+                    details->firmwareStatus = hwio::jlink::FirmwareStatus::Unknown;
+                    return details;
+                },
+            .update =
+                [](const auto&, const auto&, std::uint32_t serial) {
+                    return Result<hwio::device::FirmwareUpdate>(
+                        hwio::device::FirmwareUpdate{.serialNumber = serial,
+                                                     .before = hwio::jlink::FirmwareStatus::Current,
+                                                     .verified = false});
+                }},
+        &toasts);
+    QSignalSpy finished(vm.get(), &ProbeFirmwareViewModel::finished);
+    vm->requestForSerial(QStringLiteral("801000001"));
+    ASSERT_TRUE(waitFor([&] { return vm->state() == State::Confirm; }));
+    vm->confirm();
+    ASSERT_TRUE(waitFor([&] { return vm->state() == State::Idle; }));
+    EXPECT_EQ(toasts, QStringList{QStringLiteral("The J-Link library has no newer firmware for "
+                                                 "this J-Link (its version could not be "
+                                                 "compared).")});
+    ASSERT_EQ(finished.count(), 1);
+    EXPECT_FALSE(finished.at(0).at(0).toBool()); // nothing was updated
+}
+
 TEST_F(ProbeFirmwareToolsTest, NewerFirmwareIsNotDowngraded) {
     QStringList toasts;
     std::atomic<int> updates{0};

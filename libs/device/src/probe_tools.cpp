@@ -9,6 +9,7 @@
 #include "hwio/hw/jlink/jlink_probe.h"
 #include "hwio/hw/jlink/library_locator.h"
 #include "hwio/hw/jlink/types.h"
+#include "no_probe.h"
 
 #include <cstdint>
 #include <expected>
@@ -96,14 +97,18 @@ Result<OpenProbe> openExclusive(const RegistryOptions& options, const SessionReg
     open.lock = std::move(*lock);
     auto info = open.probe->open(chosen);
     if (!info) {
-        // Open by serial number: the list is read again only on this failure path (plan 0047);
-        // the error is refined only when no probe is listed at all.
-        if (info.error().code == ErrorCode::ProbeNotFound) {
-            if (const auto probes = open.probe->list(); probes && probes->empty()) {
-                return std::unexpected(refineNoProbeError(options, info.error()));
-            }
-        }
-        return std::unexpected(std::move(info).error());
+        // Plan 0047 Amendment 1: the order of the session worker (detail::explainProbeError()) — a
+        // network J-Link's error unchanged (R2), then usb.access_denied (R1), then, open by serial
+        // number with no probe listed at all, the USB scan (the list is read again only on this
+        // failure path).
+        jlink::JLinkProbe& probe = *open.probe;
+        return std::unexpected(detail::explainProbeError(
+            std::move(info).error(), probe.openRejectedNetworkProbe(),
+            [&probe] {
+                const auto probes = probe.list();
+                return probes && probes->empty();
+            },
+            detail::usbRoots(options.usbSysfsRoot, options.usbDevRoot), options.usbScanner));
     }
     open.info = std::move(*info);
     return open;
