@@ -9,7 +9,8 @@
 // second wizard is refused, delete via ConfirmDialog) and the footers at 960 x 600 (English; Czech
 // comes with the translations, step 6). Amendment 2026-12-01 (ADR-0459): the device bar's [Read
 // again] / [Choose another device] and the page shortcuts; plan 0058 C4: the Info page's link to
-// the update over J-Link.
+// the update over J-Link. Amendment point 8: quitting with unsaved configuration changes asks
+// (Main.qml quitDiscardDialog: Stay keeps the app and the form, Discard quits).
 import QtQuick
 import QtTest
 import HardwarioMonitor
@@ -18,6 +19,13 @@ TestCase {
     id: testCase
 
     property var window: null
+
+    SignalSpy {
+        id: quitSpy
+
+        target: AppViewModel
+        signalName: "quitRequested"
+    }
 
     // A click that is never merged with the previous one into a double click.
     function click(item) {
@@ -345,6 +353,48 @@ TestCase {
         tryVerify(() => closeDialog.opened);
         closeDialog.accept();
         tryVerify(() => tab() !== stickerTab, 5000, "Discard closes the tab");
+    }
+
+    // Plan 0042 amendment 2026-12-01 point 8: quit asks only with unsaved changes.
+    function test_quitWithUnsavedChanges() {
+        openConfig();
+        const dialog = findChild(window, "quitDiscardDialog");
+        verify(dialog !== null);
+        // No changes: quitting does not ask.
+        verify(AppViewModel.canQuit());
+        wait(50);
+        verify(!dialog.visible);
+
+        typeInto("configField_application.interval_report", "1800");
+        tryVerify(() => config().hasChanges);
+        compare(AppViewModel.canQuit(), false);
+        tryVerify(() => dialog.opened);
+        compare(dialog.title, "Quit HARDWARIO Monitor?");
+        compare(dialog.body, "The configuration has changes that are not saved to the STICKER. Discard them?");
+        compare(findChild(dialog.footer, "dialogAccept").text, "Discard");
+        compare(findChild(dialog.footer, "dialogReject").text, "Stay");
+        // Stay keeps the app and the form.
+        click(findChild(dialog.footer, "dialogReject"));
+        tryVerify(() => !dialog.visible);
+        verify(config().hasChanges);
+        compare(visibleOne("configField_application.interval_report").text, "1800");
+        compare(tab().currentPage, "sticker-config");
+
+        // Discard discards and quits (Qt.quit() of Main.qml is switched off: it would end the run).
+        const connection = findChild(window, "quitRequestedConnection");
+        verify(connection !== null);
+        quitSpy.clear();
+        connection.enabled = false;
+        try {
+            compare(AppViewModel.canQuit(), false);
+            tryVerify(() => dialog.opened);
+            click(findChild(dialog.footer, "dialogAccept"));
+            tryVerify(() => !dialog.visible);
+            compare(quitSpy.count, 1);
+            verify(!config().hasChanges);
+        } finally {
+            connection.enabled = true;
+        }
     }
 
     function test_alarmWizard() {

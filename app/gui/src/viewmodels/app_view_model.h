@@ -304,10 +304,17 @@ public:
     Q_INVOKABLE void reconnect() const;
 
     // --- quit (ADR-0043) ---
-    // false + quitConfirmationNeeded(text) while a page is busy.
+    // false + quitConfirmationNeeded(text) while a page is busy. Plan 0042 (amendment 2026-12-01
+    // point 8, ADR-0456): false + quitDiscardConfirmationNeeded(text) while a STICKER tab has
+    // unsaved configuration changes or an open alarm wizard.
     Q_INVOKABLE bool canQuit();
-    // [Cancel and quit]: cancels the operations; quitRequested when all pages have finished.
+    // [Cancel and quit]: cancels the operations; quitRequested when all pages have finished (after
+    // the unsaved-changes question, if a tab still has unsaved changes then).
     Q_INVOKABLE void cancelOperationsAndQuit();
+    // Plan 0042 (point 8): [Discard] of the unsaved-changes question on quit: discards the changes
+    // of every tab (cancels the alarm wizards, reverts the forms) and quits as canQuit() allows.
+    // [Stay] needs no call: nothing is pending.
+    Q_INVOKABLE void discardChangesAndQuit();
     // Saves the window geometry (ui/windowGeometry); tabs are not saved (ADR-0388).
     Q_INVOKABLE void saveState();
 
@@ -361,6 +368,8 @@ signals:
     // Plan 0042: [Discard] -> discardAndCloseTab(tab), [Stay] -> nothing.
     void discardConfirmationNeeded(hwio::gui::DeviceTabViewModel* tab, const QString& text);
     void quitConfirmationNeeded(const QString& text);
+    // Plan 0042 (point 8): [Discard] -> discardChangesAndQuit(), [Stay] -> nothing.
+    void quitDiscardConfirmationNeeded(const QString& text);
     void quitRequested();
     // Plan 0035: a tab changed its probe or closed, or a probe's firmware-update reservation
     // changed; the wizards' pickers re-read the scanner (the tabs' pickers are updated directly).
@@ -385,6 +394,9 @@ private:
     void updateLocatorOptions();
     void expireToast(std::uint64_t id);
     void checkQuit();
+    // Plan 0042 (point 8): the unsaved-changes question for quitting; empty when no tab has
+    // unsaved changes.
+    [[nodiscard]] QString unsavedChangesQuitText() const;
     [[nodiscard]] int tabUsingProbe(std::uint32_t serial, const DeviceTabViewModel* self) const;
     [[nodiscard]] int tabUsingBleDevice(const QString& deviceId,
                                         const DeviceTabViewModel* self) const;

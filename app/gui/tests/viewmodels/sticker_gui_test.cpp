@@ -768,6 +768,97 @@ TEST_F(StickerGuiTest, ConfigGuardAsksOnReadPageSwitchAndTabClose) {
     EXPECT_LT(app().tabs()->indexOf(stickerTab), 0);
 }
 
+// Plan 0042 amendment 2026-12-01 point 8: quitting asks (Discard / Stay) while a STICKER tab has
+// unsaved configuration changes or an open alarm wizard; switching device tabs and opening
+// Settings do not ask; Stay keeps the app and the form; Discard discards and quits.
+TEST_F(StickerGuiTest, QuitAsksAboutUnsavedConfigurationChanges) {
+    StickerConfigViewModel* config = openConfig();
+    ASSERT_NE(config, nullptr);
+    QSignalSpy asked(&app(), &AppViewModel::quitDiscardConfirmationNeeded);
+    QSignalSpy busyAsked(&app(), &AppViewModel::quitConfirmationNeeded);
+    QSignalSpy quit(&app(), &AppViewModel::quitRequested);
+    QSignalSpy tabAsked(&app(), &AppViewModel::discardConfirmationNeeded);
+    QSignalSpy pageAsked(config, &StickerConfigViewModel::discardConfirmationNeeded);
+
+    // Nothing unsaved: quitting does not ask.
+    EXPECT_TRUE(app().canQuit());
+    EXPECT_EQ(asked.count(), 0);
+
+    setText(config->measurement(), "interval_report", QStringLiteral("1800"));
+    ASSERT_TRUE(config->hasChanges());
+    EXPECT_FALSE(app().canQuit());
+    ASSERT_EQ(asked.count(), 1);
+    EXPECT_EQ(asked.at(0).at(0).toString(), config->unsavedText());
+    EXPECT_EQ(busyAsked.count(), 0);
+    // Stay: nothing pending, the form keeps its change.
+    hwio::gui::test::spin(50ms);
+    EXPECT_EQ(quit.count(), 0);
+    EXPECT_TRUE(config->hasChanges());
+
+    // Switching device tabs and opening Settings do not ask; the form is kept.
+    DeviceTabViewModel* stickerTab = &tab();
+    ASSERT_NE(app().appendTab(), nullptr);
+    app().nextTab();
+    EXPECT_NE(&tab(), stickerTab);
+    app().openSettings();
+    app().closeSettings();
+    app().setCurrentTab(app().tabs()->indexOf(stickerTab));
+    EXPECT_EQ(&tab(), stickerTab);
+    EXPECT_EQ(tabAsked.count(), 0);
+    EXPECT_EQ(pageAsked.count(), 0);
+    EXPECT_EQ(asked.count(), 1);
+    EXPECT_TRUE(config->hasChanges());
+
+    // Discard: the changes are discarded and the app quits.
+    app().discardChangesAndQuit();
+    EXPECT_EQ(quit.count(), 1);
+    EXPECT_FALSE(config->hasChanges());
+    EXPECT_TRUE(app().canQuit());
+
+    // An open alarm wizard alone counts; Discard cancels it.
+    ASSERT_TRUE(startAlarm({{QStringLiteral("mode"), QStringLiteral("add")}}));
+    EXPECT_FALSE(app().canQuit());
+    ASSERT_EQ(asked.count(), 2);
+    EXPECT_EQ(asked.at(1).at(0).toString(),
+              QStringLiteral("An alarm is being edited and is not in the configuration yet. "
+                             "Discard it?"));
+    EXPECT_TRUE(tab().wizard()->isOpen()); // Stay
+    app().discardChangesAndQuit();
+    EXPECT_FALSE(tab().wizard()->isOpen());
+    EXPECT_EQ(quit.count(), 2);
+}
+
+// Point 8: [Cancel and quit] of a busy STICKER tab still asks about its unsaved changes once the
+// operation has ended (the quit is not pending after Stay).
+TEST_F(StickerGuiTest, CancelAndQuitStillAsksAboutUnsavedChanges) {
+    StickerConfigViewModel* config = openConfig();
+    ASSERT_NE(config, nullptr);
+    auto* commands = qobject_cast<StickerCommandsViewModel*>(
+        tab().pageViewModel(QStringLiteral("sticker-commands")));
+    ASSERT_NE(commands, nullptr);
+    ASSERT_TRUE(waitFor([&] { return commands->canRun(); }, readWait));
+    setText(config->measurement(), "interval_report", QStringLiteral("1800"));
+    QSignalSpy asked(&app(), &AppViewModel::quitDiscardConfirmationNeeded);
+    QSignalSpy busyAsked(&app(), &AppViewModel::quitConfirmationNeeded);
+    QSignalSpy quit(&app(), &AppViewModel::quitRequested);
+
+    ASSERT_TRUE(commands->run(QStringLiteral("reboot")));
+    ASSERT_TRUE(tab().isBusy());
+    EXPECT_FALSE(app().canQuit());
+    EXPECT_EQ(busyAsked.count(), 1);
+    EXPECT_EQ(asked.count(), 0);
+    app().cancelOperationsAndQuit();
+    ASSERT_TRUE(waitFor([&] { return !tab().isBusy(); }, readWait));
+    ASSERT_TRUE(waitFor([&] { return asked.count() == 1; }));
+    EXPECT_EQ(quit.count(), 0);
+    EXPECT_TRUE(config->hasChanges());
+    // Stay: a later finish of anything does not quit.
+    hwio::gui::test::spin(100ms);
+    EXPECT_EQ(quit.count(), 0);
+    app().discardChangesAndQuit();
+    EXPECT_EQ(quit.count(), 1);
+}
+
 TEST_F(StickerGuiTest, ConfigHistoryChannelsAndCoverage) {
     StickerConfigViewModel* config = openConfig();
     ASSERT_NE(config, nullptr);

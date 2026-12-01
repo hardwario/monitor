@@ -1366,6 +1366,12 @@ bool AppViewModel::canQuit() {
             return false;
         }
     }
+    // Plan 0042 (amendment 2026-12-01 point 8): unsaved STICKER configuration changes ask on quit
+    // only (switching tabs and opening Settings keep the form and do not ask).
+    if (const QString unsaved = unsavedChangesQuitText(); !unsaved.isEmpty()) {
+        quitDiscardConfirmationNeeded(unsaved); // signal
+        return false;
+    }
     saveState();
     return true;
 }
@@ -1376,6 +1382,34 @@ void AppViewModel::cancelOperationsAndQuit() {
         m_tabs->at(i)->cancelBusy(false);
     }
     checkQuit();
+}
+
+void AppViewModel::discardChangesAndQuit() {
+    for (int i = 0; i < m_tabs->count(); ++i) {
+        m_tabs->at(i)->discardUnsavedChanges(); // cancels the alarm wizard, reverts the form
+    }
+    // The normal quit path: a page that became busy meanwhile still asks.
+    if (canQuit()) {
+        quitRequested(); // signal
+    }
+}
+
+QString AppViewModel::unsavedChangesQuitText() const {
+    QString first;
+    int count = 0;
+    for (int i = 0; i < m_tabs->count(); ++i) {
+        if (const QString text = m_tabs->at(i)->unsavedChangesText(); !text.isEmpty()) {
+            if (count == 0) {
+                first = text;
+            }
+            ++count;
+        }
+    }
+    if (count > 1) {
+        return tr("Several STICKER tabs have configuration changes that are not saved. Discard "
+                  "them?");
+    }
+    return first;
 }
 
 void AppViewModel::checkQuit() {
@@ -1391,6 +1425,15 @@ void AppViewModel::checkQuit() {
         }
     }
     m_quitPending = false;
+    // Plan 0042 (point 8): a cancelled save (or another tab) can leave unsaved changes; quitting
+    // asks about them first. [Stay] leaves nothing pending.
+    if (const QString unsaved = unsavedChangesQuitText(); !unsaved.isEmpty()) {
+        if (m_probeFirmware != nullptr) {
+            m_probeFirmware->setQuitPending(false);
+        }
+        quitDiscardConfirmationNeeded(unsaved); // signal
+        return;
+    }
     saveState();
     quitRequested(); // signal
 }

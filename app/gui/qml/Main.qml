@@ -59,6 +59,18 @@ ApplicationWindow {
             discardCloseDialog.open();
         }
 
+        function onQuitDiscardConfirmationNeeded(text: string) {
+            quitDiscardDialog.body = text;
+            quitDiscardDialog.open();
+        }
+    }
+
+    // Its own Connections (objectName): the Qt Quick tests switch it off to check [Discard] of
+    // the quit question without ending the test run.
+    Connections {
+        objectName: "quitRequestedConnection"
+        target: AppViewModel
+
         function onQuitRequested() {
             Qt.quit();
         }
@@ -226,5 +238,17 @@ ApplicationWindow {
         acceptText: qsTr("Cancel and quit")
         rejectText: qsTr("Keep running")
         onAccepted: AppViewModel.cancelOperationsAndQuit()
+    }
+
+    // Plan 0042 (amendment 2026-12-01 point 8): quitting with unsaved STICKER configuration
+    // changes (or an open alarm wizard) asks; [Stay] keeps the app and the form.
+    ConfirmDialog {
+        id: quitDiscardDialog
+
+        objectName: "quitDiscardDialog"
+        title: qsTr("Quit HARDWARIO Monitor?")
+        acceptText: qsTr("Discard")
+        rejectText: qsTr("Stay")
+        onAccepted: AppViewModel.discardChangesAndQuit()
     }
 }

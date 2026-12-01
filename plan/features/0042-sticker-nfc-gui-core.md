@@ -11,7 +11,8 @@
   confirmations stay modal). Amended passages are marked "2026-11-24".
 - **Amendment 2026-12-01 — Approved (Matej Strnad, 2026-12-01):** debug tools in Expert mode instead of an "Advanced
   tools" toggle (ADR-0455); the alarm wizard's open points decided (ADR-0456); device bar, page shortcuts and automatic re-read
-  (ADR-0459). See [Amendment 2026-12-01](#amendment-2026-12-01).
+  (ADR-0459); point 8 (2026-12-01): quitting asks about unsaved configuration changes. See
+  [Amendment 2026-12-01](#amendment-2026-12-01).
 - **Depends on:** [0041](0041-sticker-nfc-backend-cli.md) (all backend operations, `StickerSession`, `KeyStore`)
 
 ## Context
@@ -179,6 +180,12 @@ None (0041 covers it).
 7. **Automatic re-read (ADR-0459):** a STICKER tab reads its STICKER when the same serial is placed on the reader
    again, also after a cancelled reading or a hand-off of its session; tests for both, and for Ctrl+1 = Info in a
    STICKER tab with CHESTER tabs unchanged.
+8. **Unsaved changes on quit (decided by Matej Strnad 2026-12-01, "Ask on quit only"; extends ADR-0456's guard, no
+   new ADR).** Quitting HARDWARIO Monitor asks Discard / Stay (the existing `ConfirmDialog` guard) when any STICKER
+   tab has unsaved configuration changes (form changes or an open alarm wizard); Discard discards them in every tab
+   and quits, Stay keeps the app and the form. Switching device tabs and opening Settings do not ask. Closes open
+   question 6 of step 5. Tests: ViewModel (quit with changes asks, Stay, Discard quits, no question without changes,
+   tab switch / Settings do not ask) and Qt Quick.
 
 ## Implementation notes (2026-12-01)
 
@@ -318,8 +325,9 @@ Open questions of step 5 (not decided; nothing implemented for them):
 5. "Another STICKER placed on the reader" (ADR-0456 guard case): with the routing of steps 1–4 another STICKER
    always goes to its own tab and the form of this tab is never replaced, so there is nothing to discard and no
    question is asked. Should the tab still ask (and what would Stay do with the other STICKER)?
-6. Quit, switching device tabs and opening Settings do not ask about unsaved configuration changes (not in the
-   plan's guard list; the form is kept while the app runs). Should quitting ask?
+6. ~~Quit, switching device tabs and opening Settings do not ask about unsaved configuration changes (not in the
+   plan's guard list; the form is kept while the app runs). Should quitting ask?~~ Decided 2026-12-01: ask on quit
+   only (amendment point 8), built.
 
 **Amendment points 5-7 (2026-12-01, third implementation agent; ADR-0459)**
 
@@ -350,6 +358,22 @@ Open questions of step 5 (not decided; nothing implemented for them):
   reader react to the same placement; whichever reads first wins (the other sees the reader in use). A STICKER read
   by a watching tab that is not its own goes to its tab or a new tab, as the routing of steps 1-4 already did for
   a tab holding a session.
+
+**Amendment point 8 (2026-12-01, fourth implementation agent)**
+
+- [x] 8. Quit with unsaved changes: `AppViewModel::canQuit()` asks after the busy check
+  (`quitDiscardConfirmationNeeded(text)`; the text is the tab's `unsavedChangesText()`, or "Several STICKER tabs
+  have configuration changes that are not saved. Discard them?" when more than one tab has changes);
+  `discardChangesAndQuit()` calls `discardUnsavedChanges()` on every tab and then quits through `canQuit()` (a busy
+  page still asks). `checkQuit()` - the quit after [Cancel and quit] or after a J-Link firmware update - asks the same
+  question before it quits, so a cancelled save never loses the form silently; Stay leaves nothing pending.
+  `Main.qml`: `ConfirmDialog` `quitDiscardDialog` ("Quit HARDWARIO Monitor?", Discard / Stay - existing texts);
+  `onQuitRequested` moved into its own `Connections` (`quitRequestedConnection`) so that the Qt Quick test can check
+  Discard without `Qt.quit()` ending the run. One new translatable string (the several-tabs text, English only).
+  The quit question does not switch to the tab with the changes (not decided; reported). The POSIX quit signals
+  (`QuitSignals`, SIGTERM / SIGINT / SIGHUP) close the window like the user, so they ask too - as they already did
+  for a busy page. Tests: `StickerGuiTest.QuitAsksAboutUnsavedConfigurationChanges`,
+  `CancelAndQuitStillAsksAboutUnsavedChanges`; `tst_sticker.qml` `test_quitWithUnsavedChanges`.
 
 **Existing tests changed** (expectations only, no test disabled): the page and section lists of
 `AppViewModelTest.PagesAndGlobalPages`, `AppViewModelTest.PageModelUpdatesTitlesOnly`,
