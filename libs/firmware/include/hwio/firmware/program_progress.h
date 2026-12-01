@@ -21,6 +21,9 @@ enum class ProgramPhase : std::uint8_t {
     Resetting,
     Unlocking, // plan 0039: STM32 RDP level 1 -> 0 (erases the chip)
     Restoring, // ADR-0057: the probe is moved back to the console target
+    // Plan 0058 (ADR-0410): the target sleeps (a release STICKER in Stop2) and the operation
+    // retries the connect once a second; done / total = elapsed / window seconds.
+    WaitingForWake,
 };
 
 struct ProgramProgress {

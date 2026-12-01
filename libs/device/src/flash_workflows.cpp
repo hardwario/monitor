@@ -142,15 +142,37 @@ Error forTarget(Error error, const DeviceProfile& profile, const TargetProfile& 
     case ErrorCode::TargetProtected:
         if (target.vendor == ChipVendor::Stm32) {
             // Plan 0039 (ADR-0276): the GUI offers Unlock…; the CLI names the command.
-            setText(error, ErrorText::Message, "hwio::device",
-                    QT_TRANSLATE_NOOP("hwio::device",
-                                      "The chip is read-out protected (RDP level 1). Unlocking "
-                                      "erases the whole chip, including its data EEPROM."));
+            if (destroysIdentity(target)) {
+                // Plan 0058 (ADR-0407): the unlock also erases the identity.
+                setText(error, ErrorText::Message, "hwio::device",
+                        QT_TRANSLATE_NOOP("hwio::device",
+                                          "This %1 is read-out protected. Unlocking erases the "
+                                          "whole chip, including its serial number, keys and "
+                                          "configuration; HARDWARIO must provision it again."),
+                        {name});
+            } else if (target.dataEeprom ||
+                       (target.stm32 && !target.stm32->dataEepromArea.empty())) {
+                setText(error, ErrorText::Message, "hwio::device",
+                        QT_TRANSLATE_NOOP("hwio::device",
+                                          "The chip is read-out protected (RDP level 1). Unlocking "
+                                          "erases the whole chip, including its data EEPROM."));
+            } else {
+                setText(error, ErrorText::Message, "hwio::device",
+                        QT_TRANSLATE_NOOP("hwio::device",
+                                          "The chip is read-out protected (RDP level 1). Unlocking "
+                                          "erases the whole chip."));
+            }
             setText(error, ErrorText::Cause, "hwio::device",
                     QT_TRANSLATE_NOOP(
                         "hwio::device",
                         "Its firmware or a programming tool set the read-out protection."));
-            if (profile.id == "stm32") {
+            if (target.stm32 && !target.stm32->unlockVerified) {
+                // ADR-0454: no unlock is offered before Phase 0 confirmed the sequence.
+                setText(error, ErrorText::Suggestion, "hwio::device",
+                        QT_TRANSLATE_NOOP("hwio::device",
+                                          "Unlocking this chip is not available yet; contact "
+                                          "HARDWARIO support."));
+            } else if (profile.id == "stm32") {
                 setText(error, ErrorText::Suggestion, "hwio::device",
                         QT_TRANSLATE_NOOP("hwio::device", "Unlock the chip (this erases it): `hwio "
                                                           "stm32 unlock --chip %1`."),
@@ -369,6 +391,28 @@ Result<jlink::ChipInfo> identifyStm32(WorkflowContext& context, jlink::ChipInfo 
     return chip;
 }
 
+// Plan 0058 (Bounds): the firmware-only erase covers at most 240 KiB.
+constexpr std::uint64_t maxFirmwareEraseBytes = 240ULL * 1024;
+
+// Plan 0058 (D11): the writable flash of `target` filled with its family's erased value, read
+// back after the firmware-only erase. The programmer's eraseCode() writes 0xFF, so only a family
+// whose erased value is 0xFF qualifies (internal.unexpected otherwise).
+Result<FirmwareImage> erasedFlashImage(const TargetProfile& target) {
+    if (!target.stm32 || target.stm32->erasedValue != 0xFF || target.flash.empty() ||
+        target.flash.size() > maxFirmwareEraseBytes) {
+        return std::unexpected(makeError(
+            ErrorCode::InternalUnexpected,
+            std::format("{}: no firmware-only erase (erased value, range 0x{:08X}-0x{:08X})",
+                        target.id, target.flash.start, target.flash.end)));
+    }
+    std::vector<Segment> segments;
+    segments.push_back(
+        Segment{.address = static_cast<std::uint32_t>(target.flash.start),
+                .data = std::vector<std::byte>(static_cast<std::size_t>(target.flash.size()),
+                                               std::byte{target.stm32->erasedValue})});
+    return FirmwareImage::fromSegments(std::move(segments));
+}
+
 // Plan 0039 (Phase 0 P0.3): after the halt of flash / erase / unlock, F_SIZE is read again when
 // the first (running) identify could not read it; a wrong size is target.wrong_chip.
 Status confirmStm32Size(WorkflowContext& context, const jlink::ChipInfo& chip) {
@@ -432,6 +476,20 @@ Result<jlink::ChipInfo> runFlash(WorkflowContext& context, const FirmwareImage& 
                                  FlashOptions options) {
     const DeviceProfile& profile = *context.profile;
     const TargetProfile& target = *context.target;
+    if (options.eraseAll && destroysIdentity(target)) {
+        // Plan 0058 (ADR-0407, D8): no "erase the whole chip first" on a target whose identity
+        // lives in its flash; a full erase is its own Expert-only operation.
+        Error error = makeError(ErrorCode::UsageInvalidArgument,
+                                std::format("{}: erase-all before flashing would erase the "
+                                            "preserved ranges",
+                                            target.id));
+        setText(error, ErrorText::Message, "hwio::device",
+                QT_TRANSLATE_NOOP("hwio::device",
+                                  "Flashing the %1 never erases the whole chip first: that would "
+                                  "erase its identity."),
+                {targetDisplayNameText(target)});
+        return std::unexpected(std::move(error));
+    }
     auto plan = planImage(profile, target, image, options.allowUicr);
     if (!plan) {
         return std::unexpected(std::move(plan).error());
@@ -503,7 +561,35 @@ Result<jlink::ChipInfo> runErase(WorkflowContext& context, EraseScope scope) {
     report(context, ProgramPhase::Erasing);
     context.cpuHalted = true; // the erase halts the CPU; nothing runs afterwards
     Status erased;
-    if (target.vendor == ChipVendor::Stm32) {
+    if (target.vendor == ChipVendor::Stm32 && !erasesWholeChip(target, scope)) {
+        // Plan 0058 (ADR-0407, D11; unverified until Phase 0 P0.5): the firmware-only erase of a
+        // target with preserved ranges programs the family's erased value (0xFF) over the
+        // writable range through the flash loader (which erases the pages that differ) and reads
+        // it back; the preserved ranges lie outside it.
+        if (Status halted = context.programmer->reset(jlink::ResetMode::Halt); !halted) {
+            return std::unexpected(forTarget(std::move(halted).error(), profile, target));
+        }
+        if (Status size = confirmStm32Size(context, *chip); !size) {
+            return std::unexpected(std::move(size).error());
+        }
+        auto blank = erasedFlashImage(target);
+        if (!blank) {
+            return std::unexpected(std::move(blank).error());
+        }
+        log(context,
+            std::format("Erasing the firmware 0x{:08X}-0x{:08X} (the preserved ranges are kept)",
+                        target.flash.start, target.flash.end));
+        auto report = context.programmer->eraseCode(target.flash, context.progress, context.stop);
+        if (!report) {
+            return std::unexpected(forTarget(std::move(report).error(), profile, target));
+        }
+        context.download = *report;
+        if (Status verified = context.programmer->verify(*blank, context.progress, context.stop);
+            !verified) {
+            return std::unexpected(forTarget(std::move(verified).error(), profile, target));
+        }
+        erased = Status{};
+    } else if (target.vendor == ChipVendor::Stm32) {
         // Plan 0039 (Phase 0 P0.5): the STM32 erase is JLINK_EraseChip, which erases flash and
         // data EEPROM (the nRF code-only erase writes 0xFF, which is not the STM32 erased state).
         if (Status halted = context.programmer->reset(jlink::ResetMode::Halt); !halted) {
@@ -695,16 +781,20 @@ Result<jlink::ChipInfo> writeRdpLevel0(WorkflowContext& context,
 
 Result<jlink::ChipInfo> runUnlock(WorkflowContext& context,
                                   const std::function<Status()>& reconnect) {
-    if (context.target->vendor != ChipVendor::Stm32) {
-        return std::unexpected(
-            makeError(ErrorCode::UsageInvalidArgument, "unlock needs an STM32 target"));
+    // ADR-0454: before the chip is touched - an unverified family (STM32WL) is never unlocked.
+    if (Status available = checkUnlockAvailable(*context.target); !available) {
+        return std::unexpected(std::move(available).error());
     }
+    // Plan 0058: only an OptionWord family (STM32L0) stores the RDP word whose complement is
+    // checked (ADR-0353); an OptrRegister family has none.
+    const bool optionWord = !context.target->stm32 ||
+                            context.target->stm32->method == jlink::Stm32OptionMethod::OptionWord;
     auto before = identifyTarget(context, true); // RDP 2 and another chip stop here
     if (!before) {
         return before;
     }
     report(context, ProgramPhase::Unlocking);
-    if (before->rdpLevel == 0 && canonicalOptionWord(before->optionWord)) {
+    if (before->rdpLevel == 0 && (!optionWord || canonicalOptionWord(before->optionWord))) {
         log(context, "Unlock: the chip is not read-out protected; nothing to do");
         return before;
     }
@@ -714,7 +804,7 @@ Result<jlink::ChipInfo> runUnlock(WorkflowContext& context,
     if (!after) {
         return after;
     }
-    if (!canonicalOptionWord(after->optionWord)) {
+    if (optionWord && !canonicalOptionWord(after->optionWord)) {
         // ADR-0353: the regression left a non-canonical word (Phase 0: 0x015500AA); rewritten
         // once at level 0, which erases nothing.
         log(context,

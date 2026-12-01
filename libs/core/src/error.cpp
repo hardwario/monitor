@@ -187,6 +187,7 @@ consteval bool isEnumerator(ErrorCode code) {
     case ErrorCode::RemoteWaitingForCustomer:
     case ErrorCode::ProbeDriverMissing:
     case ErrorCode::StickerFirmwareNotAnswering:
+    case ErrorCode::TargetUnlockNotAvailable:
         return true;
     }
     return false;
@@ -1803,6 +1804,19 @@ constexpr std::array defaultTexts{
                                          "Remove the battery, insert it again and place the "
                                          "STICKER back on the reader.",
                                          "sticker.firmware_not_answering suggestion"),
+    },
+    // Plan 0058 (ADR-0454): the STM32WL unlock is switched off until Phase 0 P0.4.
+    DefaultTexts{
+        .code = ErrorCode::TargetUnlockNotAvailable,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "Unlocking this chip is not available yet.",
+                                      "target.unlock_not_available message"),
+        .cause = QT_TRANSLATE_NOOP3("hwio::core",
+                                    "The unlock procedure for STM32WL chips has not been verified "
+                                    "on hardware.",
+                                    "target.unlock_not_available cause"),
+        .suggestion = QT_TRANSLATE_NOOP3("hwio::core", "Contact HARDWARIO support.",
+                                         "target.unlock_not_available suggestion"),
+        .wizard = std::nullopt,
     },
 };
 

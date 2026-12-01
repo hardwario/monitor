@@ -33,12 +33,14 @@ TEST(Profiles, ChesterIsRegistered) {
     EXPECT_EQ(ProfileRegistry::all().front(), chester);
 }
 
-// Plan 0041 (ADR-0345): STICKER is an NFC profile without J-Link targets.
-TEST(Profiles, StickerIsAnNfcProfileWithoutTargets) {
+// Plan 0041 (ADR-0345): STICKER is an NFC profile; plan 0058 (ADR-0405, amends ADR-0345) adds
+// the J-Link target `app` (sticker_profile_test.cpp).
+TEST(Profiles, StickerIsAnNfcProfileWithOneJLinkTarget) {
     const hwio::device::DeviceProfile* sticker = ProfileRegistry::find("sticker");
     ASSERT_NE(sticker, nullptr);
     EXPECT_EQ(ProfileRegistry::nfcProfile(), sticker);
-    EXPECT_TRUE(sticker->targets.empty());
+    ASSERT_EQ(sticker->targets.size(), 1U);
+    EXPECT_EQ(sticker->targets.front().id, "app");
     EXPECT_FALSE(sticker->ble.has_value());
     ASSERT_TRUE(sticker->nfc.has_value());
     const hwio::device::NfcProfile nfc = sticker->nfc.value_or(hwio::device::NfcProfile{});
@@ -46,7 +48,7 @@ TEST(Profiles, StickerIsAnNfcProfileWithoutTargets) {
     ASSERT_EQ(nfc.configVersions.size(), 1U);
     EXPECT_EQ(nfc.configVersions.front(), 4U);
     EXPECT_EQ(nfc.rebootWait, std::chrono::milliseconds(130000));
-    EXPECT_TRUE(hwio::device::consoleTargetId(*sticker).empty());
+    EXPECT_EQ(hwio::device::consoleTargetId(*sticker), "app"); // ADR-0233: the J-Link tab
     EXPECT_FALSE(ProfileRegistry::find("chester")->nfc.has_value());
 }
 
@@ -205,7 +207,8 @@ TEST(Profiles, ChesterLteTargetIsDeclaredWithoutConsole) {
 TEST(Profiles, EveryProfileIsConsistent) {
     for (const hwio::device::DeviceProfile* profile : ProfileRegistry::all()) {
         EXPECT_FALSE(profile->id.empty());
-        EXPECT_NE(profile->targets.empty(), !profile->nfc.has_value()) << profile->id;
+        // Plan 0058 (ADR-0405): an NFC profile may also have J-Link targets (STICKER `app`).
+        EXPECT_TRUE(!profile->targets.empty() || profile->nfc.has_value()) << profile->id;
         for (const hwio::device::TargetProfile& target : profile->targets) {
             EXPECT_FALSE(target.jlinkDevice.empty()) << target.id;
             EXPECT_FALSE(target.displayName.empty()) << target.id;
@@ -282,17 +285,28 @@ TEST(Profiles, VendorInvariants) {
             EXPECT_TRUE(target.uicr.empty()) << target.id;
             EXPECT_EQ(target.pibOffset, 0U) << target.id;
             EXPECT_EQ(target.recoverImage, hwio::device::RecoverImage::None) << target.id;
-            EXPECT_EQ(target.defaultErase, hwio::device::EraseScope::All) << target.id;
-            EXPECT_TRUE(target.rttTerminal.empty()) << target.id;
+            // Plan 0058 (ADR-0407): a target with preserved ranges (STICKER) erases only its
+            // writable range by default and may have an RTT console (debug firmware, ADR-0405).
+            const bool preserved = !target.preserved.empty();
+            EXPECT_EQ(target.defaultErase,
+                      preserved ? hwio::device::EraseScope::Code : hwio::device::EraseScope::All)
+                << target.id;
+            EXPECT_TRUE(preserved || target.rttTerminal.empty()) << target.id;
             ASSERT_EQ(target.parts.size(), 1U) << target.id;
             const hwio::device::ChipPart& part = target.parts.front();
             ASSERT_TRUE(part.stm32.has_value()) << target.id;
             EXPECT_EQ(part.part, 0U) << target.id;
             EXPECT_EQ(hwio::device::findStm32PartById(part.id), &part) << target.id;
             // The flash, EEPROM and RAM do not overlap; memory writes never reach the flash
-            // interface (ADR-0160).
+            // interface (ADR-0160). Plan 0058: the preserved ranges complete the part's flash.
+            std::uint64_t preservedBytes = 0;
+            for (const hwio::firmware::AddressRange& range : target.preserved) {
+                EXPECT_FALSE(range.overlaps(target.flash)) << target.id;
+                preservedBytes += range.size();
+            }
             EXPECT_EQ(target.flash.start, 0x08000000U) << target.id;
-            EXPECT_EQ(target.flash.size(), std::uint64_t{part.stm32->flashSizeKib} * 1024)
+            EXPECT_EQ(target.flash.size() + preservedBytes,
+                      std::uint64_t{part.stm32->flashSizeKib} * 1024)
                 << target.id;
             if (target.dataEeprom) {
                 EXPECT_FALSE(target.dataEeprom->overlaps(target.flash)) << target.id;

@@ -1,9 +1,11 @@
 #include "hwio/device/operation.h"
 
+#include "hwio/core/localized_text.h"
 #include "hwio/device/profile.h"
 
 #include <QCoreApplication>
 #include <QString>
+#include <QtTranslation>
 
 #include <array>
 #include <span>
@@ -47,6 +49,14 @@ constexpr std::array resetCross{P::SwitchingTarget, P::Connecting, P::Resetting,
 constexpr std::array readCross{P::SwitchingTarget, P::Connecting, P::Restoring};
 constexpr std::array diagnoseCross{P::SwitchingTarget, P::Connecting, P::Restoring};
 constexpr std::array unlockCross{P::SwitchingTarget, P::Connecting, P::Unlocking, P::Restoring};
+
+// Plan 0058 (ADR-0410): a target with a wake window, same target only.
+constexpr std::array flashWake{P::Connecting,  P::WaitingForWake, P::Erasing,
+                               P::Programming, P::Verifying,      P::Resetting};
+constexpr std::array eraseWake{P::Connecting, P::WaitingForWake, P::Erasing};
+constexpr std::array resetWake{P::Connecting, P::WaitingForWake, P::Resetting};
+constexpr std::array readWake{P::Connecting, P::WaitingForWake};
+constexpr std::array unlockWake{P::Connecting, P::WaitingForWake, P::Unlocking};
 
 // The cross-target or the same-target phases.
 constexpr std::span<const P> pick(bool crossTarget, std::span<const P> cross,
@@ -95,6 +105,62 @@ std::span<const ProgramPhase> plannedPhases(OperationKind kind, bool crossTarget
         return pick(crossTarget, readCross, readPhases);
     }
     return {};
+}
+
+std::span<const ProgramPhase> plannedPhasesWithWake(OperationKind kind, bool crossTarget) noexcept {
+    if (crossTarget) {
+        return plannedPhases(kind, crossTarget);
+    }
+    switch (kind) {
+    case OperationKind::Flash:
+    case OperationKind::WriteFlash:
+        return flashWake;
+    case OperationKind::EraseCode:
+    case OperationKind::EraseAll:
+        return eraseWake;
+    case OperationKind::Reset:
+        return resetWake;
+    case OperationKind::Unlock:
+        return unlockWake;
+    case OperationKind::ReadMemory:
+    case OperationKind::Halt:
+    case OperationKind::Go:
+    case OperationKind::TargetStatus:
+    case OperationKind::WriteMemory:
+    case OperationKind::ReadRegisters:
+    case OperationKind::MemoryZones:
+    case OperationKind::Identify:
+        return readWake;
+    case OperationKind::Recover:
+    case OperationKind::Modem:
+    case OperationKind::LteBundle:
+    case OperationKind::Diagnose:
+        break;
+    }
+    return plannedPhases(kind, crossTarget);
+}
+
+std::string_view operationHintId(OperationHint hint) noexcept {
+    switch (hint) {
+    case OperationHint::DisconnectProbe:
+        return "disconnectProbe";
+    }
+    return "disconnectProbe";
+}
+
+LocalizedText operationHintText(OperationHint hint, const TargetProfile& target) {
+    switch (hint) {
+    case OperationHint::DisconnectProbe:
+        break;
+    }
+    const LocalizedText name = targetDisplayNameText(target);
+    const char* source =
+        QT_TRANSLATE_NOOP("hwio::device", "Disconnect the J-Link and reinsert the battery: with "
+                                          "the probe attached the %1 cannot sleep and drains "
+                                          "its battery.");
+    return LocalizedText{
+        .translated = QCoreApplication::translate("hwio::device", source).arg(name.translated),
+        .english = QString::fromUtf8(source).arg(name.english)};
 }
 
 bool isLightOperation(OperationKind kind) noexcept {

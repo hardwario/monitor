@@ -114,6 +114,20 @@
 //       (0x1FF80000, only when unlocked) and OBL_LAUNCH (PECR bit 18: the option load, a
 //       regression to level 0 erases flash and EEPROM; the write itself fails like the reset).
 //       EraseChip erases flash and EEPROM.
+//       STM32WL (plan 0058, a STICKER): "family": "stm32wl" with
+//         "devId": 1175, "revId": 4097,             DBGMCU_IDCODE at 0xE0042000 (default 0x497)
+//         "flashKib": 256,                          flash at 0x08000000, erased 0xFF; F_SIZE at
+//                                                   0x1FFF75E0
+//         "rdp": 0 | 1 | 2,                         FLASH_OPTR byte 0 (0x58004020)
+//         "asleepUntilMs": 0,                       Stop2: JLINKARM_Connect fails until this long
+//                                                   after the first JLINKARM_Open ("the battery was
+//                                                   reinserted") ...
+//         "resetWired": false                       ... unless RESET is wired and the reset
+//                                                   strategy is the reset pin (ExecCommand
+//                                                   "SetResetType = 2": connect under reset)
+//       The FLASH interface (0x58004000) takes KEYR / OPTKEYR, SR (write 1 to clear), FLASH_OPTR
+//       (only while CR.OPTLOCK is clear) and CR.OBL_LAUNCH (the option load: a regression to
+//       RDP 0 erases the flash to 0xFF; the write fails like the reset). EraseChip fills 0xFF.
 //       "connectors": {                             plan 0033: a board with two connectors
 //         "file": "/tmp/connector",                 its text (trimmed) names the connector the
 //                                                   cable is on now; missing / unknown = "initial"
@@ -313,6 +327,20 @@ struct ChipScenario {
     // every read returns 0 until the probe is opened again.
     bool staleConnection = false;
     std::vector<std::uint8_t> eeprom;
+    // ---- STM32WL (plan 0058): FLASH 0x58004000, the L4-style option bytes ----
+    bool wl = false;
+    std::uint8_t erased = 0x00;      // STM32L0 0x00, STM32WL 0xFF
+    std::uint32_t wlCr = 0xC0000000; // LOCK | OPTLOCK
+    std::uint32_t wlSr = 0;
+    std::uint32_t wlOptr = 0x3FFFF0AA; // FLASH_OPTR as written (loaded by OBL_LAUNCH)
+    int wlKeys = 0;
+    int wlOptKeys = 0;
+    std::uint32_t wlOptrWrites = 0; // writes of FLASH_OPTR (tests: never with RDP 0xCC)
+    // Stop2 (plan 0058, ADR-0410): JLINKARM_Connect fails until this long after the first
+    // JLINKARM_Open of the library copy ("the battery was reinserted"), unless `resetWired` and the
+    // reset strategy is the reset pin (a connect under reset).
+    std::int64_t asleepUntilMs = 0;
+    bool resetWired = false;
     static constexpr std::uint32_t stm32Flash = 0x08000000;
     static constexpr std::uint32_t stm32Eeprom = 0x08080000;
     [[nodiscard]] bool stm32Protected() const { return stm32 && rdpByte != 0xAA; }
@@ -391,7 +419,7 @@ struct ChipScenario {
 
     void eraseAll() {
         if (stm32) {
-            std::ranges::fill(flash, std::uint8_t{0});
+            std::ranges::fill(flash, erased);
             std::ranges::fill(eeprom, std::uint8_t{0});
             return;
         }
@@ -401,6 +429,9 @@ struct ChipScenario {
 
     // STM32 register reads (IDCODE, F_SIZE, FLASH interface, the RDP word); nullopt = none.
     [[nodiscard]] std::optional<std::uint32_t> stm32Register(std::uint32_t address) const {
+        if (wl) {
+            return wlRegister(address);
+        }
         switch (address) {
         case 0x40015800:
             return idcode;
@@ -454,8 +485,89 @@ struct ChipScenario {
         return memoryWordAt(address);
     }
 
+    // STM32WL register reads (IDCODE, F_SIZE, the FLASH interface); nullopt = none.
+    [[nodiscard]] std::optional<std::uint32_t> wlRegister(std::uint32_t address) const {
+        switch (address) {
+        case 0xE0042000:
+            return idcode;
+        case 0x1FFF75E0:
+            return flashSizeReadable ? (0xFFFF0000U | flashKib) : 0U;
+        case 0x58004010:
+            return wlSr;
+        case 0x58004014:
+            return wlCr;
+        case 0x58004020:
+            return wlOptr;
+        default:
+            return std::nullopt;
+        }
+    }
+
+    // A 32-bit write to the STM32WL FLASH interface (plan 0058 U2: KEYR, OPTKEYR, SR, FLASH_OPTR
+    // only while OPTLOCK is clear, CR.OPTSTRT, CR.OBL_LAUNCH: the option load - a regression to
+    // RDP 0 erases the flash - and the chip resets: the write fails).
+    [[nodiscard]] std::optional<int> wlWrite(std::uint32_t address, std::uint32_t value) {
+        constexpr std::uint32_t lock = 1U << 31U;
+        constexpr std::uint32_t optLock = 1U << 30U;
+        constexpr std::uint32_t oblLaunch = 1U << 27U;
+        switch (address) {
+        case 0x58004008: { // KEYR
+            constexpr std::array keys{0x45670123U, 0xCDEF89ABU};
+            wlKeys =
+                value == keys.at(static_cast<std::size_t>(std::min(wlKeys, 1))) ? wlKeys + 1 : 0;
+            if (wlKeys == 2) {
+                wlCr &= ~lock;
+            }
+            return 0;
+        }
+        case 0x5800400C: { // OPTKEYR (after KEYR)
+            constexpr std::array keys{0x08192A3BU, 0x4C5D6E7FU};
+            wlOptKeys = value == keys.at(static_cast<std::size_t>(std::min(wlOptKeys, 1))) &&
+                                (wlCr & lock) == 0
+                            ? wlOptKeys + 1
+                            : 0;
+            if (wlOptKeys == 2) {
+                wlCr &= ~optLock;
+            }
+            return 0;
+        }
+        case 0x58004010: // SR: write 1 to clear
+            wlSr &= ~(value & 0x0000C3FAU);
+            return 0;
+        case 0x58004020: // FLASH_OPTR
+            if ((wlCr & optLock) != 0) {
+                return 0; // ignored while locked
+            }
+            ++wlOptrWrites;
+            wlOptr = value;
+            return 0;
+        case 0x58004014: // CR
+            if ((value & oblLaunch) != 0 && (wlCr & optLock) == 0) {
+                const auto loaded = static_cast<std::uint8_t>(wlOptr & 0xFFU);
+                if (rdpByte != 0xAA && loaded == 0xAA) {
+                    eraseAll(); // RDP 1 -> 0 mass-erases
+                }
+                rdpByte = loaded;
+                staleConnection = true;
+                wlCr = lock | optLock;
+                wlKeys = 0;
+                wlOptKeys = 0;
+                return -1;
+            }
+            // OPTSTRT: the option write is done at once (BSY is never set). Writing a lock bit
+            // locks again.
+            wlCr |= value & (lock | optLock);
+            return 0;
+        default:
+            return std::nullopt;
+        }
+    }
+
     // A 32-bit write to the FLASH interface or the RDP word; nullopt = not an STM32 register.
     [[nodiscard]] std::optional<int> stm32Write(std::uint32_t address, std::uint32_t value) {
+        if (wl) {
+            return wlWrite(address, value);
+        }
         switch (address) {
         case 0x4002200C: { // PEKEYR
             constexpr std::array keys{0x89ABCDEFU, 0x02030405U};
@@ -689,6 +801,27 @@ ChipScenario readChip(const QJsonObject& object) {
         const std::uint32_t low = chip.rdpByte;
         chip.optionWord = ((~low & 0xFFFFU) << 16U) | low;
     }
+    if (object.value(QStringLiteral("family")).toString() == QStringLiteral("stm32wl")) {
+        // Plan 0058: an STM32WLE5 (STICKER), flash 0x08000000 erased to 0xFF, no data EEPROM.
+        chip.stm32 = true;
+        chip.wl = true;
+        chip.erased = 0xFF;
+        chip.idcode =
+            (static_cast<std::uint32_t>(object.value(QStringLiteral("revId")).toInteger(0x1001))
+             << 16U) |
+            static_cast<std::uint32_t>(object.value(QStringLiteral("devId")).toInteger(0x497));
+        chip.flashKib =
+            static_cast<std::uint16_t>(object.value(QStringLiteral("flashKib")).toInteger(256));
+        chip.flash = std::vector<std::uint8_t>(std::size_t{chip.flashKib} * 1024, 0xFF);
+        chip.eeprom.clear();
+        chip.uicr.clear();
+        chip.flashSizeReadable = object.value(QStringLiteral("flashSizeReadable")).toBool(true);
+        chip.rdpByte = rdpByteForLevel(object.value(QStringLiteral("rdp")).toInt(0));
+        chip.wlOptr = 0x3FFFF000U | chip.rdpByte;
+        chip.optionWord = 0;
+        chip.asleepUntilMs = object.value(QStringLiteral("asleepUntilMs")).toInteger();
+        chip.resetWired = object.value(QStringLiteral("resetWired")).toBool();
+    }
     for (const QJsonValue item : object.value(QStringLiteral("memory")).toArray()) {
         const QJsonObject block = item.toObject();
         const auto address =
@@ -832,6 +965,7 @@ struct State {
     bool eraseAllRunning = false;
     std::uint32_t ctrlApReset = 0;
     std::string lastOpenError; // keeps the text returned by JLINKARM_Open alive
+    int resetType = 0;         // plan 0058: ExecCommand "SetResetType = <n>"
 
     Scenario& data() {
         if (!scenario) {
@@ -1186,6 +1320,13 @@ HWIO_FAKE_JLINK_EXPORT int JLINKARM_ExecCommand(const char* command, char* outpu
     if (command != nullptr && std::string_view(command) == "InvalidateFW") {
         State::report(s.logHandler, "Firmware invalidated");
     }
+    // Plan 0058: the reset strategy (2 = reset pin: a connect under reset reaches a sleeping
+    // chip whose RESET is wired, "resetWired").
+    constexpr std::string_view resetTypePrefix = "SetResetType = ";
+    if (command != nullptr && std::string_view(command).starts_with(resetTypePrefix)) {
+        s.resetType =
+            QString::fromLatin1(std::string_view(command).substr(resetTypePrefix.size())).toInt();
+    }
     return 0;
 }
 
@@ -1212,7 +1353,10 @@ HWIO_FAKE_JLINK_EXPORT int JLINKARM_Connect() {
         return -1;
     }
     ++s.connectCalls;
-    const bool reachable = State::reachable(*probe);
+    // Plan 0058: a STICKER in Stop2 answers only after the battery was reinserted, or under reset.
+    const bool asleep =
+        probe->chip.asleepUntilMs > s.sinceOpen() && !(probe->chip.resetWired && s.resetType == 2);
+    const bool reachable = State::reachable(*probe) && !asleep;
     if (reachable && probe->chip.stm32Protected() && probe->chip.rdpByte != 0xCC &&
         s.connectCalls > probe->connectFailures && s.vtref() >= probe->connectMinMillivolts) {
         // Phase 0 (J-Link 9.84): asked on connect; NO connects anyway.

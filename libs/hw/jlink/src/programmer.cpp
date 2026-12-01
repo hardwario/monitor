@@ -159,8 +159,11 @@ Result<ChipInfo> JLinkProgrammer::identifyStm32(const Stm32Protection& stm32) {
     if (const auto sr = m_api.readU32(stm32.flashInterface + stm32.srOffset); sr) {
         info.optionError = (*sr & stm32.optionErrorMask) != 0;
     }
-    if (const auto word = m_api.readU32(stm32.optionBytes); word) {
-        info.optionWord = *word;
+    // Plan 0058: an OptrRegister family (STM32WL) has no option word; optionWord stays 0.
+    if (stm32.method == Stm32OptionMethod::OptionWord) {
+        if (const auto word = m_api.readU32(stm32.optionBytes); word) {
+            info.optionWord = *word;
+        }
     }
     // F_SIZE may not be readable at RDP level 1 and reads 0 now and then while the CPU runs.
     std::string sizeTried;
@@ -547,6 +550,9 @@ Status JLinkProgrammer::programRdpLevel0(std::stop_token stop) {
     if (Status unlocked = unlockStm32Flash(stm32); !unlocked) {
         return unlocked;
     }
+    if (stm32.method == Stm32OptionMethod::OptrRegister) {
+        return writeOptrLevel0(stm32, *optr);
+    }
     const std::uint32_t word = stm32Level0OptionWord(*optr);
     qCInfo(log::lcFlash).noquote()
         << QStringLiteral("Unlock: writing the RDP option word 0x%1 (OPTR 0x%2)")
@@ -567,10 +573,43 @@ Status JLinkProgrammer::programRdpLevel0(std::stop_token stop) {
     return {};
 }
 
+Status JLinkProgrammer::writeOptrLevel0(const Stm32Protection& stm32, std::uint32_t optr) {
+    const std::uint32_t optrAddress = stm32.flashInterface + stm32.optrOffset;
+    const std::uint32_t crAddress = stm32.flashInterface + stm32.pecrOffset;
+    const std::uint32_t value = (optr & ~0xFFU) | stm32RdpLevel0;
+    qCInfo(log::lcFlash).noquote() << QStringLiteral("Unlock: writing FLASH_OPTR 0x%1 (was 0x%2)")
+                                          .arg(value, 8, 16, QLatin1Char('0'))
+                                          .arg(optr, 8, 16, QLatin1Char('0'));
+    if (const int written = writeStm32(optrAddress, value); written != 0) {
+        return std::unexpected(
+            stm32UnlockFailed(std::format("FLASH_OPTR write returned {}", written)));
+    }
+    const auto control = m_api.readU32(crAddress);
+    if (!control) {
+        return std::unexpected(
+            stm32UnlockFailed(std::format("FLASH_CR read returned {}", control.error())));
+    }
+    if (const int started = writeStm32(crAddress, *control | stm32.optStartMask); started != 0) {
+        return std::unexpected(
+            stm32UnlockFailed(std::format("FLASH_CR OPTSTRT write returned {}", started)));
+    }
+    // Never interrupted once started: BSY is awaited, then the reload is launched.
+    if (Status done = awaitStm32OptionWrite(stm32); !done) {
+        return done;
+    }
+    // OPTSTRT is cleared by the chip when BSY clears; it is never written a second time.
+    const std::uint32_t before = m_api.readU32(crAddress).value_or(0);
+    const int launched =
+        writeStm32(crAddress, (before & ~stm32.optStartMask) | stm32.oblLaunchMask);
+    m_api.flushMessages();
+    qCInfo(log::lcFlash) << "Unlock: option-byte reload launched (" << launched << ")";
+    return {};
+}
+
 int JLinkProgrammer::writeStm32(std::uint32_t address, std::uint32_t value) {
-    // ADR-0276: RDP level 2 is never programmed by any path (nor anything without an STM32).
-    if (!m_config.stm32 ||
-        (address == m_config.stm32->optionBytes && (value & 0xFFU) == stm32RdpLevel2)) {
+    // ADR-0276, plan 0058: RDP level 2 is never programmed by any path - neither the option word
+    // nor FLASH_OPTR (nor anything without an STM32).
+    if (!m_config.stm32 || stm32WritesRdpLevel2(*m_config.stm32, address, value)) {
         return -1;
     }
     return m_api.writeU32(address, value);
@@ -582,20 +621,25 @@ Error JLinkProgrammer::stm32UnlockFailed(std::string detail) {
 
 Status JLinkProgrammer::unlockStm32Flash(const Stm32Protection& stm32) {
     const std::uint32_t pecr = stm32.flashInterface + stm32.pecrOffset;
+    // The control register: PECR (STM32L0) or CR (an OptrRegister family, plan 0058).
+    const std::string_view controlName =
+        stm32.method == Stm32OptionMethod::OptionWord ? "FLASH_PECR" : "FLASH_CR";
     if (writeStm32(stm32.flashInterface + stm32.srOffset, stm32.errorMask) != 0) {
         return std::unexpected(stm32UnlockFailed("clearing FLASH_SR failed"));
     }
     auto control = m_api.readU32(pecr);
     if (!control) {
         return std::unexpected(
-            stm32UnlockFailed(std::format("FLASH_PECR read returned {}", control.error())));
+            stm32UnlockFailed(std::format("{} read returned {}", controlName, control.error())));
     }
     const auto writeKeys = [&](std::uint32_t offset, const std::array<std::uint32_t, 2>& keys) {
         return writeStm32(stm32.flashInterface + offset, keys[0]) == 0 &&
                writeStm32(stm32.flashInterface + offset, keys[1]) == 0;
     };
     if ((*control & stm32.peLockMask) != 0 && !writeKeys(stm32.peKeyOffset, stm32.peKeys)) {
-        return std::unexpected(stm32UnlockFailed("writing the PECR keys failed"));
+        return std::unexpected(stm32UnlockFailed(stm32.method == Stm32OptionMethod::OptionWord
+                                                     ? "writing the PECR keys failed"
+                                                     : "writing the FLASH_CR keys failed"));
     }
     if ((*control & stm32.optLockMask) != 0 && !writeKeys(stm32.optKeyOffset, stm32.optKeys)) {
         return std::unexpected(stm32UnlockFailed("writing the option-byte keys failed"));
@@ -603,8 +647,8 @@ Status JLinkProgrammer::unlockStm32Flash(const Stm32Protection& stm32) {
     control = m_api.readU32(pecr);
     if (!control || (*control & (stm32.peLockMask | stm32.optLockMask)) != 0) {
         return std::unexpected(stm32UnlockFailed(
-            control ? std::format("FLASH_PECR still locked (0x{:08X})", *control)
-                    : std::format("FLASH_PECR read returned {}", control.error())));
+            control ? std::format("{} still locked (0x{:08X})", controlName, *control)
+                    : std::format("{} read returned {}", controlName, control.error())));
     }
     return {};
 }

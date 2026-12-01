@@ -26,6 +26,8 @@ add_executable(hwio_device_tests
     probe_lock_test.cpp
     profile_test.cpp
     stm32_profile_test.cpp
+    sticker_jlink_test.cpp
+    sticker_profile_test.cpp
     scripted_api.h
     session_test_support.h
     target_session_test.cpp

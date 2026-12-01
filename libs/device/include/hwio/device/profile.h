@@ -68,6 +68,15 @@ enum class EraseScope : std::uint8_t {
     All,  // flash and UICR (the PIB is lost)
 };
 
+// Plan 0058 (ADR-0410): whether a failed connect is retried once under reset.
+enum class ConnectUnderReset : std::uint8_t {
+    Off,
+    Fallback, // one retry with the J-Link reset strategy "reset pin" (JLinkProbe)
+};
+
+// Plan 0058 (ADR-0410): the longest wake window (CLI --wait-for-wake; SessionOptions::wakeWindow).
+inline constexpr std::chrono::seconds maxWakeWindow{300};
+
 // One step of the cabling guide of a target (ADR-0077), shown by the Connect and Flash wizards
 // (plan/features/0009, 0010). Texts are English source texts in context "hwio::device"
 // (QT_TRANSLATE_NOOP), translated by the GUI; the illustration is a slot id of
@@ -176,6 +185,26 @@ struct TargetProfile {
     std::span<const std::string_view> remoteRefusedSetters = {};
     // NOLINTNEXTLINE(readability-redundant-member-init): keeps designated initializers optional
     std::span<const std::string_view> remoteRefusedCommands = {};
+    // ---- plan 0058 (ADR-0407, ADR-0410, ADR-0452, ADR-0408) ----
+    // Flash ranges that hold the device's identity (STICKER: the `storage` NVS partition with the
+    // serial number, keys and configuration). They lie outside `flash`; an image with records in
+    // them is refused (firmware.out_of_range, no override), EraseScope::Code keeps them, and a
+    // whole-chip erase or an unlock destroys them (destroysIdentity()).
+    // NOLINTNEXTLINE(readability-redundant-member-init): keeps designated initializers optional
+    std::span<const firmware::AddressRange> preserved = {};
+    // A target that sleeps without answering on SWD (a release STICKER in Stop2, ADR-0410):
+    // Fallback = one connect retry under reset after a failed connect (unverified until Phase 0
+    // P0.3); wakeRetry > 0 = then retry the connect once a second for this long
+    // (ProgramPhase::WaitingForWake; SessionOptions::wakeWindow overrides it).
+    ConnectUnderReset connectUnderReset = ConnectUnderReset::Off;
+    std::chrono::seconds wakeRetry{0};
+    // ADR-0452: MCP refuses a whole-chip erase, an unlock and a flash that erases the whole chip
+    // first on this target (the STICKER target and every generic STM32WL part).
+    bool refuseFullEraseOverMcp = false;
+    // ADR-0408 (D7): further prepared firmware of the target, offered in Expert mode only
+    // (STICKER: the debug and provisioning images of the designated release).
+    // NOLINTNEXTLINE(readability-redundant-member-init): keeps designated initializers optional
+    std::span<const firmware::DesignatedFirmware> expertFirmware = {};
 };
 
 // A URL for one UI language (ADR-0167): `language` is a BCP 47 primary language subtag ("en",
@@ -379,7 +408,23 @@ designatedFirmwareOf(const TargetProfile& target) noexcept;
 // (which then means "allow data EEPROM"); option bytes and system memory never
 // (firmware.out_of_range). Errors as above; EEPROM bytes without consent: firmware.out_of_range
 // naming the data EEPROM.
+// Plan 0058 (ADR-0407): any write that touches one of `target.preserved` is refused first
+// (firmware.out_of_range "This file would overwrite the <target>'s identity and settings", no
+// override).
 [[nodiscard]] Status checkFlashWrite(const TargetProfile& target, std::uint32_t address,
                                      std::size_t size, bool allowUicr);
+
+// Plan 0058 (ADR-0407, ADR-0452): an erase of `scope` on `target` erases the whole chip:
+// EraseScope::All, or any erase of an STM32 target without preserved ranges (plan 0039: the STM32
+// erase is JLINK_EraseChip). EraseScope::Code of a target with preserved ranges keeps them.
+[[nodiscard]] bool erasesWholeChip(const TargetProfile& target, EraseScope scope) noexcept;
+// ADR-0407: a whole-chip erase, an unlock and a flash that erases the whole chip first destroy
+// the identity of `target` (its preserved ranges); true when it has any. The GUI turns it into
+// an Expert-only typed confirmation, the CLI into a mandatory confirmation, MCP refuses them.
+[[nodiscard]] bool destroysIdentity(const TargetProfile& target) noexcept;
+// ADR-0454: usage.invalid_argument for a target that is not an STM32; target.unlock_not_available
+// for an STM32 family whose unlock sequence is not verified on hardware (Stm32Protection::
+// unlockVerified, STM32WL until Phase 0 P0.4).
+[[nodiscard]] Status checkUnlockAvailable(const TargetProfile& target);
 
 } // namespace hwio::device

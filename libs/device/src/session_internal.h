@@ -194,6 +194,8 @@ struct WorkerConfig {
     std::optional<ConsoleFileConfig> consoleFile; // nullopt = no console file
     // M6: SessionOptions::rttAddress; changed by SetRttAddressCommand (sticky).
     std::optional<std::uint32_t> rttAddress;
+    // Plan 0058: SessionOptions::wakeWindow (nullopt = the target's wakeRetry).
+    std::optional<std::chrono::seconds> wakeWindow;
     std::filesystem::path lockDirectory;
     // The nRF Util locator snapshot of open() (SessionOptions::nrfUtil or the defaults), used by a
     // modem step whose command carries no options (ADR-0114).

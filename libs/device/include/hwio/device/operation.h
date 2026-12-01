@@ -6,6 +6,7 @@
 // memory read / write with an access width, registers, memory zones and raw flash writes.
 
 #include "hwio/core/error.h"
+#include "hwio/core/localized_text.h"
 #include "hwio/core/result.h"
 #include "hwio/diag/check.h"
 #include "hwio/firmware/program_progress.h"
@@ -120,6 +121,19 @@ struct OperationProgress {
     std::chrono::milliseconds elapsed{};
 };
 
+// Plan 0058 (ADR-0410): what the user should do after a successful operation.
+enum class OperationHint : std::uint8_t {
+    // The target cannot sleep while the J-Link is attached (a STICKER drains its battery):
+    // disconnect the probe and reinsert the battery. Set after a flash of a target with a wake
+    // window (TargetProfile::wakeRetry).
+    DisconnectProbe,
+};
+
+// "disconnectProbe" (JSON).
+[[nodiscard]] std::string_view operationHintId(OperationHint hint) noexcept;
+// The hint's sentence for `target`, translated and English (ADR-0374).
+[[nodiscard]] LocalizedText operationHintText(OperationHint hint, const TargetProfile& target);
+
 struct OperationResult {
     OperationKind kind = OperationKind::Flash;
     Status status; // error incl. code/wizard; cancel -> `cancelled`
@@ -141,6 +155,8 @@ struct OperationResult {
     // LteBundle (the application step) and EraseCode; nullopt for other kinds. Its fields are
     // empty when the library's wording was not recognised.
     std::optional<DownloadReport> download = std::nullopt;
+    // Plan 0058 (ADR-0410): set on success when the user should do something afterwards.
+    std::optional<OperationHint> hint = std::nullopt;
 };
 
 struct FlashOptions {
@@ -175,6 +191,11 @@ inline constexpr std::size_t maxMemoryZones = jlink::maxMemoryZones;
 // `recoverImage`: a Recover that programs the nRF91 disable-AP-protect image (ADR-0039).
 [[nodiscard]] std::span<const ProgramPhase> plannedPhases(OperationKind kind, bool crossTarget,
                                                           bool recoverImage = false) noexcept;
+// Plan 0058 (ADR-0410): the phases of an operation on a target with a wake window
+// (TargetProfile::wakeRetry): plannedPhases() with WaitingForWake after Connecting (the phase is
+// skipped when the target answers at once). Cross-target operations keep plannedPhases().
+[[nodiscard]] std::span<const ProgramPhase> plannedPhasesWithWake(OperationKind kind,
+                                                                  bool crossTarget) noexcept;
 
 // Stable lowercase ids used in JSON: "flash", "eraseCode", "eraseAll", "recover", "modem",
 // "lteBundle", "reset", "readMemory", "diagnose"; M6: "halt", "go", "targetStatus",

@@ -26,6 +26,8 @@ std::string_view phaseId(ProgramPhase phase) noexcept {
         return "restoring";
     case ProgramPhase::Unlocking:
         return "unlocking";
+    case ProgramPhase::WaitingForWake:
+        return "waitingForWake";
     }
     return "connecting";
 }

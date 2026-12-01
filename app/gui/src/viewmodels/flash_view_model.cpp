@@ -1158,6 +1158,8 @@ QString FlashViewModel::phaseTitle(ProgramPhase phase) {
         return tr("Restoring console");
     case ProgramPhase::Unlocking:
         return tr("Unlocking");
+    case ProgramPhase::WaitingForWake:
+        return tr("Waiting for the device to wake");
     }
     return {};
 }

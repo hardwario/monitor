@@ -180,6 +180,8 @@ enum class ErrorCode : std::uint8_t {
     ProbeDriverMissing,
     // Plan 0041 addition 2026-11-24 (ADR-0413): firmware 2.0 present but not answering
     StickerFirmwareNotAnswering,
+    // Plan 0058 (ADR-0454): the RDP level 1 -> 0 sequence of the chip's family is not verified
+    TargetUnlockNotAvailable,
 };
 
 // Wizards the UI can offer to fix an error (M4). Serialized as kebab-case ids.
@@ -576,6 +578,9 @@ inline constexpr std::array errorTable{
               .category = ErrorCategory::Probe},
     ErrorInfo{.code = ErrorCode::StickerFirmwareNotAnswering,
               .id = "sticker.firmware_not_answering",
+              .category = ErrorCategory::Target},
+    ErrorInfo{.code = ErrorCode::TargetUnlockNotAvailable,
+              .id = "target.unlock_not_available",
               .category = ErrorCategory::Target},
 };
 

@@ -34,6 +34,12 @@
 //            FLASH_OPTR, complement in bits 31:16), waits for BSY and launches the option-byte
 //            reload (the chip resets; at RDP level 1 it mass-erases flash and data EEPROM). 0xCC is
 //            never written. The caller reconnects and identifies afterwards.
+//            Plan 0058 (ADR-0406), Stm32OptionMethod::OptrRegister (STM32WL, L4-style): clears the
+//            FLASH_SR error flags, unlocks FLASH_CR (KEYR) and the options (OPTKEYR), writes
+//            FLASH_OPTR with RDP 0xAA and its other bits kept, sets CR.OPTSTRT, waits for SR.BSY
+//            and sets CR.OBL_LAUNCH. The sequence is plan 0058 U2 (an L4 header and OpenOCD's
+//            stm32l4x driver), unverified on hardware until Phase 0 P0.4; the device layer does not
+//            use it for a family with unlockVerified = false (ADR-0454).
 //
 // Cancellation: `stop` is checked before a download starts and between verify chunks. The
 // buffering of one download, EndDownload, EraseChip and an ERASEALL are never interrupted (a
@@ -115,32 +121,54 @@ struct ChipInfo {
     bool optionError = false;       // FLASH_SR OPTVERR: the last option-byte load failed
 };
 
+// Plan 0058 (ADR-0406): how a family changes its read-out protection.
+enum class Stm32OptionMethod : std::uint8_t {
+    // STM32L0: the RDP option word (value | ~value << 16) at Stm32Protection::optionBytes, then
+    // PECR.OBL_LAUNCH.
+    OptionWord,
+    // STM32L4 / WL / G0: FLASH_OPTR (RDP in bits 7:0), CR.OPTSTRT, wait SR.BSY, CR.OBL_LAUNCH.
+    OptrRegister,
+};
+
 // STM32 (plan/features/0039, ADR-0279): identification addresses and the flash interface of one
 // STM32 family, data only (ADR-0032). STM32L0 values (Phase 0, ST cmsis_device_l0 /
 // stm32l0xx_hal_driver): IDCODE 0x40015800, F_SIZE 0x1FF8007C, FLASH 0x40022000 with PECR +0x04,
 // PEKEYR +0x0C, OPTKEYR +0x14, SR +0x18, OPTR +0x1C, option bytes 0x1FF80000.
+// Plan 0058 (ADR-0406): an OptrRegister family (STM32WL) uses the same fields for its L4-style
+// registers - pecrOffset = FLASH_CR, peKeyOffset = FLASH_KEYR, peKeys = the flash keys,
+// peLockMask = CR.LOCK, optLockMask = CR.OPTLOCK, oblLaunchMask = CR.OBL_LAUNCH - and has no
+// option word (optionBytes 0) and no data EEPROM (dataEepromArea empty). The L0 names are kept so
+// that the plan-0039 data and tests stay unchanged (plan 0058 A1).
 struct Stm32Protection {
-    std::string_view family;                // "STM32L0" (logs, ChipInfo::family)
+    std::string_view family;                // "STM32L0", "STM32WL" (logs, ChipInfo::family)
     std::uint32_t idcodeAddress = 0;        // DBGMCU_IDCODE
     std::uint32_t flashSizeAddress = 0;     // F_SIZE (16 bit, KiB, in the low half of the word)
     std::uint32_t flashInterface = 0;       // FLASH register base
-    std::uint32_t pecrOffset = 0;           // PECR: PELOCK, OPTLOCK, OBL_LAUNCH
-    std::uint32_t peKeyOffset = 0;          // PEKEYR
+    std::uint32_t pecrOffset = 0;           // PECR (OptrRegister: CR): locks, OBL_LAUNCH
+    std::uint32_t peKeyOffset = 0;          // PEKEYR (OptrRegister: KEYR)
     std::uint32_t optKeyOffset = 0;         // OPTKEYR
     std::uint32_t srOffset = 0;             // SR: BSY, error flags (write 1 to clear)
     std::uint32_t optrOffset = 0;           // OPTR: RDP in bits 7:0
-    std::array<std::uint32_t, 2> peKeys{};  // written to PEKEYR in order
+    std::array<std::uint32_t, 2> peKeys{};  // written to PEKEYR (KEYR) in order
     std::array<std::uint32_t, 2> optKeys{}; // written to OPTKEYR in order
-    std::uint32_t peLockMask = 0;           // PECR.PELOCK
-    std::uint32_t optLockMask = 0;          // PECR.OPTLOCK
-    std::uint32_t oblLaunchMask = 0;        // PECR.OBL_LAUNCH
+    std::uint32_t peLockMask = 0;           // PECR.PELOCK (CR.LOCK)
+    std::uint32_t optLockMask = 0;          // PECR.OPTLOCK (CR.OPTLOCK)
+    std::uint32_t oblLaunchMask = 0;        // PECR.OBL_LAUNCH (CR.OBL_LAUNCH)
     std::uint32_t busyMask = 0;             // SR.BSY
     std::uint32_t errorMask = 0;            // SR error flags cleared before an option write
     std::uint32_t optionErrorMask = 0;      // SR.OPTVERR
-    std::uint32_t optionBytes = 0;          // the RDP option word
+    std::uint32_t optionBytes = 0;          // the RDP option word (OptionWord only; else 0)
     // Where the family's data EEPROM lies (L0: 0x08080000-0x08082000), for the error text of an
-    // image with EEPROM records on a part whose EEPROM is not supported.
+    // image with EEPROM records on a part whose EEPROM is not supported. Empty: none (STM32WL).
     firmware::AddressRange dataEepromArea{};
+    // ---- plan 0058 (ADR-0406, ADR-0454) ----
+    Stm32OptionMethod method = Stm32OptionMethod::OptionWord;
+    std::uint32_t optStartMask = 0;  // CR.OPTSTRT (OptrRegister only)
+    std::uint8_t erasedValue = 0x00; // what erased flash reads (L0 0x00, WL 0xFF)
+    // ADR-0454: the RDP level 1 -> 0 sequence of this family was confirmed on hardware (L0 yes,
+    // WL not before Phase 0 P0.4). The device layer refuses the unlock otherwise
+    // (target.unlock_not_available).
+    bool unlockVerified = false;
 };
 
 // RDP byte values (ST: OB_RDP_LEVEL_0 / OB_RDP_LEVEL_2; anything else is level 1).
@@ -158,6 +186,22 @@ inline constexpr int stm32ReadAttempts = 3;
 [[nodiscard]] constexpr std::uint32_t stm32Level0OptionWord(std::uint32_t optr) noexcept {
     const std::uint32_t low = (optr & 0xFF00U) | stm32RdpLevel0;
     return ((~low & 0xFFFFU) << 16U) | low;
+}
+
+// ADR-0276, plan 0058 (ADR-0406): a 32-bit write of `value` at `address` would set RDP level 2:
+// the RDP option word (OptionWord) or FLASH_OPTR (any method) with 0xCC in bits 7:0. Every
+// programmer write to an STM32 goes through this check.
+[[nodiscard]] constexpr bool stm32WritesRdpLevel2(const Stm32Protection& stm32,
+                                                  std::uint32_t address,
+                                                  std::uint32_t value) noexcept {
+    if ((value & 0xFFU) != stm32RdpLevel2) {
+        return false;
+    }
+    const bool optionWord = stm32.method == Stm32OptionMethod::OptionWord &&
+                            stm32.optionBytes != 0 && address == stm32.optionBytes;
+    const bool optr =
+        stm32.flashInterface != 0 && address == stm32.flashInterface + stm32.optrOffset;
+    return optionWord || optr;
 }
 
 // Where an MCU family keeps its FICR and its CTRL-AP (nRF52: FICR 0x10000100/0x10000104, CTRL-AP
@@ -351,6 +395,9 @@ private:
     [[nodiscard]] Status unlockStm32Flash(const Stm32Protection& stm32);
     // programRdpLevel0: waits until FLASH_SR BSY clears (optionWriteTimeout).
     [[nodiscard]] Status awaitStm32OptionWrite(const Stm32Protection& stm32);
+    // programRdpLevel0 of an OptrRegister family (plan 0058 U2), after the flash and the options
+    // were unlocked: FLASH_OPTR with RDP 0xAA, OPTSTRT, BSY, OBL_LAUNCH.
+    [[nodiscard]] Status writeOptrLevel0(const Stm32Protection& stm32, std::uint32_t optr);
     [[nodiscard]] std::string libraryDetail(std::string detail);
     // dependency.jlink_function_missing when `function` is not exported (ADR-0151).
     [[nodiscard]] Status require(OptionalFunction function);
