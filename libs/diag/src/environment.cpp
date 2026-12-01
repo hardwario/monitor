@@ -246,7 +246,7 @@ CheckResult checkUsb(const Check& check, const EnvironmentContext& context, Shar
 }
 
 // Why the library lists no probe (plan 0047, ADR-0441): the Linux access error first (as
-// DeviceSession's usbAccessOr), then the USB scan of usb-access (or an own one when absent).
+// libs/device's explainProbeError), then the USB scan of usb-access (or an own one when absent).
 Error noProbeFound(const EnvironmentContext& context, SharedState& state) {
     if (state.usbAccessDenied) {
         return *state.usbAccessDenied;

@@ -356,6 +356,17 @@ Phase B (rc.6)
 >   skrytá). Okno „Terms of use“ u J-Link EDU měnit nebudeme (EDU se v produkci nepoužívá).
 > Podrobný postup k RTT a k resetu by se hodil.
 
+## Amendment 1 — review finding before 2.0.0-rc.6 (2026-12-01)
+
+Approved 2026-12-01, Matej Strnad: "Fix 1, 3 and 5" (findings 1 and 3 are in plan 0047, Amendment 1).
+
+- **B4 in the GUI.** `ProbeFirmwareViewModel` (`app/gui/src/viewmodels/probe_firmware_view_model.cpp`) ignores
+  `FirmwareUpdate::verified`: for a J-Link whose version cannot be compared and for which the library wrote nothing,
+  it still says "The J-Link firmware is already up to date." Fix: with `verified == false` and nothing written the
+  message is "The J-Link library has no newer firmware for this J-Link (its version could not be compared)." — the
+  CLI's sentence without the serial number; translated into cs, de, pl, sk.
+- [x] Implemented with a view-model test; translations 0 unfinished.
+
 ## Risks and open points
 
 - Items 2, 3, 5 and 12b were not reproduced (no hardware in this triage).

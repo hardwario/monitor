@@ -18,6 +18,7 @@
 #include <QStringList>
 #include <QStringLiteral>
 #include <QtContainerFwd>
+#include <QtSystemDetection>
 
 #include <gtest/gtest.h>
 
@@ -196,6 +197,12 @@ TEST_F(FakeJLinkCli, JLinkListWithoutProbesButConnectedDevice) {
         ASSERT_TRUE(file.open(QIODevice::WriteOnly));
         file.write(QByteArray(value) + "\n");
     }
+    // Plan 0047 Amendment 1 (R1): its device node in the sibling "dev" tree, readable and
+    // writable (otherwise the access check reports usb.access_denied first).
+    ASSERT_TRUE(QDir().mkpath(home() + QStringLiteral("/dev/bus/usb/001")));
+    QFile node(home() + QStringLiteral("/dev/bus/usb/001/004"));
+    ASSERT_TRUE(node.open(QIODevice::WriteOnly));
+    node.close();
     const RunResult result =
         hwio({QStringLiteral("--json"), QStringLiteral("jlink"), QStringLiteral("list")});
     EXPECT_EQ(result.exitCode, 0);
@@ -206,6 +213,49 @@ TEST_F(FakeJLinkCli, JLinkListWithoutProbesButConnectedDevice) {
                     .toString()
                     .contains(QStringLiteral("connected, but the J-Link Software does not list")))
         << result.out;
+}
+
+// Plan 0047 Amendment 1 (R1): a J-Link USB device whose node this user cannot open is
+// usb.access_denied in `jlink list` and `jlink info` too (as in a session), not the refined
+// probe.not_found "connected, but the J-Link Software does not list it" (Linux only: the access
+// check; the node is missing in the private "dev" tree, which is not accessible also for root).
+TEST_F(FakeJLinkCli, JLinkListAndInfoWithoutUsbAccess) {
+#ifndef HWIO_TEST_OVERRIDES
+    GTEST_SKIP() << "needs HWIO_TEST_OVERRIDES (HWIO_TEST_USB_SYSFS_ROOT)";
+#endif
+#ifndef Q_OS_LINUX
+    GTEST_SKIP() << "the USB access check runs on Linux only (ADR-0072)";
+#endif
+    useScenario(R"({"probes": []})");
+    const QString device = home() + QStringLiteral("/sys/bus/usb/devices/1-4");
+    ASSERT_TRUE(QDir().mkpath(device));
+    for (const auto& [name, value] : {std::pair{"idVendor", "1366"}, std::pair{"idProduct", "0105"},
+                                      std::pair{"busnum", "1"}, std::pair{"devnum", "4"}}) {
+        QFile file(device + QStringLiteral("/") + QString::fromLatin1(name));
+        ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+        file.write(QByteArray(value) + "\n");
+    }
+
+    const RunResult list =
+        hwio({QStringLiteral("--json"), QStringLiteral("jlink"), QStringLiteral("list")});
+    EXPECT_EQ(list.exitCode, 0); // plan 0047 D6: listing nothing is not a failure
+    const QJsonObject noProbe =
+        data(envelopes(list.out).at(0)).value(QStringLiteral("noProbe")).toObject();
+    EXPECT_EQ(noProbe.value(QStringLiteral("code")).toString(), QStringLiteral("usb.access_denied"))
+        << list.out;
+    EXPECT_FALSE(
+        noProbe.value(QStringLiteral("cause")).toString().contains(QStringLiteral("does not list")))
+        << list.out;
+
+    const RunResult first =
+        hwio({QStringLiteral("--json"), QStringLiteral("jlink"), QStringLiteral("info")});
+    EXPECT_NE(first.exitCode, 0);
+    EXPECT_EQ(errorCode(first), QStringLiteral("usb.access_denied")) << first.out;
+    const RunResult bySerial =
+        hwio({QStringLiteral("--json"), QStringLiteral("jlink"), QStringLiteral("info"),
+              QStringLiteral("-n"), QStringLiteral("801000002")});
+    EXPECT_NE(bySerial.exitCode, 0);
+    EXPECT_EQ(errorCode(bySerial), QStringLiteral("usb.access_denied")) << bySerial.out;
 }
 
 TEST_F(FakeJLinkCli, JLinkInfo) {

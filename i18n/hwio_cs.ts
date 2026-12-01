@@ -5605,7 +5605,7 @@
     <message>
         <location filename="../libs/device/src/ble_session.cpp" line="395"/>
         <location filename="../libs/device/src/device_session.cpp" line="91"/>
-        <location filename="../libs/device/src/device_session.cpp" line="496"/>
+        <location filename="../libs/device/src/device_session.cpp" line="500"/>
         <source>The device %1 has no target &quot;%2&quot;.</source>
         <translation>Zařízení %1 nemá cíl &quot;%2&quot;.</translation>
     </message>
@@ -5621,7 +5621,7 @@
     </message>
     <message>
         <location filename="../libs/device/src/device_session.cpp" line="98"/>
-        <location filename="../libs/device/src/device_session.cpp" line="789"/>
+        <location filename="../libs/device/src/device_session.cpp" line="793"/>
         <source>The %1 target of %2 has no console.</source>
         <translation>Cíl %1 zařízení %2 nemá konzoli.</translation>
     </message>
@@ -5636,63 +5636,63 @@
         <translation>Latence musí být mezi %1 a %2 ms.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="534"/>
+        <location filename="../libs/device/src/device_session.cpp" line="538"/>
         <location filename="../libs/device/src/flash_workflows.cpp" line="184"/>
         <source>The firmware image is empty.</source>
         <translation>Obraz firmwaru je prázdný.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="550"/>
+        <location filename="../libs/device/src/device_session.cpp" line="554"/>
         <source>The LTE bundle is incomplete.</source>
         <translation>Balíček LTE je neúplný.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="587"/>
+        <location filename="../libs/device/src/device_session.cpp" line="591"/>
         <source>No modem firmware file was given.</source>
         <translation>Nebyl zadán soubor s firmwarem modemu.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="616"/>
+        <location filename="../libs/device/src/device_session.cpp" line="620"/>
         <source>A %1 must be between 1 and %2 bytes.</source>
         <translation>%1 musí mít 1 až %2 bajtů.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="624"/>
+        <location filename="../libs/device/src/device_session.cpp" line="628"/>
         <source>With %1-bit units the address and the length must be multiples of %2.</source>
         <translation>U %1bitových jednotek musí být adresa i délka násobkem %2.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="641"/>
+        <location filename="../libs/device/src/device_session.cpp" line="645"/>
         <source>A memory read must be between 1 and %1 bytes.</source>
         <translation>Čtení paměti musí mít 1 až %1 bajtů.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="647"/>
+        <location filename="../libs/device/src/device_session.cpp" line="651"/>
         <source>memory read</source>
         <translation>Čtení paměti</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="691"/>
+        <location filename="../libs/device/src/device_session.cpp" line="695"/>
         <source>memory write</source>
         <translation>Zápis do paměti</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="728"/>
+        <location filename="../libs/device/src/device_session.cpp" line="732"/>
         <source>A flash write must be between 1 and %1 bytes.</source>
         <translation>Zápis do flash musí mít 1 až %1 bajtů.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="761"/>
+        <location filename="../libs/device/src/device_session.cpp" line="765"/>
         <source>Unknown last check &quot;%1&quot;.</source>
         <translation>Neznámá poslední kontrola „%1“.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="781"/>
+        <location filename="../libs/device/src/device_session.cpp" line="785"/>
         <source>Only a session with an open probe can be connected.</source>
         <translation>Připojit lze jen relaci s otevřeným J-Linkem.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="810"/>
+        <location filename="../libs/device/src/device_session.cpp" line="814"/>
         <source>Operation %1 is not running.</source>
         <translation>Operace %1 neprobíhá.</translation>
     </message>
@@ -5735,97 +5735,97 @@
         <translation>J-Link %1 už tato aplikace používá.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="372"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1677"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="371"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1657"/>
         <location filename="../libs/diag/src/environment.cpp" line="372"/>
         <source>The J-Link firmware is newer than the J-Link library.</source>
         <translation>Firmware J-Linku je novější než knihovna J-Link.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="459"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1962"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="439"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1942"/>
         <source>RTT buffer &quot;%1&quot; not found; the device log is not shown.</source>
         <translation>Vyrovnávací paměť RTT &quot;%1&quot; nebyla nalezena; log zařízení se nezobrazí.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="720"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1696"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="700"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1676"/>
         <source>The device has no power (%1 mV).</source>
         <translation>Zařízení nemá napájení (%1 mV).</translation>
     </message>
     <message>
         <location filename="../libs/device/src/ble_session.cpp" line="300"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="737"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="717"/>
         <source>Wait for the console to reconnect.</source>
         <translation>Počkejte, až se konzole znovu připojí.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1576"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1655"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1756"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1760"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1856"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1927"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1556"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1635"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1736"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1740"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1836"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1907"/>
         <source>Cancelled</source>
         <translation>Zrušeno</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1581"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1561"/>
         <source>Not checked</source>
         <translation>Nezkontrolováno</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1594"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1574"/>
         <source>Not checked: the time for the checks ran out</source>
         <translation>Nezkontrolováno: čas na kontroly vypršel</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1750"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1730"/>
         <source>Not measured by this J-Link</source>
         <translation>Tento J-Link napětí neměří</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1777"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1757"/>
         <source>Only the debug port answers</source>
         <translation>Odpovídá jen ladicí port</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1788"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1768"/>
         <source>Connected (SWD %1 kHz)</source>
         <translation>Připojeno (SWD %1 kHz)</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1790"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1770"/>
         <source>Connected (SWD, automatic speed)</source>
         <translation>Připojeno (SWD, automatická rychlost)</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1870"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1850"/>
         <source>%1, not protected</source>
         <translation>%1, nechráněno</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1892"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1872"/>
         <source>This MCU has no console</source>
         <translation>Tento MCU nemá konzoli</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1896"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1876"/>
         <source>Not checked: the MCU is protected</source>
         <translation>Nezkontrolováno: MCU je chráněn</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1943"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1923"/>
         <source>Found</source>
         <translation>Nalezeno</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="2238"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="2218"/>
         <source>Another program opened the J-Link after it was released.</source>
         <translation>Po uvolnění J-Linku jej otevřel jiný program.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="2241"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="2221"/>
         <source>Close the other program, then reacquire the J-Link.</source>
         <translation>Zavřete druhý program a pak J-Link znovu převezměte.</translation>
     </message>
@@ -6427,7 +6427,7 @@
 <context>
     <name>hwio::diag</name>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1618"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1598"/>
         <location filename="../libs/diag/src/check.cpp" line="236"/>
         <location filename="../libs/diag/src/environment.cpp" line="278"/>
         <source>The check &quot;%1&quot; did not finish in time.</source>
@@ -9167,7 +9167,7 @@
     </message>
     <message>
         <location filename="../app/gui/src/viewmodels/probe_firmware_view_model.cpp" line="223"/>
-        <location filename="../app/gui/src/viewmodels/probe_firmware_view_model.cpp" line="249"/>
+        <location filename="../app/gui/src/viewmodels/probe_firmware_view_model.cpp" line="253"/>
         <source>The J-Link firmware is already up to date.</source>
         <translation>Firmware J-Linku je již aktuální.</translation>
     </message>
@@ -9177,7 +9177,12 @@
         <translation>Firmware J-Linku je novější než knihovna J-Link.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/probe_firmware_view_model.cpp" line="253"/>
+        <location filename="../app/gui/src/viewmodels/probe_firmware_view_model.cpp" line="254"/>
+        <source>The J-Link library has no newer firmware for this J-Link (its version could not be compared).</source>
+        <translation>Knihovna J-Link nemá pro tento J-Link novější firmware (jeho verzi nebylo možné porovnat).</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/probe_firmware_view_model.cpp" line="259"/>
         <source>J-Link firmware updated.</source>
         <translation>Firmware J-Linku byl aktualizován.</translation>
     </message>
@@ -9926,17 +9931,17 @@ Sdílení skončí po 30 minutách bez aktivity nebo po 8 hodinách.</translatio
     </message>
     <message>
         <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="87"/>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="143"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="145"/>
         <source>No J-Link probe with serial number %1 found.</source>
         <translation>Sonda J-Link se sériovým číslem %1 nebyla nalezena.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="295"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="297"/>
         <source>The device has no power (%1 mV).</source>
         <translation>Zařízení nemá napájení (%1 mV).</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="304"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="306"/>
         <source>Could not connect to the device&apos;s %1 MCU.</source>
         <translation>K MCU %1 zařízení se nepodařilo připojit.</translation>
     </message>

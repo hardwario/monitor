@@ -67,6 +67,10 @@ public:
     // (review R22).
     [[nodiscard]] Result<ProbeInfo> open(std::optional<std::uint32_t> serialNumber,
                                          OpenMode mode = OpenMode::Normal);
+    // Plan 0047 Amendment 1 (R2): true when the last open() failed because its serial number is a
+    // network J-Link (the probe.not_found "not supported for sessions yet"); false after any other
+    // open(). libs/device never refines that error (no USB scan, no usb.access_denied).
+    [[nodiscard]] bool openRejectedNetworkProbe() const noexcept { return m_networkRejected; }
     // Closes the probe (no-op when not open).
     void close();
     // Closes the open probe and opens it again (same serial number and OpenMode, SWD again when it
@@ -145,6 +149,7 @@ private:
     std::optional<int> m_speed; // kHz; nullopt = automatic (ADR-0090)
     // The result of the network-J-Link check of a serial number (isNetworkProbe, review R22).
     std::optional<std::pair<std::uint32_t, bool>> m_networkCheck;
+    bool m_networkRejected = false; // openRejectedNetworkProbe()
 };
 
 } // namespace hwio::jlink

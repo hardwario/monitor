@@ -5595,7 +5595,7 @@
     </message>
     <message>
         <location filename="../libs/device/src/ble_session.cpp" line="300"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="737"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="717"/>
         <source>Wait for the console to reconnect.</source>
         <translation>Poczekaj, aż konsola ponownie się połączy.</translation>
     </message>
@@ -5628,7 +5628,7 @@
     <message>
         <location filename="../libs/device/src/ble_session.cpp" line="395"/>
         <location filename="../libs/device/src/device_session.cpp" line="91"/>
-        <location filename="../libs/device/src/device_session.cpp" line="496"/>
+        <location filename="../libs/device/src/device_session.cpp" line="500"/>
         <source>The device %1 has no target &quot;%2&quot;.</source>
         <translation>Urządzenie %1 nie ma celu &quot;%2&quot;.</translation>
     </message>
@@ -5649,7 +5649,7 @@
     </message>
     <message>
         <location filename="../libs/device/src/device_session.cpp" line="98"/>
-        <location filename="../libs/device/src/device_session.cpp" line="789"/>
+        <location filename="../libs/device/src/device_session.cpp" line="793"/>
         <source>The %1 target of %2 has no console.</source>
         <translation>Cel %1 urządzenia %2 nie ma konsoli.</translation>
     </message>
@@ -5669,63 +5669,63 @@
         <translation>Przy tej prędkości J-Linka konsola może nie zostać znaleziona w ciągu %1 s. Użyj auto lub co najmniej %2 kHz.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="534"/>
+        <location filename="../libs/device/src/device_session.cpp" line="538"/>
         <location filename="../libs/device/src/flash_workflows.cpp" line="184"/>
         <source>The firmware image is empty.</source>
         <translation>Obraz firmware jest pusty.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="550"/>
+        <location filename="../libs/device/src/device_session.cpp" line="554"/>
         <source>The LTE bundle is incomplete.</source>
         <translation>Pakiet LTE jest niekompletny.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="587"/>
+        <location filename="../libs/device/src/device_session.cpp" line="591"/>
         <source>No modem firmware file was given.</source>
         <translation>Nie podano pliku z firmware modemu.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="616"/>
+        <location filename="../libs/device/src/device_session.cpp" line="620"/>
         <source>A %1 must be between 1 and %2 bytes.</source>
         <translation>%1 musi mieć od 1 do %2 bajtów.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="624"/>
+        <location filename="../libs/device/src/device_session.cpp" line="628"/>
         <source>With %1-bit units the address and the length must be multiples of %2.</source>
         <translation>W przypadku jednostek %1-bitowych adres i długość muszą być wielokrotnościami %2.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="641"/>
+        <location filename="../libs/device/src/device_session.cpp" line="645"/>
         <source>A memory read must be between 1 and %1 bytes.</source>
         <translation>Odczyt pamięci musi mieć od 1 do %1 bajtów.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="647"/>
+        <location filename="../libs/device/src/device_session.cpp" line="651"/>
         <source>memory read</source>
         <translation>Odczyt pamięci</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="691"/>
+        <location filename="../libs/device/src/device_session.cpp" line="695"/>
         <source>memory write</source>
         <translation>Zapis do pamięci</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="728"/>
+        <location filename="../libs/device/src/device_session.cpp" line="732"/>
         <source>A flash write must be between 1 and %1 bytes.</source>
         <translation>Zapis do pamięci flash musi mieć od 1 do %1 bajtów.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="761"/>
+        <location filename="../libs/device/src/device_session.cpp" line="765"/>
         <source>Unknown last check &quot;%1&quot;.</source>
         <translation>Nieznane ostatnie sprawdzenie „%1”.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="781"/>
+        <location filename="../libs/device/src/device_session.cpp" line="785"/>
         <source>Only a session with an open probe can be connected.</source>
         <translation>Połączyć można tylko sesję z otwartym J-Linkiem.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="810"/>
+        <location filename="../libs/device/src/device_session.cpp" line="814"/>
         <source>Operation %1 is not running.</source>
         <translation>Operacja %1 nie jest wykonywana.</translation>
     </message>
@@ -5954,91 +5954,91 @@
         <translation>Klucz dostępu to 123456, chyba że zmieniono go podczas konfiguracji urządzenia.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="372"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1677"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="371"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1657"/>
         <location filename="../libs/diag/src/environment.cpp" line="372"/>
         <source>The J-Link firmware is newer than the J-Link library.</source>
         <translation>Firmware J-Linka jest nowszy niż biblioteka J-Link.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="459"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1962"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="439"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1942"/>
         <source>RTT buffer &quot;%1&quot; not found; the device log is not shown.</source>
         <translation>Nie znaleziono bufora RTT &quot;%1&quot;; dziennik urządzenia nie jest wyświetlany.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="720"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1696"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="700"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1676"/>
         <source>The device has no power (%1 mV).</source>
         <translation>Urządzenie nie ma zasilania (%1 mV).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1576"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1655"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1756"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1760"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1856"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1927"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1556"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1635"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1736"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1740"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1836"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1907"/>
         <source>Cancelled</source>
         <translation>Anulowano</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1581"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1561"/>
         <source>Not checked</source>
         <translation>Nie sprawdzono</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1594"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1574"/>
         <source>Not checked: the time for the checks ran out</source>
         <translation>Nie sprawdzono: skończył się czas na sprawdzenie</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1750"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1730"/>
         <source>Not measured by this J-Link</source>
         <translation>Ten J-Link nie mierzy napięcia</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1777"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1757"/>
         <source>Only the debug port answers</source>
         <translation>Odpowiada tylko port debugowania</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1788"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1768"/>
         <source>Connected (SWD %1 kHz)</source>
         <translation>Połączono (SWD %1 kHz)</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1790"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1770"/>
         <source>Connected (SWD, automatic speed)</source>
         <translation>Połączono (SWD, prędkość automatyczna)</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1870"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1850"/>
         <source>%1, not protected</source>
         <translation>%1, niezabezpieczony</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1892"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1872"/>
         <source>This MCU has no console</source>
         <translation>Ten MCU nie ma konsoli</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1896"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1876"/>
         <source>Not checked: the MCU is protected</source>
         <translation>Nie sprawdzono: MCU jest zabezpieczony</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1943"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1923"/>
         <source>Found</source>
         <translation>Znaleziono</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="2238"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="2218"/>
         <source>Another program opened the J-Link after it was released.</source>
         <translation>Po zwolnieniu J-Linka otworzył go inny program.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="2241"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="2221"/>
         <source>Close the other program, then reacquire the J-Link.</source>
         <translation>Zamknij inny program, a następnie ponownie przejmij J-Link.</translation>
     </message>
@@ -6427,7 +6427,7 @@
 <context>
     <name>hwio::diag</name>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1618"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1598"/>
         <location filename="../libs/diag/src/check.cpp" line="236"/>
         <location filename="../libs/diag/src/environment.cpp" line="278"/>
         <source>The check &quot;%1&quot; did not finish in time.</source>
@@ -9167,7 +9167,7 @@
     </message>
     <message>
         <location filename="../app/gui/src/viewmodels/probe_firmware_view_model.cpp" line="223"/>
-        <location filename="../app/gui/src/viewmodels/probe_firmware_view_model.cpp" line="249"/>
+        <location filename="../app/gui/src/viewmodels/probe_firmware_view_model.cpp" line="253"/>
         <source>The J-Link firmware is already up to date.</source>
         <translation>Firmware J-Linka jest już aktualne.</translation>
     </message>
@@ -9177,7 +9177,12 @@
         <translation>Firmware J-Linka jest nowsze niż biblioteka J-Link.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/probe_firmware_view_model.cpp" line="253"/>
+        <location filename="../app/gui/src/viewmodels/probe_firmware_view_model.cpp" line="254"/>
+        <source>The J-Link library has no newer firmware for this J-Link (its version could not be compared).</source>
+        <translation>Biblioteka J-Link nie ma nowszego firmware dla tego J-Linka (nie udało się porównać jego wersji).</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/probe_firmware_view_model.cpp" line="259"/>
         <source>J-Link firmware updated.</source>
         <translation>Zaktualizowano firmware J-Linka.</translation>
     </message>
@@ -9926,17 +9931,17 @@ Udostępnianie kończy się po 30 minutach bezczynności lub po 8 godzinach.</tr
     </message>
     <message>
         <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="87"/>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="143"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="145"/>
         <source>No J-Link probe with serial number %1 found.</source>
         <translation>Nie znaleziono programatora J-Link o numerze seryjnym %1.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="295"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="297"/>
         <source>The device has no power (%1 mV).</source>
         <translation>Urządzenie nie ma zasilania (%1 mV).</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="304"/>
+        <location filename="../libs/hw/jlink/src/jlink_probe.cpp" line="306"/>
         <source>Could not connect to the device&apos;s %1 MCU.</source>
         <translation>Nie można połączyć się z MCU %1 urządzenia.</translation>
     </message>
