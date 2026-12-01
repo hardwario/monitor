@@ -280,10 +280,13 @@ public:
     Q_INVOKABLE void previousTab();
     // Selects a per-tab page of the current tab (and leaves a global page).
     Q_INVOKABLE void showPage(const QString& pageId);
-    // 0021 (ADR-0172): opens the Settings tab (the only global page).
+    // 0021 (ADR-0172): opens the Settings tab; plan 0043 (ADR-0457): a global page is a row like
+    // Settings ("sticker-templates").
     Q_INVOKABLE void openGlobalPage(const QString& pageId);
-    // Closes the Settings tab.
+    // Closes the current global row (Settings when none is current).
     Q_INVOKABLE void closeGlobalPage();
+    // Plan 0043: closes the row of a global page.
+    Q_INVOKABLE void closeGlobal(const QString& pageId);
     // 0021 (ADR-0172): opens the Settings tab (or switches to it) and scrolls to `sectionId`
     // ("general", "console", "jlink", "nrfutil", "about"; "" = the top). The tab exists only while
     // it is open: not counted in the tab limit. Plan 0045 (ADR-0361): a section (or the row

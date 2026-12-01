@@ -11,7 +11,9 @@
 #include <QQmlEngine>
 #include <QString>
 #include <QStringLiteral>
+#include <QStringList>
 #include <QVariant>
+#include <QtCore/qttranslation.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -26,18 +28,23 @@ int DeviceTabListModel::rowCount(const QModelIndex& parent) const {
 }
 
 QVariant DeviceTabListModel::data(const QModelIndex& index, int role) const {
-    if (index.isValid() && index.row() == settingsRow()) {
+    if (const QString global = index.isValid() ? globalAt(index.row()) : QString();
+        !global.isEmpty()) {
+        const GlobalRow& row = m_globals.at(static_cast<std::size_t>(index.row() - count()));
         switch (role) {
         case TabRole:
             return QVariant::fromValue(static_cast<DeviceTabViewModel*>(nullptr));
         case TitleRole:
-            return QCoreApplication::translate("Pages", "Settings");
+            return QCoreApplication::translate("Pages", row.titleSourceText);
         case StateRole:
             return 0;
         case HasErrorRole:
             return false;
         case KindRole:
-            return QStringLiteral("settings");
+            return global == QLatin1String("settings") ? QStringLiteral("settings")
+                                                       : QStringLiteral("global");
+        case GlobalPageRole:
+            return global;
         default:
             return {};
         }
@@ -57,6 +64,8 @@ QVariant DeviceTabListModel::data(const QModelIndex& index, int role) const {
         return tab->hasError();
     case KindRole:
         return QStringLiteral("device");
+    case GlobalPageRole:
+        return QString();
     default:
         return {};
     }
@@ -67,32 +76,62 @@ QHash<int, QByteArray> DeviceTabListModel::roleNames() const {
             {TitleRole, "title"},
             {StateRole, "state"},
             {HasErrorRole, "hasError"},
-            {KindRole, "tabKind"}};
+            {KindRole, "tabKind"},
+            {GlobalPageRole, "globalPage"}};
 }
 
 void DeviceTabListModel::openSettings() {
-    if (m_settingsOpen) {
+    openGlobal(QStringLiteral("settings"), QT_TRANSLATE_NOOP("Pages", "Settings"));
+}
+
+void DeviceTabListModel::closeSettings() { closeGlobal(QStringLiteral("settings")); }
+
+void DeviceTabListModel::openGlobal(const QString& pageId, const char* titleSourceText) {
+    if (globalRow(pageId) >= 0 || m_globals.size() >= maxGlobalRows) {
         return;
     }
-    beginInsertRows({}, count(), count());
-    m_settingsOpen = true;
+    const int row = rowTotal();
+    beginInsertRows({}, row, row);
+    m_globals.push_back(GlobalRow{.id = pageId, .titleSourceText = titleSourceText});
     endInsertRows();
     settingsOpenChanged(); // signal
 }
 
-void DeviceTabListModel::closeSettings() {
-    if (!m_settingsOpen) {
+void DeviceTabListModel::closeGlobal(const QString& pageId) {
+    const int row = globalRow(pageId);
+    if (row < 0) {
         return;
     }
-    beginRemoveRows({}, count(), count());
-    m_settingsOpen = false;
+    beginRemoveRows({}, row, row);
+    m_globals.erase(m_globals.begin() + (row - count()));
     endRemoveRows();
     settingsOpenChanged(); // signal
 }
 
+int DeviceTabListModel::globalRow(const QString& pageId) const {
+    const auto it = std::ranges::find(m_globals, pageId, &GlobalRow::id);
+    return it == m_globals.end() ? -1 : count() + static_cast<int>(it - m_globals.begin());
+}
+
+QString DeviceTabListModel::globalAt(int row) const {
+    const int global = row - count();
+    if (global < 0 || global >= static_cast<int>(m_globals.size())) {
+        return {};
+    }
+    return m_globals.at(static_cast<std::size_t>(global)).id;
+}
+
+QStringList DeviceTabListModel::openGlobalPages() const {
+    QStringList ids;
+    for (const GlobalRow& row : m_globals) {
+        ids.append(row.id);
+    }
+    return ids;
+}
+
 void DeviceTabListModel::retranslate() {
-    if (m_settingsOpen) {
-        dataChanged(index(settingsRow()), index(settingsRow()), {TitleRole}); // signal
+    if (!m_globals.empty()) {
+        dataChanged(index(count()), index(rowTotal() - 1), {TitleRole}); // signal
     }
 }
 

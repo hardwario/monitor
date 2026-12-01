@@ -42,7 +42,9 @@ Rectangle {
                 required property DeviceTabViewModel tab
                 required property string title
                 required property string tabKind
-                readonly property bool settingsTab: tabButton.tabKind === "settings"
+                required property string globalPage
+                // Plan 0043: every global row (Settings, STICKER templates) looks like Settings.
+                readonly property bool settingsTab: tabButton.tabKind !== "device"
                 readonly property bool selected: tabButton.index === AppViewModel.currentTab
                 // Plan 0052: "Wizard: <title>" while the tab has a wizard open, else "".
                 readonly property string wizardText: !tabButton.settingsTab && tabButton.stableTab !== null
@@ -58,7 +60,8 @@ Rectangle {
                     restoreMode: Binding.RestoreNone
                 }
 
-                objectName: tabButton.settingsTab ? "settingsTab" : "deviceTab"
+                objectName: tabButton.tabKind === "settings" ? "settingsTab"
+                            : tabButton.settingsTab ? "globalTab_" + tabButton.globalPage : "deviceTab"
                 Layout.alignment: Qt.AlignBottom
                 Layout.fillWidth: true
                 Layout.minimumWidth: 96
@@ -142,7 +145,7 @@ Rectangle {
 
                     Icon {
                         visible: tabButton.settingsTab
-                        symbol: "settings"
+                        symbol: tabButton.tabKind === "settings" ? "settings" : AppViewModel.pages.icon(tabButton.globalPage)
                         size: 16
                         color: tabButton.selected ? Theme.text : Theme.textMuted
                     }

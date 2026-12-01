@@ -61,6 +61,11 @@ QUrl PageListModel::qml(const QString& pageId) const {
     return page != nullptr ? page->qml : QUrl();
 }
 
+QString PageListModel::icon(const QString& pageId) const {
+    const PageDescriptor* page = m_registry.find(pageId);
+    return page != nullptr ? page->icon : QString();
+}
+
 void PageListModel::retranslate() {
     if (rowCount() > 0) {
         dataChanged(index(0), index(rowCount() - 1), {TitleRole}); // signal
