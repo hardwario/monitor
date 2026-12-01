@@ -155,6 +155,13 @@ TEST_F(StickerTools, IdentityDestroyingCallsAreRefused) {
         QStringLiteral("stm32_flash"),
         args({{"path", QString::fromStdString(storage)}, {"address", "0x0803C000"}}), 30s);
     EXPECT_EQ(overwrite.errorCode(), "firmware.out_of_range");
+    // write_flash (the second flash-write path) and write_memory to FLASH_OPTR are refused too.
+    auto raw = harness.call(QStringLiteral("write_flash"),
+                            args({{"address", "0x0803C000"}, {"data_hex", "00000000"}}), 30s);
+    EXPECT_EQ(raw.errorCode(), "firmware.out_of_range");
+    auto optr = harness.call(QStringLiteral("write_memory"),
+                             args({{"address", "0x58004020"}, {"data_hex", "CCFFFF3F"}}), 30s);
+    EXPECT_EQ(optr.errorCode(), "target.address_out_of_range");
     EXPECT_EQ(harness.consent.requests.size(), requests);
     EXPECT_EQ(identity(harness), QString::fromLatin1(identityHex));
 }

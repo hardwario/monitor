@@ -305,6 +305,11 @@ TEST(StickerProfile, ConsoleRedaction) {
         redaction.redacted(line(Direction::In, "settings vendor-reset " + std::string(key)));
     ASSERT_TRUE(vendorReset.has_value());
     EXPECT_EQ(vendorReset.value_or("").find(key), std::string::npos);
+    // The shell's echo of a typed command (the empty prompt: no prompt before it).
+    const auto echoed =
+        redaction.redacted(line(Direction::Out, "settings vendor-reset " + std::string(key)));
+    ASSERT_TRUE(echoed.has_value());
+    EXPECT_EQ(echoed.value_or("").find(key), std::string::npos);
     EXPECT_FALSE(redaction.redacted(line(Direction::Out, "config serial-number 2159018247")));
     EXPECT_FALSE(redaction.redacted(line(Direction::Out, "Temperature: 21.5")));
 }
