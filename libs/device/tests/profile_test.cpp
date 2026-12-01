@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -28,8 +29,25 @@ TEST(Profiles, ChesterIsRegistered) {
     ASSERT_NE(chester, nullptr);
     EXPECT_EQ(chester->displayName, "CHESTER");
     EXPECT_EQ(ProfileRegistry::find("nope"), nullptr);
-    ASSERT_EQ(ProfileRegistry::all().size(), 2U); // plan 0039: + stm32
+    ASSERT_EQ(ProfileRegistry::all().size(), 3U); // plan 0039: + stm32, plan 0041: + sticker
     EXPECT_EQ(ProfileRegistry::all().front(), chester);
+}
+
+// Plan 0041 (ADR-0345): STICKER is an NFC profile without J-Link targets.
+TEST(Profiles, StickerIsAnNfcProfileWithoutTargets) {
+    const hwio::device::DeviceProfile* sticker = ProfileRegistry::find("sticker");
+    ASSERT_NE(sticker, nullptr);
+    EXPECT_EQ(ProfileRegistry::nfcProfile(), sticker);
+    EXPECT_TRUE(sticker->targets.empty());
+    EXPECT_FALSE(sticker->ble.has_value());
+    ASSERT_TRUE(sticker->nfc.has_value());
+    const hwio::device::NfcProfile nfc = sticker->nfc.value_or(hwio::device::NfcProfile{});
+    EXPECT_EQ(nfc.tagFamily, "ST25DV04K");
+    ASSERT_EQ(nfc.configVersions.size(), 1U);
+    EXPECT_EQ(nfc.configVersions.front(), 4U);
+    EXPECT_EQ(nfc.rebootWait, std::chrono::milliseconds(130000));
+    EXPECT_TRUE(hwio::device::consoleTargetId(*sticker).empty());
+    EXPECT_FALSE(ProfileRegistry::find("chester")->nfc.has_value());
 }
 
 // Plan 0028 (review round 1, R8): console file names are split at '-' (the retention's session
@@ -187,7 +205,7 @@ TEST(Profiles, ChesterLteTargetIsDeclaredWithoutConsole) {
 TEST(Profiles, EveryProfileIsConsistent) {
     for (const hwio::device::DeviceProfile* profile : ProfileRegistry::all()) {
         EXPECT_FALSE(profile->id.empty());
-        EXPECT_FALSE(profile->targets.empty()) << profile->id;
+        EXPECT_NE(profile->targets.empty(), !profile->nfc.has_value()) << profile->id;
         for (const hwio::device::TargetProfile& target : profile->targets) {
             EXPECT_FALSE(target.jlinkDevice.empty()) << target.id;
             EXPECT_FALSE(target.displayName.empty()) << target.id;

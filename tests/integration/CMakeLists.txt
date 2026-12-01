@@ -10,10 +10,13 @@
 #   HilFlash.EraseCodeKeepsThePibAndPibDecodes runs only with HWIO_HIL_APP_HEX (flashed back
 #   afterwards) or HWIO_HIL_DESTRUCTIVE=1 (the board is left without an application; plan 0060 A1)
 #   Plan 0021 phase 2 (hil_test.cpp): Hil.InfoShowAndCommandTreeThroughSilentQueries (HWIO_HIL_SN)
+#   Plan 0041 (hil_sticker_test.cpp): an NFC reader with a STICKER on FW 2.0; HWIO_HIL_NFC_READER,
+#   HWIO_HIL_STICKER_KEYS (key CSV), HWIO_HIL_DESTRUCTIVE=1 (save + restart, set-key round trip)
 # Run: ctest --preset linux-debug -L hil --output-on-failure   (with HWIO_HIL=1 exported)
 
 add_executable(hwio_hil_tests
     hil_flash_test.cpp
+    hil_sticker_test.cpp
     hil_test.cpp
     main.cpp)
 hwio_apply_target_defaults(hwio_hil_tests)

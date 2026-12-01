@@ -3,6 +3,7 @@
 #include "hwio/device/console_line.h"
 #include "hwio/device/console_session.h"
 #include "hwio/device/session_events.h"
+#include "hwio/device/session_registry.h"
 #include "hwio/mcp/server.h"
 #include "hwio/mcp/tools/device_provider.h"
 #include "remote_support.h"
@@ -52,6 +53,16 @@ std::filesystem::path ToolsContext::memoryDumpDirectory() const {
     }
     const QString cache = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
     return std::filesystem::path(cache.toStdU16String()) / "mcp";
+}
+
+hwio::device::SessionRegistry& ToolsContext::stickerRegistry() {
+    if (m_options.registry != nullptr) {
+        return *m_options.registry;
+    }
+    if (!m_stickerRegistry) {
+        m_stickerRegistry = std::make_unique<hwio::device::SessionRegistry>();
+    }
+    return *m_stickerRegistry;
 }
 
 void ToolsContext::attachServer(hwio::mcp::McpServer& server) {

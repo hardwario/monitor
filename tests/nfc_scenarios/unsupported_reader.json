@@ -1,0 +1,2 @@
+{ "description": "A reader without the PC/SC transparent exchange",
+  "readers": [ { "name": "Generic Smart Card Reader 00 00", "transparent": false, "tag": { "serial": 2162190413 } } ] }

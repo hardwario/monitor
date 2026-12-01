@@ -141,6 +141,28 @@ constexpr std::array mappings{
     // Plan 0047 (ADR-0441): a J-Link without a working USB driver; for the user the same as
     // probe.not_found (the same wizard), which an rc.4 peer receives.
     Mapping{.code = ErrorCode::ProbeDriverMissing, .baseline = "probe.not_found"},
+    // Plan 0041: STICKER over NFC is not shared in a support session; rows for completeness, the
+    // rc.4 id of the same category with the nearest meaning.
+    Mapping{.code = ErrorCode::DependencyPcscNotFound, .baseline = "dependency.jlink_not_found"},
+    Mapping{.code = ErrorCode::DependencyCryptoNotFound, .baseline = "dependency.jlink_not_found"},
+    Mapping{.code = ErrorCode::NfcNoReader, .baseline = "probe.not_found"},
+    Mapping{.code = ErrorCode::NfcReaderUnsupported, .baseline = "probe.open_failed"},
+    Mapping{.code = ErrorCode::NfcReaderInUse, .baseline = "probe.in_use_by_other_process"},
+    Mapping{.code = ErrorCode::NfcReaderFailed, .baseline = "probe.io_failed"},
+    Mapping{.code = ErrorCode::NfcNoTag, .baseline = "target.not_connected"},
+    Mapping{.code = ErrorCode::NfcTagLost, .baseline = "target.not_connected"},
+    Mapping{.code = ErrorCode::StickerNoPower, .baseline = "target.no_power"},
+    Mapping{.code = ErrorCode::StickerLegacyFirmware, .baseline = "target.wrong_family"},
+    Mapping{.code = ErrorCode::StickerUnsupportedConfigVersion, .baseline = "target.wrong_family"},
+    Mapping{.code = ErrorCode::StickerUnknownDevice, .baseline = "usage.invalid_argument"},
+    Mapping{.code = ErrorCode::StickerRejected, .baseline = "target.connect_failed"},
+    Mapping{.code = ErrorCode::StickerNoReply, .baseline = "target.connect_failed"},
+    Mapping{.code = ErrorCode::StickerDeviceError, .baseline = "target.connect_failed"},
+    Mapping{.code = ErrorCode::StickerKeysFileInvalid, .baseline = "io.read_failed"},
+    Mapping{.code = ErrorCode::StickerKeysWriteFailed, .baseline = "io.write_failed"},
+    Mapping{.code = ErrorCode::StickerOutcomeUnknown, .baseline = "target.connect_failed"},
+    Mapping{.code = ErrorCode::CryptoAuthFailed, .baseline = "internal.unexpected"},
+    Mapping{.code = ErrorCode::StickerFirmwareNotAnswering, .baseline = "target.connect_failed"},
 };
 
 } // namespace

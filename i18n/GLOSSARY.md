@@ -82,3 +82,12 @@ change a term here should change it in the whole catalog.
 | Stop waiting (plan 0062) | Přestat čekat | Nicht mehr warten | Przestań czekać | Prestať čakať |
 | device information (file, plan 0063) | informace o zařízení | Geräteinformationen | informacje o urządzeniu | informácie o zariadení |
 | secrets (keys, passwords, claim token; plan 0063) | tajné údaje | Geheimnisse | dane poufne | tajné údaje |
+| NFC | NFC | NFC | NFC | NFC |
+| reader / NFC reader | čtečka / čtečka NFC | Lesegerät / NFC-Lesegerät | czytnik / czytnik NFC | čítačka / čítačka NFC |
+| tag (NFC) | tag | Tag | tag | tag |
+| mailbox (NFC) | schránka (mailbox) | Mailbox | skrzynka (mailbox) | schránka (mailbox) |
+| secret key | tajný klíč | geheimer Schlüssel | klucz tajny | tajný kľúč |
+| vendor token | token výrobce | Hersteller-Token | token producenta | token výrobcu |
+| key file | soubor s klíči | Schlüsseldatei | plik kluczy | súbor s kľúčmi |
+| claim window | okno pro převzetí | Claim-Zeitfenster | okno przejęcia | okno na prevzatie |
+| claim token | token pro převzetí | Claim-Token | token przejęcia | token na prevzatie |

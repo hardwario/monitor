@@ -350,6 +350,37 @@ customer's Monitor's questions (*… Continue? [y/N]*, *The application could no
 or no answer within 60 seconds, cancels the update before anything changes. Without a terminal the customer answers
 them. See [Remote support](remote-support.md).
 
+## STICKER over NFC (`hwio sticker`)
+
+The STICKER on an NFC reader ([STICKER over NFC](sticker-nfc.md)). Common options of every command: `--reader NAME`
+(a part of the reader name; default: the only reader with a tag), `--keys FILE` (the key file; default
+`$HWIO_STICKER_KEYS`), `--serial N` (refuse another STICKER), `--wait S` (seconds to wait for a STICKER, default 25).
+Commands marked * ask before they run (`--yes` in scripts).
+
+| Command | Does |
+|---|---|
+| `hwio nfc readers` | Lists the PC/SC readers, whether a tag is on each, the reader profile and how Monitor restarts the NFC field (`rf-off-on`, `ask-user`) |
+| `hwio nfc console` | Raw ISO 15693 frames (hex) to the tag, one per line; `cycle` gives the tag a field edge (RF off and on on the ACR1552; on other readers it asks you to lift the STICKER and place it back, see [STICKER over NFC](sticker-nfc.md#lift-and-replace)); the lock commands 0x22, 0x28, 0x2A are refused |
+| `hwio sticker basic-info` | Serial number, firmware, configuration version, nonce counter (no key needed) |
+| `hwio sticker claim-info` | Serial number and claim token while the claim window is open (no key needed) |
+| `hwio sticker info` | Device info: status, battery, uptime, DevEUI, active alarms |
+| `hwio sticker radio-state` | Radio link state and counters |
+| `hwio sticker config get [--section S]` | The configuration (`lorawan`, `application`, `sensors`, `alarms`, `p2p`) |
+| `hwio sticker config set KEY=VALUE… [--save]` | Changes settings, e.g. `application.interval_report=900`; with `--save`* stored and the STICKER restarts |
+| `hwio sticker param get KEY…` | Reads the named settings |
+| `hwio sticker history [--max-pages N] [--from T] [--to T]` | The measurement history (default at most 400 pages) |
+| `hwio sticker w1 scan` | The ROMs of the devices on the 1-Wire bus |
+| `hwio sticker w1 assign SLOT ROM` / `w1 clear SLOT` | Assigns / clears a 1-Wire slot (1–4)*; saved, the STICKER restarts |
+| `hwio sticker lrw-keys` | LoRaWAN identity and keys from the configuration |
+| `hwio sticker command NAME` | `sample`, `clock-sync`, `join`, `buzzer [--kind K] [--repeat S]`; and* `save`, `reboot`, `reset-counters`, `calibration`, `device-reset`, `lrw-reset`, `factory-reset` |
+| `hwio sticker set-key` | A new random secret key*: written to the key file first, then sent, confirmed with the new key |
+| `hwio sticker vendor-reset` | Vendor reset with the vendor token and a new random secret key* (key file as `set-key`) |
+| `hwio sticker claim-active [--token HEX]` | Opens the claim window again*, optionally with a new claim token |
+
+Restarting commands wait until the STICKER answers again (up to about 2 minutes); JSON has `restarted`, `backOnline`.
+Exit codes: no reader or reader errors 5, STICKER errors (no power, rejected, no answer, legacy firmware) 6, missing
+PC/SC service or encryption library 4, key file problems 3, a STICKER that is not in the key file 2.
+
 ## Other commands
 
 | Command | Does |
@@ -424,9 +455,9 @@ hwio --json chester app console < cmds.txt | jq -c 'select(.data.type=="line" an
 | 1 | Internal error (a bug: please report it with the diagnostic report) |
 | 2 | Invalid arguments or options, an unknown command (also with `--help`); a confirmation is needed (`--yes`); `ble pair` on macOS |
 | 3 | A file was not found (for example the firmware file of `chester app flash` or `chester lte flash`), could not be read or written; settings |
-| 4 | J-Link Software or nRF Util missing or too old; Bluetooth adapter missing, off or not allowed |
-| 5 | J-Link probe not found, busy or with a firmware problem; Bluetooth device used by another program |
-| 6 | The device does not respond, has no power or no console, is protected; Bluetooth connection problems |
+| 4 | J-Link Software or nRF Util missing or too old; Bluetooth adapter missing, off or not allowed; smart-card service (PC/SC) or encryption library missing |
+| 5 | J-Link probe not found, busy or with a firmware problem; Bluetooth device used by another program; NFC reader missing, busy or unsupported |
+| 6 | The device does not respond, has no power or no console, is protected; Bluetooth connection problems; no STICKER on the reader, STICKER errors |
 | 7 | Invalid firmware image, verification failed, unknown catalog ID |
 | 8 | Download or catalog failure |
 | 9 | Timeout |
@@ -440,6 +471,7 @@ The codes are part of the public interface and do not change between versions.
 |---|---|
 | `HWIO_JLINK_LIBRARY` | The J-Link library (below `--jlink-library`, above the setting) |
 | `HWIO_NRFUTIL` | nRF Util (below `--nrfutil`, above the setting) |
+| `HWIO_STICKER_KEYS` | The STICKER key file of `hwio sticker` and the MCP STICKER tools (below `--keys` / `--sticker-keys`) |
 | `HWIO_MCP_TOKEN` | The bearer token of `hwio mcp --http` ([MCP server](mcp.md#security)) |
 | `HWIO_NO_CRASH_HANDLER=1` | No crash reports |
 | `NO_COLOR` | No colours in the output |

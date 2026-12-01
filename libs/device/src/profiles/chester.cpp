@@ -308,6 +308,7 @@ constinit const DeviceProfile chester{
             .pairingGuide = blePairingGuide,
         },
     .firmwareDocsUrl = firmwareDocs,
-    .infoFileCommands = infoFileCommands};
+    .infoFileCommands = infoFileCommands,
+    .nfc = std::nullopt};
 
 } // namespace hwio::device::profiles

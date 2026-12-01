@@ -46,6 +46,8 @@ Q_LOGGING_CATEGORY(lcBle, "hwio.ble")
 Q_LOGGING_CATEGORY(lcMcp, "hwio.mcp")
 Q_LOGGING_CATEGORY(lcRemote, "hwio.remote")
 Q_LOGGING_CATEGORY(lcUpdate, "hwio.update")
+Q_LOGGING_CATEGORY(lcNfc, "hwio.nfc")
+Q_LOGGING_CATEGORY(lcSticker, "hwio.sticker")
 
 namespace {
 

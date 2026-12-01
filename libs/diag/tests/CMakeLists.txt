@@ -14,6 +14,7 @@ target_link_libraries(hwio_diag_tests PRIVATE hwio::diag hwio::core_test_support
 target_compile_definitions(hwio_diag_tests PRIVATE
     "HWIO_FAKE_JLINK_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink>\""
     "HWIO_FAKE_NRFUTIL=\"$<TARGET_FILE:hwio_fake_nrfutil>\""
+    "HWIO_NFC_SCENARIOS_DIR=\"${PROJECT_SOURCE_DIR}/tests/nfc_scenarios\""
     "HWIO_PACKAGED_UDEV_RULE=\"${PROJECT_SOURCE_DIR}/packaging/linux/60-hardwario-jlink.rules\"")
 add_dependencies(hwio_diag_tests hwio_fake_jlink hwio_fake_nrfutil)
 

@@ -12,8 +12,10 @@
 #include "hwio/core/version.h"
 #include "jlink_commands.h"
 #include "mcp_command.h"
+#include "nfc_commands.h"
 #include "remote_commands.h"
 #include "selftest.h"
+#include "sticker_commands.h"
 #include "stm32_commands.h"
 #include "update_commands.h"
 
@@ -93,6 +95,8 @@ CliApp::CliApp()
     registerChesterCommands(app, m_slot, m_options);
     registerStm32Commands(app, m_slot, m_options); // plan 0039
     registerBleCommands(app, m_slot, m_options);
+    registerNfcCommands(app, m_slot, m_options);
+    registerStickerCommands(app, m_slot, m_options);
     registerConsoleCommands(app, m_slot);
     registerDiagCommands(app, m_slot, m_options);
     registerMcpCommand(app, m_slot, m_options);

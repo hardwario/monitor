@@ -27,7 +27,10 @@ set(HWIO_THIRD_PARTY
     "GoogleTest|1.18.0|BSD-3-Clause|https://github.com/google/googletest|-|NO|cpm:googletest"
     "Inter|4.1|OFL-1.1|https://github.com/rsms/inter|Inter-LICENSE.txt|YES|"
     "JetBrains Mono|2.304|OFL-1.1|https://github.com/JetBrains/JetBrainsMono|JetBrainsMono-OFL.txt|YES|"
-    "Material Symbols|bd8cb85bd4bad964fe6918f79665bb40c3a8efef|Apache-2.0|https://github.com/google/material-design-icons|MaterialSymbols-Apache-2.0.txt|YES|")
+    "Material Symbols|bd8cb85bd4bad964fe6918f79665bb40c3a8efef|Apache-2.0|https://github.com/google/material-design-icons|MaterialSymbols-Apache-2.0.txt|YES|"
+    # Plan 0041 (ADR-0342): libcrypto of OpenSSL 3 in the Windows and macOS packages (the system's
+    # on Linux); the version is the one HWIO_LIBCRYPTO was built from (packaging/README.md).
+    "OpenSSL libcrypto (Windows, macOS)|@HWIO_OPENSSL_VERSION@|Apache-2.0|https://www.openssl.org/|OpenSSL-Apache-2.0.txt|YES|")
 
 if(CMAKE_SCRIPT_MODE_FILE)
     # ---- script mode: every CPM dependency has a row -------------------------------------------
@@ -86,6 +89,7 @@ The complete corresponding source code of this Qt version is available at
     string(APPEND _text "The licence texts are in this directory (the file names below).\n\n")
     foreach(_row IN LISTS HWIO_THIRD_PARTY)
         string(REPLACE "@QT_VERSION@" "${_qt}" _row "${_row}")
+        string(REPLACE "@HWIO_OPENSSL_VERSION@" "${HWIO_OPENSSL_VERSION}" _row "${_row}")
         string(REPLACE "|" ";" _fields "${_row}")
         list(GET _fields 0 _name)
         list(GET _fields 1 _version)
@@ -116,4 +120,7 @@ The complete corresponding source code of this Qt version is available at
     install(FILES "${_src}/app/gui/assets/icons/LICENSE-Apache-2.0.txt"
         DESTINATION "${destination}"
         RENAME "MaterialSymbols-Apache-2.0.txt")
+    install(FILES "${_src}/app/gui/assets/icons/LICENSE-Apache-2.0.txt"
+        DESTINATION "${destination}"
+        RENAME "OpenSSL-Apache-2.0.txt")
 endfunction()

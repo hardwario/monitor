@@ -47,6 +47,7 @@ All design documentation lives in [`plan/`](plan/README.md). Read `plan/README.m
 | Framework | **Qt 6.8 LTS**, Community edition (LGPLv3): dynamic linking only, no commercial-only modules — ADR-0002 |
 | UI | **Qt Quick / QML**, thin; no business logic in QML — ADR-0003 |
 | Backend | May use QtCore, QtNetwork, QtBluetooth; **never QtGui / QtQuick / QtWidgets** — ADR-0004 |
+| NFC | STICKER over NFC: PC/SC (`libs/hw/pcsc`, runtime-loaded OS library) and AES-CCM via runtime-loaded OpenSSL 3 libcrypto (`libs/crypto`; shipped on Windows/macOS, never committed) — ADR-0340..0351 |
 | Hardware | **SEGGER JLinkARM library only** (≥ 8.00) for RTT and programming (flash/erase/reset/recover/UICR), runtime-loaded from own declarations, one library copy per session, behind interfaces; py-hardwario / rttt 1.9.2 are the behavioural reference. Optional **nRF Util** subprocess only for nRF91 modem firmware. No nrfjprog — ADR-0015, ADR-0016, ADR-0006, ADR-0028–0030, ADR-0034 |
 | Localization | **English + Czech, German, Polish, Slovak** via Qt Linguist (English source text), extensible; every user-visible string translatable; backend translates at creation; CLI English only; 0 unfinished entries in every language before a release — ADR-0027, ADR-0208 |
 | Naming | Project prefix **`hwio` / `HWio` / `HWIO_`**: namespace `hwio::`, includes `<hwio/...>`, CLI `hwio`, GUI `hwio-monitor`; product name "HARDWARIO Monitor", `com.hardwario.monitor` and the repository `hardwario/monitor` unchanged — ADR-0181 |
@@ -122,6 +123,10 @@ build/linux-debug/app/cli/hwio chester app console   # RTT console; `chester app
 # Without hardware: the test-only fake J-Link library and a JSON scenario (tests/fake_jlink/fake_jlink.cpp)
 HWIO_JLINK_LIBRARY=build/linux-debug/tests/fake_jlink/libhwio_fake_jlink.so \
   HWIO_FAKE_JLINK_SCENARIO=scenario.json build/linux-debug/app/cli/hwio chester app console
+build/linux-debug/app/cli/hwio nfc readers     # PC/SC NFC readers (Linux: pcscd + libccid)
+build/linux-debug/app/cli/hwio sticker info --keys keys.csv   # STICKER over NFC (key CSV, or $HWIO_STICKER_KEYS)
+HWIO_FAKE_NFC_SCENARIO=tests/nfc_scenarios/sticker.json build/linux-debug/app/cli/hwio sticker info \
+  --keys tests/nfc_scenarios/keys.csv          # fake PC/SC reader + STICKER (test builds)
 HWIO_HIL=1 ctest --preset linux-debug -L hil --output-on-failure   # hardware-in-the-loop (CHESTER + J-Link)
 ```
 

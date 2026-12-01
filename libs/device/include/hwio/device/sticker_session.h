@@ -1,0 +1,141 @@
+#pragma once
+
+// StickerSession - the QObject facade of one STICKER on one NFC reader (plan 0041, ADR-0345,
+// ADR-0053 non-blocking open). It owns the reader's worker thread (hw::pcsc::ReaderWorker,
+// ADR-0341) and, on that thread, the sticker::MailboxSession and sticker::StickerClient; all
+// STICKER logic is in libs/sticker. It is not a ConsoleSession (no text console). One session per
+// reader (the card is opened exclusively); NFC sessions count toward SessionRegistry::maxSessions.
+//
+// Operations run in order on the worker: run() returns a future with the result (CLI, MCP) and
+// operationFinished is emitted (queued) for the GUI. Owner thread only (the thread that created
+// it), except run(), which may be called from any thread.
+
+#include "hwio/core/result.h"
+#include "hwio/device/profile.h"
+#include "hwio/device/session_key.h"
+#include "hwio/hw/pcsc/pcsc_api.h"
+#include "hwio/hw/pcsc/reader_worker.h"
+#include "hwio/sticker/clock.h"
+#include "hwio/sticker/mailbox_session.h"
+#include "hwio/sticker/proto/messages.h"
+#include "hwio/sticker/sticker_client.h"
+
+#include <QObject>
+#include <QString>
+
+#include <atomic>
+#include <chrono>
+#include <cstdint>
+#include <functional>
+#include <future>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <string>
+
+namespace hwio::device {
+
+class SessionRegistry;
+
+// The session timings of `profile` (MailboxSession).
+[[nodiscard]] sticker::SessionTimings nfcSessionTimings(const NfcProfile& profile);
+
+class StickerSession : public QObject {
+    Q_OBJECT
+
+public:
+    struct Options {
+        std::shared_ptr<hw::pcsc::IPcscApi> api;
+        std::string reader;
+        const DeviceProfile* profile = nullptr; // default: ProfileRegistry::nfcProfile()
+        std::chrono::milliseconds tagWait{25000};
+        std::optional<std::uint32_t> expectedSerial; // refuse another STICKER (CLI --serial)
+        // Called on the session's worker thread on every state change, before stateChanged is
+        // queued (the CLI prints "Lift the STICKER and place it back." on AwaitingReplace while it
+        // blocks on a result; ADR-0412). Must be thread-safe towards the caller and not throw.
+        std::function<void(sticker::SessionState)> onStateChanged;
+    };
+
+    // Errors: usage.invalid_argument (no NFC profile, no api), internal.session_limit,
+    // nfc.reader_in_use (the reader is used by another session of this process).
+    [[nodiscard]] static Result<std::unique_ptr<StickerSession>> create(SessionRegistry& registry,
+                                                                        Options options);
+    ~StickerSession() override;
+    StickerSession(const StickerSession&) = delete;
+    StickerSession& operator=(const StickerSession&) = delete;
+    StickerSession(StickerSession&&) = delete;
+    StickerSession& operator=(StickerSession&&) = delete;
+
+    [[nodiscard]] NfcKey key() const;
+    [[nodiscard]] const DeviceProfile& profile() const noexcept { return *m_options.profile; }
+    [[nodiscard]] sticker::SessionState state() const noexcept { return m_state.load(); }
+    [[nodiscard]] std::optional<sticker::proto::BasicInfo> basicInfo() const;
+
+    // Non-blocking: waits for a tag (tagWait) and bootstraps on the worker. The future (and
+    // operationFinished("open", ...)) gets the basic info. Errors: those of MailboxSession::open,
+    // nfc.tag_lost (expectedSerial set and another STICKER is on the reader).
+    std::future<Result<sticker::proto::BasicInfo>> open();
+
+    // Runs `operation` with the client on the worker (after open()). Error of the future:
+    // internal.queue_full, cancelled (closed), nfc.tag_lost (not open).
+    template <class T>
+    std::future<Result<T>> run(std::string name,
+                               std::function<Result<T>(sticker::StickerClient&)> operation) {
+        auto promise = std::make_shared<std::promise<Result<T>>>();
+        std::future<Result<T>> future = promise->get_future();
+        const Status posted = post(
+            std::move(name), [promise, op = std::move(operation)](sticker::StickerClient* client) {
+                if (client == nullptr) {
+                    promise->set_value(std::unexpected(notOpenError()));
+                    return Status{};
+                }
+                Result<T> result = op(*client);
+                Status status = result ? Status{} : Status(std::unexpected(result.error()));
+                promise->set_value(std::move(result));
+                return status;
+            });
+        if (!posted) {
+            promise->set_value(std::unexpected(posted.error()));
+        }
+        return future;
+    }
+
+    // Finishes the mailbox session (MB_EN cleared), releases the reader and stops the worker.
+    // Idempotent; the destructor calls it.
+    void close();
+
+signals:
+    void stateChanged(int state); // sticker::SessionState
+    void basicInfoChanged();
+    void operationFinished(const QString& name, bool ok, const QString& errorId);
+
+private:
+    struct Passkey {
+        explicit Passkey() = default;
+    };
+
+public:
+    StickerSession(Passkey key, SessionRegistry& registry, Options options);
+
+private:
+    using Job = std::function<Status(sticker::StickerClient* client)>;
+    [[nodiscard]] Status post(std::string name, Job job);
+    [[nodiscard]] static Error notOpenError();
+    void publishState(sticker::SessionState state);
+
+    SessionRegistry* m_registry; // non-owning; outlives the session
+    Options m_options;
+    std::unique_ptr<hw::pcsc::ReaderWorker> m_worker;
+
+    // Worker-thread state (created and destroyed by jobs on the worker).
+    std::unique_ptr<sticker::SystemClock> m_clock;
+    std::unique_ptr<sticker::MailboxSession> m_mailbox;
+    std::unique_ptr<sticker::StickerClient> m_client;
+
+    std::atomic<sticker::SessionState> m_state{sticker::SessionState::Idle};
+    mutable std::mutex m_basicMutex;
+    std::optional<sticker::proto::BasicInfo> m_basic; // guarded by m_basicMutex
+    bool m_closed = false;                            // owner thread
+};
+
+} // namespace hwio::device

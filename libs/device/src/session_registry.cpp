@@ -12,6 +12,7 @@
 #include "hwio/device/probe_lock.h"
 #include "hwio/device/session_events.h"
 #include "hwio/device/session_key.h"
+#include "hwio/device/sticker_session.h"
 #include "hwio/hw/ble/types.h"
 #include "hwio/hw/jlink/jlink_library.h"
 #include "hwio/hw/jlink/library_locator.h"
@@ -24,12 +25,14 @@
 #include <QtTranslation>
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <format>
 #include <memory>
 #include <optional>
 #include <qobject.h>
+#include <string_view>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -102,8 +105,12 @@ const ConsoleSession* SessionRegistry::sessionFor(const SessionKey& key) const {
                    (device->probe().serialNumber == probe->sn ||
                     detail::SessionInternals::requestedSerial(*device) == probe->sn);
         }
+        const auto* ble = std::get_if<BleKey>(&key);
+        if (ble == nullptr) {
+            return false; // NFC sessions are not console sessions (stickerSessionFor)
+        }
         const SessionIdentity identity = session->identity();
-        return identity.transport == Transport::Ble && identity.id == std::get<BleKey>(key).id;
+        return identity.transport == Transport::Ble && identity.id == ble->id;
     });
     return it == m_sessions.end() ? nullptr : *it;
 }
@@ -123,10 +130,22 @@ Status SessionRegistry::checkAvailable(std::optional<std::uint32_t> serialNumber
 }
 
 Status SessionRegistry::checkAvailable(const std::optional<SessionKey>& key) const {
-    if (m_sessions.size() >= maxSessions) {
+    const std::size_t open = m_sessions.size() + m_stickerSessions.size();
+    if (open >= maxSessions) {
         return std::unexpected(
             makeError(ErrorCode::InternalSessionLimit,
-                      std::format("{} of {} sessions are open", m_sessions.size(), maxSessions)));
+                      std::format("{} of {} sessions are open", open, maxSessions)));
+    }
+    if (const NfcKey* nfc = key ? std::get_if<NfcKey>(&*key) : nullptr;
+        nfc != nullptr && stickerSessionFor(nfc->reader) != nullptr) {
+        Error error = makeError(ErrorCode::NfcReaderInUse,
+                                "the reader is used by another session of this process");
+        error.message =
+            QCoreApplication::translate("hwio::device",
+                                        "The NFC reader %1 is already used by this application.")
+                .arg(toQString(nfc->reader))
+                .toStdString();
+        return std::unexpected(std::move(error));
     }
     if (key && std::holds_alternative<BleKey>(*key) && sessionFor(*key) != nullptr) {
         const ble::BleDeviceId& id = std::get<BleKey>(*key).id;
@@ -200,6 +219,22 @@ void ProbeReservation::release() noexcept {
 }
 
 void SessionRegistry::add(ConsoleSession* session) { m_sessions.push_back(session); }
+
+const StickerSession* SessionRegistry::stickerSessionFor(std::string_view reader) const {
+    const auto it =
+        std::ranges::find_if(m_stickerSessions, [reader](const StickerSession* session) {
+            return session->key().reader == reader;
+        });
+    return it == m_stickerSessions.end() ? nullptr : *it;
+}
+
+void SessionRegistry::addSticker(const StickerSession* session) {
+    m_stickerSessions.push_back(session);
+}
+
+void SessionRegistry::removeSticker(const StickerSession* session) noexcept {
+    std::erase(m_stickerSessions, session);
+}
 
 void SessionRegistry::remove(ConsoleSession* session) noexcept { std::erase(m_sessions, session); }
 

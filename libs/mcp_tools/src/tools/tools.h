@@ -28,6 +28,10 @@ namespace hwio::mcp::tools::detail {
                                                  ToolsContext& context);
 // stm32_info, stm32_flash, stm32_erase, stm32_unlock (plan 0039 B2)
 [[nodiscard]] hwio::Status registerStm32Tools(hwio::mcp::Registry& registry, ToolsContext& context);
+// Plan 0041 (ADR-0347): nfc_list_readers, sticker_basic_info, sticker_info, sticker_config,
+// sticker_radio_state, sticker_history (read-only; no write, key or raw-console tools)
+[[nodiscard]] hwio::Status registerStickerTools(hwio::mcp::Registry& registry,
+                                                ToolsContext& context);
 // debug_device
 [[nodiscard]] hwio::Status registerPrompts(hwio::mcp::Registry& registry);
 [[nodiscard]] QString debugDevicePromptText();

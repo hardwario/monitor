@@ -10,6 +10,12 @@ add_library(hwio_cli_impl STATIC
     src/chester_commands.h
     src/ble_commands.cpp
     src/ble_commands.h
+    src/nfc_commands.cpp
+    src/nfc_commands.h
+    src/nfc_support.cpp
+    src/nfc_support.h
+    src/sticker_commands.cpp
+    src/sticker_commands.h
     src/cli_app.cpp
     src/cli_app.h
     src/cli_log.cpp
@@ -72,8 +78,8 @@ add_library(hwio_cli_impl STATIC
 hwio_apply_target_defaults(hwio_cli_impl)
 target_include_directories(hwio_cli_impl PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(hwio_cli_impl PUBLIC
-    hwio::core hwio::device hwio::diag hwio::mcp hwio::mcp_tools hwio::remote hwio::update Qt6::Core
-    CLI11::CLI11)
+    hwio::core hwio::device hwio::sticker hwio::diag hwio::mcp hwio::mcp_tools hwio::remote hwio::update
+    Qt6::Core CLI11::CLI11)
 # replxx (ADR-0033) only for the interactive console; the backend never links it.
 target_link_libraries(hwio_cli_impl PRIVATE replxx::replxx)
 if(WIN32)

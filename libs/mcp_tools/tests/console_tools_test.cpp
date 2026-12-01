@@ -62,39 +62,16 @@ TEST_F(ConsoleTools, RegistersEveryPhaseCTool) {
         EXPECT_FALSE(spec.outputSchema.isEmpty()) << spec.name;
         EXPECT_FALSE(spec.description.empty()) << spec.name;
     }
-    const std::vector<std::string> expected{"list_devices",
-                                            "connect",
-                                            "disconnect",
-                                            "status",
-                                            "send_command",
-                                            "read_terminal",
-                                            "read_log",
-                                            "wait_for_state",
-                                            "wait_for_connection",
-                                            "reconnect",
-                                            "stop",
-                                            "start",
-                                            "release_probe",
-                                            "reacquire_probe",
-                                            "target_status",
-                                            "reset",
-                                            "halt",
-                                            "go",
-                                            "read_memory",
-                                            "read_registers",
-                                            "memory_zones",
-                                            "read_pib",
-                                            "read_uicr",
-                                            "write_memory",
-                                            "write_flash",
-                                            "flash",
-                                            "flash_lte",
-                                            "erase",
-                                            "recover",
-                                            "stm32_info",
-                                            "stm32_flash",
-                                            "stm32_erase",
-                                            "stm32_unlock"};
+    const std::vector<std::string> expected{
+        "list_devices", "connect", "disconnect", "status", "send_command", "read_terminal",
+        "read_log", "wait_for_state", "wait_for_connection", "reconnect", "stop", "start",
+        "release_probe", "reacquire_probe", "target_status", "reset", "halt", "go", "read_memory",
+        "read_registers", "memory_zones", "read_pib", "read_uicr", "write_memory", "write_flash",
+        "flash", "flash_lte", "erase", "recover", "stm32_info", "stm32_flash", "stm32_erase",
+        "stm32_unlock",
+        // plan 0041 (ADR-0347): read-only STICKER tools
+        "nfc_list_readers", "sticker_basic_info", "sticker_info", "sticker_config",
+        "sticker_radio_state", "sticker_history"};
     EXPECT_EQ(names, expected);
 }
 

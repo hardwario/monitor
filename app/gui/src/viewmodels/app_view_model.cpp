@@ -1410,6 +1410,8 @@ constexpr std::array docsTopicIds{
     DocsTopicId{.id = u"flashing-recover", .topic = DocsTopic::FlashingRecover},
     DocsTopicId{.id = u"bluetooth", .topic = DocsTopic::Bluetooth},
     DocsTopicId{.id = u"bluetooth-pairing", .topic = DocsTopic::BluetoothPairing},
+    DocsTopicId{.id = u"sticker-nfc", .topic = DocsTopic::StickerNfc},
+    DocsTopicId{.id = u"sticker-nfc-key-file", .topic = DocsTopic::StickerNfcKeyFile},
     DocsTopicId{.id = u"troubleshooting", .topic = DocsTopic::Troubleshooting},
     DocsTopicId{.id = u"trouble-no-probe", .topic = DocsTopic::TroubleNoProbe},
     DocsTopicId{.id = u"trouble-probe-busy", .topic = DocsTopic::TroubleProbeBusy},

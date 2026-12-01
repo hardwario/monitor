@@ -161,12 +161,32 @@ consteval bool isEnumerator(ErrorCode code) {
     case ErrorCode::RemoteFirmwareNotInCatalog:
     case ErrorCode::RemoteProtocolError:
     case ErrorCode::RemoteApplicationNotRestored:
+    case ErrorCode::DependencyPcscNotFound:
+    case ErrorCode::DependencyCryptoNotFound:
+    case ErrorCode::NfcNoReader:
+    case ErrorCode::NfcReaderUnsupported:
+    case ErrorCode::NfcReaderInUse:
+    case ErrorCode::NfcReaderFailed:
+    case ErrorCode::NfcNoTag:
+    case ErrorCode::NfcTagLost:
+    case ErrorCode::StickerNoPower:
+    case ErrorCode::StickerLegacyFirmware:
+    case ErrorCode::StickerUnsupportedConfigVersion:
+    case ErrorCode::StickerUnknownDevice:
+    case ErrorCode::StickerRejected:
+    case ErrorCode::StickerNoReply:
+    case ErrorCode::StickerDeviceError:
+    case ErrorCode::StickerKeysFileInvalid:
+    case ErrorCode::StickerKeysWriteFailed:
+    case ErrorCode::StickerOutcomeUnknown:
+    case ErrorCode::CryptoAuthFailed:
     case ErrorCode::TargetLowVoltage:
     case ErrorCode::RemoteTargetUnsupported:
     case ErrorCode::RemoteCommandRefused:
     case ErrorCode::RemoteCommandNotDelivered:
     case ErrorCode::RemoteWaitingForCustomer:
     case ErrorCode::ProbeDriverMissing:
+    case ErrorCode::StickerFirmwareNotAnswering:
         return true;
     }
     return false;
@@ -1471,6 +1491,215 @@ constexpr std::array defaultTexts{
             "Flash an application: ask the customer to flash it, or ask to flash catalog firmware.",
             "remote.application_not_restored suggestion"),
     },
+    DefaultTexts{
+        .code = ErrorCode::DependencyPcscNotFound,
+        .message =
+            QT_TRANSLATE_NOOP3("hwio::core", "The smart-card service (PC/SC) is not available.",
+                               "dependency.pcsc_not_found message"),
+        .cause = QT_TRANSLATE_NOOP3("hwio::core",
+                                    "On Linux the pcscd service or the libpcsclite library is not "
+                                    "installed or not running.",
+                                    "dependency.pcsc_not_found cause"),
+        .suggestion = QT_TRANSLATE_NOOP3(
+            "hwio::core",
+            "Install pcscd and libccid, then reconnect the reader. Run `hwio doctor`.",
+            "dependency.pcsc_not_found suggestion"),
+    },
+    DefaultTexts{
+        .code = ErrorCode::DependencyCryptoNotFound,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "The encryption library is missing.",
+                                      "dependency.crypto_not_found message"),
+        .cause =
+            QT_TRANSLATE_NOOP3("hwio::core", "The OpenSSL 3 library libcrypto could not be loaded.",
+                               "dependency.crypto_not_found cause"),
+        .suggestion = QT_TRANSLATE_NOOP3(
+            "hwio::core",
+            "Reinstall HARDWARIO Monitor (Windows, macOS) or install OpenSSL 3 (Linux).",
+            "dependency.crypto_not_found suggestion"),
+    },
+    DefaultTexts{
+        .code = ErrorCode::NfcNoReader,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "No NFC reader is connected.",
+                                      "nfc.no_reader message"),
+        .cause = QT_TRANSLATE_NOOP3(
+            "hwio::core", "No PC/SC reader was found, or the reader has no access rights.",
+            "nfc.no_reader cause"),
+        .suggestion = QT_TRANSLATE_NOOP3(
+            "hwio::core", "Connect the reader. On Linux re-plug it after installing libccid.",
+            "nfc.no_reader suggestion"),
+    },
+    DefaultTexts{
+        .code = ErrorCode::NfcReaderUnsupported,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "This NFC reader cannot talk to STICKER.",
+                                      "nfc.reader_unsupported message"),
+        .cause =
+            QT_TRANSLATE_NOOP3("hwio::core", "The reader does not support raw ISO 15693 commands.",
+                               "nfc.reader_unsupported cause"),
+        .suggestion = QT_TRANSLATE_NOOP3(
+            "hwio::core",
+            "Use an ACS ACR1552 or another reader with PC/SC transparent ISO 15693 support.",
+            "nfc.reader_unsupported suggestion"),
+    },
+    DefaultTexts{
+        .code = ErrorCode::NfcReaderInUse,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "The NFC reader is used by another program.",
+                                      "nfc.reader_in_use message"),
+        .cause = QT_TRANSLATE_NOOP3(
+            "hwio::core", "Another application or another session holds the reader exclusively.",
+            "nfc.reader_in_use cause"),
+        .suggestion =
+            QT_TRANSLATE_NOOP3("hwio::core", "Close the other program or session and try again.",
+                               "nfc.reader_in_use suggestion"),
+    },
+    DefaultTexts{
+        .code = ErrorCode::NfcReaderFailed,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "The NFC reader reported an error.",
+                                      "nfc.reader_failed message"),
+        .cause =
+            QT_TRANSLATE_NOOP3("hwio::core", "The smart-card service returned an unexpected error.",
+                               "nfc.reader_failed cause"),
+        .suggestion = QT_TRANSLATE_NOOP3(
+            "hwio::core", "Reconnect the reader and try again. Run `hwio doctor` if it repeats.",
+            "nfc.reader_failed suggestion"),
+    },
+    DefaultTexts{
+        .code = ErrorCode::NfcNoTag,
+        .message =
+            QT_TRANSLATE_NOOP3("hwio::core", "No STICKER on the reader.", "nfc.no_tag message"),
+        .cause = QT_TRANSLATE_NOOP3("hwio::core", "No tag was detected within the wait time.",
+                                    "nfc.no_tag cause"),
+        .suggestion = QT_TRANSLATE_NOOP3(
+            "hwio::core", "Place the STICKER flat on the reader, NFC antenna side down.",
+            "nfc.no_tag suggestion"),
+    },
+    DefaultTexts{
+        .code = ErrorCode::NfcTagLost,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "The STICKER was moved away from the reader.",
+                                      "nfc.tag_lost message"),
+        .cause = QT_TRANSLATE_NOOP3("hwio::core", "The tag left the field during a command.",
+                                    "nfc.tag_lost cause"),
+        .suggestion = QT_TRANSLATE_NOOP3("hwio::core", "Keep it on the reader and try again.",
+                                         "nfc.tag_lost suggestion"),
+    },
+    DefaultTexts{
+        .code = ErrorCode::StickerNoPower,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "The STICKER does not respond.",
+                                      "sticker.no_power message"),
+        .cause = QT_TRANSLATE_NOOP3(
+            "hwio::core", "The battery is missing or empty, or the device is still starting.",
+            "sticker.no_power cause"),
+        .suggestion = QT_TRANSLATE_NOOP3(
+            "hwio::core", "Check the battery and keep the STICKER on the reader for a few seconds.",
+            "sticker.no_power suggestion"),
+    },
+    DefaultTexts{
+        .code = ErrorCode::StickerLegacyFirmware,
+        .message = QT_TRANSLATE_NOOP3("hwio::core",
+                                      "This STICKER runs firmware 1.4 or has a faulty NFC mailbox.",
+                                      "sticker.legacy_firmware message"),
+        .cause = QT_TRANSLATE_NOOP3("hwio::core", "The NFC mailbox cannot be enabled.",
+                                    "sticker.legacy_firmware cause"),
+        .suggestion = QT_TRANSLATE_NOOP3("hwio::core",
+                                         "Update the firmware over J-Link, or configure it with "
+                                         "the HARDWARIO Manager app on Android.",
+                                         "sticker.legacy_firmware suggestion"),
+    },
+    DefaultTexts{
+        .code = ErrorCode::StickerUnsupportedConfigVersion,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "This STICKER firmware is not supported.",
+                                      "sticker.unsupported_config_version message"),
+        .cause = QT_TRANSLATE_NOOP3("hwio::core",
+                                    "The device uses a configuration version that this version of "
+                                    "HARDWARIO Monitor does not support.",
+                                    "sticker.unsupported_config_version cause"),
+        .suggestion = QT_TRANSLATE_NOOP3("hwio::core", "Update HARDWARIO Monitor.",
+                                         "sticker.unsupported_config_version suggestion"),
+    },
+    DefaultTexts{
+        .code = ErrorCode::StickerUnknownDevice,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "There is no key for this STICKER.",
+                                      "sticker.unknown_device message"),
+        .cause = QT_TRANSLATE_NOOP3("hwio::core", "Its serial number is not in the key file.",
+                                    "sticker.unknown_device cause"),
+        .suggestion =
+            QT_TRANSLATE_NOOP3("hwio::core", "Choose the key file that contains this device.",
+                               "sticker.unknown_device suggestion"),
+    },
+    DefaultTexts{
+        .code = ErrorCode::StickerRejected,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "The STICKER rejected the command.",
+                                      "sticker.rejected message"),
+        .cause = QT_TRANSLATE_NOOP3("hwio::core",
+                                    "Wrong secret key or vendor token, or an old message counter.",
+                                    "sticker.rejected cause"),
+        .suggestion = QT_TRANSLATE_NOOP3("hwio::core", "Check that the key file is current.",
+                                         "sticker.rejected suggestion"),
+    },
+    DefaultTexts{
+        .code = ErrorCode::StickerNoReply,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "The STICKER did not answer.",
+                                      "sticker.no_reply message"),
+        .cause = QT_TRANSLATE_NOOP3(
+            "hwio::core",
+            "The reply was lost, or the device ignored a message it could not authenticate.",
+            "sticker.no_reply cause"),
+        .suggestion = QT_TRANSLATE_NOOP3("hwio::core", "Try again. If it repeats, check the key.",
+                                         "sticker.no_reply suggestion"),
+    },
+    DefaultTexts{
+        .code = ErrorCode::StickerDeviceError,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "The STICKER reported an error.",
+                                      "sticker.device_error message"),
+        .cause = QT_TRANSLATE_NOOP3("hwio::core", "The firmware could not carry out the command.",
+                                    "sticker.device_error cause"),
+        .suggestion = QT_TRANSLATE_NOOP3(
+            "hwio::core", "Check the values you sent and the state of the device, then try again.",
+            "sticker.device_error suggestion"),
+    },
+    DefaultTexts{
+        .code = ErrorCode::StickerKeysFileInvalid,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "The key file could not be used.",
+                                      "sticker.keys_file_invalid message"),
+        .cause = QT_TRANSLATE_NOOP3(
+            "hwio::core", "The file is not a STICKER key file or a line in it is invalid.",
+            "sticker.keys_file_invalid cause"),
+        .suggestion = QT_TRANSLATE_NOOP3(
+            "hwio::core", "Fix the file; the format is serial,name,secret_key,vendor_key,tags.",
+            "sticker.keys_file_invalid suggestion"),
+    },
+    DefaultTexts{
+        .code = ErrorCode::StickerKeysWriteFailed,
+        .message =
+            QT_TRANSLATE_NOOP3("hwio::core", "The new key could not be saved to the key file.",
+                               "sticker.keys_write_failed message"),
+        .cause = QT_TRANSLATE_NOOP3("hwio::core",
+                                    "The file could not be written. The command was not sent.",
+                                    "sticker.keys_write_failed cause"),
+        .suggestion = QT_TRANSLATE_NOOP3("hwio::core", "Make the file writable and try again.",
+                                         "sticker.keys_write_failed suggestion"),
+    },
+    DefaultTexts{
+        .code = ErrorCode::StickerOutcomeUnknown,
+        .message =
+            QT_TRANSLATE_NOOP3("hwio::core", "It is not known whether the command was carried out.",
+                               "sticker.outcome_unknown message"),
+        .cause = QT_TRANSLATE_NOOP3(
+            "hwio::core", "The device restarted or the reply was lost after a restarting command.",
+            "sticker.outcome_unknown cause"),
+        .suggestion = QT_TRANSLATE_NOOP3("hwio::core", "Read the device info to check.",
+                                         "sticker.outcome_unknown suggestion"),
+    },
+    DefaultTexts{
+        .code = ErrorCode::CryptoAuthFailed,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "The message could not be authenticated.",
+                                      "crypto.auth_failed message"),
+        .cause =
+            QT_TRANSLATE_NOOP3("hwio::core", "The data was damaged or encrypted with another key.",
+                               "crypto.auth_failed cause"),
+        .suggestion =
+            QT_TRANSLATE_NOOP3("hwio::core", "Check that the key file is current and try again.",
+                               "crypto.auth_failed suggestion"),
+    },
     // Plan 0051 (ADR-0383): nRF Util reports LOW_VOLTAGE ("Failed to configure Coresight:
     // LOW_VOLTAGE").
     DefaultTexts{
@@ -1560,6 +1789,20 @@ constexpr std::array defaultTexts{
             "checked, then unplug the J-Link and plug it in again.",
             "probe.driver_missing suggestion"),
         .wizard = WizardId::ConnectDevice, // as probe.not_found: its `probes` check explains it
+    },
+    // Plan 0041 addition 2026-11-24 (ADR-0413): a hung STICKER firmware 2.0 (MB_EN sticks, the
+    // request is never read; static GPO / MB_MODE show firmware 2.0).
+    DefaultTexts{
+        .code = ErrorCode::StickerFirmwareNotAnswering,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "The STICKER firmware does not answer.",
+                                      "sticker.firmware_not_answering message"),
+        .cause = QT_TRANSLATE_NOOP3("hwio::core",
+                                    "The firmware 2.0 is running but did not read the request.",
+                                    "sticker.firmware_not_answering cause"),
+        .suggestion = QT_TRANSLATE_NOOP3("hwio::core",
+                                         "Remove the battery, insert it again and place the "
+                                         "STICKER back on the reader.",
+                                         "sticker.firmware_not_answering suggestion"),
     },
 };
 

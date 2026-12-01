@@ -315,6 +315,32 @@ function(_hwio_configure_cpack)
     include(CPack)
 endfunction()
 
+# Plan 0041 (ADR-0342): the OpenSSL 3 libcrypto shipped in the Windows and macOS packages, loaded
+# at runtime by libs/crypto (CryptoLibrary): libcrypto-3-x64.dll next to the executables,
+# libcrypto.3.dylib in Contents/Frameworks. The file comes from a pinned OpenSSL build (version and
+# SHA-256 in packaging/README.md, "OpenSSL"); it is a binary and never committed. Linux packages
+# use the system libcrypto (deb Depends: libssl3).
+set(HWIO_LIBCRYPTO "" CACHE FILEPATH
+    "Windows/macOS packaging: the pinned OpenSSL 3 libcrypto to ship (libcrypto-3-x64.dll / libcrypto.3.dylib)")
+set(HWIO_LIBCRYPTO_SHA256 "" CACHE STRING "Expected SHA-256 of HWIO_LIBCRYPTO (checked at configure)")
+set(HWIO_OPENSSL_VERSION "" CACHE STRING "OpenSSL version of HWIO_LIBCRYPTO (third-party notices)")
+
+function(_hwio_install_libcrypto destination)
+    if(HWIO_LIBCRYPTO STREQUAL "")
+        message(WARNING "HWIO_LIBCRYPTO is not set: the package has no libcrypto and the encrypted "
+                        "STICKER commands fail with dependency.crypto_not_found (plan 0041).")
+        return()
+    endif()
+    if(NOT EXISTS "${HWIO_LIBCRYPTO}")
+        message(FATAL_ERROR "HWIO_LIBCRYPTO does not exist: ${HWIO_LIBCRYPTO}")
+    endif()
+    file(SHA256 "${HWIO_LIBCRYPTO}" _hash)
+    if(NOT HWIO_LIBCRYPTO_SHA256 STREQUAL "" AND NOT _hash STREQUAL HWIO_LIBCRYPTO_SHA256)
+        message(FATAL_ERROR "HWIO_LIBCRYPTO SHA-256 ${_hash} != HWIO_LIBCRYPTO_SHA256 ${HWIO_LIBCRYPTO_SHA256}")
+    endif()
+    install(FILES "${HWIO_LIBCRYPTO}" DESTINATION "${destination}")
+endfunction()
+
 function(hwio_add_packaging)
     # Executables.
     if(APPLE)
@@ -325,8 +351,10 @@ function(hwio_add_packaging)
             USE_SOURCE_PERMISSIONS)
         set_target_properties(hwio PROPERTIES INSTALL_RPATH "@executable_path/../Frameworks")
         install(TARGETS hwio RUNTIME DESTINATION "${HWIO_INSTALL_BINDIR}")
+        _hwio_install_libcrypto("${HWIO_MACOS_BUNDLE_DIR}/Contents/Frameworks")
     elseif(WIN32)
         install(TARGETS hwio-monitor hwio RUNTIME DESTINATION ".")
+        _hwio_install_libcrypto(".")
         if(HWIO_PACKAGE_KIND STREQUAL "msi")
             _hwio_install_msvc_runtime()
         endif()

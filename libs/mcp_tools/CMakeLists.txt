@@ -28,12 +28,13 @@ hwio_add_backend_library(hwio_mcp_tools
     src/tools/firmware_tools.cpp
     src/tools/stm32_tools.cpp
     src/tools/session_tools.cpp
+    src/tools/sticker_tools.cpp
     src/tools/target_tools.cpp
     src/tools/tools.h)
 add_library(hwio::mcp_tools ALIAS hwio_mcp_tools)
 target_include_directories(hwio_mcp_tools PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_include_directories(hwio_mcp_tools PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(hwio_mcp_tools PUBLIC hwio::mcp hwio::device hwio::firmware Qt6::Core)
+target_link_libraries(hwio_mcp_tools PUBLIC hwio::mcp hwio::device hwio::sticker hwio::firmware Qt6::Core)
 # DeviceProviderNotifier, ToolsContext and the tool calls are QObjects.
 set_target_properties(hwio_mcp_tools PROPERTIES AUTOMOC ON)
 

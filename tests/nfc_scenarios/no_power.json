@@ -1,0 +1,2 @@
+{ "description": "A STICKER without a battery (VCC_ON stays 0)",
+  "readers": [ { "name": "ACS ACR1552 1S CL Reader [ACR1552 1S CL Reader PICC] (RR673-000211) 00 00", "tag": { "serial": 2162190413, "noPower": true } } ] }

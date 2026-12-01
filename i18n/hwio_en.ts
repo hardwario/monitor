@@ -62,6 +62,17 @@
     </message>
 </context>
 <context>
+    <name>hwio::diag</name>
+    <message numerus="yes">
+        <location filename="../../../libs/diag/src/environment.cpp" line="570"/>
+        <source>%n reader(s): %1</source>
+        <translation>
+            <numerusform>%n reader: %1</numerusform>
+            <numerusform>%n readers: %1</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>hwio::gui::BlePickerViewModel</name>
     <message numerus="yes">
         <location filename="../../../app/gui/src/viewmodels/ble_picker_view_model.cpp" line="520"/>

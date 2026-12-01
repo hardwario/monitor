@@ -869,6 +869,13 @@ hwio::mcp::ToolStart remoteGate(ToolsContext& context, std::string_view tool,
         if (tool == "list_devices" || (tool == "status" && !deviceArgument)) {
             return start(rc, args, env); // remote entries handled there (nameless before)
         }
+        // Plan 0041 (ADR-0347): the STICKER tools work on an NFC reader, not on a console tab;
+        // without `device` (or with an nfc: one) the only open tab being remote does not matter.
+        if ((tool == "nfc_list_readers" || tool.starts_with("sticker_")) &&
+            (!deviceArgument ||
+             args.value(QStringLiteral("device")).toString().startsWith(u"nfc:"))) {
+            return start(rc, args, env);
+        }
         if (tool == "connect") {
             if (args.value(QStringLiteral("device")).toString().startsWith(u"remote:")) {
                 return failed(toolNotAllowedOnRemote(tool));

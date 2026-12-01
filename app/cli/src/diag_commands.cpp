@@ -318,8 +318,9 @@ Result<CommandResult> check(const Context& context, const GlobalOptions& globals
 } // namespace
 
 void registerDiagCommands(CLI::App& app, CommandSlot& slot, const GlobalOptions& globals) {
-    CLI::App* doctorCommand = app.add_subcommand(
-        "doctor", "Check the J-Link Software, nRF Util, USB access, J-Link probes and folders");
+    CLI::App* doctorCommand =
+        app.add_subcommand("doctor", "Check the J-Link Software, nRF Util, USB access, J-Link "
+                                     "probes, folders, Bluetooth and NFC");
     doctorCommand->callback([&slot, &globals] {
         slot.command = [&globals](const Context& context) { return doctor(context, globals); };
     });

@@ -15,8 +15,9 @@ Andere Sprachen: [English](../en/index.md) · [Čeština](../cs/index.md) · [Sl
 4. [Flashen](flashing.md): Anwendungs- und LTE-Firmware, Katalog-IDs, UICR, Löschen, Recover
 5. [Bluetooth LE](bluetooth.md): die Konsole über Bluetooth, Kopplung
 6. [Fernsupport](remote-support.md): die Konsole für den HARDWARIO-Support freigeben, einer Sitzung beitreten
-7. [Fehlerbehebung](troubleshooting.md): häufige Probleme und alle Fehlercodes
-8. [Datenschutz und gespeicherte Daten](privacy.md): Update-Prüfung, Diagnosebericht, wo Daten gespeichert werden
+7. [STICKER über NFC](sticker-nfc.md): STICKER über ein NFC-Lesegerät konfigurieren, die Schlüsseldatei
+8. [Fehlerbehebung](troubleshooting.md): häufige Probleme und alle Fehlercodes
+9. [Datenschutz und gespeicherte Daten](privacy.md): Update-Prüfung, Diagnosebericht, wo Daten gespeichert werden
 
 ## Referenz (nur auf Englisch)
 

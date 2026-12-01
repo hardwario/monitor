@@ -342,6 +342,14 @@ const std::map<QString, std::string>& matrix() {
         {QStringLiteral("stm32_flash"), "mcp.capability_missing"},
         {QStringLiteral("stm32_erase"), "mcp.capability_missing"},
         {QStringLiteral("stm32_unlock"), "mcp.capability_missing"},
+        // Plan 0041: STICKER over NFC is local only; the gate answers before any PC/SC use.
+        // No `device` argument: it cannot name a remote device (checked below).
+        {QStringLiteral("nfc_list_readers"), "no-device"},
+        {QStringLiteral("sticker_basic_info"), "mcp.capability_missing"},
+        {QStringLiteral("sticker_info"), "mcp.capability_missing"},
+        {QStringLiteral("sticker_config"), "mcp.capability_missing"},
+        {QStringLiteral("sticker_radio_state"), "mcp.capability_missing"},
+        {QStringLiteral("sticker_history"), "mcp.capability_missing"},
     };
     return rows;
 }
@@ -369,6 +377,10 @@ TEST(RemoteTools, EveryToolHasItsRemoteAnswer) {
                                            .toObject()
                                            .value(QStringLiteral("properties"))
                                            .toObject();
+        if (row->second == "no-device") {
+            EXPECT_FALSE(properties.contains(QStringLiteral("device"))) << name.toStdString();
+            continue;
+        }
         QJsonObject arguments;
         for (auto it = extra.begin(); it != extra.end(); ++it) {
             if (properties.contains(it.key())) {

@@ -1,0 +1,25 @@
+{
+  "lorawan": {
+    "region": "EU868",
+    "mode": "LORAWAN",
+    "linkCheckInterval": 3
+  },
+  "application": {
+    "historyEnable": true,
+    "historySensors": 3
+  },
+  "sensors": {
+    "cap_input_a": true,
+    "cap_input_b": false,
+    "cap_pir_detector": true,
+    "cap_buzzer": true,
+    "capHallLeft": true
+  },
+  "alarms": {
+    "alarm0": "AQEBAQEBAQEBAQEBAQEBAQE=",
+    "alarmLimit": 2400
+  },
+  "futureGroup": {
+    "x": 1
+  }
+}

@@ -1,0 +1,3 @@
+{ "description": "A hung STICKER firmware 2.0 (plan 0041 addition 2026-11-24): VCC_ON 1, MB_EN sticks, the request is never read, GPO 0xD8, MB_MODE 1, a stale hio.stck:inf NDEF record saying 1.4.0",
+  "readers": [ { "name": "ACS ACR1552 1S CL Reader [ACR1552 1S CL Reader PICC] (RR673-000211) 00 00",
+                 "tag": { "serial": 2162164514, "hung": true, "ndef": "e1404001031cd4070f68696f2e7374636b3a696e66312e342e30fe" } } ] }

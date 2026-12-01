@@ -90,6 +90,9 @@ protected:
         // read the real adapter, the check is a warning at worst).
         env.insert(QStringLiteral("HWIO_FAKE_BLE_SCENARIO"),
                    QStringLiteral(HWIO_BLE_SCENARIOS_DIR) + QStringLiteral("/") + m_bleScenario);
+        // Plan 0041: the NFC checks on the simulated reader.
+        env.insert(QStringLiteral("HWIO_FAKE_NFC_SCENARIO"),
+                   QStringLiteral(HWIO_NFC_SCENARIOS_DIR "/sticker.json"));
         return env;
     }
 
@@ -112,7 +115,7 @@ TEST_F(DiagCli, DoctorJson) {
     ASSERT_EQ(all.size(), 1U);
     EXPECT_TRUE(all[0].value(QStringLiteral("ok")).toBool());
     const QJsonArray list = checks(all[0]);
-    ASSERT_EQ(list.size(), 8);
+    ASSERT_EQ(list.size(), 11);
     EXPECT_EQ(statusOf(list, QStringLiteral("jlink-software")), QStringLiteral("ok"));
     EXPECT_EQ(statusOf(list, QStringLiteral("nrfutil")), QStringLiteral("ok"));
     EXPECT_EQ(statusOf(list, QStringLiteral("probes")), QStringLiteral("ok"));
@@ -168,7 +171,7 @@ TEST_F(DiagCli, DoctorWithoutJLinkExitsWithTheDependencyCode) {
     EXPECT_EQ(all[0].value(QStringLiteral("error")).toObject().value(QStringLiteral("code")),
               QStringLiteral("dependency.jlink_not_found"));
     const QJsonArray list = checks(all[0]); // ADR-0070: the full list also on failure
-    ASSERT_EQ(list.size(), 8);
+    ASSERT_EQ(list.size(), 11);
     EXPECT_EQ(statusOf(list, QStringLiteral("probes")), QStringLiteral("skipped"));
 
     const RunResult human =

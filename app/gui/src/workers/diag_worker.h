@@ -73,7 +73,7 @@ public:
     };
 
     explicit DiagWorker(QObject* parent = nullptr);
-    ~DiagWorker() override; // stops and joins the worker
+    ~DiagWorker() override; // stop()
     DiagWorker(const DiagWorker&) = delete;
     DiagWorker& operator=(const DiagWorker&) = delete;
     DiagWorker(DiagWorker&&) = delete;
@@ -81,6 +81,12 @@ public:
 
     // ADR-0394: a token for ChecksRequest::requester (counts from 1). GUI thread.
     [[nodiscard]] std::uint64_t newRequester() noexcept { return m_nextRequester++; }
+    // Stops the running request and joins the worker thread (a running check finishes its current
+    // vendor call first). Afterwards no request runs any more: later requests stay queued (bounded)
+    // and never get a result. Like ProbeScanner::stop(), for an owner that must be sure no worker
+    // code (nor its log messages) runs past a point, e.g. the Qt Quick tests before QtQuickTest
+    // destroys the message handler's result objects. Idempotent.
+    void stop();
 
     // Each returns the request's generation.
     std::uint64_t runChecks(ChecksRequest request);

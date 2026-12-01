@@ -29,6 +29,7 @@ add_executable(hwio_device_tests
     scripted_api.h
     session_test_support.h
     target_session_test.cpp
+    sticker_session_test.cpp
     workflow_test.cpp)
 # The fake BLE backend exists only with HWIO_TEST_OVERRIDES (ADR-0127).
 if(HWIO_TEST_OVERRIDES)
@@ -42,7 +43,7 @@ target_include_directories(hwio_device_tests PRIVATE
     "${PROJECT_SOURCE_DIR}/libs/hw/jlink/tests"
     "${PROJECT_SOURCE_DIR}/libs/hw/ble/tests"
     "${PROJECT_SOURCE_DIR}/libs/firmware/tests")
-target_link_libraries(hwio_device_tests PRIVATE hwio::device hwio::core_test_support GTest::gmock)
+target_link_libraries(hwio_device_tests PRIVATE hwio::device hwio::core_test_support hwio::sticker_fake GTest::gmock)
 target_compile_definitions(hwio_device_tests PRIVATE
     "HWIO_FAKE_JLINK_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink>\""
     "HWIO_FAKE_JLINK_BASIC_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink_basic>\""

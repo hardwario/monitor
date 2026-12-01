@@ -1,0 +1,2 @@
+{ "description": "The tag leaves the field after 6 frames and does not come back",
+  "readers": [ { "name": "ACS ACR1552 1S CL Reader [ACR1552 1S CL Reader PICC] (RR673-000211) 00 00", "loseTagAfter": 6, "tagAbsentMs": 0, "tag": { "serial": 2162190413 } } ] }

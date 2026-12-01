@@ -143,6 +143,14 @@ Kódy chýb: [`dependency.nrfutil_not_found`](#dependency.nrfutil_not_found), [`
 
 Kódy chýb: [`ble.adapter_off`](#ble.adapter_off), [`ble.device_not_found`](#ble.device_not_found), [`ble.connect_failed`](#ble.connect_failed), [`ble.not_paired`](#ble.not_paired), [`ble.pairing_failed`](#ble.pairing_failed), [`ble.no_pairing_agent`](#ble.no_pairing_agent).
 
+### STICKER cez NFC
+
+Väčšinu problémov spôsobuje čítačka, batéria alebo súbor s kľúčmi; pozrite si [STICKER cez NFC](sticker-nfc.md#trouble).
+Kódy chýb: [`dependency.pcsc_not_found`](#dependency.pcsc_not_found), [`nfc.no_reader`](#nfc.no_reader),
+[`nfc.no_tag`](#nfc.no_tag), [`sticker.no_power`](#sticker.no_power), [`sticker.rejected`](#sticker.rejected),
+[`sticker.legacy_firmware`](#sticker.legacy_firmware),
+[`sticker.firmware_not_answering`](#sticker.firmware_not_answering).
+
 ### Nastavenia sú len na čítanie
 
 Ak ste používali novšiu verziu HARDWARIO Monitor a potom spustíte staršiu, staršia verzia otvorí nastavenia len na čítanie a zobrazí pruh "Settings were created by a newer version and are read-only." Zmeny sa neukladajú. Aktualizujte HARDWARIO Monitor na novšiu verziu.
@@ -292,6 +300,26 @@ Len Linux: párovanie bolo okamžite zrušené, pretože žiadny program nedoká
 Niektoré príkazy pre cieľ (napríklad registre alebo 16-bitový prístup k pamäti) potrebujú funkcie, ktoré poskytujú len novšie knižnice J-Link. Pozrite si [SEGGER J-Link Software](install.md#segger-j-link-software).
 
 <a id="category-probe"></a>
+<a id="dependency.pcsc_not_found"></a>
+#### `dependency.pcsc_not_found`
+
+**The smart-card service (PC/SC) is not available.**
+
+- **Probably:** On Linux the pcscd service or the libpcsclite library is not installed or not running.
+- **What to do:** Install pcscd and libccid, then reconnect the reader. Run `hwio doctor`.
+
+Pozrite si [Čítačka NFC](sticker-nfc.md#nfc-reader).
+
+<a id="dependency.crypto_not_found"></a>
+#### `dependency.crypto_not_found`
+
+**The encryption library is missing.**
+
+- **Probably:** The OpenSSL 3 library libcrypto could not be loaded.
+- **What to do:** Reinstall HARDWARIO Monitor (Windows, macOS) or install OpenSSL 3 (Linux).
+
+STICKER cez NFC ju potrebuje na šifrované príkazy; `hwio sticker basic-info` funguje aj bez nej.
+
 ### Sonda (návratový kód 5)
 
 <a id="probe.not_found"></a>
@@ -407,6 +435,40 @@ Zariadenia Bluetooth sa zamykajú rovnako ako J-Linky. Správa môže uvádzať 
 Varovanie z `hwio doctor` v Linuxe. V desktopovej aplikácii ukáže **Pomocník** › **Sprievodca nastavením…** príkazy v kroku Prístup cez USB; bez aplikácie nainštalujte pravidlo podľa postupu v časti [Prístup k J-Linku cez USB](install.md#prístup-k-j-linku-cez-usb).
 
 <a id="category-target"></a>
+<a id="nfc.no_reader"></a>
+#### `nfc.no_reader`
+
+**No NFC reader is connected.**
+
+- **Probably:** No PC/SC reader was found, or the reader has no access rights.
+- **What to do:** Connect the reader. On Linux re-plug it after installing libccid.
+
+<a id="nfc.reader_unsupported"></a>
+#### `nfc.reader_unsupported`
+
+**This NFC reader cannot talk to STICKER.**
+
+- **Probably:** The reader does not support raw ISO 15693 commands.
+- **What to do:** Use an ACS ACR1552 or another reader with PC/SC transparent ISO 15693 support.
+
+<a id="nfc.reader_in_use"></a>
+#### `nfc.reader_in_use`
+
+**The NFC reader is used by another program.**
+
+- **Probably:** Another application or another session holds the reader exclusively.
+- **What to do:** Close the other program or session and try again.
+
+<a id="nfc.reader_failed"></a>
+#### `nfc.reader_failed`
+
+**The NFC reader reported an error.**
+
+- **Probably:** The smart-card service returned an unexpected error.
+- **What to do:** Reconnect the reader and try again. Run `hwio doctor` if it repeats.
+
+Podrobnosti uvádzajú volanie PC/SC a jeho kód chyby.
+
 ### Cieľ (návratový kód 6)
 
 <a id="target.no_power"></a>
@@ -722,6 +784,101 @@ RDP úroveň 2 čipu STM32 natrvalo vypne ladiaci prístup; nemôže ju odstrán
 Odomknutie čaká až 60 s, kým sa čip vymaže a ozve sa s RDP úrovňou 0. Použite **Unlock (erase)…** v časti **Maintenance** na stránke **Flash** alebo `hwio stm32 unlock`. Pozrite si [Nahrávanie firmvéru do čipov STM32](flashing.md#stm32-chips).
 
 <a id="category-firmware"></a>
+<a id="nfc.no_tag"></a>
+#### `nfc.no_tag`
+
+**No STICKER on the reader.**
+
+- **Probably:** No tag was detected within the wait time.
+- **What to do:** Place the STICKER flat on the reader, NFC antenna side down.
+
+`--wait` nastavuje, ako dlho príkazový riadok čaká (predvolene 25 s).
+
+<a id="nfc.tag_lost"></a>
+#### `nfc.tag_lost`
+
+**The STICKER was moved away from the reader.**
+
+- **Probably:** The tag left the field during a command.
+- **What to do:** Keep it on the reader and try again.
+
+After Monitor restarted the NFC field and the reader then reported no tag, the advice is instead: *If the STICKER is
+still on the reader, unplug the reader and plug it in again, then try again.* On readers that cannot restart the field
+Monitor asks you to lift the STICKER and place it back; if that did not happen in time, the message is *The STICKER
+was not lifted and placed back.* See [STICKER over NFC](sticker-nfc.md#lift-and-replace).
+
+<a id="sticker.no_power"></a>
+#### `sticker.no_power`
+
+**The STICKER does not respond.**
+
+- **Probably:** The battery is missing or empty, or the device is still starting.
+- **What to do:** Check the battery and keep the STICKER on the reader for a few seconds.
+
+<a id="sticker.legacy_firmware"></a>
+#### `sticker.legacy_firmware`
+
+**This STICKER runs firmware 1.4 or has a faulty NFC mailbox.**
+
+- **Probably:** The NFC mailbox cannot be enabled.
+- **What to do:** Update the firmware over J-Link, or configure it with the HARDWARIO Manager app on Android.
+
+<a id="sticker.firmware_not_answering"></a>
+#### `sticker.firmware_not_answering`
+
+**The STICKER firmware does not answer.**
+
+- **Probably:** The firmware 2.0 is running but did not read the request.
+- **What to do:** Remove the battery, insert it again and place the STICKER back on the reader.
+
+Monitor tells this apart from [`sticker.legacy_firmware`](#sticker.legacy_firmware) by the tag's configuration
+registers, which only firmware 2.0 sets (the details show them); the firmware version stored in the tag's NFC record
+is not used, because it can be stale after a firmware update.
+
+<a id="sticker.unsupported_config_version"></a>
+#### `sticker.unsupported_config_version`
+
+**This STICKER firmware is not supported.**
+
+- **Probably:** The device uses a configuration version that this version of HARDWARIO Monitor does not support.
+- **What to do:** Update HARDWARIO Monitor.
+
+<a id="sticker.rejected"></a>
+#### `sticker.rejected`
+
+**The STICKER rejected the command.**
+
+- **Probably:** Wrong secret key or vendor token, or an old message counter.
+- **What to do:** Check that the key file is current.
+
+Pozrite si [Súbor s kľúčmi](sticker-nfc.md#key-file).
+
+<a id="sticker.no_reply"></a>
+#### `sticker.no_reply`
+
+**The STICKER did not answer.**
+
+- **Probably:** The reply was lost, or the device ignored a message it could not authenticate.
+- **What to do:** Try again. If it repeats, check the key.
+
+<a id="sticker.device_error"></a>
+#### `sticker.device_error`
+
+**The STICKER reported an error.**
+
+- **Probably:** The firmware could not carry out the command.
+- **What to do:** Check the values you sent and the state of the device, then try again.
+
+Správa uvádza chybu firmvéru (napríklad `NOT_READY: claimed`) a nastavenie, ktorého sa týka.
+
+<a id="sticker.outcome_unknown"></a>
+#### `sticker.outcome_unknown`
+
+**It is not known whether the command was carried out.**
+
+- **Probably:** The device restarted or the reply was lost after a restarting command.
+- **What to do:** Read the device info to check.
+
 ### Firmvér (návratový kód 7)
 
 <a id="remote.firmware_not_in_catalog"></a>
@@ -1025,6 +1182,24 @@ Z príkazov, ktoré zapisujú súbor pomocou `-o` (napríklad `uicr read` alebo 
 Len CLI, s `-o FILE --force`.
 
 <a id="category-usage"></a>
+<a id="sticker.keys_file_invalid"></a>
+#### `sticker.keys_file_invalid`
+
+**The key file could not be used.**
+
+- **Probably:** The file is not a STICKER key file or a line in it is invalid.
+- **What to do:** Fix the file; the format is serial,name,secret_key,vendor_key,tags.
+
+Pozrite si [Súbor s kľúčmi](sticker-nfc.md#key-file).
+
+<a id="sticker.keys_write_failed"></a>
+#### `sticker.keys_write_failed`
+
+**The new key could not be saved to the key file.**
+
+- **Probably:** The file could not be written. The command was not sent.
+- **What to do:** Make the file writable and try again.
+
 ### Použitie (návratový kód 2)
 
 <a id="usage.invalid_argument"></a>
@@ -1164,6 +1339,14 @@ MCP server (`hwio mcp`).
 MCP server (`hwio mcp`). Správa môže uvádzať priečinok pre výpisy. Pozrite si [Bezpečnosť](../en/mcp.md#security).
 
 <a id="category-timeout"></a>
+<a id="sticker.unknown_device"></a>
+#### `sticker.unknown_device`
+
+**There is no key for this STICKER.**
+
+- **Probably:** Its serial number is not in the key file.
+- **What to do:** Choose the key file that contains this device.
+
 ### Časový limit (návratový kód 9)
 
 <a id="timeout"></a>
@@ -1275,3 +1458,10 @@ Napríklad ste spustili nahrávanie firmvéru, kým bežal dávkový súbor konz
 - **What to do:** Wait for running calls to finish and try again.
 
 MCP server (`hwio mcp`).
+<a id="crypto.auth_failed"></a>
+#### `crypto.auth_failed`
+
+**The message could not be authenticated.**
+
+- **Probably:** The data was damaged or encrypted with another key.
+- **What to do:** Check that the key file is current and try again.

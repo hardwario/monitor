@@ -40,7 +40,7 @@ target_include_directories(hwio_diag PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include
 target_include_directories(hwio_diag PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(hwio_diag
     PUBLIC hwio::diag_types hwio::diag_usb hwio::core hwio::device hwio::hw_jlink hwio::hw_nrfutil
-           hwio::hw_ble
+           hwio::hw_ble hwio::hw_pcsc hwio::crypto
            Qt6::Core
     PRIVATE hwio::miniz hwio::version_info)
 if(WIN32)

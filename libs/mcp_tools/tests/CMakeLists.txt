@@ -7,6 +7,7 @@
 add_executable(hwio_mcp_tools_tests
     console_tools_test.cpp
     discovery_tools_test.cpp
+    sticker_tools_test.cpp
     main.cpp
     remote_tools_test.cpp
     resources_test.cpp
@@ -31,9 +32,10 @@ hwio_apply_target_defaults(hwio_mcp_tools_tests)
 target_include_directories(hwio_mcp_tools_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${PROJECT_SOURCE_DIR}/libs/mcp/tests")
-target_link_libraries(hwio_mcp_tools_tests PRIVATE hwio::mcp_tools hwio::core_test_support GTest::gmock Qt6::Network)
+target_link_libraries(hwio_mcp_tools_tests PRIVATE hwio::mcp_tools hwio::core_test_support hwio::sticker_fake GTest::gmock Qt6::Network)
 target_compile_definitions(hwio_mcp_tools_tests PRIVATE
-    "HWIO_MCP_TOOLS_GOLDEN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/golden\"")
+    "HWIO_MCP_TOOLS_GOLDEN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/golden\""
+    "HWIO_NFC_SCENARIOS_DIR=\"${PROJECT_SOURCE_DIR}/tests/nfc_scenarios\"")
 
 # Under ThreadSanitizer the catalog tests (FlashFromTheCatalog; CatalogFlash.* of plan 0054, approved by the
 # user 2026-11-23) are left out like the libs/firmware catalog tests:

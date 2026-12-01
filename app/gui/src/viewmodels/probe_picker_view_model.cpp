@@ -35,6 +35,13 @@
 
 namespace hwio::gui {
 
+namespace {
+
+// J-Link profiles only: NFC profiles (STICKER, plan 0041) have no targets.
+bool hasTargets(const device::DeviceProfile* profile) { return !profile->targets.empty(); }
+
+} // namespace
+
 ProbePickerViewModel::ProbePickerViewModel(ProbeScanner* scanner,
                                            std::function<int(std::uint32_t)> tabUsingProbe,
                                            QObject* parent)
@@ -112,7 +119,8 @@ void ProbePickerViewModel::setActive(bool active) {
 }
 
 void ProbePickerViewModel::setProfileId(const QString& id) {
-    if (id == m_profileId || device::ProfileRegistry::find(toStdString(id)) == nullptr) {
+    const device::DeviceProfile* profile = device::ProfileRegistry::find(toStdString(id));
+    if (id == m_profileId || profile == nullptr || !hasTargets(profile)) {
         return;
     }
     m_profileId = id;
@@ -156,7 +164,9 @@ QVariantList ProbePickerViewModel::targets() const {
     return list;
 }
 
-bool ProbePickerViewModel::profileChoice() { return device::ProfileRegistry::all().size() > 1; }
+bool ProbePickerViewModel::profileChoice() {
+    return std::ranges::count_if(device::ProfileRegistry::all(), hasTargets) > 1;
+}
 
 QString ProbePickerViewModel::profileName() const {
     const device::DeviceProfile* profile = device::ProfileRegistry::find(toStdString(m_profileId));
@@ -166,6 +176,9 @@ QString ProbePickerViewModel::profileName() const {
 QVariantList ProbePickerViewModel::profiles() {
     QVariantList list;
     for (const device::DeviceProfile* profile : device::ProfileRegistry::all()) {
+        if (!hasTargets(profile)) {
+            continue;
+        }
         list.append(QVariantMap{{QStringLiteral("id"), toQString(profile->id)},
                                 {QStringLiteral("name"), device::profileDisplayName(*profile)}});
     }

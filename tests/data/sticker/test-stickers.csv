@@ -1,0 +1,11 @@
+serial,name,secret_key,vendor_key,tags
+2162165139,Front door,00112233445566778899aabbccddeeff,,warehouse-a;installed;q3
+2162165140,Loading bay,0123456789abcdef0123456789abcdef,fedcba9876543210fedcba9876543210,warehouse-a;needs-service
+2162165141,"Wing A, room 3",aabbccddeeff00112233445566778899,,office;floor-1;installed
+2162165142,Cold store,112233445566778899aabbccddeeff00,,warehouse-b;outdoor;needs-service
+2162165143,Reception,fedcbafedcba0123456789abcdef0011,,office;floor-1
+2162165144,Server room,deadbeefdeadbeefdeadbeefdeadbeef,00000000111111112222222233333333,office;floor-2;customer-acme
+2162165145,Garage,0f1e2d3c4b5a69788796a5b4c3d2e1f0,,outdoor;installed
+2162165146,Mezzanine,1122334455667788aabbccddeeff0011,,warehouse-b;floor-2;q3
+2162165147,Spare (no key),,,unassigned
+2162165148,Loft sensor,99887766554433221100ffeeddccbbaa,,customer-acme;installed;q3

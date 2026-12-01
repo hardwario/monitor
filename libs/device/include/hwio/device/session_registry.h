@@ -24,11 +24,13 @@
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <string_view>
 #include <vector>
 
 namespace hwio::device {
 
 class BleSession;
+class StickerSession;
 class ConsoleSession;
 class DeviceSession;
 
@@ -130,8 +132,13 @@ public:
     // The session of this process that uses (or asked for) the probe, or nullptr.
     // (A thin wrapper of sessionFor(ProbeKey) for the M1-M4 call sites.)
     [[nodiscard]] const DeviceSession* sessionForProbe(std::uint32_t serialNumber) const;
+    // Plan 0041: the STICKER session of this process on `reader`, or nullptr.
+    [[nodiscard]] const StickerSession* stickerSessionFor(std::string_view reader) const;
+    [[nodiscard]] std::size_t stickerSessionCount() const noexcept {
+        return m_stickerSessions.size();
+    }
     // The session of this process with this key (a J-Link session also by its requested serial
-    // number), or nullptr.
+    // number), or nullptr. NFC keys: always nullptr (no console session; stickerSessionFor).
     [[nodiscard]] const ConsoleSession* sessionFor(const SessionKey& key) const;
     // This process's session of the device, else the other process holding its BleLock.
     [[nodiscard]] BleUse bleInUse(const ble::BleDeviceId& id) const;
@@ -141,7 +148,8 @@ public:
     // process). Used by DeviceSession::open() and the short-lived probe tools.
     [[nodiscard]] Status checkAvailable(std::optional<std::uint32_t> serialNumber) const;
     // Errors: internal.session_limit, probe.open_failed (J-Link key used by this process),
-    // ble.in_use_by_other_process "already used by this application" (BLE key, Q3).
+    // ble.in_use_by_other_process "already used by this application" (BLE key, Q3),
+    // nfc.reader_in_use (NFC key: a STICKER session of this process holds the reader).
     [[nodiscard]] Status checkAvailable(const std::optional<SessionKey>& key) const;
 
     // Plan 0036 (ADR-0257): reserves the probe (see ProbeReservation). Call after a successful
@@ -153,6 +161,7 @@ public:
 
 private:
     friend class BleSession;
+    friend class StickerSession;
     friend class ProbeReservation;
     friend class DeviceSession;
     friend struct detail::BleSessionInternals;
@@ -160,10 +169,13 @@ private:
 
     void add(ConsoleSession* session);
     void remove(ConsoleSession* session) noexcept;
+    void addSticker(const StickerSession* session);
+    void removeSticker(const StickerSession* session) noexcept;
 
     RegistryOptions m_options;
     std::vector<ConsoleSession*> m_sessions; // non-owning; each removes itself in close()
-    std::vector<std::uint32_t> m_reserved;   // ≤ maxReservations serial numbers (plan 0036)
+    std::vector<const StickerSession*> m_stickerSessions; // non-owning; each removes itself
+    std::vector<std::uint32_t> m_reserved; // ≤ maxReservations serial numbers (plan 0036)
 };
 
 } // namespace hwio::device

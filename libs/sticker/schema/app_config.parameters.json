@@ -1,0 +1,1050 @@
+{
+ "source": "hardwario/sticker-firmware df27e86 app/src/app_config.yml",
+ "version": 4,
+ "enums": {
+  "lrw_region": [
+   {
+    "name": "EU868",
+    "value": 0,
+    "shell": "eu868"
+   },
+   {
+    "name": "US915",
+    "value": 1,
+    "shell": "us915"
+   },
+   {
+    "name": "AU915",
+    "value": 2,
+    "shell": "au915"
+   },
+   {
+    "name": "AS923",
+    "value": 3,
+    "shell": "as923"
+   }
+  ],
+  "lrw_datarate": [
+   {
+    "name": "AUTO",
+    "value": 0,
+    "shell": "auto"
+   },
+   {
+    "name": "DR0",
+    "value": 1,
+    "shell": "dr0"
+   },
+   {
+    "name": "DR1",
+    "value": 2,
+    "shell": "dr1"
+   },
+   {
+    "name": "DR2",
+    "value": 3,
+    "shell": "dr2"
+   },
+   {
+    "name": "DR3",
+    "value": 4,
+    "shell": "dr3"
+   },
+   {
+    "name": "DR4",
+    "value": 5,
+    "shell": "dr4"
+   },
+   {
+    "name": "DR5",
+    "value": 6,
+    "shell": "dr5"
+   },
+   {
+    "name": "DR6",
+    "value": 7,
+    "shell": "dr6"
+   },
+   {
+    "name": "DR7",
+    "value": 8,
+    "shell": "dr7"
+   }
+  ],
+  "lrw_network": [
+   {
+    "name": "PUBLIC",
+    "value": 0,
+    "shell": "public"
+   },
+   {
+    "name": "PRIVATE",
+    "value": 1,
+    "shell": "private"
+   }
+  ],
+  "lrw_activation": [
+   {
+    "name": "OTAA",
+    "value": 0,
+    "shell": "otaa"
+   },
+   {
+    "name": "ABP",
+    "value": 1,
+    "shell": "abp"
+   }
+  ],
+  "radio_mode": [
+   {
+    "name": "OFF",
+    "value": 0,
+    "shell": "off"
+   },
+   {
+    "name": "LORAWAN",
+    "value": 1,
+    "shell": "lorawan"
+   },
+   {
+    "name": "P2P",
+    "value": 2,
+    "shell": "p2p"
+   }
+  ],
+  "p2p_modulation": [
+   {
+    "name": "LORA",
+    "value": 0,
+    "shell": "lora"
+   },
+   {
+    "name": "FSK",
+    "value": 1,
+    "shell": "fsk"
+   }
+  ],
+  "motion_sensitivity": [
+   {
+    "name": "OFF",
+    "value": 0,
+    "shell": "off"
+   },
+   {
+    "name": "LOW",
+    "value": 1,
+    "shell": "low"
+   },
+   {
+    "name": "MEDIUM",
+    "value": 2,
+    "shell": "medium"
+   },
+   {
+    "name": "HIGH",
+    "value": 3,
+    "shell": "high"
+   }
+  ],
+  "gpio_mode": [
+   {
+    "name": "NONE",
+    "value": 0,
+    "shell": "none"
+   },
+   {
+    "name": "INPUTS",
+    "value": 1,
+    "shell": "inputs"
+   },
+   {
+    "name": "PIR",
+    "value": 2,
+    "shell": "pir"
+   },
+   {
+    "name": "BUZZER",
+    "value": 3,
+    "shell": "buzzer"
+   }
+  ],
+  "gpio_input": [
+   {
+    "name": "DISABLED",
+    "value": 0,
+    "shell": "none"
+   },
+   {
+    "name": "DIGITAL",
+    "value": 1,
+    "shell": "digital"
+   },
+   {
+    "name": "ANALOG",
+    "value": 2,
+    "shell": "analog"
+   },
+   {
+    "name": "PULSE",
+    "value": 3,
+    "shell": "pulse"
+   }
+  ],
+  "alarm_buzzer_mode": [
+   {
+    "name": "OFF",
+    "value": 0,
+    "shell": "off"
+   },
+   {
+    "name": "ONCE",
+    "value": 1,
+    "shell": "once"
+   },
+   {
+    "name": "SLOW",
+    "value": 2,
+    "shell": "slow"
+   },
+   {
+    "name": "NORMAL",
+    "value": 3,
+    "shell": "normal"
+   },
+   {
+    "name": "FAST",
+    "value": 4,
+    "shell": "fast"
+   },
+   {
+    "name": "CONTINUOUS",
+    "value": 5,
+    "shell": "continuous"
+   },
+   {
+    "name": "RESERVED_6",
+    "value": 6,
+    "shell": "reserved6"
+   },
+   {
+    "name": "RESERVED_7",
+    "value": 7,
+    "shell": "reserved7"
+   }
+  ]
+ },
+ "parameters": [
+  {
+   "name": "secret_key",
+   "proto_group": "root",
+   "proto_id": 2,
+   "type": "bytes",
+   "proto_field": false,
+   "size": 16,
+   "readable": [
+    "shell"
+   ],
+   "writable": [
+    "shell"
+   ]
+  },
+  {
+   "name": "serial_number",
+   "proto_group": "root",
+   "proto_id": 3,
+   "type": "uint32",
+   "proto_field": false,
+   "readable": [
+    "shell"
+   ],
+   "writable": [
+    "shell"
+   ]
+  },
+  {
+   "name": "nonce_counter",
+   "proto_group": "root",
+   "proto_id": 4,
+   "type": "uint32",
+   "proto_field": false,
+   "readable": [
+    "shell"
+   ],
+   "writable": [
+    "shell"
+   ]
+  },
+  {
+   "name": "claim_token",
+   "proto_group": "root",
+   "proto_id": 9,
+   "type": "bytes",
+   "proto_field": false,
+   "size": 16,
+   "readable": [
+    "shell"
+   ],
+   "writable": [
+    "shell"
+   ]
+  },
+  {
+   "name": "vendor_token",
+   "proto_group": "root",
+   "proto_id": 10,
+   "type": "bytes",
+   "proto_field": false,
+   "size": 16,
+   "readable": [
+    "shell"
+   ],
+   "writable": [
+    "shell"
+   ]
+  },
+  {
+   "name": "calibration",
+   "proto_group": "application",
+   "proto_id": 1,
+   "type": "bool",
+   "writable": [
+    "shell",
+    "nfc"
+   ]
+  },
+  {
+   "name": "interval_sample",
+   "proto_group": "application",
+   "proto_id": 2,
+   "type": "int",
+   "min": 5,
+   "max": 3600,
+   "zero_allowed": true
+  },
+  {
+   "name": "interval_report",
+   "proto_group": "application",
+   "proto_id": 3,
+   "type": "int",
+   "min": 60,
+   "max": 86400,
+   "default": 900
+  },
+  {
+   "name": "history_enable",
+   "proto_group": "application",
+   "proto_id": 4,
+   "type": "bool",
+   "default": false
+  },
+  {
+   "name": "history_channels",
+   "proto_group": "application",
+   "proto_id": 9,
+   "type": "bytes",
+   "size": 24,
+   "default": [
+    0,
+    1
+   ]
+  },
+  {
+   "name": "battery_level",
+   "proto_group": "application",
+   "proto_id": 6,
+   "type": "int",
+   "min": 1000,
+   "max": 3600,
+   "default": 2400
+  },
+  {
+   "name": "vendor_reset_allow",
+   "proto_group": "application",
+   "proto_id": 7,
+   "type": "bool",
+   "writable": [
+    "shell",
+    "vendor"
+   ],
+   "default": true
+  },
+  {
+   "name": "interval_announce",
+   "proto_group": "application",
+   "proto_id": 8,
+   "type": "int",
+   "min": 1,
+   "max": 168,
+   "default": 24,
+   "zero_allowed": true
+  },
+  {
+   "name": "alarm_limit",
+   "proto_group": "alarms",
+   "proto_id": 1,
+   "type": "int",
+   "min": 0,
+   "max": 3600,
+   "default": 10
+  },
+  {
+   "name": "lrw_region",
+   "proto_group": "lorawan",
+   "proto_id": 1,
+   "type": "enum",
+   "enum": "lrw_region",
+   "writable": [
+    "shell",
+    "nfc"
+   ]
+  },
+  {
+   "name": "radio_mode",
+   "proto_group": "lorawan",
+   "proto_id": 15,
+   "type": "enum",
+   "enum": "radio_mode",
+   "writable": [
+    "shell",
+    "nfc"
+   ],
+   "default": "OFF"
+  },
+  {
+   "name": "lrw_sub_band",
+   "proto_group": "lorawan",
+   "proto_id": 2,
+   "type": "int",
+   "min": 0,
+   "max": 8,
+   "writable": [
+    "shell",
+    "nfc"
+   ],
+   "default": 2
+  },
+  {
+   "name": "lrw_network",
+   "proto_group": "lorawan",
+   "proto_id": 3,
+   "type": "enum",
+   "enum": "lrw_network",
+   "writable": [
+    "shell",
+    "nfc"
+   ]
+  },
+  {
+   "name": "lrw_adr",
+   "proto_group": "lorawan",
+   "proto_id": 4,
+   "type": "bool",
+   "writable": [
+    "shell",
+    "nfc"
+   ],
+   "default": true
+  },
+  {
+   "name": "lrw_activation",
+   "proto_group": "lorawan",
+   "proto_id": 5,
+   "type": "enum",
+   "enum": "lrw_activation",
+   "writable": [
+    "shell",
+    "nfc"
+   ]
+  },
+  {
+   "name": "radio_deveui",
+   "proto_group": "lorawan",
+   "proto_id": 6,
+   "type": "bytes",
+   "proto_name": "deveui",
+   "size": 8,
+   "writable": [
+    "shell",
+    "nfc"
+   ]
+  },
+  {
+   "name": "lrw_joineui",
+   "proto_group": "lorawan",
+   "proto_id": 7,
+   "type": "bytes",
+   "size": 8,
+   "writable": [
+    "shell",
+    "nfc"
+   ]
+  },
+  {
+   "name": "lrw_nwkkey",
+   "proto_group": "lorawan",
+   "proto_id": 8,
+   "type": "bytes",
+   "size": 16,
+   "readable": [
+    "shell",
+    "nfc"
+   ],
+   "writable": [
+    "shell",
+    "nfc"
+   ]
+  },
+  {
+   "name": "radio_appkey",
+   "proto_group": "lorawan",
+   "proto_id": 9,
+   "type": "bytes",
+   "proto_name": "appkey",
+   "size": 16,
+   "readable": [
+    "shell",
+    "nfc"
+   ],
+   "writable": [
+    "shell",
+    "nfc"
+   ]
+  },
+  {
+   "name": "lrw_devaddr",
+   "proto_group": "lorawan",
+   "proto_id": 10,
+   "type": "bytes",
+   "size": 4,
+   "writable": [
+    "shell",
+    "nfc"
+   ]
+  },
+  {
+   "name": "lrw_nwkskey",
+   "proto_group": "lorawan",
+   "proto_id": 11,
+   "type": "bytes",
+   "size": 16,
+   "readable": [
+    "shell",
+    "nfc"
+   ],
+   "writable": [
+    "shell",
+    "nfc"
+   ]
+  },
+  {
+   "name": "lrw_appskey",
+   "proto_group": "lorawan",
+   "proto_id": 12,
+   "type": "bytes",
+   "size": 16,
+   "readable": [
+    "shell",
+    "nfc"
+   ],
+   "writable": [
+    "shell",
+    "nfc"
+   ]
+  },
+  {
+   "name": "lrw_datarate",
+   "proto_group": "lorawan",
+   "proto_id": 16,
+   "type": "enum",
+   "enum": "lrw_datarate",
+   "writable": [
+    "shell",
+    "nfc"
+   ]
+  },
+  {
+   "name": "radio_link_check_interval",
+   "proto_group": "lorawan",
+   "proto_id": 13,
+   "type": "int",
+   "min": 0,
+   "max": 255,
+   "writable": [
+    "shell",
+    "nfc"
+   ],
+   "default": 5
+  },
+  {
+   "name": "radio_link_check_fail_rejoin",
+   "proto_group": "lorawan",
+   "proto_id": 14,
+   "type": "int",
+   "min": 1,
+   "max": 255,
+   "writable": [
+    "shell",
+    "nfc"
+   ],
+   "default": 5
+  },
+  {
+   "name": "cap_hall_left",
+   "proto_group": "sensors",
+   "proto_id": 1,
+   "type": "bool"
+  },
+  {
+   "name": "cap_hall_right",
+   "proto_group": "sensors",
+   "proto_id": 2,
+   "type": "bool"
+  },
+  {
+   "name": "cap_light_sensor",
+   "proto_group": "sensors",
+   "proto_id": 5,
+   "type": "bool"
+  },
+  {
+   "name": "cap_barometer",
+   "proto_group": "sensors",
+   "proto_id": 6,
+   "type": "bool"
+  },
+  {
+   "name": "cap_sht",
+   "proto_group": "sensors",
+   "proto_id": 22,
+   "type": "bool",
+   "default": true
+  },
+  {
+   "name": "cap_w1_sensors",
+   "proto_group": "sensors",
+   "proto_id": 8,
+   "type": "bool"
+  },
+  {
+   "name": "cap_accelerometer",
+   "proto_group": "sensors",
+   "proto_id": 9,
+   "type": "bool"
+  },
+  {
+   "name": "cap_gpio_mode",
+   "proto_group": "sensors",
+   "proto_id": 27,
+   "type": "enum",
+   "enum": "gpio_mode",
+   "default": "none"
+  },
+  {
+   "name": "cap_gpio_input_a",
+   "proto_group": "sensors",
+   "proto_id": 28,
+   "type": "enum",
+   "enum": "gpio_input",
+   "default": "disabled"
+  },
+  {
+   "name": "cap_gpio_input_b",
+   "proto_group": "sensors",
+   "proto_id": 29,
+   "type": "enum",
+   "enum": "gpio_input",
+   "default": "disabled"
+  },
+  {
+   "name": "alarm_0",
+   "proto_group": "alarms",
+   "proto_id": 3,
+   "type": "bytes",
+   "size": 18,
+   "readable": [
+    "nfc",
+    "radio"
+   ],
+   "writable": [
+    "nfc",
+    "radio"
+   ]
+  },
+  {
+   "name": "alarm_1",
+   "proto_group": "alarms",
+   "proto_id": 4,
+   "type": "bytes",
+   "size": 18,
+   "readable": [
+    "nfc",
+    "radio"
+   ],
+   "writable": [
+    "nfc",
+    "radio"
+   ]
+  },
+  {
+   "name": "alarm_2",
+   "proto_group": "alarms",
+   "proto_id": 5,
+   "type": "bytes",
+   "size": 18,
+   "readable": [
+    "nfc",
+    "radio"
+   ],
+   "writable": [
+    "nfc",
+    "radio"
+   ]
+  },
+  {
+   "name": "alarm_3",
+   "proto_group": "alarms",
+   "proto_id": 6,
+   "type": "bytes",
+   "size": 18,
+   "readable": [
+    "nfc",
+    "radio"
+   ],
+   "writable": [
+    "nfc",
+    "radio"
+   ]
+  },
+  {
+   "name": "alarm_4",
+   "proto_group": "alarms",
+   "proto_id": 7,
+   "type": "bytes",
+   "size": 18,
+   "readable": [
+    "nfc",
+    "radio"
+   ],
+   "writable": [
+    "nfc",
+    "radio"
+   ]
+  },
+  {
+   "name": "alarm_5",
+   "proto_group": "alarms",
+   "proto_id": 8,
+   "type": "bytes",
+   "size": 18,
+   "readable": [
+    "nfc",
+    "radio"
+   ],
+   "writable": [
+    "nfc",
+    "radio"
+   ]
+  },
+  {
+   "name": "alarm_6",
+   "proto_group": "alarms",
+   "proto_id": 9,
+   "type": "bytes",
+   "size": 18,
+   "readable": [
+    "nfc",
+    "radio"
+   ],
+   "writable": [
+    "nfc",
+    "radio"
+   ]
+  },
+  {
+   "name": "alarm_7",
+   "proto_group": "alarms",
+   "proto_id": 10,
+   "type": "bytes",
+   "size": 18,
+   "readable": [
+    "nfc",
+    "radio"
+   ],
+   "writable": [
+    "nfc",
+    "radio"
+   ]
+  },
+  {
+   "name": "alarm_8",
+   "proto_group": "alarms",
+   "proto_id": 11,
+   "type": "bytes",
+   "size": 18,
+   "readable": [
+    "nfc",
+    "radio"
+   ],
+   "writable": [
+    "nfc",
+    "radio"
+   ]
+  },
+  {
+   "name": "alarm_9",
+   "proto_group": "alarms",
+   "proto_id": 12,
+   "type": "bytes",
+   "size": 18,
+   "readable": [
+    "nfc",
+    "radio"
+   ],
+   "writable": [
+    "nfc",
+    "radio"
+   ]
+  },
+  {
+   "name": "alarm_10",
+   "proto_group": "alarms",
+   "proto_id": 13,
+   "type": "bytes",
+   "size": 18,
+   "readable": [
+    "nfc",
+    "radio"
+   ],
+   "writable": [
+    "nfc",
+    "radio"
+   ]
+  },
+  {
+   "name": "alarm_11",
+   "proto_group": "alarms",
+   "proto_id": 14,
+   "type": "bytes",
+   "size": 18,
+   "readable": [
+    "nfc",
+    "radio"
+   ],
+   "writable": [
+    "nfc",
+    "radio"
+   ]
+  },
+  {
+   "name": "alarm_12",
+   "proto_group": "alarms",
+   "proto_id": 15,
+   "type": "bytes",
+   "size": 18,
+   "readable": [
+    "nfc",
+    "radio"
+   ],
+   "writable": [
+    "nfc",
+    "radio"
+   ]
+  },
+  {
+   "name": "alarm_13",
+   "proto_group": "alarms",
+   "proto_id": 16,
+   "type": "bytes",
+   "size": 18,
+   "readable": [
+    "nfc",
+    "radio"
+   ],
+   "writable": [
+    "nfc",
+    "radio"
+   ]
+  },
+  {
+   "name": "alarm_14",
+   "proto_group": "alarms",
+   "proto_id": 17,
+   "type": "bytes",
+   "size": 18,
+   "readable": [
+    "nfc",
+    "radio"
+   ],
+   "writable": [
+    "nfc",
+    "radio"
+   ]
+  },
+  {
+   "name": "alarm_15",
+   "proto_group": "alarms",
+   "proto_id": 18,
+   "type": "bytes",
+   "size": 18,
+   "readable": [
+    "nfc",
+    "radio"
+   ],
+   "writable": [
+    "nfc",
+    "radio"
+   ]
+  },
+  {
+   "name": "alarm_buzzer_mode",
+   "proto_group": "alarms",
+   "proto_id": 20,
+   "type": "enum",
+   "enum": "alarm_buzzer_mode",
+   "default": "off"
+  },
+  {
+   "name": "radio_alarm_ack",
+   "proto_group": "alarms",
+   "proto_id": 21,
+   "type": "bool",
+   "writable": [
+    "shell",
+    "nfc",
+    "radio"
+   ],
+   "default": false
+  },
+  {
+   "name": "accel_motion_sensitivity",
+   "proto_group": "sensors",
+   "proto_id": 10,
+   "type": "enum",
+   "enum": "motion_sensitivity",
+   "default": "off"
+  },
+  {
+   "name": "sensor1_rom",
+   "proto_group": "sensors",
+   "proto_id": 11,
+   "type": "bytes",
+   "size": 8
+  },
+  {
+   "name": "sensor1_type",
+   "proto_group": "sensors",
+   "proto_id": 23,
+   "type": "uint8"
+  },
+  {
+   "name": "sensor2_rom",
+   "proto_group": "sensors",
+   "proto_id": 12,
+   "type": "bytes",
+   "size": 8
+  },
+  {
+   "name": "sensor2_type",
+   "proto_group": "sensors",
+   "proto_id": 24,
+   "type": "uint8"
+  },
+  {
+   "name": "sensor3_rom",
+   "proto_group": "sensors",
+   "proto_id": 13,
+   "type": "bytes",
+   "size": 8
+  },
+  {
+   "name": "sensor3_type",
+   "proto_group": "sensors",
+   "proto_id": 25,
+   "type": "uint8"
+  },
+  {
+   "name": "sensor4_rom",
+   "proto_group": "sensors",
+   "proto_id": 14,
+   "type": "bytes",
+   "size": 8
+  },
+  {
+   "name": "sensor4_type",
+   "proto_group": "sensors",
+   "proto_id": 26,
+   "type": "uint8"
+  },
+  {
+   "name": "hall_left_counter",
+   "proto_group": "sensors",
+   "proto_id": 15,
+   "type": "bool"
+  },
+  {
+   "name": "hall_right_counter",
+   "proto_group": "sensors",
+   "proto_id": 16,
+   "type": "bool"
+  },
+  {
+   "name": "input_a_counter",
+   "proto_group": "sensors",
+   "proto_id": 17,
+   "type": "bool"
+  },
+  {
+   "name": "input_b_counter",
+   "proto_group": "sensors",
+   "proto_id": 18,
+   "type": "bool"
+  },
+  {
+   "name": "p2p_frequency",
+   "proto_group": "p2p",
+   "proto_id": 1,
+   "type": "int",
+   "min": 863000000,
+   "max": 870000000,
+   "writable": [
+    "shell"
+   ],
+   "default": 869525000
+  },
+  {
+   "name": "p2p_spreading_factor",
+   "proto_group": "p2p",
+   "proto_id": 2,
+   "type": "int",
+   "min": 6,
+   "max": 12,
+   "writable": [
+    "shell"
+   ],
+   "default": 7
+  },
+  {
+   "name": "p2p_tx_power",
+   "proto_group": "p2p",
+   "proto_id": 3,
+   "type": "int",
+   "min": 2,
+   "max": 14,
+   "writable": [
+    "shell"
+   ],
+   "default": 14
+  },
+  {
+   "name": "p2p_modulation",
+   "proto_group": "p2p",
+   "proto_id": 4,
+   "type": "enum",
+   "enum": "p2p_modulation",
+   "writable": [
+    "shell"
+   ],
+   "default": "LORA"
+  }
+ ]
+}

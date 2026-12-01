@@ -15,8 +15,9 @@ Other languages: [Čeština](../cs/index.md) · [Deutsch](../de/index.md) · [Sl
 4. [Flashing](flashing.md): application and LTE firmware, catalog IDs, UICR, erase, recover
 5. [Bluetooth LE](bluetooth.md): the console over Bluetooth, pairing
 6. [Remote support](remote-support.md): sharing the console with HARDWARIO Support, joining a session
-7. [Troubleshooting](troubleshooting.md): common problems and every error code
-8. [Privacy and stored data](privacy.md): update check, diagnostic report, where data is stored
+7. [STICKER over NFC](sticker-nfc.md): configure STICKER through an NFC reader, the key file
+8. [Troubleshooting](troubleshooting.md): common problems and every error code
+9. [Privacy and stored data](privacy.md): update check, diagnostic report, where data is stored
 
 ## Reference (English only)
 
