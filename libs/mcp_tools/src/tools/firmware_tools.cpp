@@ -81,7 +81,10 @@ constexpr const char* eraseDescription =
     "Block; \"all\" erases flash and UICR, and the Product Information Block is lost. Default: "
     "the target's usual scope (CHESTER app: code, lte: all). The firmware is gone afterwards. "
     "Takes a few seconds. Needs the user's permission: erase for scope \"code\"; erase and uicr "
-    "for scope \"all\" (it also removes the Product Information Block). J-Link only.";
+    "for scope \"all\" (it also removes the Product Information Block). J-Link only. STICKER "
+    "(target app): \"code\" (its default) erases the firmware and keeps the serial number, keys "
+    "and configuration; \"all\" is refused (mcp.tool_not_allowed), as is every erase of an "
+    "STM32WL chip of the STM32 chip device (it erases the whole chip).";
 
 constexpr const char* recoverDescription =
     "Recover a locked (read-back protected) MCU: erase all flash, UICR and the Product "
@@ -558,6 +561,12 @@ hwio::Status addErase(hwio::mcp::Registry& registry, ToolsContext& context) {
                     if (!requested.isEmpty()) {
                         scope = requested == QStringLiteral("all") ? hwio::device::EraseScope::All
                                                                    : hwio::device::EraseScope::Code;
+                    }
+                    // Plan 0058 (ADR-0452): by what the erase does - on STM32 a "code" erase of a
+                    // target without preserved ranges is a whole-chip erase too.
+                    if (target.refuseFullEraseOverMcp &&
+                        hwio::device::erasesWholeChip(target, scope)) {
+                        return std::unexpected(fullEraseRefused(target, "erase"));
                     }
                     const QString scopeText = scope == hwio::device::EraseScope::All
                                                   ? QStringLiteral("all")

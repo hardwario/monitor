@@ -98,17 +98,32 @@ which option is missing.
 
 The Product Information Block is never written by any tool.
 
+Some operations are never offered to an assistant, whatever `--allow` says; they fail with
+[mcp.tool_not_allowed](troubleshooting.md#mcp.tool_not_allowed) before anything is asked or done:
+
+- On a STICKER over J-Link and on every STM32WL chip of the "STM32 chip" device (a STICKER cannot be told from any
+  other STM32WLE5): a whole-chip erase (`stm32_erase`; `erase` with `scope: "all"`, and on the STM32 chip device
+  every `erase`, which is a whole-chip erase there), `stm32_unlock` and `stm32_flash` with `erase_all`. They would
+  destroy the STICKER's serial number and keys. Use HARDWARIO Monitor or `hwio sticker app erase --all`.
+- On the console of a STICKER over J-Link (debug firmware): commands that set a key, token, the serial number or the
+  nonce counter (`config secret-key …`, `config claim-token …`, `config vendor-token …`, `config lrw-nwkkey …`,
+  `config radio-appkey …`, `config lrw-nwkskey …`, `config lrw-appskey …`, `config serial-number …`,
+  `config nonce-counter …`) and the commands that erase the identity or the NFC tag (`settings erase`,
+  `settings vendor-reset`, `settings factory-reset`, `nfc write`, `nfc clear`, `nfc regw`) are not sent; the console
+  shows a line that the assistant's command was refused.
+
 ## Tools
 
 `device` is the device ID from `list_devices` (`jlink:<serial>`); it can be left out when exactly one device is
-connected. `target` is `app` or `lte` (default: the console's target).
+connected. `target` is `app` or `lte` (default: the console's target); a STICKER over J-Link (`profile` =
+`sticker`) has the target `app`.
 
 **Devices**
 
 | Tool | Does |
 |---|---|
 | `list_devices` | The connected devices and the J-Link probes found (`refresh` looks again) |
-| `connect` | Opens a device and starts its console (`device`, `profile` = `chester`, `target`, `speed_khz`, `auto_reconnect`) |
+| `connect` | Opens a device and starts its console (`device`, `profile` = `chester`, `stm32` or `sticker`, `target`, `speed_khz`, `auto_reconnect`) |
 | `disconnect` | Closes the device and releases the probe |
 | `status` | Connection state, running operation, line counters |
 
@@ -146,10 +161,11 @@ connected. `target` is `app` or `lte` (default: the console's target).
 |---|---|
 | `flash` | Flashes a `.hex` file (`path`, absolute) or a catalog firmware (`catalog_id`; the download is checked against the SHA-256 on its catalog page when the page can be read), verifies it and attaches the console again *(flash)* |
 | `flash_lte` | Flashes an LTE bundle, a modem firmware zip or a `.hex` to the LTE MCU; needs nRF Util; 3 to 10 minutes *(flash)* |
-| `erase` | Erases the firmware (`scope: "code"`) or everything (`"all"`) *(erase)* |
+| `erase` | Erases the firmware (`scope: "code"`) or everything (`"all"`) *(erase)*; on a STICKER `"code"` (its default) keeps the serial number, keys and configuration |
 | `recover` | Removes read-back protection by erasing everything *(erase, uicr)* |
 
-**STM32 chips** (the "STM32 chip" device, see [Flashing STM32 chips](flashing.md#stm32-chips))
+**STM32 chips** (the "STM32 chip" device, see [Flashing STM32 chips](flashing.md#stm32-chips), and a STICKER over
+J-Link)
 
 | Tool | Does |
 |---|---|
@@ -171,6 +187,15 @@ connected. `target` is `app` or `lte` (default: the console's target).
 
 `device` of these tools is `nfc:<reader>/<serial>` or left out (the only reader with a STICKER); `reader` is a part of
 the reader name. There are no STICKER tools that change the device, and keys are never accepted or returned.
+
+**STICKER over J-Link** (`connect` with `profile: "sticker"`, target `app`): `stm32_info`, `flash` (a `.hex`) or
+`stm32_flash` (a `.hex` or `.bin`) with `path` (a file that writes the identity range `0x0803C000`–`0x0803FFFF` is refused with
+[firmware.out_of_range](troubleshooting.md#firmware.out_of_range)), `erase` (the firmware only), `reset` and, with debug
+firmware, the console tools. The console tools and resources return the console as its console file shows it: the
+secret `config` values that `config show` prints (`config secret-key`, `claim-token`, `vendor-token`, `lrw-nwkkey`,
+`radio-appkey`, `lrw-nwkskey`, `lrw-appskey`) and the arguments of these commands read `<redacted>`. These lists
+cover the commands of STICKER firmware 2.0.0 that were checked; they are not a promise for commands added later.
+A STICKER that sleeps (release firmware) is retried for up to 60 s while you reinsert its battery.
 
 The server also offers the resources `hwio://devices` and `hwio://device/{id}/status`, `…/log` and `…/terminal`
 (the last 1000 lines), and the prompt `debug_device` with hints on how to debug a device with these tools.

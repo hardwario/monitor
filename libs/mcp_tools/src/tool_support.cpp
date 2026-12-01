@@ -7,6 +7,7 @@
 #include "hwio/core/result.h"
 #include "hwio/device/console_line.h"
 #include "hwio/device/console_log.h"
+#include "hwio/device/console_redaction.h"
 #include "hwio/device/console_session.h"
 #include "hwio/device/device_session.h"
 #include "hwio/device/operation.h"
@@ -231,14 +232,74 @@ QJsonObject remoteEntryJson(const DeviceEntry& entry, const DeviceRef& ref, bool
     return json;
 }
 
+const hwio::device::TargetProfile* sensitiveLocalTarget(const DeviceRef& ref) {
+    if (ref.isRemote || ref.console.isNull()) {
+        return nullptr;
+    }
+    const hwio::device::TargetProfile* target =
+        hwio::device::findTarget(ref.console->profile(), ref.console->consoleTargetId());
+    return target != nullptr && target->refuseRemoteSensitive ? target : nullptr;
+}
+
 hwio::device::ConsoleLine visibleLine(const DeviceRef& ref, const hwio::device::ConsoleLine& line) {
     if (!ref.isRemote) {
-        return line;
+        // Plan 0058 (ADR-0453): a local console whose target refuses remote secrets (the STICKER
+        // debug console) is shown to an AI client as its console file shows it.
+        if (sensitiveLocalTarget(ref) == nullptr) {
+            return line;
+        }
+        const hwio::device::ConsoleRedaction redaction(ref.console->profile(),
+                                                       ref.console->consoleTargetId());
+        std::optional<std::string> redacted = redaction.redacted(line);
+        if (!redacted) {
+            return line;
+        }
+        hwio::device::ConsoleLine hidden = line;
+        hidden.text = std::move(*redacted);
+        hidden.textEn.clear();
+        return hidden;
     }
     hwio::device::ConsoleLine hidden = line;
     hidden.text = ref.remote.isNull() ? std::string() : ref.remote->hiddenText(line);
     hidden.textEn.clear();
     return hidden;
+}
+
+hwio::Status checkLocalCommand(IDeviceProvider& provider, const std::string& id,
+                               const DeviceRef& ref, std::string_view tool,
+                               std::string_view command) {
+    const hwio::device::TargetProfile* target = sensitiveLocalTarget(ref);
+    if (target == nullptr || !hwio::device::refusedFromRemote(*target, command)) {
+        return {};
+    }
+    // ADR-0453; MCP error texts are plain English (ADR-0103). The command itself is not named:
+    // its argument may be a secret.
+    hwio::Error error = makeError(ErrorCode::McpToolNotAllowed, std::string(tool));
+    setUntranslatedText(error, ErrorText::Message,
+                        "This command changes the STICKER's identity or keys. It is only possible "
+                        "in the app or the CLI.");
+    clearText(error, ErrorText::Cause);
+    setUntranslatedText(error, ErrorText::Suggestion,
+                        "Ask the user to type it in the console of HARDWARIO Monitor or the CLI.");
+    provider.marker(id, markerFailed(tool, error)); // the audit line (never the command)
+    return std::unexpected(std::move(error));
+}
+
+hwio::Error fullEraseRefused(const hwio::device::TargetProfile& target, std::string_view tool) {
+    hwio::Error error =
+        makeError(ErrorCode::McpToolNotAllowed,
+                  std::format("{} on {} (refuseFullEraseOverMcp)", tool, target.id));
+    setUntranslatedText(error, ErrorText::Message,
+                        hwio::device::destroysIdentity(target)
+                            ? "Erasing a STICKER's identity is only possible in the app or the CLI."
+                            : "Erasing a whole STM32WL chip is only possible in the app or the "
+                              "CLI: on a HARDWARIO STICKER it would destroy the serial number and "
+                              "keys.");
+    clearText(error, ErrorText::Cause);
+    setUntranslatedText(error, ErrorText::Suggestion,
+                        "Flashing and resetting work over MCP; ask the user for a full erase or an "
+                        "unlock.");
+    return error;
 }
 
 QString visibleText(const DeviceRef& ref, const QString& text) {
@@ -253,7 +314,7 @@ QString visibleText(const DeviceRef& ref, const QString& text) {
 }
 
 QString visibleCommand(const DeviceRef& ref, const std::string& command) {
-    if (!ref.isRemote) {
+    if (!ref.isRemote && sensitiveLocalTarget(ref) == nullptr) {
         return qs(command);
     }
     hwio::device::ConsoleLine line;

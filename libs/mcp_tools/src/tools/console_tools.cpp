@@ -402,7 +402,9 @@ private:
             return;
         }
         QJsonArray output;
-        for (const ConsoleLine& line : captured.lines) {
+        for (const ConsoleLine& capturedLine : captured.lines) {
+            // Plan 0058 (ADR-0453): the STICKER debug console's secrets are redacted.
+            const ConsoleLine line = visibleLine(ref(), capturedLine);
             QJsonObject item;
             item.insert(QStringLiteral("dir"), qs(hwio::device::directionId(line.dir)));
             item.insert(QStringLiteral("text"), qs(englishText(line))); // ADR-0374
@@ -410,7 +412,7 @@ private:
         }
         const std::uint64_t cursor = ref().console->log().lastSeq();
         QJsonObject result;
-        result.insert(QStringLiteral("command"), m_command);
+        result.insert(QStringLiteral("command"), visibleCommand(ref(), m_command.toStdString()));
         result.insert(QStringLiteral("output"), output);
         result.insert(QStringLiteral("end"), qs(hwio::device::captureEndId(captured.end)));
         result.insert(QStringLiteral("interleaved"), captured.interleaved);
@@ -783,6 +785,14 @@ hwio::Status addSendCommand(hwio::mcp::Registry& registry, ToolsContext& context
                 if (!device) {
                     return failed(std::move(device).error());
                 }
+                // Plan 0058 (ADR-0453): a command that sets the STICKER's keys or destroys its
+                // identity is not sent from an AI client (no consent prompt, an audit line).
+                if (hwio::Status allowed = checkLocalCommand(
+                        context.provider(), device->id, device->ref, "send_command",
+                        args.value(QStringLiteral("command")).toString().toStdString());
+                    !allowed) {
+                    return failed(std::move(allowed).error());
+                }
                 const auto& limits = env.limits().tools;
                 const auto timeout =
                     args.contains(QStringLiteral("timeout"))
@@ -976,6 +986,16 @@ hwio::Status addWaitForState(hwio::mcp::Registry& registry, ToolsContext& contex
                     mask = ChannelMask::Shell;
                 } else if (source == QStringLiteral("both")) {
                     mask = ChannelMask::All;
+                }
+                // Plan 0058 (ADR-0453): a polling command that the profile refuses is never sent.
+                if (const QString command = args.value(QStringLiteral("command")).toString();
+                    !command.isEmpty()) {
+                    if (hwio::Status allowed =
+                            checkLocalCommand(context.provider(), device->id, device->ref,
+                                              "wait_for_state", command.toStdString());
+                        !allowed) {
+                        return failed(std::move(allowed).error());
+                    }
                 }
                 const auto& limits = env.limits().tools;
                 return std::make_unique<WaitForStateCall>(
