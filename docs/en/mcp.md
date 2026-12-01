@@ -111,6 +111,9 @@ Some operations are never offered to an assistant, whatever `--allow` says; they
   `config nonce-counter …`) and the commands that erase the identity or the NFC tag (`settings erase`,
   `settings vendor-reset`, `settings factory-reset`, `nfc write`, `nfc clear`, `nfc regw`) are not sent; the console
   shows a line that the assistant's command was refused.
+- On a STICKER over J-Link and on the STM32 chip `stm32wle5-256k`: reading the last 16 KiB of the flash
+  (`0x0803C000`–`0x0803FFFF`, also through `0x0003C000`–`0x0003FFFF`), where a STICKER keeps its serial number and
+  keys, with `read_memory` (also with `to_file`), `read_pib` or `read_uicr`. Read it in HARDWARIO Monitor or the CLI.
 
 ## Tools
 
@@ -159,7 +162,7 @@ connected. `target` is `app` or `lte` (default: the console's target); a STICKER
 
 | Tool | Does |
 |---|---|
-| `flash` | Flashes a `.hex` file (`path`, absolute) or a catalog firmware (`catalog_id`; the download is checked against the SHA-256 on its catalog page when the page can be read), verifies it and attaches the console again *(flash)* |
+| `flash` | Flashes a `.hex` file (`path`, absolute) or a catalog firmware (`catalog_id`; the download is checked against the SHA-256 on its catalog page when the page can be read), verifies it and attaches the console again *(flash)*. Without `path` and `catalog_id` it flashes the target's prepared firmware, if it has one (a STICKER: STICKER 2.0.0 release, downloaded once and SHA-256 verified) |
 | `flash_lte` | Flashes an LTE bundle, a modem firmware zip or a `.hex` to the LTE MCU; needs nRF Util; 3 to 10 minutes *(flash)* |
 | `erase` | Erases the firmware (`scope: "code"`) or everything (`"all"`) *(erase)*; on a STICKER `"code"` (its default) keeps the serial number, keys and configuration |
 | `recover` | Removes read-back protection by erasing everything *(erase, uicr)* |
@@ -188,7 +191,8 @@ J-Link)
 `device` of these tools is `nfc:<reader>/<serial>` or left out (the only reader with a STICKER); `reader` is a part of
 the reader name. There are no STICKER tools that change the device, and keys are never accepted or returned.
 
-**STICKER over J-Link** (`connect` with `profile: "sticker"`, target `app`): `stm32_info`, `flash` (a `.hex`) or
+**STICKER over J-Link** (`connect` with `profile: "sticker"`, target `app`): `stm32_info`, `flash` (without a file:
+the STICKER 2.0.0 release; or a `.hex`) or
 `stm32_flash` (a `.hex` or `.bin`) with `path` (a file that writes the identity range `0x0803C000`–`0x0803FFFF` is refused with
 [firmware.out_of_range](troubleshooting.md#firmware.out_of_range)), `erase` (the firmware only), `reset` and, with debug
 firmware, the console tools. The console tools and resources return the console as its console file shows it: the

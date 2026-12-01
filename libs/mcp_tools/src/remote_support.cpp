@@ -449,6 +449,11 @@ hwio::Status planFlash(RemoteOperationPlan& plan, const QJsonObject& args, const
     plan.details.insert(QStringLiteral("target"), qs(target));
     plan.result.insert(QStringLiteral("target"), qs(target));
     plan.result.insert(QStringLiteral("operation"), QStringLiteral("flash"));
+    if (!args.contains(QStringLiteral("catalog_id")) &&
+        !args.contains(QStringLiteral("prepared_id"))) {
+        return std::unexpected(remoteInvalid(
+            QStringLiteral("A customer's device needs catalog_id or prepared_id."), "catalog_id"));
+    }
     if (args.contains(QStringLiteral("catalog_id"))) {
         if (!offer->catalog) {
             return std::unexpected(targetUnsupported("no catalog firmware on " + target));

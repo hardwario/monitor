@@ -18,6 +18,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <format>
@@ -138,6 +139,37 @@ TEST(StickerProfile, Invariants) {
             }
             if (target.stm32 && !target.stm32->unlockVerified) {
                 EXPECT_TRUE(target.refuseFullEraseOverMcp) << profile->id << ":" << target.id;
+            }
+            // ADR-0458: MCP never reads the preserved ranges, nor the last 16 KiB of an STM32WL
+            // part (a STICKER's `storage`), also through the boot alias at 0x00000000.
+            for (const AddressRange& range : target.preserved) {
+                EXPECT_TRUE(std::ranges::any_of(
+                    target.mcpUnreadable,
+                    [&](const AddressRange& unreadable) { return unreadable.contains(range); }))
+                    << target.id;
+            }
+            if (wl && target.flash.start == 0x08000000) {
+                const std::uint64_t end =
+                    target.preserved.empty() ? target.flash.end : target.preserved.back().end;
+                for (const AddressRange& tail :
+                     {AddressRange{.start = end - 0x4000, .end = end},
+                      AddressRange{.start = end - 0x08000000 - 0x4000, .end = end - 0x08000000}}) {
+                    EXPECT_TRUE(hwio::device::mcpUnreadableOverlap(
+                                    target, static_cast<std::uint32_t>(tail.start), 1)
+                                    .has_value())
+                        << target.id;
+                    EXPECT_TRUE(hwio::device::mcpUnreadableOverlap(
+                                    target, static_cast<std::uint32_t>(tail.end - 1), 1)
+                                    .has_value())
+                        << target.id;
+                    EXPECT_FALSE(hwio::device::mcpUnreadableOverlap(
+                                     target, static_cast<std::uint32_t>(tail.start - 4), 4)
+                                     .has_value())
+                        << target.id;
+                }
+            }
+            if (!wl && target.preserved.empty()) {
+                EXPECT_TRUE(target.mcpUnreadable.empty()) << profile->id << ":" << target.id;
             }
             if (target.preserved.empty()) {
                 EXPECT_FALSE(hwio::device::destroysIdentity(target)) << target.id;

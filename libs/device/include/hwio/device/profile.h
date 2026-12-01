@@ -205,6 +205,12 @@ struct TargetProfile {
     // (STICKER: the debug and provisioning images of the designated release).
     // NOLINTNEXTLINE(readability-redundant-member-init): keeps designated initializers optional
     std::span<const firmware::DesignatedFirmware> expertFirmware = {};
+    // ---- plan 0058 (ADR-0458) ----
+    // Memory that MCP never reads or saves (read_memory inline and to_file, read_pib / read_uicr):
+    // the STICKER's `storage` with its keys, on the STICKER target and on the generic 256 KiB
+    // STM32WLE5 chip (also through the flash's boot alias at 0x00000000). GUI and CLI read it.
+    // NOLINTNEXTLINE(readability-redundant-member-init): keeps designated initializers optional
+    std::span<const firmware::AddressRange> mcpUnreadable = {};
 };
 
 // A URL for one UI language (ADR-0167): `language` is a BCP 47 primary language subtag ("en",
@@ -426,5 +432,9 @@ designatedFirmwareOf(const TargetProfile& target) noexcept;
 // for an STM32 family whose unlock sequence is not verified on hardware (Stm32Protection::
 // unlockVerified, STM32WL until Phase 0 P0.4).
 [[nodiscard]] Status checkUnlockAvailable(const TargetProfile& target);
+// ADR-0458: the first of `target.mcpUnreadable` that [address, address + size) overlaps, nullopt
+// when none (MCP refuses such a read).
+[[nodiscard]] std::optional<firmware::AddressRange>
+mcpUnreadableOverlap(const TargetProfile& target, std::uint32_t address, std::size_t size) noexcept;
 
 } // namespace hwio::device

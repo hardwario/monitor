@@ -13,6 +13,8 @@
 // Scenario format (all keys optional; times in ms):
 //   {
 //     "libraryVersion": 81000,                      JLINKARM_GetDLLVersion (8.10)
+//     "readLog": "/tmp/reads.txt",                  plan 0058: every ReadMemEx / ReadMemU32 call
+//                                                   appends "<function> 0x<address> <count>\n"
 //     "compileDateTime": "Oct  1 2026 12:00:00",
 //     "probes": [ {
 //       "serialNumber": 801000001,
@@ -652,6 +654,7 @@ struct ProbeScenario {
 struct Scenario {
     std::uint32_t libraryVersion = 81000;
     std::string compileDateTime = "Oct  1 2026 12:00:00";
+    std::string readLog; // plan 0058: the file the memory reads are appended to ("" = none)
     std::vector<ProbeScenario> probes;
 };
 
@@ -848,6 +851,7 @@ Scenario loadScenario() {
         return scenario;
     }
     const QJsonObject root = QJsonDocument::fromJson(file.readAll()).object();
+    scenario.readLog = root.value(QStringLiteral("readLog")).toString().toStdString();
     if (root.contains(QStringLiteral("libraryVersion"))) {
         scenario.libraryVersion =
             static_cast<std::uint32_t>(root.value(QStringLiteral("libraryVersion")).toInteger());
@@ -972,6 +976,18 @@ struct State {
             scenario = loadScenario();
         }
         return *scenario;
+    }
+
+    // Plan 0058: a memory read for the scenario's "readLog" (tests prove that nothing was read).
+    void logRead(std::string_view function, std::uint32_t address, std::uint32_t count) {
+        if (data().readLog.empty()) {
+            return;
+        }
+        QFile file(QString::fromStdString(data().readLog));
+        if (file.open(QIODevice::Append)) {
+            file.write(QByteArray::fromStdString(
+                std::format("{} 0x{:08X} {}\n", function, address, count)));
+        }
     }
 
     ProbeScenario* probe() {
@@ -1751,6 +1767,7 @@ HWIO_FAKE_JLINK_EXPORT int JLINKARM_ReadMemEx(std::uint32_t address, std::uint32
     chipDelay(&ChipScenario::readDelayMs);
     State& s = state();
     const std::scoped_lock lock(s.mutex);
+    s.logRead("ReadMemEx", address, count);
     ProbeScenario* probe = s.probe();
     if (!s.connected || probe == nullptr || data == nullptr || probe->chip.protectedChip) {
         return -1;
@@ -1777,6 +1794,7 @@ HWIO_FAKE_JLINK_EXPORT int JLINKARM_ReadMemU32(std::uint32_t address, std::uint3
                                                std::uint32_t* data, std::uint8_t* status) {
     State& s = state();
     const std::scoped_lock lock(s.mutex);
+    s.logRead("ReadMemU32", address, count);
     ProbeScenario* probe = s.probe();
     if (!s.connected || probe == nullptr || data == nullptr || count == 0 ||
         probe->chip.protectedChip || address % 4 != 0) {

@@ -463,6 +463,18 @@ bool erasesWholeChip(const TargetProfile& target, EraseScope scope) noexcept {
 
 bool destroysIdentity(const TargetProfile& target) noexcept { return !target.preserved.empty(); }
 
+std::optional<firmware::AddressRange> mcpUnreadableOverlap(const TargetProfile& target,
+                                                           std::uint32_t address,
+                                                           std::size_t size) noexcept {
+    const firmware::AddressRange requested{.start = address, .end = std::uint64_t{address} + size};
+    for (const firmware::AddressRange& range : target.mcpUnreadable) {
+        if (requested.overlaps(range)) {
+            return range;
+        }
+    }
+    return std::nullopt;
+}
+
 Status checkUnlockAvailable(const TargetProfile& target) {
     if (target.vendor != ChipVendor::Stm32 || !target.stm32) {
         return std::unexpected(

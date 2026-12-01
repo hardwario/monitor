@@ -285,6 +285,24 @@ hwio::Status checkLocalCommand(IDeviceProvider& provider, const std::string& id,
     return std::unexpected(std::move(error));
 }
 
+hwio::Status checkMemoryReadable(const hwio::device::TargetProfile& target, std::uint32_t address,
+                                 std::size_t size, std::string_view tool) {
+    const auto overlap = hwio::device::mcpUnreadableOverlap(target, address, size);
+    if (!overlap) {
+        return {};
+    }
+    hwio::Error error =
+        makeError(ErrorCode::McpToolNotAllowed,
+                  std::format("{} 0x{:08X}+{} on {} overlaps 0x{:08X}-0x{:08X} (mcpUnreadable)",
+                              tool, address, size, target.id, overlap->start, overlap->end));
+    setUntranslatedText(error, ErrorText::Message,
+                        "This memory area of a HARDWARIO STICKER holds its keys. It can only be "
+                        "read in the app or the CLI.");
+    clearText(error, ErrorText::Cause);
+    clearText(error, ErrorText::Suggestion);
+    return std::unexpected(std::move(error));
+}
+
 hwio::Error fullEraseRefused(const hwio::device::TargetProfile& target, std::string_view tool) {
     hwio::Error error =
         makeError(ErrorCode::McpToolNotAllowed,

@@ -96,6 +96,11 @@ namespace hwio::mcp::tools::detail {
 // generic STM32WL chip, what it would do to a STICKER.
 [[nodiscard]] hwio::Error fullEraseRefused(const hwio::device::TargetProfile& target,
                                            std::string_view tool);
+// Plan 0058 (ADR-0458): mcp.tool_not_allowed when a memory read of `tool` overlaps one of
+// `target.mcpUnreadable` (a STICKER's keys); {} otherwise. Checked before any consent or read.
+[[nodiscard]] hwio::Status checkMemoryReadable(const hwio::device::TargetProfile& target,
+                                               std::uint32_t address, std::size_t size,
+                                               std::string_view tool);
 // A text of this server (marker, argument, error text, name) with the session code replaced;
 // unchanged for a local device.
 [[nodiscard]] QString visibleText(const DeviceRef& ref, const QString& text);

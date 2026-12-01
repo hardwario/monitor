@@ -13,7 +13,7 @@
 - **Related ADRs:** ADR-0015, ADR-0031, ADR-0032, ADR-0038, ADR-0098, ADR-0101, ADR-0160, ADR-0165, ADR-0233,
   ADR-0236 (expert maintenance actions), ADR-0359 (user modes), ADR-0380 (cable illustrations); on branch `strnad/impl-0039-stm32-ccb9fd` (PR #18): ADR-0274 … ADR-0281, ADR-0353; on branch
   `strnad/impl-0041-sticker-nfc-281818` (local, not pushed): ADR-0340, ADR-0345 … ADR-0349. Proposed here:
-  ADR-0405 … ADR-0410; *2026-12-01:* ADR-0452, ADR-0453, ADR-0454; ADR-0416 (STICKER secret rules, plan 0059)
+  ADR-0405 … ADR-0410; *2026-12-01:* ADR-0452, ADR-0453, ADR-0454, ADR-0458; ADR-0416 (STICKER secret rules, plan 0059)
 - **Depends on (*2026-12-01*):** plans 0039 and 0040 are on `main`; plan 0041 is merged with `main` on branch
   `strnad/sticker-support-c12656`, where this plan is implemented. Original text:
 - **Depends on (2026-11-24):** plan 0039 (STM32 framework) and 0040 (prepared STM32 firmware, redirect rule ADR-0281), both on PR #18,
@@ -346,6 +346,7 @@ Firmware-only erase ≤ 240 KiB; curated parts ≤ 32.
 | D21 | *2026-12-01:* full erase / unlock of a generic STM32WL chip over MCP (a STICKER connected as the generic chip) | (a) MCP refuses them for the whole STM32WL family; (b) no generic WL part (D4 c); (c) as approved | (a) | **(a)** (2026-12-01, "Refuse over MCP") | ADR-0452 |
 | D22 | *2026-12-01:* MCP on the debug console of the J-Link STICKER tab (`config show` prints the secret key) | (a) redact output and refuse secret-setting / identity-destroying commands (ADR-0416 lists); (b) no MCP console on that tab; (c) no console at all | (a) | **(a)** (2026-12-01, "Redact and refuse") | ADR-0453 |
 | D23 | *2026-12-01:* build phases A–C before Phase 0? | (a) yes, the STM32WL unlock switched off until P0.4; (b) yes, everything; (c) wait for Phase 0 | (a) | **(a)** (2026-12-01, "Yes, unlock gated") | ADR-0454 |
+| D24 | *2026-12-01:* MCP `read_memory` of the STICKER `storage` area (0x0803C000–0x0803FFFF: secret key, tokens, LoRaWAN keys) | (a) refuse on the STICKER target and on the generic STM32WLE5 chip; (b) STICKER target only; (c) leave readable | (a) | **(a)** (2026-12-01, "Refuse on both") | ADR-0458 |
 | D20 | Connection guide and cable (question to the user) | is JP1 populated on production units; which cable (J-Link 10-pin 1.27 mm / adapter); photo for `sticker-swd-cable` | — (needed for the guide text; placeholder until then) | open: awaiting the user's answer | ADR-0405 |
 
 ## Implementation steps
@@ -474,6 +475,11 @@ Firmware-only erase ≤ 240 KiB; curated parts ≤ 32.
 6. **Milestone:** release 2.1 (user decision 2026-12-01); the work stays on its own branch, away from the 2.0.0
    release candidates, until the user says how 2.1 work is integrated. No release ships this plan before Phase 0 and
    Phase D are done (ADR-0454).
+7. **MCP never reads a STICKER's `storage` (D24, ADR-0458).** `TargetProfile::mcpUnreadable`: the `preserved` range
+   on `sticker:app` and the same last 16 KiB (0x0803C000–0x08040000) on the generic `stm32wle5-256k`, both also
+   through the flash's boot alias at 0x00000000 (0x0003C000–0x00040000). Every MCP tool or resource that returns or
+   saves target memory (`read_memory` inline and `to_file`, `read_pib`, `read_uicr`) refuses a request that overlaps
+   such a range with `mcp.tool_not_allowed`, before any consent prompt and without reading. GUI and CLI unchanged.
 
 ### Additional implementation steps (2026-12-01)
 
@@ -486,6 +492,7 @@ Firmware-only erase ≤ 240 KiB; curated parts ≤ 32.
       console redaction and command refusal on a `refuseRemoteSensitive` local target; tests with the fake J-Link
       STICKER debug scenario (`config show` output never contains the key bytes in any MCP reply); `docs/en/mcp.md`
       and `plan/0004-mcp.md`.
+- [x] B4 MCP: memory reads overlapping `mcpUnreadable` refused; tests.
 - [ ] C6 GUI: no **Unlock** action for a target of an unverified family; `target.protected` text for it.
 
 ### Tests added (2026-12-01)
@@ -592,21 +599,19 @@ J-Link only (no hardware was used). Phase 0, C and D are not started.
 
 ### Open questions
 
-- **The `storage` range is readable over MCP (and the CLI / GUI memory reads).** The "no secret over MCP" rule is
-  implemented for the console paths (ADR-0453). `read_memory` (inline or `to_file`) on `sticker:app` - and on the
-  generic `stm32wle5-256k` chip - still returns the bytes of 0x0803C000-0x0803FFFF, i.e. the NVS with the secret key,
-  claim and vendor tokens and LoRaWAN keys of a real STICKER (the MCP test reads it as its "nothing changed" check).
-  Which ranges (`preserved` only, or the whole flash of STM32WL), which targets (also the generic chip) and which
-  error to use is a decision for the user; nothing was blocked.
+- ~~The `storage` range is readable over MCP~~ - decided 2026-12-01 (D24, ADR-0458) and built: MCP refuses
+  reads that overlap `mcpUnreadable` (B4). The CLI and GUI memory reads still read it (as decided).
 - **GUI before Phase C.** STICKER now has a J-Link target, so the device picker lists it and its Flash page shows what
   the STM32 page shows: "Erase the whole chip first" (the backend refuses it for a preserved target), **Erase chip…**
   in Maintenance with the STM32 confirmation (it works: it makes the STICKER factory-blank, not yet Expert-only /
   typed as D10 wants) and **Unlock (erase)…** (the backend refuses it with target.unlock_not_available). Phase C (C1,
   C3, C6) changes this.
-- **MCP `flash` without a file** ("`flash` without a file uses the prepared release image", MCP section): not built.
-  The `flash` tool requires exactly one of `path`, `catalog_id`, `prepared_id` (the last for remote devices only),
-  and `libs/mcp_tools` has no designated-firmware download for local devices. Changing the tool's argument rules
-  (e.g. `prepared_id` for local targets with a designated firmware, or no source at all) is an interface decision.
+- ~~MCP `flash` without a file~~ - built 2026-12-01 as the MCP section says: `flash` with none of `path`,
+  `catalog_id`, `prepared_id` flashes the target's prepared firmware (`designatedFirmwareOf()`, an Intel HEX) through
+  `FirmwareCatalog::downloadDesignated()` and its cache, the path `hwio sticker app flash` without FILE uses; the
+  result names it as `prepared` ("STICKER 2.0.0") and carries the `hint`. A target without a prepared Intel HEX
+  answers usage.invalid_argument; two sources stay invalid. On a customer's device a source is still required. Note:
+  CHESTER `lrw` (prepared lora-modem) gets the same behaviour through this rule.
 - **Translations and other-language docs**: `target.unlock_not_available` makes `I18n.ErrorTextsDifferFromEnglishInCzech`,
   `I18n.EveryLanguageTranslatesErrorTexts` and `DocsAnchors.EveryErrorIdHasAnAnchorInEveryLanguage` fail until the
   cs / de / pl / sk catalogs (`update_translations`) and the four other `troubleshooting.md` files get the entry; both
@@ -628,3 +633,14 @@ J-Link only (no hardware was used). Phase 0, C and D are not started.
 | Wake window | 60 s (CLI 0–300 s) | P0.10 |
 | Erase firmware | 0xFF programmed over 0x08000000–0x0803C000, read back | P0.5 |
 | Prepared firmware | F16 digests; download check (A5) not done | A5 |
+
+### Follow-up (2026-12-01): D24 and MCP `flash` without a file
+
+- **B4 / ADR-0458:** `mcpUnreadable` on `sticker:app` and `stm32wle5-256k` (also the boot alias 0x0003C000–0x00040000,
+  which reads the same 16 KiB - stated in the ADR), `mcpUnreadableOverlap()`, the MCP check in `read_memory` (inline
+  and `to_file`, before the dump file is created) and `read_pib` / `read_uicr`. The fake J-Link got a `"readLog"`
+  file of its memory reads; the MCP test proves that a refused read reads nothing. Other paths checked: the flash
+  verify detail names one byte of the image's own range (an image never writes `storage`), the firmware-only erase
+  verifies the writable range only, resources carry no memory, remote devices have no `read_memory`.
+- **MCP `flash` without a file:** see the open questions above (built). For a target with preserved ranges the
+  `flash` tool also checks the image against them before the consent prompt (the worker checks again).

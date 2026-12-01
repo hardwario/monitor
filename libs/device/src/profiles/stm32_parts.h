@@ -145,13 +145,22 @@ inline constexpr Stm32FamilyData stm32wlData{.protection = &stm32wlFamily,
                                              .writeDenied = stm32wlWriteDenied,
                                              .refuseFullEraseOverMcp = true};
 
+// ADR-0458: the last 16 KiB of a 256 KiB STM32WLE5 - a HARDWARIO STICKER's `storage` NVS with its
+// keys - which MCP never reads: at 0x0803C000 and through the boot alias of the flash at
+// 0x00000000 (0x0003C000). Monitor cannot tell a STICKER from another STM32WLE5.
+inline constexpr std::array stm32wle5StorageRanges{
+    firmware::AddressRange{.start = 0x0803C000, .end = 0x08040000},
+    firmware::AddressRange{.start = 0x0003C000, .end = 0x00040000},
+};
+
 // The memory map of one curated part (same index as stm32PartList).
 struct Stm32Memory {
     std::string_view id; // equals stm32PartList[i].id (static_assert below)
     firmware::AddressRange flash;
     std::optional<firmware::AddressRange> dataEeprom;
     firmware::AddressRange ram;
-    const Stm32FamilyData* family = &stm32l0Data; // plan 0058
+    const Stm32FamilyData* family = &stm32l0Data;               // plan 0058
+    std::span<const firmware::AddressRange> mcpUnreadable = {}; // ADR-0458
 };
 
 namespace detail {
@@ -188,7 +197,10 @@ constexpr Stm32Memory wlMemory(std::string_view id, std::uint32_t flashKib, std:
         .flash = {.start = stm32FlashStart, .end = stm32FlashStart + (flashKib * 1024U)},
         .dataEeprom = std::nullopt,
         .ram = {.start = stm32RamStart, .end = stm32RamStart + (ramKib * 1024U)},
-        .family = &stm32wlData};
+        .family = &stm32wlData,
+        .mcpUnreadable = flashKib == 256
+                             ? std::span<const firmware::AddressRange>(stm32wle5StorageRanges)
+                             : std::span<const firmware::AddressRange>()};
 }
 } // namespace detail
 
@@ -333,7 +345,8 @@ stm32Target(std::size_t index, std::string_view id, std::string_view displayName
                          .connectUnderReset = ConnectUnderReset::Off,
                          .wakeRetry = std::chrono::seconds(0),
                          .refuseFullEraseOverMcp = memory.family->refuseFullEraseOverMcp,
-                         .expertFirmware = {}};
+                         .expertFirmware = {},
+                         .mcpUnreadable = memory.mcpUnreadable};
 }
 
 } // namespace hwio::device::profiles

@@ -823,8 +823,10 @@ TEST_F(JLinkTools, FlashArgumentRules) {
         QStringLiteral("flash"),
         args({{"path", "/a.hex"}, {"catalog_id", "0123456789abcdef0123456789abcdef"}}));
     EXPECT_EQ(both.rpcError(), -32602);
+    // Plan 0058: no source means the target's prepared firmware; CHESTER app has none.
     auto neither = harness.call(QStringLiteral("flash"));
-    EXPECT_EQ(neither.rpcError(), -32602);
+    EXPECT_EQ(neither.errorCode(), "usage.invalid_argument");
+    EXPECT_TRUE(harness.consent.requests.empty());
     // Review Q4: there is no `verify` argument (images are always verified); the schema rejects
     // unknown arguments.
     auto noVerify =
