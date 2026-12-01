@@ -28,6 +28,10 @@
 // Probe. Entering Probe on a tab that has a probe returns the tab to its picker first
 // (chooseAnotherProbe) so the probe is free in the wizard's list; its serial is preselected.
 //
+// Plan 0058 (C4, D17): prepare() accepts {"profile": <id>} - a device with a J-Link console target
+// (the STICKER from its NFC tab): a tab without a probe shows that device's connection guide and
+// its probe picker has it preselected (the tab is configured as that device on Next).
+//
 // Ownership: created by the WizardRegistry factory with the WizardViewModel as Qt parent; keeps the
 // tab only as QPointer (wizard contract). GUI thread only. Bounds: one Diagnose at a time, one
 // probe picker, one probe-only session (the tab's rule).
@@ -39,6 +43,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QString>
+#include <QVariantMap>
 #include <QtQmlIntegration>
 
 #include <cstdint>
@@ -105,6 +110,7 @@ public:
     [[nodiscard]] QString id() const override { return wizardId; }
     [[nodiscard]] QString title() const override;
     void start(const ErrorInfo& context, DeviceTabViewModel* tab) override;
+    [[nodiscard]] bool prepare(const QVariantMap& arguments, DeviceTabViewModel* tab) override;
     [[nodiscard]] std::vector<WizardStep> plannedSteps() const override;
     [[nodiscard]] WizardStep current() const override;
     void primary() override;
@@ -172,6 +178,7 @@ private:
     bool m_probeStepShown = false;
     bool m_pureCheck = false; // the tab was connected at the start (steps 1–4 skipped)
     bool m_connectRequested = false;
+    QString m_profileArgument; // plan 0058: the preselected device ("" = none)
 };
 
 } // namespace hwio::gui

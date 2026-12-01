@@ -275,6 +275,28 @@ void DeviceTabViewModel::onStickerIdentified(const sticker::proto::BasicInfo& ba
     }
 }
 
+void DeviceTabViewModel::updateStickerOverJLink() {
+    const device::DeviceProfile* profile = device::ProfileRegistry::nfcProfile();
+    if (profile == nullptr || profile->targets.empty() || !m_context.openJLinkTab) {
+        return;
+    }
+    qCInfo(lcGui) << "Tab: update the STICKER over J-Link";
+    m_context.openJLinkTab(toQString(profile->id));
+}
+
+bool DeviceTabViewModel::chooseJLinkDevice(const QString& profileId) {
+    const device::DeviceProfile* profile = device::ProfileRegistry::find(toStdString(profileId));
+    if (!m_choosing || profile == nullptr || profile->targets.empty()) {
+        return false;
+    }
+    if (m_transport != jlinkTransport()) {
+        m_transport = jlinkTransport(); // not stored as ui/lastTransport
+        transportChanged();             // signal
+    }
+    m_picker->setProfileId(profileId);
+    return true;
+}
+
 void DeviceTabViewModel::adoptSticker(std::unique_ptr<device::StickerSession> session,
                                       const sticker::proto::BasicInfo& basic) {
     if (!session) {

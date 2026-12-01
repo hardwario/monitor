@@ -62,6 +62,13 @@ QString StickerTabViewModel::liftAndReplaceText() {
     return tr("Lift the STICKER and place it back.");
 }
 
+QString StickerTabViewModel::legacyActionText(const ErrorInfo& error) {
+    // Plan 0058 (C4, D17): firmware 1.4 is updated over J-Link.
+    return error.valid() && error.code() == QStringLiteral("sticker.legacy_firmware")
+               ? tr("Update over J-Link…")
+               : QString();
+}
+
 QString StickerTabViewModel::rebootWaitText() {
     return tr("Waiting for the STICKER to restart (up to 2 min)…");
 }

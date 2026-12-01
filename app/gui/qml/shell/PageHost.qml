@@ -197,6 +197,9 @@ Item {
             visible: host.sticker && host.tab.sticker.error.valid
             error: host.tab.sticker.error
             primaryAction: ErrorAction.Retry
+            // Plan 0058 (C4): firmware 1.4 is updated over J-Link.
+            customActionText: host.tab.sticker.errorActionText
+            onCustomActionTriggered: host.tab.updateStickerOverJLink()
             compact: Window.window !== null && Window.window.height < 700
             onActionTriggered: action => action === ErrorAction.Dismiss ? host.tab.sticker.dismissError()
                                                                          : host.tab.sticker.readAgain()

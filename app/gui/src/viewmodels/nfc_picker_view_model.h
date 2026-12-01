@@ -44,6 +44,8 @@ class NfcPickerViewModel : public QObject {
     Q_PROPERTY(bool reading READ reading NOTIFY changed)
     // Why the last read failed (invalid: none or a new attempt runs).
     Q_PROPERTY(hwio::gui::ErrorInfo readError READ readError NOTIFY changed)
+    // Plan 0058 (C4): "Update over J-Link…" for sticker.legacy_firmware ("" = none).
+    Q_PROPERTY(QString readErrorActionText READ readErrorActionText NOTIFY changed)
     Q_PROPERTY(QString statusText READ statusText NOTIFY changed)
 
 public:
@@ -69,6 +71,7 @@ public:
     [[nodiscard]] ErrorInfo serviceError() const;
     [[nodiscard]] bool reading() const noexcept { return m_reading; }
     [[nodiscard]] ErrorInfo readError() const { return m_readError; }
+    [[nodiscard]] QString readErrorActionText() const;
     [[nodiscard]] QString statusText() const;
     // The selected reader's name ("" = none).
     [[nodiscard]] QString selectedReader() const;

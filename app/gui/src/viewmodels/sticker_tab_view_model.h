@@ -90,6 +90,9 @@ class StickerTabViewModel : public QObject {
     Q_PROPERTY(bool rebootWait READ rebootWait NOTIFY changed)
     // Why reading or the last session-level step failed (invalid: none).
     Q_PROPERTY(hwio::gui::ErrorInfo error READ error NOTIFY changed)
+    // Plan 0058 (C4): the custom action of the error panel - "Update over J-Link…" for
+    // sticker.legacy_firmware ("" = none); DeviceTabViewModel::updateStickerOverJLink runs it.
+    Q_PROPERTY(QString errorActionText READ errorActionText NOTIFY changed)
     // Unknown device: get_claim_info (plain channel) - {available, claimed, token}.
     Q_PROPERTY(QVariantMap claimInfo READ claimInfo NOTIFY changed)
 
@@ -151,6 +154,9 @@ public:
         return m_sessionState == sticker::SessionState::RebootWait;
     }
     [[nodiscard]] ErrorInfo error() const { return m_error; }
+    [[nodiscard]] QString errorActionText() const { return legacyActionText(m_error); }
+    // Plan 0058 (C4): "Update over J-Link…" for sticker.legacy_firmware, else "".
+    [[nodiscard]] static QString legacyActionText(const ErrorInfo& error);
     [[nodiscard]] QVariantMap claimInfo() const { return m_claim; }
     [[nodiscard]] bool hasSession() const noexcept { return static_cast<bool>(m_session); }
     // A cancelled session's worker is still ending (cancelOperations()); no new session yet.

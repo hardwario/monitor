@@ -22,12 +22,14 @@
 #include "viewmodels/nfc_picker_view_model.h"
 #include "viewmodels/nfc_reader_list_model.h"
 #include "viewmodels/page_registry.h"
+#include "viewmodels/probe_picker_view_model.h"
 #include "viewmodels/sticker_commands_view_model.h"
 #include "viewmodels/sticker_config_view_model.h"
 #include "viewmodels/sticker_info_view_model.h"
 #include "viewmodels/sticker_key_file.h"
 #include "viewmodels/sticker_tab_view_model.h"
 #include "viewmodels/ui_mode.h"
+#include "wizard/connect_wizard.h"
 #include "wizard/sticker_alarm_wizard.h"
 #include "wizard/wizard_launcher.h"
 #include "wizard/wizard_view_model.h"
@@ -973,6 +975,64 @@ TEST_F(StickerGuiTest, AnOpenAlarmWizardCountsAsUnsavedChanges) {
     EXPECT_TRUE(stickerTab->wizard()->isOpen()); // Stay
     app().discardAndCloseTab(stickerTab);
     EXPECT_LT(app().tabs()->indexOf(stickerTab), 0);
+}
+
+// ---- plan 0058 C4 (D17, ADR-0410): the NFC side links to the update over J-Link ----------------
+
+// A new tab on Connect via J-Link with STICKER preselected and the Connect wizard showing the
+// STICKER's connection guide; the NFC tab stays and ui/lastTransport is not changed.
+void expectJLinkUpdateTab(AppViewModel& app, DeviceTabViewModel* nfcTab, int tabsBefore) {
+    ASSERT_EQ(app.tabs()->count(), tabsBefore + 1);
+    DeviceTabViewModel& jlink = *app.currentTabViewModel();
+    EXPECT_NE(&jlink, nfcTab);
+    EXPECT_TRUE(jlink.choosing());
+    EXPECT_EQ(jlink.transport(), DeviceTabViewModel::jlinkTransport());
+    EXPECT_EQ(jlink.picker()->profileId(), QStringLiteral("sticker"));
+    EXPECT_EQ(jlink.wizard()->wizardId(), QStringLiteral("connect-device"));
+    auto* wizard = qobject_cast<hwio::gui::ConnectWizard*>(jlink.wizard()->wizard());
+    ASSERT_NE(wizard, nullptr);
+    ASSERT_NE(wizard->picker(), nullptr);
+    EXPECT_EQ(wizard->picker()->profileId(), QStringLiteral("sticker"));
+    // A probe chosen: the STICKER's connection guide (JP1, illustration slot sticker-swd-cable).
+    ASSERT_TRUE(waitFor([&] { return wizard->picker()->count() > 0; }, readWait));
+    wizard->picker()->setSelectedRow(0);
+    wizard->primary();
+    ASSERT_EQ(wizard->step(), hwio::gui::ConnectWizard::Cable);
+    EXPECT_EQ(wizard->current().illustration, QStringLiteral("sticker-swd-cable"));
+    EXPECT_TRUE(wizard->current().body.contains(QStringLiteral("10-pin SWD connector")));
+    EXPECT_EQ(jlink.profileId(), QStringLiteral("sticker"));
+    EXPECT_EQ(app.settingsStore()->value(QStringLiteral("ui/lastTransport")).toString(),
+              DeviceTabViewModel::nfcTransport());
+    hwio::gui::test::closeAllWizards(app);
+}
+
+TEST_F(StickerGuiTest, LegacyFirmwareOffersTheUpdateOverJLink) {
+    NfcPickerViewModel& picker = activePicker(tab());
+    FakeStickerOptions options;
+    options.serial = frontDoor;
+    options.mbEnSticks = false; // firmware 1.4
+    m_api->setTag(picc, std::make_shared<FakeSt25dv>(options));
+    ASSERT_TRUE(waitFor([&] { return picker.readError().valid(); }, readWait));
+    EXPECT_EQ(picker.readError().code(), QStringLiteral("sticker.legacy_firmware"));
+    EXPECT_EQ(picker.readErrorActionText(), QStringLiteral("Update over J-Link…"));
+    DeviceTabViewModel* nfcTab = &tab();
+    nfcTab->updateStickerOverJLink();
+    expectJLinkUpdateTab(app(), nfcTab, 1);
+    EXPECT_EQ(nfcTab->transport(), DeviceTabViewModel::nfcTransport());
+    // Another error offers nothing.
+    EXPECT_TRUE(StickerTabViewModel::legacyActionText(
+                    hwio::gui::ErrorInfo(hwio::makeError(hwio::ErrorCode::NfcNoTag)))
+                    .isEmpty());
+}
+
+TEST_F(StickerGuiTest, InfoPageLinkOpensTheUpdateOverJLink) {
+    ASSERT_TRUE(app().stickerKeys()->setFile(writeKeys()));
+    ASSERT_TRUE(openSticker());
+    DeviceTabViewModel* nfcTab = &tab();
+    EXPECT_TRUE(nfcTab->sticker()->errorActionText().isEmpty());
+    nfcTab->updateStickerOverJLink();
+    expectJLinkUpdateTab(app(), nfcTab, 1);
+    EXPECT_EQ(nfcTab->sticker()->state(), StickerTabViewModel::Ready); // the NFC tab stays
 }
 
 } // namespace

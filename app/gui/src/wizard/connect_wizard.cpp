@@ -139,6 +139,21 @@ std::optional<ConnectWizard::Step> ConnectWizard::startStepFor(ErrorCode code) {
 
 // ---- start --------------------------------------------------------------------------------------
 
+bool ConnectWizard::prepare(const QVariantMap& arguments, DeviceTabViewModel* tab) {
+    (void)tab;
+    if (arguments.isEmpty()) {
+        return true;
+    }
+    // Plan 0058 (C4): {"profile": <id>} of a device with a J-Link console target.
+    const QString profileId = arguments.value(QStringLiteral("profile")).toString();
+    const device::DeviceProfile* found = device::ProfileRegistry::find(toStdString(profileId));
+    if (arguments.size() != 1 || found == nullptr || found->targets.empty()) {
+        return false;
+    }
+    m_profileArgument = profileId;
+    return true;
+}
+
 void ConnectWizard::start(const ErrorInfo& context, DeviceTabViewModel* tab) {
     m_tab = tab;
     m_runner->setTab(tab);
@@ -196,6 +211,14 @@ bool ConnectWizard::hasProbe() const {
 }
 
 const device::DeviceProfile* ConnectWizard::profile() const {
+    if (!m_profileArgument.isEmpty() && !hasProbe()) {
+        // Plan 0058 (C4): the device the wizard was opened for.
+        if (const device::DeviceProfile* found =
+                device::ProfileRegistry::find(toStdString(m_profileArgument));
+            found != nullptr) {
+            return found;
+        }
+    }
     if (!m_tab.isNull()) {
         if (const device::DeviceProfile* found =
                 device::ProfileRegistry::find(toStdString(m_tab->profileId()));
@@ -474,6 +497,9 @@ void ConnectWizard::enterProbe() {
     if (m_picker == nullptr) {
         // Qt parent ownership: this wizard.
         m_picker = m_app.makeProbePicker(this);
+        if (!m_profileArgument.isEmpty()) {
+            m_picker->setProfileId(m_profileArgument); // plan 0058 (C4)
+        }
         connect(m_picker, &ProbePickerViewModel::selectedRowChanged, this, &Wizard::changed);
         connect(m_picker, &ProbePickerViewModel::countChanged, this, [this] {
             preselect();

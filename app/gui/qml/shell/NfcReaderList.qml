@@ -2,7 +2,9 @@
 // PC/SC readers with their tag state ("Tag present" / "No tag", "In use (tab 2)"), a status line
 // ("Place the STICKER on the reader." → "Reading STICKER…") and the read error. No reader: the
 // empty state with the install hint and [Run checks] (the diagnostic report, which runs the
-// environment checks of `hwio doctor`). Everything comes from NfcPickerViewModel.
+// environment checks of `hwio doctor`). Everything comes from NfcPickerViewModel. Plan 0058 (C4): a
+// STICKER with firmware 1.4 (sticker.legacy_firmware) offers [Update over J-Link…] (the tab opens
+// Connect via J-Link with STICKER preselected, `updateOverJLink`).
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -14,6 +16,9 @@ Item {
     id: view
 
     required property NfcPickerViewModel picker
+
+    // Plan 0058 (C4): [Update over J-Link…] of the read error.
+    signal updateOverJLink
     readonly property bool serviceMissing: view.picker.serviceError.valid
     readonly property bool noReaders: view.picker.scanned && view.picker.readers.count === 0 && !view.serviceMissing
 
@@ -207,6 +212,8 @@ Item {
                 Layout.fillWidth: true
                 error: view.picker.readError
                 primaryAction: ErrorAction.Retry
+                customActionText: view.picker.readErrorActionText
+                onCustomActionTriggered: view.updateOverJLink()
                 onActionTriggered: view.picker.retry()
             }
 

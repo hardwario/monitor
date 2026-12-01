@@ -402,6 +402,9 @@ private:
     [[nodiscard]] bool overlayBusy() const; // it runs an operation
     // The J-Link firmware update writes: tab changes are refused (with a toast, true).
     [[nodiscard]] bool tabSwitchBlocked();
+    // Plan 0058 (C4): a new tab on Connect via J-Link with `profileId` preselected and the Connect
+    // wizard (connection guide) for that device.
+    void openJLinkTab(const QString& profileId);
     // The J-Link firmware update view is open (its probe is reserved): no connect / reconnect.
     [[nodiscard]] bool probeFirmwareShown() const;
     [[nodiscard]] bool overlayCurrent() const; // it belongs to the current tab

@@ -159,6 +159,9 @@ struct TabContext {
     std::function<DeviceTabViewModel*()> newStickerTab;
     // Makes `tab` the current tab.
     std::function<void(DeviceTabViewModel* tab)> showTab;
+    // Plan 0058 (C4, ADR-0410): opens a new tab on Connect via J-Link with `profileId` preselected
+    // and its connection guide (the Connect wizard); may be empty.
+    std::function<void(const QString& profileId)> openJLinkTab;
 };
 
 class DeviceTabViewModel : public QObject {
@@ -341,6 +344,14 @@ public:
     // Plan 0042: the STICKER tab of `reader` (never connects; the STICKER session is
     // StickerTabViewModel's). False when the reader is empty or there is no NFC profile.
     bool configureNfc(const QString& reader);
+    // Plan 0058 (C4, D17): [Update over J-Link…] of sticker.legacy_firmware and the Info page's
+    // [Update firmware over J-Link…]: a new tab on Connect via J-Link with STICKER preselected and
+    // the connection guide (this NFC tab stays as it is).
+    Q_INVOKABLE void updateStickerOverJLink();
+    // Plan 0058 (C4): a tab that chooses a device: the J-Link view with `profileId` preselected
+    // (not remembered as ui/lastTransport). False when not choosing or the profile has no J-Link
+    // target.
+    bool chooseJLinkDevice(const QString& profileId);
     // Plan 0042: takes a STICKER session another tab opened for this tab's STICKER (or for a new
     // tab) and shows it.
     void adoptSticker(std::unique_ptr<device::StickerSession> session,

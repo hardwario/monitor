@@ -130,6 +130,7 @@ Item {
         anchors.bottom: parent.bottom
         visible: page.nfc
         picker: page.tab.nfcPicker
+        onUpdateOverJLink: page.tab.updateStickerOverJLink()
     }
 
     BleDeviceList {

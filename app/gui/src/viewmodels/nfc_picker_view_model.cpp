@@ -4,6 +4,7 @@
 #include "hwio/hw/pcsc/types.h"
 #include "viewmodels/error_info.h"
 #include "viewmodels/nfc_reader_list_model.h"
+#include "viewmodels/sticker_tab_view_model.h"
 #include "workers/nfc_service.h"
 
 #include <QObject>
@@ -212,6 +213,10 @@ void NfcPickerViewModel::maybeRequestRead() {
     }
     m_armed = false;
     readRequested(row.name); // signal
+}
+
+QString NfcPickerViewModel::readErrorActionText() const {
+    return StickerTabViewModel::legacyActionText(m_readError);
 }
 
 void NfcPickerViewModel::retranslate() { changed(); } // signal: statusText

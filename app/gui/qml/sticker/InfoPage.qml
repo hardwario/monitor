@@ -153,6 +153,15 @@ Item {
                         implicitHeight: 20
                     }
 
+                    // Plan 0058 (C4, D17): Connect via J-Link with STICKER preselected (a new tab).
+                    HButton {
+                        objectName: "infoUpdateOverJLink"
+                        kind: "ghost"
+                        text: qsTr("Update firmware over J-Link…")
+                        enabled: page.tab !== null
+                        onClicked: page.tab.updateStickerOverJLink()
+                    }
+
                     Item {
                         Layout.fillWidth: true
                     }

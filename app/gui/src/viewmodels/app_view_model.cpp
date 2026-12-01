@@ -852,6 +852,7 @@ std::unique_ptr<DeviceTabViewModel> AppViewModel::makeTab() {
     context.newStickerTab = [this]() -> DeviceTabViewModel* {
         return m_tabs->canAdd() ? addTab(makeTab()) : nullptr;
     };
+    context.openJLinkTab = [this](const QString& profileId) { openJLinkTab(profileId); };
     context.showTab = [this](DeviceTabViewModel* tab) {
         if (const int index = m_tabs->indexOf(tab); index >= 0) {
             setCurrentTab(index);
@@ -961,6 +962,26 @@ void AppViewModel::newTab() {
     }
     if (addTab(makeTab()) != nullptr) {
         setCurrentTab(m_tabs->count() - 1);
+    }
+}
+
+void AppViewModel::openJLinkTab(const QString& profileId) {
+    // Plan 0058 (C4, D17): a new tab on Connect via J-Link with the device preselected, and the
+    // Connect wizard with its connection guide.
+    if (!m_tabs->canAdd() || tabSwitchBlocked()) {
+        showToast(tr("Close a tab first: no more tabs can be opened."));
+        return;
+    }
+    DeviceTabViewModel* tab = addTab(makeTab());
+    if (tab == nullptr) {
+        return;
+    }
+    (void)tab->chooseJLinkDevice(profileId);
+    const int index = m_tabs->indexOf(tab);
+    setCurrentTab(index);
+    if (m_launcher->canOpen(QStringLiteral("connect-device"))) {
+        (void)m_launcher->start(QStringLiteral("connect-device"), index,
+                                QVariantMap{{QStringLiteral("profile"), profileId}});
     }
 }
 
