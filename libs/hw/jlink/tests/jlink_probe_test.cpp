@@ -491,6 +491,10 @@ TEST_F(Probe, NetworkProbeSerialNumberIsNotSupported) {
     EXPECT_EQ(info.error().code, ErrorCode::ProbeNotFound);
     EXPECT_EQ(info.error().message, "The J-Link 333 is a network J-Link; network J-Links are not "
                                     "supported for sessions yet.");
+    // Plan 0047 Amendment 1 (R2): the flag libs/device uses to leave this error unrefined.
+    EXPECT_TRUE(probe().openRejectedNetworkProbe());
+    EXPECT_FALSE(probe().open(444U)); // a USB serial number that is not connected
+    EXPECT_FALSE(probe().openRejectedNetworkProbe());
 }
 
 // Review R22: the network scan runs on the first failed open of a serial number only.
@@ -502,6 +506,7 @@ TEST_F(Probe, NetworkProbeCheckRunsOnlyOnTheFirstFailedOpen) {
         const auto info = probe().open(444U);
         ASSERT_FALSE(info);
         EXPECT_EQ(info.error().message, "No J-Link with serial number 444 is connected.");
+        EXPECT_FALSE(probe().openRejectedNetworkProbe());
     }
 }
 

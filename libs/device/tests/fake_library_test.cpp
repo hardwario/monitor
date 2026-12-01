@@ -29,6 +29,7 @@
 #include <QStringLiteral>
 #include <QTemporaryDir>
 #include <QtEnvironmentVariables>
+#include <QtSystemDetection>
 
 #include <gtest/gtest.h>
 
@@ -37,6 +38,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <memory>
 #include <optional>
 #include <string>
@@ -90,9 +92,31 @@ protected:
             hwio::device::RegistryOptions{.instanceRoot = root() / "instances",
                                           .lockDirectory = root() / "locks",
                                           .consoleDirectory = root() / "console",
-                                          .usbScanner = m_usbScanner});
+                                          .usbScanner = m_usbScanner,
+                                          // Plan 0047 Amendment 1: hermetic access check (no
+                                          // SEGGER device unless a test adds one).
+                                          .usbSysfsRoot = root() / "sys",
+                                          .usbDevRoot = root() / "dev"});
     }
     [[nodiscard]] hwio::test::FakeUsbProbeScanner& usbScanner() { return *m_usbScanner; }
+    // A SEGGER USB device 1-4 (bus 1, device 9) in the temporary sysfs tree; its device node exists
+    // (read and write for this user) only when `accessible` (a missing node is not accessible, also
+    // for root).
+    void addSeggerDevice(bool accessible) const {
+        const fs::path device = root() / "sys/bus/usb/devices/1-4";
+        fs::create_directories(device);
+        std::ofstream(device / "idVendor") << "1366\n";
+        std::ofstream(device / "idProduct") << "0105\n";
+        std::ofstream(device / "busnum") << "1\n";
+        std::ofstream(device / "devnum") << "9\n";
+        const fs::path node = root() / "dev/bus/usb/001/009";
+        std::error_code ignored;
+        fs::remove(node, ignored);
+        if (accessible) {
+            fs::create_directories(node.parent_path());
+            std::ofstream(node) << "";
+        }
+    }
 
     [[nodiscard]] fs::path root() const { return {m_dir.path().toStdString()}; }
     [[nodiscard]] SessionRegistry& registry() { return *m_registry; }
@@ -451,6 +475,87 @@ TEST_F(FakeLibrarySession, NetworkProbesAreNotUsedForSessions) {
     ASSERT_TRUE(list);
     EXPECT_EQ(list->probes.size(), 2U);
 }
+
+// Plan 0047 Amendment 1 (R2): the error of a network J-Link's serial number is never refined —
+// not by the USB scan (here: a missing driver) and not replaced — in a session and in the tools.
+TEST_F(FakeLibrarySession, NetworkProbeErrorIsNotRefined) {
+    useScenario(R"({"probes": [{"serialNumber": 70, "product": "Test Probe IP",
+                                "connection": "ip"}]})");
+    usbScanner().setResult(std::vector<hwio::diag::UsbProbeDevice>{
+        {.instanceId = "1-4",
+         .productId = 0x0105,
+         .serialNumber = std::nullopt,
+         .driver = hwio::diag::UsbProbeDevice::Driver::Problem,
+         .driverDetail = "problem code 10",
+         .problemCode = 10}});
+#ifdef Q_OS_LINUX
+    addSeggerDevice(false); // and not usb.access_denied either
+#endif
+    const hwio::Error plain = hwio::makeError(ErrorCode::ProbeNotFound);
+    const auto expectNetworkError = [&plain](const hwio::Error& error) {
+        EXPECT_EQ(error.code, ErrorCode::ProbeNotFound);
+        EXPECT_EQ(error.message, "The J-Link 70 is a network J-Link; network J-Links are not "
+                                 "supported for sessions yet.");
+        EXPECT_EQ(error.cause, plain.cause);
+        EXPECT_EQ(error.suggestion, plain.suggestion);
+    };
+
+    auto session = DeviceSession::open(registry(), location(), options(70U));
+    ASSERT_TRUE(session);
+    const auto status =
+        hwio::device::waitUntilConnected(**session, std::chrono::milliseconds(10000));
+    ASSERT_FALSE(status);
+    expectNetworkError(status.error());
+    (*session)->close();
+
+    const auto tools = hwio::device::inspectProbe(registry(), location(), 70U);
+    ASSERT_FALSE(tools);
+    expectNetworkError(tools.error());
+    const auto registryFree = hwio::device::inspectProbe(registry().options(), location(), 70U);
+    ASSERT_FALSE(registryFree);
+    expectNetworkError(registryFree.error());
+    EXPECT_EQ(usbScanner().scanCount(), 0);
+}
+
+#ifdef Q_OS_LINUX
+// Plan 0047 Amendment 1 (R1): with no probe listed, a J-Link USB node this user cannot open is
+// usb.access_denied before the USB scan, in refineNoProbeError() (`jlink list`), the probe tools
+// (`jlink info`, `jlink update-firmware`, the GUI firmware worker) and a session alike.
+TEST_F(FakeLibrarySession, UsbAccessDeniedComesBeforeTheUsbScan) {
+    useScenario(R"({"probes": []})");
+    addSeggerDevice(false);
+
+    const hwio::Error listed = hwio::device::refineNoProbeError(
+        registry().options(), hwio::makeError(ErrorCode::ProbeNotFound));
+    EXPECT_EQ(listed.code, ErrorCode::UsbAccessDenied);
+    EXPECT_NE(listed.detail.find("/dev/bus/usb/001/009"), std::string::npos) << listed.detail;
+
+    const auto bySerial = hwio::device::inspectProbe(registry().options(), location(), 6U);
+    ASSERT_FALSE(bySerial);
+    EXPECT_EQ(bySerial.error().code, ErrorCode::UsbAccessDenied);
+    const auto first = hwio::device::inspectProbe(registry(), location(), std::nullopt);
+    ASSERT_FALSE(first);
+    EXPECT_EQ(first.error().code, ErrorCode::UsbAccessDenied);
+    const auto update = hwio::device::updateProbeFirmware(registry(), location(), 6U);
+    ASSERT_FALSE(update);
+    EXPECT_EQ(update.error().code, ErrorCode::UsbAccessDenied);
+
+    auto session = DeviceSession::open(registry(), location(), options(std::nullopt));
+    ASSERT_TRUE(session);
+    const auto status =
+        hwio::device::waitUntilConnected(**session, std::chrono::milliseconds(10000));
+    ASSERT_FALSE(status);
+    EXPECT_EQ(status.error().code, ErrorCode::UsbAccessDenied);
+    EXPECT_EQ(usbScanner().scanCount(), 0);
+
+    // With access the same paths reach the USB scan (plan 0047).
+    addSeggerDevice(true);
+    const hwio::Error scanned = hwio::device::refineNoProbeError(
+        registry().options(), hwio::makeError(ErrorCode::ProbeNotFound));
+    EXPECT_EQ(scanned.code, ErrorCode::ProbeNotFound);
+    EXPECT_EQ(usbScanner().scanCount(), 1);
+}
+#endif
 
 // ---- M2 flashing through the real loader and the fake flash model (plan/features/0003, E2) ----
 
