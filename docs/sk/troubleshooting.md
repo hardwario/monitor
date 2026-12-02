@@ -839,7 +839,7 @@ a položili späť; ak sa to nestalo včas, správa znie *The STICKER was not li
 - **Probably:** The NFC mailbox cannot be enabled.
 - **What to do:** Update the firmware over J-Link, or configure it with the HARDWARIO Manager app on Android.
 
-V desktopovej aplikácii správa ponúka **Update over J-Link…** (aktualizovať cez J-Link…). Pozrite si [Aktualizácia firmvéru STICKER](sticker-firmware.md) a jej [kontrolný zoznam pre firmvér 1.4](sticker-firmware.md#updating-from-firmware-1-4).
+V desktopovej aplikácii správa ponúka **Update over J-Link…** (Aktualizovať cez J-Link…). Pozrite si [Aktualizácia firmvéru STICKER](sticker-firmware.md) a jej [kontrolný zoznam pre firmvér 1.4](sticker-firmware.md#updating-from-firmware-1-4).
 
 <a id="sticker.firmware_not_answering"></a>
 #### `sticker.firmware_not_answering`

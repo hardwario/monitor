@@ -211,9 +211,9 @@ sťahovanie histórie pokračuje, aj keď prepnete na inú stránku alebo kartu.
   (súbor s kľúčmi potom ponechá oba kľúče; **Read device info** (Prečítať informácie o zariadení) STICKER
   skontroluje). Kým sa kľúč odosiela, sprievodcu nemožno zrušiť.
 - **Debug tools** sa zobrazujú len v [režime](getting-started.md#modes) **Expert** (Expertný). **Re-arm claim**
-  (Znova otvoriť prevzatie) znova otvorí okno na prevzatie zariadenia STICKER a **Write claim code** (Zapísať kód na prevzatie)
-  zapíše kód na prevzatie (32 šestnástkových číslic); oba sa najprv opýtajú a STICKER sa reštartuje. **Raw NFC
-  console** (Priama konzola NFC; **Open console**, Otvoriť konzolu) zastaví reláciu so zariadením STICKER a odosiela
+  (Znova otvoriť prevzatie) znova otvorí okno na prevzatie zariadenia STICKER a **Write claim code** (Zapísať kód
+  na prevzatie) zapíše kód na prevzatie (32 šestnástkových číslic); oba sa najprv opýtajú a STICKER sa reštartuje.
+  **Raw NFC console** (Priama konzola NFC; **Open console**, Otvoriť konzolu) zastaví reláciu so zariadením STICKER a odosiela
   surové rámce ISO 15693 (**Frame to send**, Rámec na odoslanie; **Send**, Odoslať); príkazy na uzamknutie sa
   odmietnu, pretože tag natrvalo prepnú len na čítanie. **Close console** (Zavrieť konzolu) STICKER prečíta znova.
 
@@ -279,8 +279,8 @@ serial,name,secret_key,vendor_key,tags
 alebo resetovať. Uchovávajte ho na šifrovanom disku, neposielajte ho e-mailom a dávajte ho len ľuďom, ktorí zariadenia
 spravujú. Monitor kľúče nikam inam nezapisuje: do logov, diagnostických správ, výstupu `--json` ani do nástrojov MCP.
 
-Rovnaká opatrnosť platí pre súbory z nástroja **LoRaWAN keys** (**Export…**, **Copy**): obsahujú kľúče LoRaWAN ako
-obyčajný text. Šablóny a exporty konfigurácie kľúče vynechávajú.
+Rovnaká opatrnosť platí pre súbory z nástroja **LoRaWAN keys** (Kľúče LoRaWAN; **Export…** (Exportovať…),
+**Copy** (Kopírovať)): obsahujú kľúče LoRaWAN ako obyčajný text. Šablóny a exporty konfigurácie kľúče vynechávajú.
 
 <a id="command-line"></a>
 ## Príkazový riadok

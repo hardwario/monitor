@@ -41,7 +41,7 @@ používať len jeden program.
    beží s firmvérom 1.4) novú kartu na **Connect via J-Link** (Pripojiť cez J-Link) s predvoleným **STICKER** a so
    sprievodcom pripojením, ktorého krok **Cable** (Kábel) ukazuje pripojenie zariadenia STICKER.
 2. Otvorte stránku **Flash**. Krok 1 má jedinú kartu, **STICKER firmware** (Firmvér STICKER):
-   - **STICKER 2.0.0 (recommended)** (STICKER 2.0.0 (odporúčaný)) je predvolený: vydaný firmvér z
+   - **STICKER 2.0.0 (recommended)** (STICKER 2.0.0 (odporúčané)) je predvolený: vydaný firmvér z
      [hardwario/sticker-firmware](https://github.com/hardwario/sticker-firmware). Pri prvom použití sa stiahne,
      overí podľa SHA-256 a uloží do vyrovnávacej pamäte.
    - V [režime](getting-started.md#modes) **Expert** ponúka zoznam aj **STICKER debug 2.0.0** (s konzolou cez J-Link)

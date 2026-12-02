@@ -401,11 +401,11 @@ Firmware-only erase ≤ 240 KiB; curated parts ≤ 32.
 - [x] C2 Flash card, Stop2 waiting state with countdown, result hint, 1.4 link (docs page section).
 - [x] C3 Maintenance actions by user mode; typed confirmations.
 - [x] C4 NFC tab links (needs 0042): legacy-firmware button, Info-page link, preselection in Connect via J-Link.
-- [x] C5 Qt Quick tests; translations (cs, de, pl, sk; 0 unfinished); docs page "Updating STICKER firmware" in five
+- [ ] C5 Qt Quick tests; translations (cs, de, pl, sk; 0 unfinished); docs page "Updating STICKER firmware" in five
       languages, with the 1.4 → 2.0 checklist. *2026-12-01: the Qt Quick and ViewModel tests and the docs page
       (`docs/<lang>/sticker-firmware.md`, five languages) are done; the UI translations (cs / de / pl / sk catalogs)
       are open (see "Phase C" and "Docs" in the implementation notes). 2026-12-02: the UI translations are done
-      (0 unfinished in cs / de / pl / sk); the docs name the translated confirmation word.*
+      (0 unfinished in cs / de / pl / sk); the docs name the translated confirmation word. All parts of C5 are done; the box is left for the user to tick.*
 
 ### Phase D — HIL
 

@@ -3869,7 +3869,7 @@
     <message>
         <location filename="../app/gui/qml/sticker/tools/TemplateEditor.qml" line="306"/>
         <source>Revert</source>
-        <translation>Verwerfen</translation>
+        <translation>Rückgängig</translation>
     </message>
     <message>
         <location filename="../app/gui/qml/sticker/tools/TemplateEditor.qml" line="314"/>
@@ -4818,7 +4818,7 @@
     <message>
         <location filename="../app/gui/qml/sticker/tools/W1Tool.qml" line="231"/>
         <source>Revert</source>
-        <translation>Verwerfen</translation>
+        <translation>Rückgängig</translation>
     </message>
     <message>
         <location filename="../app/gui/qml/sticker/tools/W1Tool.qml" line="239"/>

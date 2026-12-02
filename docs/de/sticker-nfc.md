@@ -32,7 +32,7 @@ ist das **ACS ACR1552**; andere Lesegeräte können funktionieren und erscheinen
   ```
 
   Das Debian-Paket von HARDWARIO Monitor installiert sie für Sie. Meldet `hwio doctor` **NFC reader access**
-  (Zugriff auf das NFC-Lesegerät), ziehen Sie das Lesegerät ab und stecken Sie es wieder ein (der Dienst erhält die
+  (Zugriff auf NFC-Lesegerät), ziehen Sie das Lesegerät ab und stecken Sie es wieder ein (der Dienst erhält die
   nötigen Zugriffsrechte nur bei einer neuen Verbindung).
 
 Prüfen Sie das Lesegerät:
@@ -199,7 +199,7 @@ anderen Tab wechseln.
   (Bus scannen) listet die 1-Wire-Geräte, die am STICKER angeschlossen sind. **To N** (In N) weist ein gefundenes
   Gerät dem Slot N zu (aus einem anderen Slot, in dem es war, wird es entfernt), **Clear** (Leeren) leert einen Slot,
   **Swap with N** (Mit N tauschen) tauscht zwei benachbarte Slots. **Save to device** (Auf Gerät speichern) schreibt
-  die geänderten Slots, und der STICKER startet neu; **Revert** (Verwerfen) verwirft die Änderungen. Ungespeicherte
+  die geänderten Slots, und der STICKER startet neu; **Revert** (Rückgängig) verwirft die Änderungen. Ungespeicherte
   Slots gehen nicht unbemerkt verloren: **Back**, **Read slots**, das Schließen des Tabs, **Choose another device**
   und das Beenden von HARDWARIO Monitor fragen zuerst **Discard** (Verwerfen) oder **Stay** (Bleiben).
 - **LoRaWAN keys** liest die LoRaWAN-Schlüssel des STICKER auf dem Lesegerät (**Read keys**, Schlüssel lesen) und
@@ -248,7 +248,7 @@ STICKER) und öffnet sich wie die Einstellungen.
 - **Edit** öffnet die Vorlage mit den Abschnitten der Seite **Configuration**. Eine Vorlage enthält nur die Werte, die
   in ihr gesetzt sind: Leeren Sie eine Zahl, um sie wegzulassen; das Anwenden der Vorlage ändert nur diese
   Einstellungen. Alarme werden mit demselben Assistenten hinzugefügt und geändert wie auf der Seite **Configuration**.
-  **Save template** (Vorlage speichern) speichert sie, **Revert** (Verwerfen) verwirft die Änderungen; **Back**
+  **Save template** (Vorlage speichern) speichert sie, **Revert** (Rückgängig) verwirft die Änderungen; **Back**
   (Zurück) mit ungespeicherten Änderungen fragt **Discard** (Verwerfen) oder **Stay** (Bleiben).
 - Eine Vorlage aus älterer Firmware wird umgewandelt; die Seite listet auf, was umgewandelt wurde.
 
@@ -295,8 +295,9 @@ zurücksetzen. Bewahren Sie sie auf einem verschlüsselten Datenträger auf, sen
 sie nur Personen, die die Geräte verwalten. Monitor schreibt die Schlüssel nirgendwo anders hin: nicht in Logs,
 Diagnoseberichte, die `--json`-Ausgabe oder die MCP-Tools.
 
-Dieselbe Sorgfalt gilt für die Dateien von **LoRaWAN keys** (**Export…**, **Copy**): Sie enthalten die
-LoRaWAN-Schlüssel im Klartext. Vorlagen und Konfigurationsexporte lassen die Schlüssel weg.
+Dieselbe Sorgfalt gilt für die Dateien von **LoRaWAN keys** (LoRaWAN-Schlüssel; **Export…**, Exportieren…,
+**Copy**, Kopieren): Sie enthalten die LoRaWAN-Schlüssel im Klartext. Vorlagen und Konfigurationsexporte lassen die
+Schlüssel weg.
 
 <a id="command-line"></a>
 ## Kommandozeile
