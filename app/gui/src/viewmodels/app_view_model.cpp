@@ -641,10 +641,9 @@ void AppViewModel::setCurrentTab(int index) {
 }
 
 QString AppViewModel::globalPage() const {
-    // 0021 (ADR-0172): the Settings tab hosts the global page.
-    return m_tabs->settingsOpen() && m_currentTab == m_tabs->settingsRow()
-               ? QStringLiteral("settings")
-               : QString();
+    // 0021 (ADR-0172): the Settings tab hosts the global page; plan 0043: so does the STICKER
+    // templates row.
+    return m_tabs->globalAt(m_currentTab);
 }
 
 DeviceTabViewModel* AppViewModel::currentTabViewModel() const { return m_tabs->at(m_currentTab); }
@@ -851,6 +850,8 @@ std::unique_ptr<DeviceTabViewModel> AppViewModel::makeTab() {
     context.tabUsingNfcReader = [this](const QString& reader, const DeviceTabViewModel* self) {
         return tabUsingNfcReader(reader, self);
     };
+    context.nfcReaderHeld = [this](const QString& reader) { return nfcReaderHeld(reader); };
+    context.nfcReaderHoldChanged = [this] { refreshNfcWatches(); };
     context.stickerTab = [this](std::uint32_t serial, const DeviceTabViewModel* self) {
         return stickerTab(serial, self);
     };
@@ -868,14 +869,14 @@ std::unique_ptr<DeviceTabViewModel> AppViewModel::makeTab() {
 
 DeviceTabViewModel* AppViewModel::addTab(std::unique_ptr<DeviceTabViewModel> tab) {
     DeviceTabViewModel* raw = tab.get();
-    const bool settingsCurrent = m_tabs->settingsOpen() && m_currentTab == m_tabs->settingsRow();
+    const QString globalCurrent = m_tabs->globalAt(m_currentTab);
     if (!m_tabs->append(std::move(tab))) {
         return nullptr;
     }
-    if (settingsCurrent) {
-        // 0021 review F2: the new device row was inserted before the Settings row, which stays
-        // current (its index moved); a following setCurrentTab() then notifies the change.
-        m_currentTab = m_tabs->settingsRow();
+    if (!globalCurrent.isEmpty()) {
+        // 0021 review F2: the new device row was inserted before the global rows; the current
+        // one stays current (its index moved); a following setCurrentTab() notifies the change.
+        m_currentTab = m_tabs->globalRow(globalCurrent);
     }
     connect(raw, &DeviceTabViewModel::configurationChanged, this, [this] {
         // Other pickers show "In use (tab N)" for this probe now.
@@ -995,8 +996,8 @@ DeviceTabViewModel* AppViewModel::appendTab() {
 }
 
 void AppViewModel::closeTab(int index, bool force) {
-    if (index >= 0 && index == m_tabs->settingsRow()) {
-        closeSettings(); // 0021 (ADR-0172)
+    if (const QString global = m_tabs->globalAt(index); !global.isEmpty()) {
+        closeGlobal(global); // 0021 (ADR-0172), plan 0043
         return;
     }
     DeviceTabViewModel* tab = m_tabs->at(index);
@@ -1060,10 +1061,14 @@ void AppViewModel::removeTab(int index) {
     // QML handler inside its delegate. Qt parent ownership until then (also when the event loop
     // does not run again).
     tab->setParent(this);
+    const bool heldReader = !tab->heldNfcReader().isEmpty();
     tab.release()->deleteLater();
+    if (heldReader) {
+        refreshNfcWatches(); // plan 0043 (merge 2026-12-02): its tool's hold ends with it
+    }
 
-    const bool settingsCurrent =
-        m_tabs->settingsOpen() && m_currentTab == m_tabs->settingsRow() + 1;
+    // A global row was current: its index moved by one (plan 0043: there may be several).
+    const QString globalCurrent = m_tabs->globalAt(m_currentTab - 1);
     if (m_tabs->count() == 0) {
         (void)addTab(makeTab()); // the last tab leaves one empty Choose device tab
     }
@@ -1075,7 +1080,8 @@ void AppViewModel::removeTab(int index) {
         --m_lastDeviceTab;
     }
     m_lastDeviceTab = std::clamp(m_lastDeviceTab, 0, m_tabs->count() - 1);
-    current = settingsCurrent ? m_tabs->settingsRow() : std::clamp(current, 0, m_tabs->count() - 1);
+    current = !globalCurrent.isEmpty() ? m_tabs->globalRow(globalCurrent)
+                                       : std::clamp(current, 0, m_tabs->count() - 1);
     m_currentTab = -1; // force the notification: another tab is at the index now
     setCurrentTab(current);
     if (reownView) {
@@ -1147,15 +1153,51 @@ void AppViewModel::showPage(const QString& pageId) {
 }
 
 void AppViewModel::openGlobalPage(const QString& pageId) {
-    // 0021 (ADR-0172): the only global page, Settings, is a tab now.
+    // 0021 (ADR-0172): Settings is a tab; plan 0043 (ADR-0457): so is every other global page.
     const PageDescriptor* page = m_pages.find(pageId);
     if (page == nullptr || !page->global) {
         return;
     }
-    openSettings();
+    if (pageId == QLatin1String("settings")) {
+        openSettings();
+        return;
+    }
+    if (m_currentTab != m_tabs->globalRow(pageId) && tabSwitchBlocked()) { // plan 0052
+        return;
+    }
+    m_tabs->openGlobal(pageId, page->titleSourceText);
+    setCurrentTab(m_tabs->globalRow(pageId));
 }
 
-void AppViewModel::closeGlobalPage() { closeSettings(); }
+void AppViewModel::closeGlobalPage() {
+    // The current global page; Settings when none is current (0021).
+    const QString current = globalPage();
+    closeGlobal(current.isEmpty() ? QStringLiteral("settings") : current);
+}
+
+void AppViewModel::closeGlobal(const QString& pageId) {
+    if (pageId == QLatin1String("settings")) {
+        closeSettings();
+        return;
+    }
+    const int row = m_tabs->globalRow(pageId);
+    if (row < 0) {
+        return;
+    }
+    const QString current = globalPage();
+    m_tabs->closeGlobal(pageId);
+    if (current == pageId) {
+        m_currentTab = -1; // force the notification
+        setCurrentTab(std::clamp(m_lastDeviceTab, 0, m_tabs->count() - 1));
+        globalPageChanged(); // signal
+    } else if (!current.isEmpty()) {
+        m_currentTab = m_tabs->globalRow(current); // its row moved
+        currentTabChanged();                       // signal
+    } else if (m_currentTab > row) {
+        --m_currentTab;
+        currentTabChanged(); // signal
+    }
+}
 
 void AppViewModel::openSettings(const QString& sectionId, const QString& rowId) {
     if (m_currentTab != m_tabs->settingsRow() && tabSwitchBlocked()) { // plan 0052
@@ -1178,12 +1220,16 @@ void AppViewModel::closeSettings() {
         return;
     }
     const bool wasCurrent = m_currentTab == m_tabs->settingsRow();
+    const QString current = globalPage();
     m_tabs->closeSettings();
     m_settingsSection.clear();
     if (wasCurrent) {
         m_currentTab = -1; // force the notification
         setCurrentTab(std::clamp(m_lastDeviceTab, 0, m_tabs->count() - 1));
         globalPageChanged(); // signal
+    } else if (!current.isEmpty()) {
+        m_currentTab = m_tabs->globalRow(current); // plan 0043: another global row moved
+        currentTabChanged();                       // signal
     }
 }
 
@@ -1252,6 +1298,24 @@ int AppViewModel::tabUsingNfcReader(const QString& reader, const DeviceTabViewMo
         }
     }
     return -1;
+}
+
+bool AppViewModel::nfcReaderHeld(const QString& reader) const {
+    if (reader.isEmpty()) {
+        return false;
+    }
+    for (int i = 0; i < m_tabs->count(); ++i) {
+        if (m_tabs->at(i)->heldNfcReader() == reader) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void AppViewModel::refreshNfcWatches() {
+    for (int i = 0; i < m_tabs->count(); ++i) {
+        m_tabs->at(i)->sticker()->refreshWatch();
+    }
 }
 
 DeviceTabViewModel* AppViewModel::stickerTab(std::uint32_t serial,

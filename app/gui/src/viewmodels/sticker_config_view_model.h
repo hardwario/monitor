@@ -29,12 +29,25 @@
 // The alarm wizard (StickerAlarmWizard, "sticker-alarm") edits one rule through alarm() /
 // setAlarm(): Finish changes the form only.
 //
+// Plan 0043 step 4: "Export to file" writes the read configuration as a Manager config file (JSON
+// envelope or CSV by extension; the LoRaWAN keys are never in it); "Import from file" reads a
+// Manager config file (or batch export) into the form only (migrated to v2.0.0, the migration
+// notes shown), the entry of this STICKER's serial; nothing is sent until "Save to device".
+//
+// Plan 0043 step 2 (template form, StickerConfigViewModel(parent, TemplateForm)): the same form
+// for a configuration template on the global STICKER templates page - no tab and no STICKER; only
+// the fields a template carries (formats::templateSectionFields); the "read" values are the
+// template as stored; an emptied number / hex field is removed from the template; the alarm wizard
+// runs on the global wizard instance (setAlarmWizardHost; ADR-0457 point 5).
+//
 // Ownership: a page view model, child of its DeviceTabViewModel (Qt parent); the models are its
-// children. GUI thread only. Bounded: 75 settings, 16 alarm rules, 24 history entries.
+// children. GUI thread only. Bounded: 75 settings, 16 alarm rules, 24 history entries, 50
+// migration notes.
 
 #include "hwio/core/result.h"
 #include "hwio/sticker/config_schema.h"
 #include "hwio/sticker/formats/alarm_rules.h"
+#include "hwio/sticker/formats/config_file.h"
 #include "hwio/sticker/proto/messages.h"
 #include "hwio/sticker/sticker_client.h"
 #include "viewmodels/error_info.h"
@@ -46,10 +59,13 @@
 #include <QObject>
 #include <QPointer>
 #include <QString>
+#include <QStringList>
+#include <QUrl>
 #include <QVariant>
 #include <QVariantList>
 #include <QtQmlIntegration>
 
+#include <cstddef>
 #include <cstdint>
 #include <map>
 #include <optional>
@@ -63,6 +79,7 @@ namespace hwio::gui {
 class DeviceTabViewModel;
 class StickerConfigViewModel;
 class StickerTabViewModel;
+class WizardViewModel;
 
 // The sections of the page (plan 0042).
 enum class StickerConfigSection : std::uint8_t {
@@ -209,12 +226,25 @@ class StickerConfigViewModel : public QObject {
     Q_PROPERTY(QString statusText READ statusText NOTIFY changed)
     Q_PROPERTY(bool alarmWizardOpen READ alarmWizardOpen NOTIFY changed)
     Q_PROPERTY(hwio::gui::ErrorInfo error READ error NOTIFY changed)
+    // Plan 0043 step 4: the config file of the Configuration bar.
+    Q_PROPERTY(bool canExport READ canExport NOTIFY changed)
+    Q_PROPERTY(bool canImport READ canImport NOTIFY changed)
+    Q_PROPERTY(QString exportFileName READ exportFileName NOTIFY changed) // "sticker-<serial>-…"
+    // What the migration of the imported file changed or dropped ("" lines; empty = none).
+    Q_PROPERTY(QStringList importNotes READ importNotes NOTIFY changed)
+    // Plan 0043 step 2: the form of a template (no tab, no STICKER).
+    Q_PROPERTY(bool templateMode READ templateMode CONSTANT)
 
 public:
     static constexpr const char* pageId = "sticker-config";
     static constexpr const char* alarmWizardId = "sticker-alarm";
+    static constexpr std::size_t maxImportNotes = 50;
+
+    // The template form (plan 0043): no tab.
+    struct TemplateForm {};
 
     explicit StickerConfigViewModel(DeviceTabViewModel* tab);
+    StickerConfigViewModel(QObject* parent, TemplateForm form);
 
     // The section of a setting (None: not a form row or excluded).
     [[nodiscard]] static StickerConfigSection sectionOf(const sticker::Setting& setting);
@@ -249,6 +279,33 @@ public:
     [[nodiscard]] QString statusText() const { return m_status; }
     [[nodiscard]] bool alarmWizardOpen() const;
     [[nodiscard]] ErrorInfo error() const { return m_error; }
+
+    [[nodiscard]] bool canExport() const;
+    [[nodiscard]] bool canImport() const;
+    [[nodiscard]] QString exportFileName() const;
+    [[nodiscard]] QStringList importNotes() const { return m_importNotes; }
+    [[nodiscard]] bool templateMode() const noexcept { return m_templateMode; }
+
+    // ---- plan 0043 step 4: config files (local file URLs from the native file dialogs) --------
+    // Writes the read configuration (.csv: the config CSV, else the JSON envelope). False and the
+    // error set when it fails.
+    Q_INVOKABLE bool exportToFile(const QUrl& url);
+    // Reads the file's entry for this STICKER into the form (not sent). False and the error set
+    // when the file cannot be read or has no entry for this STICKER.
+    Q_INVOKABLE bool importFromFile(const QUrl& url);
+    Q_INVOKABLE void dismissImportNotes();
+
+    // ---- plan 0043 step 2: the template form ---------------------------------------------------
+    // The template's configuration becomes the read values and the form.
+    void loadTemplate(const sticker::proto::ConfigValues& config);
+    // The form as a template (curated, formats::curateTemplate).
+    [[nodiscard]] sticker::proto::ConfigValues templateValues() const;
+    // The working values of the form (plan 0043: "new template from the current form").
+    [[nodiscard]] const sticker::proto::ConfigValues& formValues() const noexcept { return m_form; }
+    // The instance and id of the alarm wizard of this form (a tab's: its wizard, "sticker-alarm").
+    void setAlarmWizardHost(WizardViewModel* host, const QString& wizardId);
+    // Forgets the form (the template editor closes).
+    void clearForm();
 
     // Form changes or an open alarm wizard (ADR-0456).
     [[nodiscard]] bool unsavedChanges() const;
@@ -319,7 +376,13 @@ private:
     void onSaved(Result<sticker::SetParamResult> result, const sticker::proto::ConfigValues& sent);
     void cancelSave();
     void refreshAll();
+    void createModels();
+    [[nodiscard]] std::vector<sticker::formats::DeviceConfig> exportDevices() const;
 
+    bool m_templateMode = false;
+    QPointer<WizardViewModel> m_wizardHost; // the alarm wizard's instance
+    QString m_wizardId = QString::fromLatin1(alarmWizardId);
+    QStringList m_importNotes; // ≤ maxImportNotes
     QPointer<DeviceTabViewModel> m_tab;
     QPointer<StickerTabViewModel> m_sticker;
     std::vector<StickerConfigSectionModel*> m_sections; // children, in StickerConfigSection order

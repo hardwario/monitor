@@ -134,6 +134,13 @@ public:
         std::chrono::milliseconds tagWait{25000};
         // ADR-0459: another tab holds a session on this reader (the automatic re-read waits).
         std::function<bool(const QString& reader)> readerBusy;
+        // Plan 0043 (merge 2026-12-02): a tab's tool (batch scan, raw NFC console) holds this
+        // reader: the watch pauses (no reference, not armed) until refreshWatch() after the hold
+        // ends; it re-arms only after the reader was seen without a tag.
+        std::function<bool(const QString& reader)> readerHeld;
+        // Plan 0043 (merge 2026-12-02): false = this instance never watches its reader (the batch
+        // scan's engine: it reads only while the scan runs).
+        bool watch = true;
     };
 
     StickerTabViewModel(Hooks hooks, QObject* parent);
@@ -156,8 +163,11 @@ public:
     [[nodiscard]] bool unknownDevice() const noexcept { return m_unknown; }
     [[nodiscard]] bool canRun() const;
     [[nodiscard]] bool canReadAgain() const;
-    // ADR-0459: the tab watches its reader for its STICKER (no session, Absent or Stopped).
+    // ADR-0459: the tab watches its reader for its STICKER (no session, Absent or Stopped; not
+    // while a tool holds the reader, Hooks::readerHeld).
     [[nodiscard]] bool watching() const;
+    // Plan 0043 (merge 2026-12-02): a tool's hold on the reader began or ended (Hooks::readerHeld).
+    void refreshWatch();
     [[nodiscard]] bool operationRunning() const noexcept { return !m_pending.empty(); }
     [[nodiscard]] QString statusText() const;
     [[nodiscard]] QString stateKind() const;
@@ -177,6 +187,9 @@ public:
     [[nodiscard]] bool stopping() const noexcept { return static_cast<bool>(m_retiring); }
     // The reader of the open session ("" = none): another tab cannot use it.
     [[nodiscard]] QString sessionReader() const { return m_session ? m_reader : QString(); }
+    // Plan 0043 (batch scan): the services this STICKER uses, for a second reader of the same
+    // services (StickerBatchViewModel reads one STICKER after another with its own instance).
+    [[nodiscard]] const Hooks& hooks() const noexcept { return m_hooks; }
 
     // Opens a session on `reader` (state Reading). False when the backend or the registry refuse
     // (the error is set and openFailed called; `automatic` (ADR-0459): only logged, and a tag that

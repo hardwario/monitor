@@ -53,6 +53,8 @@ public:
     // "" / an empty URL for an unknown page.
     Q_INVOKABLE [[nodiscard]] QString title(const QString& pageId) const;
     Q_INVOKABLE [[nodiscard]] QUrl qml(const QString& pageId) const;
+    // Plan 0043: the icon of a page (the tab bar's global rows).
+    Q_INVOKABLE [[nodiscard]] QString icon(const QString& pageId) const;
 
     // The titles are read again (language switch).
     void retranslate();

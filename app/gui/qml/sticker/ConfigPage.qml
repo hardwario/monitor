@@ -5,11 +5,14 @@
 // Delete asks with ConfirmDialog) and Keys (masked until shown). Changed fields are highlighted; the
 // pinned bar has "Save to device", "Revert to read values" and the size of the write in NFC
 // messages. The unsaved-changes question (Discard / Stay) comes from StickerConfigViewModel.
+// Plan 0043 step 4: the bar's "Export…" / "Import…" write and read a Manager config file (native
+// file dialogs); an import fills the form only and shows what the migration changed.
 // Everything comes from the view model; gets `tab` and `vm` from the PageHost (page contract).
 pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
 import QtQuick.Layouts
 import HardwarioMonitor
 
@@ -107,6 +110,15 @@ Item {
                     enabled: page.model !== null && page.model.canRead
                     onClicked: page.model.readFromDevice()
                 }
+            }
+
+            WarningBanner {
+                objectName: "configImportNotes"
+                Layout.fillWidth: true
+                visible: page.model !== null && page.model.importNotes.length > 0
+                text: page.model ? qsTr("The file comes from older firmware and was converted:") + "\n" + page.model.importNotes.join("\n") : ""
+                actionText: qsTr("Got it")
+                onActionTriggered: page.model.dismissImportNotes()
             }
 
             ErrorPanel {
@@ -401,6 +413,27 @@ Item {
             }
 
             HButton {
+                objectName: "configExport"
+                kind: "ghost"
+                text: qsTr("Export…")
+                enabled: page.model !== null && page.model.canExport
+                Accessible.description: qsTr("Writes the configuration read from the STICKER to a file (without the LoRaWAN keys).")
+                onClicked: {
+                    configExportDialog.selectedFile = configExportDialog.currentFolder + "/" + page.model.exportFileName;
+                    configExportDialog.open();
+                }
+            }
+
+            HButton {
+                objectName: "configImport"
+                kind: "ghost"
+                text: qsTr("Import…")
+                enabled: page.model !== null && page.model.canImport
+                Accessible.description: qsTr("Fills the form from a configuration file; nothing is sent until “Save to device”.")
+                onClicked: configImportDialog.open()
+            }
+
+            HButton {
                 objectName: "configRevert"
                 text: qsTr("Revert to read values")
                 enabled: page.model !== null && page.model.canRevert
@@ -416,6 +449,24 @@ Item {
                 onClicked: page.model.save()
             }
         }
+    }
+
+    FileDialog {
+        id: configExportDialog
+
+        title: qsTr("Export the configuration")
+        fileMode: FileDialog.SaveFile
+        nameFilters: [qsTr("JSON files (*.json)"), qsTr("CSV files (*.csv)")]
+        onAccepted: page.model.exportToFile(configExportDialog.selectedFile)
+    }
+
+    FileDialog {
+        id: configImportDialog
+
+        title: qsTr("Import a configuration")
+        fileMode: FileDialog.OpenFile
+        nameFilters: [qsTr("Configuration files (*.json *.csv)"), qsTr("All files (*)")]
+        onAccepted: page.model.importFromFile(configImportDialog.selectedFile)
     }
 
     ConfirmDialog {

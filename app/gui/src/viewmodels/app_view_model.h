@@ -285,10 +285,13 @@ public:
     // ADR-0459: Ctrl+N - the Nth page (1..9) the current device tab shows, in rail order.
     Q_INVOKABLE void showPageNumber(int number);
     [[nodiscard]] int pageShortcutCount() const noexcept { return m_pageShortcutCount; }
-    // 0021 (ADR-0172): opens the Settings tab (the only global page).
+    // 0021 (ADR-0172): opens the Settings tab; plan 0043 (ADR-0457): a global page is a row like
+    // Settings ("sticker-templates").
     Q_INVOKABLE void openGlobalPage(const QString& pageId);
-    // Closes the Settings tab.
+    // Closes the current global row (Settings when none is current).
     Q_INVOKABLE void closeGlobalPage();
+    // Plan 0043: closes the row of a global page.
+    Q_INVOKABLE void closeGlobal(const QString& pageId);
     // 0021 (ADR-0172): opens the Settings tab (or switches to it) and scrolls to `sectionId`
     // ("general", "console", "jlink", "nrfutil", "about"; "" = the top). The tab exists only while
     // it is open: not counted in the tab limit. Plan 0045 (ADR-0361): a section (or the row
@@ -407,6 +410,10 @@ private:
                                         const DeviceTabViewModel* self) const;
     [[nodiscard]] DeviceTabViewModel* stickerTab(std::uint32_t serial,
                                                  const DeviceTabViewModel* self) const;
+    // Plan 0043 (merge 2026-12-02): a tool of a tab holds `reader`; every tab's STICKER watch
+    // follows the holds (ADR-0459).
+    [[nodiscard]] bool nfcReaderHeld(const QString& reader) const;
+    void refreshNfcWatches();
     // A wizard's hand-off (plan/features/0007): "open-console", "open-flash-page",
     // "open-settings[:<section>]".
     void onHandOff(const QString& action, DeviceTabViewModel* tab);

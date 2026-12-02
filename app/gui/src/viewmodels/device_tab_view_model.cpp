@@ -30,6 +30,7 @@
 #include "viewmodels/probe_picker_view_model.h"
 #include "viewmodels/remote_join_view_model.h"
 #include "viewmodels/remote_share_view_model.h"
+#include "viewmodels/sticker/sticker_tools_view_model.h"
 #include "viewmodels/sticker_config_view_model.h"
 #include "viewmodels/sticker_tab_view_model.h"
 #include "wizard/wizard.h"
@@ -222,7 +223,15 @@ void DeviceTabViewModel::createNfc() {
                 [this](const QString& reader) {
                     return m_context.tabUsingNfcReader &&
                            m_context.tabUsingNfcReader(reader, this) >= 0;
-                }},
+                },
+            // Plan 0043 (merge 2026-12-02): a batch scan or the raw console holds the reader.
+            .readerHeld =
+                [this](const QString& reader) {
+                    return m_context.nfcReaderHeld
+                               ? m_context.nfcReaderHeld(reader)
+                               : !m_heldNfcReader.isEmpty() && m_heldNfcReader == reader;
+                },
+            .watch = true},
         this);
     connect(m_nfcPicker, &NfcPickerViewModel::readRequested, this, [this](const QString& reader) {
         if (!m_choosing || !isNfc()) {
@@ -509,13 +518,38 @@ void DeviceTabViewModel::setCurrentPage(const QString& pageId) {
 QString DeviceTabViewModel::unsavedChangesText() const {
     const auto* config = qobject_cast<const StickerConfigViewModel*>(
         pageViewModel(QString::fromLatin1(StickerConfigViewModel::pageId)));
-    return config != nullptr ? config->unsavedText() : QString();
+    QString text = config != nullptr ? config->unsavedText() : QString();
+    // Plan 0043 step 6: the 1-Wire slots of the Tools page.
+    if (const auto* tools = qobject_cast<const StickerToolsViewModel*>(
+            pageViewModel(QString::fromLatin1(StickerToolsViewModel::pageId)));
+        text.isEmpty() && tools != nullptr) {
+        text = tools->unsavedText();
+    }
+    return text;
+}
+
+void DeviceTabViewModel::holdNfcReader(const QString& reader) {
+    if (reader == m_heldNfcReader) {
+        return;
+    }
+    qCInfo(lcGui) << "NFC reader" << (reader.isEmpty() ? m_heldNfcReader : reader)
+                  << (reader.isEmpty() ? "released by a tool" : "held by a tool");
+    m_heldNfcReader = reader;
+    if (m_context.nfcReaderHoldChanged) {
+        m_context.nfcReaderHoldChanged(); // every tab's watch
+    } else if (m_sticker != nullptr) {
+        m_sticker->refreshWatch();
+    }
 }
 
 void DeviceTabViewModel::discardUnsavedChanges() {
     if (auto* config = qobject_cast<StickerConfigViewModel*>(
             pageViewModel(QString::fromLatin1(StickerConfigViewModel::pageId)))) {
         config->discardChanges();
+    }
+    if (auto* tools = qobject_cast<StickerToolsViewModel*>(
+            pageViewModel(QString::fromLatin1(StickerToolsViewModel::pageId)))) {
+        tools->discardChanges(); // plan 0043 step 6
     }
 }
 

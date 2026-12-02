@@ -109,9 +109,12 @@ bool StickerTabViewModel::canReadAgain() const {
 }
 
 bool StickerTabViewModel::watching() const {
-    return !m_session && m_basic && !m_reader.isEmpty() &&
-           (m_state == Absent || m_state == Stopped);
+    return m_hooks.watch && !m_session && m_basic && !m_reader.isEmpty() &&
+           (m_state == Absent || m_state == Stopped) &&
+           !(m_hooks.readerHeld && m_hooks.readerHeld(m_reader));
 }
+
+void StickerTabViewModel::refreshWatch() { updateWatch(); }
 
 QString StickerTabViewModel::statusText() const {
     switch (m_state) {

@@ -147,7 +147,7 @@ ApplicationWindow {
                     // half-typed fields survive switching tabs), shown while it is current.
                     active: AppViewModel.tabs.settingsOpen
                     // Plan 0052: hidden (no focus beneath) while a view covers it.
-                    visible: AppViewModel.globalPage !== "" && !settingsViewHost.shown
+                    visible: AppViewModel.globalPage === "settings" && !settingsViewHost.shown
                     source: AppViewModel.pages.qml("settings")
 
                     Binding {
@@ -155,6 +155,30 @@ ApplicationWindow {
                         property: "vm"
                         value: AppViewModel.globalPageViewModel("settings")
                         when: globalPageLoader.status === Loader.Ready
+                    }
+                }
+
+                // Plan 0043 (ADR-0457): the other global pages (STICKER templates), each alive
+                // while its row is open, shown while it is current.
+                Repeater {
+                    model: AppViewModel.tabs.openGlobalPages.filter(id => id !== "settings")
+
+                    delegate: Loader {
+                        id: otherGlobalPage
+
+                        required property string modelData
+
+                        objectName: "globalPage_" + otherGlobalPage.modelData
+                        anchors.fill: parent
+                        visible: AppViewModel.globalPage === otherGlobalPage.modelData && !settingsViewHost.shown
+                        source: AppViewModel.pages.qml(otherGlobalPage.modelData)
+
+                        Binding {
+                            target: otherGlobalPage.item
+                            property: "vm"
+                            value: AppViewModel.globalPageViewModel(otherGlobalPage.modelData)
+                            when: otherGlobalPage.status === Loader.Ready
+                        }
                     }
                 }
 

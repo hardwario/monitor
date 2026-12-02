@@ -68,8 +68,12 @@ WizardLauncher::Refusal WizardLauncher::refusal(const QString& wizardId,
     if (descriptor->localDeviceOnly && tab->isRemote()) {
         return Refusal::Remote; // ADR-0393
     }
-    if (m_global.isOpen() && !fromRemote) {
-        return Refusal::SetupOpen; // ADR-0391 (plan 0056 D-6)
+    // ADR-0391 (plan 0056 D-6): only the first-run setup wizard blocks the tabs' wizards; plan
+    // 0043 amendment point 8 ("Allow, except setup"): another global wizard (a template's alarm)
+    // does not.
+    if (m_global.isOpen() && m_global.wizardId() == QLatin1String("first-run-setup") &&
+        !fromRemote) {
+        return Refusal::SetupOpen;
     }
     return tab->wizard()->isOpen() ? Refusal::Busy : Refusal::None;
 }

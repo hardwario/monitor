@@ -13,6 +13,7 @@ ColumnLayout {
     id: section
 
     readonly property StickerKeyFile keys: AppViewModel.stickerKeys
+    readonly property StickerTemplatesViewModel templates: AppViewModel.globalPageViewModel("sticker-templates") as StickerTemplatesViewModel
 
     objectName: "stickerSection"
     spacing: Theme.spacingM
@@ -92,6 +93,49 @@ ColumnLayout {
                 onClicked: Qt.openUrlExternally(AppViewModel.docsLink("sticker-nfc-key-file"))
             }
         }
+    }
+
+    // Plan 0043 (ADR-0350, ADR-0455): the folder of the STICKER templates (sticker/templatesDir).
+    SettingsRow {
+        Layout.fillWidth: true
+        label: qsTr("Template folder")
+        description: qsTr("Where the STICKER configuration templates are kept (one file each).")
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spacingS
+
+            TextField {
+                objectName: "stickerTemplatesPath"
+                Layout.fillWidth: true
+                readOnly: true
+                font: Theme.fontMonoSmall
+                text: section.templates ? section.templates.directory : ""
+                Accessible.name: qsTr("Template folder")
+            }
+
+            HButton {
+                objectName: "stickerTemplatesBrowse"
+                text: qsTr("Browse…")
+                enabled: section.templates !== null
+                onClicked: templatesDialog.open()
+            }
+
+            HButton {
+                objectName: "stickerTemplatesDefault"
+                kind: "ghost"
+                enabled: section.templates !== null
+                text: qsTr("Default")
+                onClicked: section.templates.setDirectory("")
+            }
+        }
+    }
+
+    FolderDialog {
+        id: templatesDialog
+
+        title: qsTr("Choose the template folder")
+        onAccepted: section.templates.setDirectory(templatesDialog.selectedFolder)
     }
 
     FileDialog {

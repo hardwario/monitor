@@ -6,12 +6,16 @@
 #include "hwio/core/result.h"
 #include "hwio/sticker/config_schema.h"
 #include "hwio/sticker/formats/alarm_rules.h"
+#include "hwio/sticker/formats/config_file.h"
+#include "hwio/sticker/formats/config_migration.h"
 #include "hwio/sticker/formats/history.h"
+#include "hwio/sticker/formats/template.h"
 #include "hwio/sticker/proto/messages.h"
 #include "hwio/sticker/proto/wire.h"
 #include "hwio/sticker/sticker_client.h"
 #include "viewmodels/device_tab_view_model.h"
 #include "viewmodels/error_info.h"
+#include "viewmodels/sticker/sticker_files.h"
 #include "viewmodels/sticker_config_texts.h"
 #include "viewmodels/sticker_tab_view_model.h"
 #include "viewmodels/sticker_texts.h"
@@ -25,7 +29,9 @@
 #include <QObject>
 #include <QPointer>
 #include <QString>
+#include <QStringList>
 #include <QStringLiteral>
+#include <QUrl>
 #include <QVariant>
 #include <QVariantList>
 #include <QVariantMap>
@@ -33,8 +39,11 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
+#include <format>
 #include <optional>
 #include <span>
 #include <string>
@@ -53,6 +62,7 @@ using sticker::proto::ConfigGroup;
 using sticker::proto::FieldValue;
 namespace formats = sticker::formats;
 namespace texts = sticker_config_texts;
+namespace files = sticker_files;
 
 // The rows of each section, in page order (Manager config_sections.dart: radio mode first, then
 // the network, the join identity, the data rate and the link check).
@@ -113,11 +123,30 @@ bool contains(const std::array<std::string_view, N>& rows, std::string_view name
     return std::ranges::find(rows, name) != rows.end();
 }
 
+// Plan 0043: a field a configuration template carries (formats::templateSectionFields).
+bool templateField(const Setting& setting) {
+    if (!setting.group) {
+        return false;
+    }
+    for (const formats::TemplateSection section : formats::allTemplateSections()) {
+        if (formats::templateSectionGroup(section) != *setting.group) {
+            continue;
+        }
+        const std::span<const std::uint32_t> fields = formats::templateSectionFields(section);
+        if (std::ranges::find(fields, setting.field) != fields.end()) {
+            return true;
+        }
+    }
+    return false;
+}
+
 template <std::size_t N>
-std::vector<const Setting*> settingsOf(const std::array<std::string_view, N>& rows) {
+std::vector<const Setting*> settingsOf(const std::array<std::string_view, N>& rows,
+                                       bool templateOnly) {
     std::vector<const Setting*> out;
     for (const std::string_view name : rows) {
-        if (const Setting* setting = sticker::findSetting(name); setting != nullptr) {
+        if (const Setting* setting = sticker::findSetting(name);
+            setting != nullptr && (!templateOnly || templateField(*setting))) {
             out.push_back(setting);
         }
     }
@@ -309,23 +338,35 @@ void StickerAlarmListModel::rebuild() {
 
 // ---- StickerConfigViewModel ---------------------------------------------------------------------
 
-StickerConfigViewModel::StickerConfigViewModel(DeviceTabViewModel* tab)
-    : QObject(tab), m_tab(tab), m_sticker(tab != nullptr ? tab->sticker() : nullptr) {
+void StickerConfigViewModel::createModels() {
+    const bool only = m_templateMode;
     // Qt parent ownership: this view model.
     // NOLINTBEGIN(cppcoreguidelines-owning-memory)
     m_sections = {
         new StickerConfigSectionModel(*this, StickerConfigSection::Lorawan,
-                                      settingsOf(lorawanRows)),
+                                      settingsOf(lorawanRows, only)),
         new StickerConfigSectionModel(*this, StickerConfigSection::Measurement,
-                                      settingsOf(measurementRows)),
-        new StickerConfigSectionModel(*this, StickerConfigSection::Sensors, settingsOf(sensorRows)),
+                                      settingsOf(measurementRows, only)),
+        new StickerConfigSectionModel(*this, StickerConfigSection::Sensors,
+                                      settingsOf(sensorRows, only)),
         new StickerConfigSectionModel(*this, StickerConfigSection::History,
-                                      settingsOf(historyRows)),
-        new StickerConfigSectionModel(*this, StickerConfigSection::Alarms, settingsOf(alarmRows)),
-        new StickerConfigSectionModel(*this, StickerConfigSection::Keys, settingsOf(keyRows)),
+                                      settingsOf(historyRows, only)),
+        new StickerConfigSectionModel(*this, StickerConfigSection::Alarms,
+                                      settingsOf(alarmRows, only)),
+        new StickerConfigSectionModel(*this, StickerConfigSection::Keys, settingsOf(keyRows, only)),
     };
     m_alarmList = new StickerAlarmListModel(*this);
     // NOLINTEND(cppcoreguidelines-owning-memory)
+}
+
+StickerConfigViewModel::StickerConfigViewModel(QObject* parent, TemplateForm /*form*/)
+    : QObject(parent), m_templateMode(true) {
+    createModels();
+}
+
+StickerConfigViewModel::StickerConfigViewModel(DeviceTabViewModel* tab)
+    : QObject(tab), m_tab(tab), m_sticker(tab != nullptr ? tab->sticker() : nullptr) {
+    createModels();
     if (m_sticker) {
         connect(m_sticker, &StickerTabViewModel::ready, this, [this] {
             if (!m_read && !m_reading) {
@@ -358,8 +399,18 @@ StickerConfigViewModel::StickerConfigViewModel(DeviceTabViewModel* tab)
         });
     }
     if (m_tab && m_tab->wizard() != nullptr) {
-        connect(m_tab->wizard(), &WizardViewModel::openChanged, this,
-                &StickerConfigViewModel::changed);
+        setAlarmWizardHost(m_tab->wizard(), QString::fromLatin1(alarmWizardId));
+    }
+}
+
+void StickerConfigViewModel::setAlarmWizardHost(WizardViewModel* host, const QString& wizardId) {
+    if (m_wizardHost) {
+        m_wizardHost->disconnect(this);
+    }
+    m_wizardHost = host;
+    m_wizardId = wizardId;
+    if (host != nullptr) {
+        connect(host, &WizardViewModel::openChanged, this, &StickerConfigViewModel::changed);
     }
 }
 
@@ -410,7 +461,8 @@ bool StickerConfigViewModel::fieldChanged(const Setting& setting) const {
     const FieldValue* form = formValue(setting);
     const FieldValue* read = readValue(setting);
     if (form == nullptr) {
-        return false; // never set in the form: nothing to write
+        // Never set in the form: nothing to write. A template: removed from it.
+        return m_templateMode && read != nullptr;
     }
     return read == nullptr || *form != *read;
 }
@@ -562,7 +614,8 @@ void StickerConfigViewModel::setFormField(const Setting& setting, FieldValue val
 }
 
 void StickerConfigViewModel::setRowValue(const Setting& setting, const QVariant& value) {
-    if (!m_read || !setting.group || !setting.nfcWritable || excluded(setting)) {
+    if (!m_read || !setting.group || !setting.nfcWritable || excluded(setting) ||
+        (m_templateMode && !templateField(setting))) {
         return;
     }
     const std::string key = keyOf(setting);
@@ -577,7 +630,7 @@ void StickerConfigViewModel::setRowValue(const Setting& setting, const QVariant&
         const QString text = value.toString();
         const QString trimmed = text.trimmed();
         const FieldValue* read = readValue(setting);
-        if (trimmed.isEmpty() && read == nullptr) {
+        if (trimmed.isEmpty() && (read == nullptr || m_templateMode)) {
             // Back to "not set": nothing to write.
             m_texts.erase(key);
             if (m_form.groups.contains(*setting.group)) {
@@ -665,6 +718,9 @@ QString StickerConfigViewModel::changesText() const {
 }
 
 bool StickerConfigViewModel::editable() const {
+    if (m_templateMode) {
+        return m_read.has_value();
+    }
     return m_read && !m_saving && !m_reading && m_sticker &&
            m_sticker->state() == StickerTabViewModel::Ready;
 }
@@ -685,8 +741,7 @@ bool StickerConfigViewModel::canAddAlarm() const {
 }
 
 bool StickerConfigViewModel::alarmWizardOpen() const {
-    return m_tab && m_tab->wizard() != nullptr && m_tab->wizard()->isOpen() &&
-           m_tab->wizard()->wizardId() == QLatin1String(alarmWizardId);
+    return m_wizardHost && m_wizardHost->isOpen() && m_wizardHost->wizardId() == m_wizardId;
 }
 
 bool StickerConfigViewModel::unsavedChanges() const { return hasChanges() || alarmWizardOpen(); }
@@ -735,6 +790,37 @@ QVariantList StickerConfigViewModel::historyChannels() const {
         }
     }
     const bool full = selected.size() >= formats::historyChannelsSize;
+    if (m_templateMode) {
+        // Plan 0043 amendment point 9 ("All channels"): a template is written for STICKERs it
+        // has never seen, so every channel of every 1-Wire sensor type is offered on each slot
+        // (an entry names the slot and the channel; types sharing a channel number share it).
+        std::vector<std::uint32_t> offered;
+        for (std::uint32_t slot = 0; slot <= formats::alarmSlotMax; ++slot) {
+            for (const formats::SensorTypeInfo& type : formats::sensorTypes()) {
+                if ((slot == 0) != (type.id == formats::sensorTypeMotherboard)) {
+                    continue;
+                }
+                for (const formats::SensorChannelInfo& channel : type.channels) {
+                    const std::uint32_t entry = (slot << 5U) | channel.channel;
+                    if (std::ranges::find(offered, entry) != offered.end()) {
+                        continue;
+                    }
+                    offered.push_back(entry);
+                    const bool checked = std::ranges::find(selected, entry) != selected.end();
+                    const QString text = slot == 0 ? texts::channelText(type, channel)
+                                                   : QStringLiteral("s%1 · %2 · %3")
+                                                         .arg(slot)
+                                                         .arg(texts::sensorTypeText(type.id))
+                                                         .arg(texts::channelText(type, channel));
+                    rows.append(QVariantMap{{QStringLiteral("entry"), static_cast<int>(entry)},
+                                            {QStringLiteral("text"), text},
+                                            {QStringLiteral("checked"), checked},
+                                            {QStringLiteral("enabled"), checked || !full}});
+                }
+            }
+        }
+        return rows;
+    }
     const formats::SlotTypes types = slotTypes();
     for (std::uint32_t slot = 0; slot <= formats::alarmSlotMax; ++slot) {
         const formats::SensorTypeInfo* type = formats::alarmSlotSensorType(slot, types);
@@ -930,8 +1016,9 @@ void StickerConfigViewModel::deleteAlarm(int index) {
     if (!m_read || setting == nullptr || !alarm(static_cast<std::uint32_t>(index))) {
         return;
     }
-    // A read rule is cleared with 18 zero bytes; a rule added in the form only goes away.
-    if (readValue(*setting) != nullptr) {
+    // A read rule is cleared with 18 zero bytes; a rule added in the form only goes away (and a
+    // template's rule leaves the template).
+    if (readValue(*setting) != nullptr && !m_templateMode) {
         setFormField(*setting, formats::emptyAlarmRule());
     } else if (m_form.groups.contains(ConfigGroup::Alarms)) {
         m_form.groups.at(ConfigGroup::Alarms).erase(setting->field);
@@ -975,7 +1062,7 @@ void StickerConfigViewModel::confirmDiscard(const QString& action) {
 
 void StickerConfigViewModel::discardChanges() {
     if (alarmWizardOpen()) {
-        m_tab->wizard()->cancel(); // ADR-0456: Discard cancels the alarm wizard
+        m_wizardHost->cancel(); // ADR-0456: Discard cancels the alarm wizard
     }
     doRevert();
 }
@@ -1111,6 +1198,153 @@ void StickerConfigViewModel::refreshAll() {
     }
     m_alarmList->rebuild();
     emit changed();
+}
+
+// ---- plan 0043 step 4: config files ----------------------------------------------------------
+
+bool StickerConfigViewModel::canExport() const {
+    return !m_templateMode && m_read && m_sticker && m_sticker->serial() && !m_saving;
+}
+
+bool StickerConfigViewModel::canImport() const { return !m_templateMode && editable(); }
+
+std::vector<formats::DeviceConfig> StickerConfigViewModel::exportDevices() const {
+    std::vector<formats::DeviceConfig> devices;
+    if (!m_read || !m_sticker || !m_sticker->serial()) {
+        return devices;
+    }
+    formats::DeviceConfig device;
+    device.serial = *m_sticker->serial();
+    if (!m_sticker->name().isEmpty()) {
+        device.name = m_sticker->name().toStdString();
+    }
+    if (const auto& basic = m_sticker->basicInfo()) {
+        device.firmware = m_sticker->firmware().toStdString();
+        device.configVersion = basic->configVersion;
+    }
+    device.config = *m_read;
+    devices.push_back(std::move(device));
+    return devices;
+}
+
+QString StickerConfigViewModel::exportFileName() const {
+    const std::vector<formats::DeviceConfig> devices = exportDevices();
+    return devices.empty()
+               ? QString()
+               : utf8(formats::configExportFilename(devices, std::chrono::system_clock::now()));
+}
+
+bool StickerConfigViewModel::exportToFile(const QUrl& url) {
+    const std::vector<formats::DeviceConfig> devices = exportDevices();
+    if (!canExport() || devices.empty()) {
+        return false;
+    }
+    const QString path = files::localPath(url);
+    // Every section: a LoRaWAN-only export would carry the keys (config_file.h).
+    const std::string text =
+        path.endsWith(QLatin1String(".csv"), Qt::CaseInsensitive)
+            ? formats::buildConfigExportCsv(devices, formats::allExportSections())
+            : formats::buildConfigExportJson(devices, files::isoNow(),
+                                             formats::allExportSections());
+    if (const Status written = files::writeTextFile(path, text); !written) {
+        qCInfo(lcGui) << "STICKER config: export failed:" << toQString(idOf(written.error().code));
+        m_error = ErrorInfo(written.error());
+        emit changed();
+        return false;
+    }
+    qCInfo(lcGui) << "STICKER config: exported";
+    m_error = ErrorInfo();
+    m_status = tr("Configuration exported to %1.").arg(files::fileName(path));
+    emit changed();
+    return true;
+}
+
+bool StickerConfigViewModel::importFromFile(const QUrl& url) {
+    if (!canImport() || !m_sticker || !m_sticker->serial()) {
+        return false;
+    }
+    const std::uint32_t serial = *m_sticker->serial();
+    Result<formats::ConfigFile> file = formats::readConfigFile(files::fsPath(url));
+    if (!file) {
+        qCInfo(lcGui) << "STICKER config: import failed:" << toQString(idOf(file.error().code));
+        m_error = ErrorInfo(file.error());
+        emit changed();
+        return false;
+    }
+    // As the CLI's `config set --from`: the entry of this serial, else the only one.
+    const formats::ImportedConfig* entry = nullptr;
+    for (const formats::ImportedConfig& device : file->devices) {
+        if (device.serial == serial || (!device.serial && file->devices.size() == 1)) {
+            entry = &device;
+        }
+    }
+    if (entry == nullptr && file->devices.size() == 1) {
+        entry = &file->devices.front();
+    }
+    if (entry == nullptr) {
+        m_error = ErrorInfo(
+            makeError(ErrorCode::UsageInvalidArgument,
+                      std::format("the file has no configuration for STICKER {}", serial)));
+        emit changed();
+        return false;
+    }
+    int fields = 0;
+    for (const auto& [group, values] : entry->config.groups) {
+        for (const auto& [field, value] : values) {
+            const Setting* setting = sticker::findSetting(group, field);
+            // Form rows, the alarm rules and the recorded values; nothing else the form leaves
+            // out (identity, keys a file never carries, the vendor-only fields).
+            if (setting == nullptr || !setting->onWire || !setting->nfcWritable ||
+                excluded(*setting)) {
+                continue;
+            }
+            m_texts.erase(keyOf(*setting));
+            setFormField(*setting, value);
+            ++fields;
+        }
+    }
+    m_importNotes.clear();
+    for (const formats::ConfigNote& note : entry->notes) {
+        if (static_cast<std::size_t>(m_importNotes.size()) >= maxImportNotes) {
+            break;
+        }
+        m_importNotes.append(utf8(formats::configNoteText(note)));
+    }
+    qCInfo(lcGui) << "STICKER config: imported" << fields << "fields";
+    m_error = ErrorInfo();
+    m_status = tr("Imported from %1. Check the changes, then save them to the STICKER.")
+                   .arg(files::fileName(files::localPath(url)));
+    refreshAll();
+    return true;
+}
+
+void StickerConfigViewModel::dismissImportNotes() {
+    m_importNotes.clear();
+    emit changed();
+}
+
+// ---- plan 0043 step 2: the template form ----------------------------------------------------
+
+void StickerConfigViewModel::loadTemplate(const sticker::proto::ConfigValues& config) {
+    m_read = formats::curateTemplate(config, formats::allTemplateSections());
+    m_form = *m_read;
+    m_texts.clear();
+    m_status.clear();
+    m_error = ErrorInfo();
+    refreshAll();
+}
+
+sticker::proto::ConfigValues StickerConfigViewModel::templateValues() const {
+    return formats::curateTemplate(m_form, formats::allTemplateSections());
+}
+
+void StickerConfigViewModel::clearForm() {
+    m_read.reset();
+    m_form = {};
+    m_texts.clear();
+    m_status.clear();
+    m_error = ErrorInfo();
+    refreshAll();
 }
 
 void StickerConfigViewModel::retranslate() {

@@ -14,6 +14,10 @@
 // (StickerConfigViewModel::setAlarm; nothing is sent); Cancel changes nothing. While the STICKER is
 // away the wizard stays and Finish still changes the form (ADR-0456).
 //
+// Plan 0043 (ADR-0457 point 5): the same wizard edits a template's alarm on the global STICKER
+// templates page: "sticker-template-alarm", a global wizard (the global wizard instance, ADR-0386)
+// whose form is the templates page's editor (`form`), not a tab's Configuration page.
+//
 // Ownership: created by the WizardRegistry factory with the WizardViewModel as Qt parent; keeps
 // the tab and the page view model as QPointer (wizard contract). GUI thread only.
 
@@ -30,6 +34,7 @@
 #include <QtQmlIntegration>
 
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <vector>
 
@@ -70,8 +75,10 @@ public:
     enum class Step : std::uint8_t { Sensor, Value, Condition };
 
     explicit StickerAlarmWizard(QObject* parent);
+    // Plan 0043: the template variant ("sticker-template-alarm") on `form()`.
+    StickerAlarmWizard(QObject* parent, std::function<StickerConfigViewModel*()> form);
 
-    [[nodiscard]] QString id() const override { return QStringLiteral("sticker-alarm"); }
+    [[nodiscard]] QString id() const override;
     [[nodiscard]] QString title() const override;
     // {"mode": "add"} (a free rule) or {"mode": "edit", "index": N} (an occupied rule N) of the
     // tab's Configuration form; anything else is refused.
@@ -90,7 +97,10 @@ public:
     [[nodiscard]] bool editing() const noexcept { return m_editing; }
 
     [[nodiscard]] QVariantList sensorOptions() const;
-    [[nodiscard]] int sensorSlot() const noexcept { return static_cast<int>(m_slot); }
+    // The chosen sensor option: the slot; in the template variant a 1-Wire slot as
+    // slot | type << 8 (a template carries no slot types: the user names the type, plan 0043
+    // amendment point 9).
+    [[nodiscard]] int sensorSlot() const noexcept;
     [[nodiscard]] QString staleText() const;
     [[nodiscard]] QVariantList channelOptions() const;
     [[nodiscard]] int channel() const { return m_channel ? static_cast<int>(*m_channel) : -1; }
@@ -125,6 +135,8 @@ private:
     void coerceMode();
     void finish();
 
+    std::function<StickerConfigViewModel*()> m_form; // the template variant
+    sticker::formats::SlotTypes m_assumed{};         // the template variant: the named types
     QPointer<DeviceTabViewModel> m_tab;
     QPointer<StickerConfigViewModel> m_config;
     Step m_step = Step::Sensor;
@@ -143,5 +155,8 @@ private:
 };
 
 void registerStickerAlarmWizard(AppViewModel& app);
+// Plan 0043: "sticker-template-alarm" on the form `form()` returns (the templates page's editor).
+void registerStickerTemplateAlarmWizard(AppViewModel& app,
+                                        std::function<StickerConfigViewModel*()> form);
 
 } // namespace hwio::gui

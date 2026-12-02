@@ -152,6 +152,11 @@ struct TabContext {
     StickerKeyFile* stickerKeys = nullptr; // outlives the tabs
     // The 0-based index of another tab whose STICKER session uses this reader, -1 = none.
     std::function<int(const QString& reader, const DeviceTabViewModel* self)> tabUsingNfcReader;
+    // Plan 0043 (merge 2026-12-02): a tool of any tab (batch scan, raw NFC console) holds `reader`
+    // (the STICKER tabs' automatic re-read pauses, ADR-0459); and the hold of a tab changed (the
+    // tabs refresh their watch). Empty: only this tab's own hold counts.
+    std::function<bool(const QString& reader)> nfcReaderHeld;
+    std::function<void()> nfcReaderHoldChanged;
     // Another tab of the STICKER `serial` (not choosing), or nullptr.
     std::function<DeviceTabViewModel*(std::uint32_t serial, const DeviceTabViewModel* self)>
         stickerTab;
@@ -409,6 +414,11 @@ public:
     // (form changes or an open alarm wizard; "" = nothing unsaved) and its [Discard].
     [[nodiscard]] QString unsavedChangesText() const;
     void discardUnsavedChanges();
+    // Plan 0043 (merge 2026-12-02): a tool of this tab (batch scan, raw NFC console) holds the NFC
+    // reader `reader` ("" = released): no STICKER tab reads on it automatically meanwhile
+    // (ADR-0459, plan 0043 amendment point 10).
+    void holdNfcReader(const QString& reader);
+    [[nodiscard]] QString heldNfcReader() const { return m_heldNfcReader; }
     // Plan 0014: set by the MCP provider before configure() (never persisted): the client's
     // display name and its key (RequestContext::clientKey; only that client may close the tab,
     // ADR-0260).
@@ -511,6 +521,7 @@ private:
     bool m_pairing = false;
     bool m_choosing = true;
     QString m_currentPage;
+    QString m_heldNfcReader; // plan 0043 (merge 2026-12-02): held by a tool of this tab
     std::shared_ptr<device::ConsoleLog> m_consoleLog;
     std::unique_ptr<device::DeviceSession> m_session;
     std::unique_ptr<device::BleSession> m_bleSession; // plan 0012; never together with m_session
