@@ -9,7 +9,16 @@
 // Operations run in order on the worker: run() returns a future with the result (CLI, MCP) and
 // operationFinished is emitted (queued) for the GUI. Owner thread only (the thread that created
 // it), except run(), which may be called from any thread.
+//
+// Signals (stateChanged, basicInfoChanged, operationFinished) are produced on the worker as plain
+// values in a BoundedQueue (eventQueueCapacity, the oldest state / basic-info event dropped first
+// and counted) and emitted on the owner thread by drainEvents(), which the worker wakes with one
+// coalesced queued call by name (ADR-0031, like DeviceSession). No Qt value built on the worker
+// crosses threads inside a queued functor: Qt's hand-over is uninstrumented, so ThreadSanitizer
+// would report it (plan 0041, verification 2026-12-02).
 
+#include "hwio/core/bounded_queue.h"
+#include "hwio/core/error.h"
 #include "hwio/core/result.h"
 #include "hwio/device/profile.h"
 #include "hwio/device/session_key.h"
@@ -25,6 +34,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <future>
@@ -32,6 +42,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <variant>
 
 namespace hwio::device {
 
@@ -44,6 +55,10 @@ class StickerSession : public QObject {
     Q_OBJECT
 
 public:
+    // Bound of the worker -> owner event queue (a few events per operation; reached only when the
+    // owner thread runs no event loop for a long time, e.g. a CLI blocking on futures).
+    static constexpr std::size_t eventQueueCapacity = 256;
+
     struct Options {
         std::shared_ptr<hw::pcsc::IPcscApi> api;
         std::string reader;
@@ -126,6 +141,26 @@ public:
     StickerSession(Passkey key, SessionRegistry& registry, Options options);
 
 private:
+    // Worker -> owner events (plain values; the QStrings are built by drainEvents()).
+    struct StateEvent {
+        sticker::SessionState state;
+    };
+    struct BasicInfoEvent {};
+    struct FinishedEvent {
+        std::string name;
+        std::optional<ErrorCode> error; // empty: ok
+    };
+    using Event = std::variant<StateEvent, BasicInfoEvent, FinishedEvent>;
+
+    // Owner thread: invoked (queued, by name) by wakeUp(); emits the queued events in order.
+    Q_INVOKABLE void drainEvents();
+    // Worker thread: queues `event` and wakes the owner thread.
+    void pushEvent(Event event);
+    // Worker thread. Queues drainEvents() by name, so the queued call object is created and
+    // consumed inside Qt (its own locking), not in a functor of ours that ThreadSanitizer would
+    // see crossing threads without the uninstrumented Qt mutex.
+    void wakeUp();
+
     using Job = std::function<Status(sticker::StickerClient* client)>;
     [[nodiscard]] Status post(std::string name, Job job);
     [[nodiscard]] static Error notOpenError();
@@ -133,6 +168,12 @@ private:
 
     SessionRegistry* m_registry; // non-owning; outlives the session
     Options m_options;
+    // Declared before m_worker: the worker pushes into it until it is joined.
+    BoundedQueue<Event> m_events{eventQueueCapacity, [](const Event& event) {
+                                     return !std::holds_alternative<FinishedEvent>(event);
+                                 }};
+    std::atomic<bool> m_wakePending{false}; // a drainEvents() call is queued
+    std::uint64_t m_reportedDrops = 0;      // owner thread
     std::unique_ptr<hw::pcsc::ReaderWorker> m_worker;
 
     // Worker-thread state (created and destroyed by jobs on the worker).

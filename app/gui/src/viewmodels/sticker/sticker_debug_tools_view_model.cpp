@@ -5,6 +5,7 @@
 #include "hwio/core/json.h"
 #include "hwio/core/result.h"
 #include "hwio/crypto/secret_key.h"
+#include "hwio/hw/pcsc/pcsc_api.h"
 #include "hwio/hw/pcsc/reader_quirks.h"
 #include "hwio/hw/pcsc/reader_worker.h"
 #include "hwio/hw/pcsc/tag_link.h"
@@ -15,6 +16,7 @@
 #include "viewmodels/sticker_tab_view_model.h"
 #include "workers/nfc_service.h"
 
+#include <QLatin1String>
 #include <QLoggingCategory>
 #include <QMetaObject>
 #include <QObject>
@@ -22,6 +24,10 @@
 #include <QString>
 #include <QStringList>
 #include <QStringLiteral>
+#include <QtContainerFwd>
+#include <QtCore/qnamespace.h>
+#include <QtCore/qtmetamacros.h>
+#include <QtTypes>
 
 #include <array>
 #include <chrono>
@@ -224,7 +230,7 @@ void StickerDebugToolsViewModel::closeConsole() {
 
 void StickerDebugToolsViewModel::addLine(const QString& line) {
     m_lines.append(line);
-    while (static_cast<std::size_t>(m_lines.size()) > maxLines) {
+    while (std::cmp_greater(m_lines.size(), maxLines)) {
         m_lines.removeFirst();
     }
     emit linesChanged();
@@ -235,6 +241,64 @@ void StickerDebugToolsViewModel::clearLines() {
     emit linesChanged();
 }
 
+void StickerDebugToolsViewModel::deliverReplies() {
+    bool any = false;
+    for (std::size_t i = 0; i < replyQueueCapacity; ++i) {
+        std::optional<QString> text = m_replies.pop({}, std::chrono::milliseconds(0));
+        if (!text) {
+            break;
+        }
+        addLine(*text);
+        any = true;
+    }
+    if (any) {
+        m_sending = false;
+        emit changed();
+    }
+}
+
+std::optional<std::vector<std::byte>>
+StickerDebugToolsViewModel::consoleFrame(const QString& trimmed) {
+    auto parsed = parseHex(trimmed);
+    if (!parsed || parsed->empty() || parsed->size() > hw::pcsc::maxFrameSize) {
+        addLine(tr("Not a frame: hexadecimal bytes expected (1 to 260)."));
+        return std::nullopt;
+    }
+    if (const std::optional<std::uint8_t> refused = refusedCommand(*parsed)) {
+        // Never sent (plan 0043 "Notable texts").
+        addLine(QStringLiteral("> %1").arg(hexText(*parsed)));
+        addLine(
+            tr("Refused (0x%1): %2").arg(*refused, 2, 16, QLatin1Char('0')).arg(lockRefusalText()));
+        return std::nullopt;
+    }
+    return parsed;
+}
+
+QString StickerDebugToolsViewModel::exchange(hw::pcsc::ReaderWorker::Session& session, bool cycle,
+                                             std::span<const std::byte> frame,
+                                             hw::pcsc::FieldRecovery recovery) {
+    auto link = session.acquire(tagWait);
+    if (!link) {
+        return QStringLiteral("! ") + toQString(link.error().message);
+    }
+    if (cycle) {
+        const Status cycled = (*link)->cycleField(fieldOff, tagWait);
+        if (!cycled) {
+            return QStringLiteral("! ") + toQString(cycled.error().message);
+        }
+        if (recovery == hw::pcsc::FieldRecovery::RfDataObjects) {
+            return tr("< field cycled (RF off/on)");
+        }
+        return tr("< STICKER placed back");
+    }
+    auto response = (*link)->transceive(frame, frameTimeout);
+    if (!response && response.error().code == ErrorCode::NfcTagLost) {
+        session.release(hw::pcsc::Disposition::Leave);
+    }
+    return response ? QStringLiteral("< ") + hexText(*response)
+                    : QStringLiteral("! ") + toQString(response.error().message);
+}
+
 bool StickerDebugToolsViewModel::send(const QString& line) {
     if (!m_worker || m_sending) {
         return false;
@@ -243,17 +307,8 @@ bool StickerDebugToolsViewModel::send(const QString& line) {
     const bool cycle = trimmed.compare(QLatin1String("cycle"), Qt::CaseInsensitive) == 0;
     std::vector<std::byte> frame;
     if (!cycle) {
-        auto parsed = parseHex(trimmed);
-        if (!parsed || parsed->empty() || parsed->size() > hw::pcsc::maxFrameSize) {
-            addLine(tr("Not a frame: hexadecimal bytes expected (1 to 260)."));
-            return false;
-        }
-        if (const std::optional<std::uint8_t> refused = refusedCommand(*parsed)) {
-            // Never sent (plan 0043 "Notable texts").
-            addLine(QStringLiteral("> %1").arg(hexText(*parsed)));
-            addLine(tr("Refused (0x%1): %2")
-                        .arg(*refused, 2, 16, QLatin1Char('0'))
-                        .arg(lockRefusalText()));
+        auto parsed = consoleFrame(trimmed);
+        if (!parsed) {
             return false;
         }
         frame = std::move(*parsed);
@@ -267,33 +322,12 @@ bool StickerDebugToolsViewModel::send(const QString& line) {
     const hw::pcsc::FieldRecovery recovery = m_recovery;
     const Status posted =
         m_worker->post([this, cycle, frame, recovery](hw::pcsc::ReaderWorker::Session& session) {
-            QString text;
-            auto link = session.acquire(tagWait);
-            if (!link) {
-                text = QStringLiteral("! ") + toQString(link.error().message);
-            } else if (cycle) {
-                const Status cycled = (*link)->cycleField(fieldOff, tagWait);
-                text = !cycled ? QStringLiteral("! ") + toQString(cycled.error().message)
-                       : recovery == hw::pcsc::FieldRecovery::RfDataObjects
-                           ? tr("< field cycled (RF off/on)")
-                           : tr("< STICKER placed back");
-            } else {
-                auto response = (*link)->transceive(frame, frameTimeout);
-                if (!response && response.error().code == ErrorCode::NfcTagLost) {
-                    session.release(hw::pcsc::Disposition::Leave);
-                }
-                text = response ? QStringLiteral("< ") + hexText(*response)
-                                : QStringLiteral("! ") + toQString(response.error().message);
-            }
+            QString text = exchange(session, cycle, frame, recovery);
             // Back on the GUI thread (the worker is stopped before this object goes away).
-            QMetaObject::invokeMethod(
-                this,
-                [this, text] {
-                    m_sending = false;
-                    addLine(text);
-                    emit changed();
-                },
-                Qt::QueuedConnection);
+            // DropOldest fails only on a closed queue (never closed: it ends with this object).
+            if (m_replies.push(std::move(text))) {
+                QMetaObject::invokeMethod(this, "deliverReplies", Qt::QueuedConnection);
+            }
         });
     if (!posted) {
         m_sending = false;
@@ -304,6 +338,7 @@ bool StickerDebugToolsViewModel::send(const QString& line) {
     return true;
 }
 
+// NOLINTNEXTLINE(readability-convert-member-functions-to-static): Q_INVOKABLE, called from QML
 QString StickerDebugToolsViewModel::tokenError(const QString& token) const {
     if (token.trimmed().isEmpty()) {
         return tr("Enter the claim code: 32 hexadecimal digits.");
@@ -325,7 +360,7 @@ bool StickerDebugToolsViewModel::writeClaimCode(const QString& token) {
     return true;
 }
 
-void StickerDebugToolsViewModel::claim(std::optional<sticker::proto::Bytes> token) {
+void StickerDebugToolsViewModel::claim(const std::optional<sticker::proto::Bytes>& token) {
     if (!canClaim()) {
         return;
     }

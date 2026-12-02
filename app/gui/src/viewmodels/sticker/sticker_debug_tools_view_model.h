@@ -22,6 +22,7 @@
 // (the worker's results come back queued). Bounded: maxLines console lines, one console request
 // in flight.
 
+#include "hwio/core/bounded_queue.h"
 #include "hwio/core/result.h"
 #include "hwio/hw/pcsc/reader_worker.h"
 #include "hwio/hw/pcsc/types.h"
@@ -108,14 +109,28 @@ signals:
     void linesChanged();
 
 private:
+    // GUI thread: invoked (queued, by name) after the worker queued a reply line.
+    Q_INVOKABLE void deliverReplies();
     void startWorker();
     void addLine(const QString& line);
-    void claim(std::optional<sticker::proto::Bytes> token);
+    void claim(const std::optional<sticker::proto::Bytes>& token);
+    // The frame of a console line (hex bytes); nullopt, with the reason as a line, when it is not
+    // sent.
+    [[nodiscard]] std::optional<std::vector<std::byte>> consoleFrame(const QString& trimmed);
+    // Worker thread: one console exchange (`frame`, or a field cycle); the reply line.
+    [[nodiscard]] static QString exchange(hw::pcsc::ReaderWorker::Session& session, bool cycle,
+                                          std::span<const std::byte> frame,
+                                          hw::pcsc::FieldRecovery recovery);
     void setTabBusy(bool busy, const QString& text);
 
     QPointer<DeviceTabViewModel> m_tab;
     QPointer<StickerTabViewModel> m_sticker;
     QString m_busyPage;
+    // Console replies from the worker (one per sent frame; at most one in flight). They cross
+    // threads through this queue (std::mutex), not inside a queued functor, so ThreadSanitizer sees
+    // the hand-over (plan 0043, verification 2026-12-02). Declared before m_worker, which pushes.
+    static constexpr std::size_t replyQueueCapacity = 4;
+    BoundedQueue<QString> m_replies{replyQueueCapacity, OverflowPolicy::DropOldest};
     std::unique_ptr<hw::pcsc::ReaderWorker> m_worker;
     QString m_reader;
     hw::pcsc::FieldRecovery m_recovery = hw::pcsc::FieldRecovery::AskUser;

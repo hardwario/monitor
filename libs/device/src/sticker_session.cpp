@@ -20,6 +20,8 @@
 #include <QtLogging>
 
 #include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <expected>
 #include <format>
 #include <future>
@@ -29,7 +31,9 @@
 #include <qtmetamacros.h>
 #include <qtypes.h>
 #include <string>
+#include <string_view>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace hwio::device {
@@ -104,8 +108,55 @@ void StickerSession::publishState(sticker::SessionState state) {
     if (m_options.onStateChanged) {
         m_options.onStateChanged(state);
     }
-    QMetaObject::invokeMethod(
-        this, [this, state] { emit stateChanged(static_cast<int>(state)); }, Qt::QueuedConnection);
+    pushEvent(StateEvent{.state = state});
+}
+
+void StickerSession::pushEvent(Event event) {
+    // DropOldestMatching fails only on a closed queue (never closed: it ends with the session).
+    if (m_events.push(std::move(event))) {
+        wakeUp();
+    }
+}
+
+void StickerSession::wakeUp() {
+    // One coalesced queued call (ADR-0031).
+    if (!m_wakePending.exchange(true)) {
+        QMetaObject::invokeMethod(this, "drainEvents", Qt::QueuedConnection);
+    }
+}
+
+void StickerSession::drainEvents() {
+    m_wakePending.store(false);
+    const std::uint64_t dropped = m_events.droppedCount();
+    if (dropped != m_reportedDrops) {
+        qCWarning(log::lcSticker) << "STICKER session events dropped (queue full):"
+                                  << dropped - m_reportedDrops;
+        m_reportedDrops = dropped;
+    }
+    // A slot may destroy the session (a tab closing): stop at once then.
+    const QPointer<StickerSession> self(this);
+    // Bounded per call; anything left is drained by the next (rescheduled) call.
+    for (std::size_t i = 0; i < eventQueueCapacity; ++i) {
+        std::optional<Event> event = m_events.pop({}, std::chrono::milliseconds(0));
+        if (!event) {
+            return;
+        }
+        if (auto* state = std::get_if<StateEvent>(&*event)) {
+            emit stateChanged(static_cast<int>(state->state));
+        } else if (std::holds_alternative<BasicInfoEvent>(*event)) {
+            emit basicInfoChanged();
+        } else if (auto* finished = std::get_if<FinishedEvent>(&*event)) {
+            const std::string_view errorId =
+                finished->error ? idOf(*finished->error) : std::string_view();
+            emit operationFinished(
+                QString::fromStdString(finished->name), !finished->error,
+                QString::fromUtf8(errorId.data(), static_cast<qsizetype>(errorId.size())));
+        }
+        if (self.isNull()) {
+            return;
+        }
+    }
+    wakeUp();
 }
 
 Status StickerSession::post(std::string name, Job job) {
@@ -115,16 +166,9 @@ Status StickerSession::post(std::string name, Job job) {
     return m_worker->post([this, name = std::move(name),
                            job = std::move(job)](hw::pcsc::ReaderWorker::Session& /*session*/) {
         const Status status = job(m_client.get());
-        const QString errorId =
-            status ? QString()
-                   : QString::fromUtf8(idOf(status.error().code).data(),
-                                       static_cast<qsizetype>(idOf(status.error().code).size()));
-        QMetaObject::invokeMethod(
-            this,
-            [this, n = QString::fromStdString(name), ok = status.has_value(), errorId] {
-                emit operationFinished(n, ok, errorId);
-            },
-            Qt::QueuedConnection);
+        pushEvent(FinishedEvent{.name = name,
+                                .error = status ? std::nullopt
+                                                : std::optional<ErrorCode>(status.error().code)});
     });
 }
 
@@ -157,19 +201,12 @@ std::future<Result<sticker::proto::BasicInfo>> StickerSession::open() {
                 const std::scoped_lock lock(m_basicMutex);
                 m_basic = *basic;
             }
-            QMetaObject::invokeMethod(
-                this, [this] { emit basicInfoChanged(); }, Qt::QueuedConnection);
+            pushEvent(BasicInfoEvent{});
         }
-        const bool ok = basic.has_value();
-        const QString errorId =
-            ok ? QString()
-               : QString::fromUtf8(idOf(basic.error().code).data(),
-                                   static_cast<qsizetype>(idOf(basic.error().code).size()));
+        const std::optional<ErrorCode> error =
+            basic ? std::nullopt : std::optional<ErrorCode>(basic.error().code);
         promise->set_value(std::move(basic));
-        QMetaObject::invokeMethod(
-            this,
-            [this, ok, errorId] { emit operationFinished(QStringLiteral("open"), ok, errorId); },
-            Qt::QueuedConnection);
+        pushEvent(FinishedEvent{.name = "open", .error = error});
     });
     if (!posted) {
         promise->set_value(std::unexpected(posted.error()));

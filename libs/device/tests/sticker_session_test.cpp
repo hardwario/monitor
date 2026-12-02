@@ -3,6 +3,7 @@
 
 #include "fake/fake_st25dv.h"
 #include "hwio/core/error.h"
+#include "hwio/core/result.h"
 #include "hwio/crypto/secret_key.h"
 #include "hwio/device/session_key.h"
 #include "hwio/device/session_registry.h"
@@ -12,20 +13,29 @@
 #include "hwio/sticker/proto/messages.h"
 #include "hwio/sticker/sticker_client.h"
 
+#include <QCoreApplication>
+#include <QEventLoop>
+#include <QObject>
+#include <QString>
 #include <QTemporaryDir>
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <filesystem>
+#include <format>
 #include <future>
 #include <memory>
 #include <optional>
 #include <string>
 #include <thread>
 #include <utility>
+#include <vector>
 
 namespace hwio::device {
 namespace {
@@ -111,6 +121,63 @@ TEST_F(StickerSessionTest, OneSessionPerReader) {
     EXPECT_EQ(second.error().code, ErrorCode::NfcReaderInUse);
     EXPECT_TRUE(registry().checkAvailable(
         std::optional<SessionKey>(NfcKey{.reader = "other", .serial = 0})));
+}
+
+// Verification 2026-12-02 (plan 0041): the signals reach the owner thread in order, with the
+// strings built there (the worker hands plain values over through a BoundedQueue, which TSan can
+// follow; a QString built on the worker inside a queued functor was reported as a race).
+TEST_F(StickerSessionTest, SignalsArriveInOrderOnTheOwnerThread) {
+    auto session = create();
+    ASSERT_NE(session, nullptr);
+    std::vector<std::string> events;
+    int finished = 0;
+    QObject::connect(session.get(), &StickerSession::stateChanged, session.get(),
+                     [&events](int state) { events.push_back(std::format("state:{}", state)); });
+    QObject::connect(session.get(), &StickerSession::basicInfoChanged, session.get(),
+                     [&events] { events.emplace_back("basic"); });
+    QObject::connect(session.get(), &StickerSession::operationFinished, session.get(),
+                     [&events, &finished](const QString& name, bool ok, const QString& errorId) {
+                         events.push_back(std::format("finished:{}:{}:{}", name.toStdString(), ok,
+                                                      errorId.toStdString()));
+                         ++finished;
+                     });
+    ASSERT_TRUE(session->open().get());
+    // Longer than any small-string buffer: the name is a heap allocation of the worker thread.
+    const std::string longName = "an-operation-with-a-name-longer-than-sixteen-characters";
+    auto failed =
+        session->run<int>(longName, [](sticker::StickerClient& /*client*/) -> Result<int> {
+            return std::unexpected(makeError(ErrorCode::UsageInvalidArgument, "refused"));
+        });
+    auto basic = session->run<sticker::proto::BasicInfo>(
+        "basic-info", [](sticker::StickerClient& client) { return client.basicInfo(); });
+    EXPECT_FALSE(failed.get());
+    EXPECT_TRUE(basic.get());
+    const auto deadline = std::chrono::steady_clock::now() + 5s;
+    while (finished < 3 && std::chrono::steady_clock::now() < deadline) {
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+    }
+    ASSERT_EQ(finished, 3);
+
+    const auto at = [&events](const std::string& event) {
+        return std::ranges::find(events, event) - events.begin();
+    };
+    const auto size = static_cast<std::ptrdiff_t>(events.size());
+    const std::string ready =
+        std::format("state:{}", static_cast<int>(sticker::SessionState::Ready));
+    const std::string opened = "finished:open:true:";
+    const std::string refused =
+        std::format("finished:{}:false:{}", longName, idOf(ErrorCode::UsageInvalidArgument));
+    const std::string read = "finished:basic-info:true:";
+    ASSERT_LT(at(ready), size);
+    ASSERT_LT(at("basic"), size);
+    ASSERT_LT(at(opened), size);
+    ASSERT_LT(at(refused), size);
+    ASSERT_LT(at(read), size);
+    EXPECT_LT(at(ready), at(opened));
+    EXPECT_LT(at("basic"), at(opened));
+    EXPECT_LT(at(opened), at(refused));
+    EXPECT_LT(at(refused), at(read));
+    session->close();
 }
 
 TEST_F(StickerSessionTest, AnotherSerialIsRefused) {
@@ -228,7 +295,7 @@ TEST_F(StickerSessionTest, CancelReturnsAtOnceAndStillClearsMbEn) {
     // The job that never ran was dropped (its promise goes with the worker's queue).
     session.reset();
     ASSERT_EQ(queued.wait_for(0s), std::future_status::ready);
-    EXPECT_THROW((void)queued.get(), std::future_error);
+    EXPECT_THROW({ [[maybe_unused]] const auto dropped = queued.get(); }, std::future_error);
 }
 
 // ADR-0412: on an ACR1581 a restart is waited out by asking the user, never with RF off/on.
