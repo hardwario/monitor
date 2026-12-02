@@ -463,7 +463,13 @@ TestCase {
         verify(!config().hasChanges, "an alarm added in the form only is gone again");
     }
 
-    function test_footersFitAt960x600() {
+    function test_footersFitAt960x600_data() {
+        // Plan 0042: the Save / Revert row and the alarm wizard footer fit at 960 × 600 in Czech too.
+        return [{ tag: "en", language: "en" }, { tag: "cs", language: "cs" }];
+    }
+
+    function test_footersFitAt960x600(data) {
+        AppViewModel.setLanguage(data.language);
         openConfig();
         window.width = 960;
         window.height = 600;
