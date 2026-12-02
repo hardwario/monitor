@@ -1102,7 +1102,7 @@ TEST_F(StickerToolsTest, BatchScanHoldsTheReaderAndTheTabWaitsForItsOwnStickerAf
         });
     ASSERT_TRUE(batch.canStart());
     batch.start();
-    EXPECT_EQ(tab().heldNfcReader(), QString::fromStdString(picc));
+    EXPECT_TRUE(tab().holdsNfcReader(QString::fromStdString(picc)));
     ASSERT_TRUE(waitFor([&] { return batch.readCount() == 1; }, readWait));
     EXPECT_FALSE(sticker.hasSession());
     EXPECT_FALSE(sticker.watching()); // held by the scan
@@ -1121,7 +1121,7 @@ TEST_F(StickerToolsTest, BatchScanHoldsTheReaderAndTheTabWaitsForItsOwnStickerAf
     // Stop with the other STICKER on the reader: the hold ends once the scan's session has ended;
     // the tab stays "Not on the reader" and does not read the STICKER lying there.
     batch.stop();
-    ASSERT_TRUE(waitFor([&] { return tab().heldNfcReader().isEmpty(); }, readWait));
+    ASSERT_TRUE(waitFor([&] { return !tab().holdsNfcReader(); }, readWait));
     EXPECT_EQ(sticker.state(), StickerTabViewModel::Absent);
     EXPECT_TRUE(sticker.watching());
     hwio::gui::test::spin(1s);
@@ -1163,7 +1163,7 @@ TEST_F(StickerToolsTest, AnotherTabWatchingTheReaderWaitsWhileTheScanRuns) {
     EXPECT_EQ(app().tabs()->count(), 2);
 
     batch.stop(); // its STICKER still lies there: read only after it was lifted and placed again
-    ASSERT_TRUE(waitFor([&] { return tab(1).heldNfcReader().isEmpty(); }, readWait));
+    ASSERT_TRUE(waitFor([&] { return !tab(1).holdsNfcReader(); }, readWait));
     EXPECT_TRUE(first->sticker()->watching());
     hwio::gui::test::spin(1s);
     EXPECT_FALSE(first->sticker()->hasSession());
@@ -1181,7 +1181,7 @@ TEST_F(StickerToolsTest, RawConsoleHoldsTheReaderAgainstTheAutomaticReRead) {
     StickerDebugToolsViewModel& debug = *tools()->debug();
     debug.openConsole();
     ASSERT_TRUE(waitFor([&] { return debug.consoleOpen(); }, readWait));
-    EXPECT_EQ(tab().heldNfcReader(), QString::fromStdString(picc));
+    EXPECT_TRUE(tab().holdsNfcReader(QString::fromStdString(picc)));
     EXPECT_FALSE(sticker.watching());
     m_api->setTag(picc, nullptr);
     hwio::gui::test::spin(1s);
@@ -1190,8 +1190,24 @@ TEST_F(StickerToolsTest, RawConsoleHoldsTheReaderAgainstTheAutomaticReRead) {
     EXPECT_FALSE(sticker.hasSession());
     EXPECT_TRUE(debug.consoleOpen());
     debug.closeConsole();
-    EXPECT_TRUE(tab().heldNfcReader().isEmpty());
+    EXPECT_TRUE(!tab().holdsNfcReader());
     EXPECT_TRUE(waitFor([&] { return sticker.canRun(); }, readWait));
+}
+
+// Two tools hold the reader (a scan still ending while the raw console opens): the end of one hold
+// keeps the other.
+TEST_F(StickerToolsTest, AReaderHoldEndsPerToolNotForAllTools) {
+    ASSERT_TRUE(openSticker());
+    const QString reader = QString::fromStdString(picc);
+    const QObject scan;
+    const QObject console;
+    tab().holdNfcReader(&scan, reader);
+    tab().holdNfcReader(&console, reader);
+    EXPECT_FALSE(tab().sticker()->watching());
+    tab().holdNfcReader(&scan, {});
+    EXPECT_TRUE(tab().holdsNfcReader(reader));
+    tab().holdNfcReader(&console, {});
+    EXPECT_FALSE(tab().holdsNfcReader());
 }
 
 // ADR-0459 with the Tools page and the global "STICKER templates" page: Tools is the fourth page of
@@ -1247,7 +1263,26 @@ TEST_F(StickerToolsTest, QuitAndChooseAnotherDeviceAskAboutUnsavedW1Slots) {
     tab().discardAndChooseAnotherDevice();
     EXPECT_TRUE(tab().choosing());
     EXPECT_FALSE(w1.hasChanges());
+    EXPECT_FALSE(w1.hasSlots()); // the previous STICKER's slots go (never saved to another)
+    EXPECT_TRUE(w1.scanned().isEmpty());
     EXPECT_TRUE(app().canQuit());
+}
+
+// [Choose another device] (ADR-0459): the history read from the previous STICKER goes, as the
+// configuration form does.
+TEST_F(StickerToolsTest, ChooseAnotherDeviceDropsTheHistoryOfThePreviousSticker) {
+    ASSERT_TRUE(openSticker(frontDoor, 3));
+    StickerHistoryViewModel& history = *tools()->history();
+    ASSERT_TRUE(history.canStart());
+    history.start();
+    ASSERT_TRUE(waitFor([&] { return !history.running(); }, readWait));
+    ASSERT_EQ(history.records(), 3);
+    tab().chooseAnotherDevice();
+    ASSERT_TRUE(tab().choosing());
+    EXPECT_EQ(history.records(), 0);
+    EXPECT_EQ(history.pages(), 0);
+    EXPECT_FALSE(history.hasData());
+    EXPECT_EQ(history.table()->count(), 0);
 }
 
 // Amendment point 8 with plan 0058 (C4): the template's alarm wizard on the global instance does

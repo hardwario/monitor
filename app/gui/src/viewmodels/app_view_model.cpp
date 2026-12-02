@@ -1061,7 +1061,7 @@ void AppViewModel::removeTab(int index) {
     // QML handler inside its delegate. Qt parent ownership until then (also when the event loop
     // does not run again).
     tab->setParent(this);
-    const bool heldReader = !tab->heldNfcReader().isEmpty();
+    const bool heldReader = tab->holdsNfcReader();
     tab.release()->deleteLater();
     if (heldReader) {
         refreshNfcWatches(); // plan 0043 (merge 2026-12-02): its tool's hold ends with it
@@ -1305,7 +1305,7 @@ bool AppViewModel::nfcReaderHeld(const QString& reader) const {
         return false;
     }
     for (int i = 0; i < m_tabs->count(); ++i) {
-        if (m_tabs->at(i)->heldNfcReader() == reader) {
+        if (m_tabs->at(i)->holdsNfcReader(reader)) {
             return true;
         }
     }

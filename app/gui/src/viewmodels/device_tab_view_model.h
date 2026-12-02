@@ -414,11 +414,13 @@ public:
     // (form changes or an open alarm wizard; "" = nothing unsaved) and its [Discard].
     [[nodiscard]] QString unsavedChangesText() const;
     void discardUnsavedChanges();
-    // Plan 0043 (merge 2026-12-02): a tool of this tab (batch scan, raw NFC console) holds the NFC
-    // reader `reader` ("" = released): no STICKER tab reads on it automatically meanwhile
-    // (ADR-0459, plan 0043 amendment point 10).
-    void holdNfcReader(const QString& reader);
-    [[nodiscard]] QString heldNfcReader() const { return m_heldNfcReader; }
+    // Plan 0043 (merge 2026-12-02): a tool of this tab (`owner`: batch scan, raw NFC console) holds
+    // the NFC reader `reader` ("" = its hold ends): no STICKER tab reads on it automatically
+    // meanwhile (ADR-0459, plan 0043 amendment point 10). One hold per owner; the reader is held
+    // while any owner holds it.
+    void holdNfcReader(const QObject* owner, const QString& reader);
+    [[nodiscard]] bool holdsNfcReader(const QString& reader) const;
+    [[nodiscard]] bool holdsNfcReader() const noexcept { return !m_nfcHolds.empty(); }
     // Plan 0014: set by the MCP provider before configure() (never persisted): the client's
     // display name and its key (RequestContext::clientKey; only that client may close the tab,
     // ADR-0260).
@@ -521,7 +523,13 @@ private:
     bool m_pairing = false;
     bool m_choosing = true;
     QString m_currentPage;
-    QString m_heldNfcReader; // plan 0043 (merge 2026-12-02): held by a tool of this tab
+    // Plan 0043 (merge 2026-12-02): the readers held by the tab's tools; `owner` is only compared
+    // (identity, never dereferenced). At most one entry per tool (two tools).
+    struct NfcHold {
+        const QObject* owner = nullptr;
+        QString reader;
+    };
+    std::vector<NfcHold> m_nfcHolds;
     std::shared_ptr<device::ConsoleLog> m_consoleLog;
     std::unique_ptr<device::DeviceSession> m_session;
     std::unique_ptr<device::BleSession> m_bleSession; // plan 0012; never together with m_session

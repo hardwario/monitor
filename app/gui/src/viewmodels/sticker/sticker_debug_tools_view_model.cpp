@@ -171,7 +171,7 @@ void StickerDebugToolsViewModel::openConsole() {
     setTabBusy(true, tr("Raw NFC console open"));
     // Plan 0043 (merge 2026-12-02): no STICKER tab reads on this reader automatically while the
     // console has it (ADR-0459); held before the tab's session is stopped.
-    m_tab->holdNfcReader(m_reader);
+    m_tab->holdNfcReader(this, m_reader);
     if (m_sticker->hasSession()) {
         m_sticker->cancelOperations(); // non-blocking; changed() follows when it has ended
     }
@@ -189,7 +189,7 @@ void StickerDebugToolsViewModel::startWorker() {
         m_error = ErrorInfo(makeError(ErrorCode::DependencyPcscNotFound, "no PC/SC backend"));
         setTabBusy(false, {});
         if (m_tab) {
-            m_tab->holdNfcReader({});
+            m_tab->holdNfcReader(this, {});
         }
         emit changed();
         return;
@@ -210,7 +210,7 @@ void StickerDebugToolsViewModel::closeConsole() {
     m_sending = false;
     setTabBusy(false, {});
     if (m_tab) {
-        m_tab->holdNfcReader({}); // before the tab reads its STICKER again
+        m_tab->holdNfcReader(this, {}); // before the tab reads its STICKER again
     }
     if (wasOpen) {
         qCInfo(lcGui) << "NFC console: closed";

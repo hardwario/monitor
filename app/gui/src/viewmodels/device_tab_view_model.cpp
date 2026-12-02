@@ -51,6 +51,7 @@
 #include <QtCore/qnamespace.h>
 #include <QtTranslation>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <expected>
@@ -227,9 +228,8 @@ void DeviceTabViewModel::createNfc() {
             // Plan 0043 (merge 2026-12-02): a batch scan or the raw console holds the reader.
             .readerHeld =
                 [this](const QString& reader) {
-                    return m_context.nfcReaderHeld
-                               ? m_context.nfcReaderHeld(reader)
-                               : !m_heldNfcReader.isEmpty() && m_heldNfcReader == reader;
+                    return m_context.nfcReaderHeld ? m_context.nfcReaderHeld(reader)
+                                                   : holdsNfcReader(reader);
                 },
             .watch = true},
         this);
@@ -528,18 +528,31 @@ QString DeviceTabViewModel::unsavedChangesText() const {
     return text;
 }
 
-void DeviceTabViewModel::holdNfcReader(const QString& reader) {
-    if (reader == m_heldNfcReader) {
+void DeviceTabViewModel::holdNfcReader(const QObject* owner, const QString& reader) {
+    const auto found = std::ranges::find(m_nfcHolds, owner, &NfcHold::owner);
+    const QString before = found != m_nfcHolds.end() ? found->reader : QString();
+    if (reader == before) {
         return;
     }
-    qCInfo(lcGui) << "NFC reader" << (reader.isEmpty() ? m_heldNfcReader : reader)
+    qCInfo(lcGui) << "NFC reader" << (reader.isEmpty() ? before : reader)
                   << (reader.isEmpty() ? "released by a tool" : "held by a tool");
-    m_heldNfcReader = reader;
+    if (found != m_nfcHolds.end()) {
+        m_nfcHolds.erase(found);
+    }
+    if (!reader.isEmpty()) {
+        m_nfcHolds.push_back(NfcHold{.owner = owner, .reader = reader});
+    }
     if (m_context.nfcReaderHoldChanged) {
         m_context.nfcReaderHoldChanged(); // every tab's watch
     } else if (m_sticker != nullptr) {
         m_sticker->refreshWatch();
     }
+}
+
+bool DeviceTabViewModel::holdsNfcReader(const QString& reader) const {
+    return !reader.isEmpty() && std::ranges::any_of(m_nfcHolds, [&reader](const NfcHold& hold) {
+        return hold.reader == reader;
+    });
 }
 
 void DeviceTabViewModel::discardUnsavedChanges() {

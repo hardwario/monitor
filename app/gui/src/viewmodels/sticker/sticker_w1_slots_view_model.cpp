@@ -48,7 +48,20 @@ StickerW1SlotsViewModel::StickerW1SlotsViewModel(DeviceTabViewModel* tab, QStrin
     : QObject(parent), m_tab(tab), m_sticker(tab != nullptr ? tab->sticker() : nullptr),
       m_busyPage(std::move(busyPage)) {
     if (m_sticker) {
-        connect(m_sticker, &StickerTabViewModel::changed, this, &StickerW1SlotsViewModel::changed);
+        connect(m_sticker, &StickerTabViewModel::changed, this, [this] {
+            // Merge 2026-12-02: the tab chooses another device (ADR-0459 device bar): the slots of
+            // the previous STICKER go, as the configuration form does (never saved to another).
+            if (m_sticker->state() == StickerTabViewModel::Idle && !m_busy &&
+                (m_read || m_scannedOnce)) {
+                m_read.reset();
+                m_form = {};
+                m_scanned.clear();
+                m_scannedOnce = false;
+                m_status.clear();
+                m_error = ErrorInfo();
+            }
+            emit changed();
+        });
     }
     if (m_tab) {
         connect(m_tab, &DeviceTabViewModel::busyChanged, this, &StickerW1SlotsViewModel::changed);

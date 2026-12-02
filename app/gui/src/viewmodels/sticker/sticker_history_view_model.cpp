@@ -192,7 +192,25 @@ StickerHistoryViewModel::StickerHistoryViewModel(DeviceTabViewModel* tab, QStrin
     m_table = new StickerHistoryTableModel(*this);   // NOLINT(cppcoreguidelines-owning-memory)
     m_series = new StickerHistorySeriesModel(*this); // NOLINT(cppcoreguidelines-owning-memory)
     if (m_sticker) {
-        connect(m_sticker, &StickerTabViewModel::changed, this, &StickerHistoryViewModel::changed);
+        connect(m_sticker, &StickerTabViewModel::changed, this, [this] {
+            // Merge 2026-12-02: the tab chooses another device (ADR-0459 device bar): the history
+            // of the previous STICKER goes, as the configuration form does.
+            if (m_sticker->state() == StickerTabViewModel::Idle && !m_running &&
+                !m_frames.empty()) {
+                ++m_run;
+                m_frames.clear();
+                m_columns.clear();
+                m_rows.clear();
+                m_frameCount = 0;
+                m_intervalS = 0;
+                m_complete = false;
+                m_status.clear();
+                m_error = ErrorInfo();
+                m_table->reset();
+                m_series->reset();
+            }
+            emit changed();
+        });
     }
     if (m_tab) {
         connect(m_tab, &DeviceTabViewModel::busyChanged, this, &StickerHistoryViewModel::changed);

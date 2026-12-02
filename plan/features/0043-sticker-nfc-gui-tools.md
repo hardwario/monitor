@@ -288,7 +288,10 @@ both sides. Integration fixes:
   watches that reader (`StickerTabViewModel::Hooks::readerHeld`), so no tab reads (or logs a refused session) during
   the scan or the console. The hold ends when the scan's session has ended; the watch then starts unarmed, so the
   STICKER lying there is not read and the tab waits for its own STICKER to be placed again. The scan's engine never
-  watches (`Hooks::watch = false`): after Stop it read the next STICKER on its own and kept the reader.
+  watches (`Hooks::watch = false`; from reading the code, after Stop it would read the next STICKER and keep the
+  reader). The hold is per tool (a scan still ending and the raw console opening do not end each other's hold).
+- [Choose another device] (plan 0042's device bar) drops the 1-Wire slots and the history read from the previous
+  STICKER, as the configuration form does (from the code: the slots read from one STICKER could otherwise be saved to the next one).
 - Tests: the scan and the raw console against the automatic re-read (also a second tab watching the reader), Tools
   as the fourth numbered page and the global "STICKER templates" page unnumbered (Ctrl+N from it shows the last device
   tab's page), quit and [Choose another device] asking about unsaved 1-Wire slots, and the template alarm wizard not

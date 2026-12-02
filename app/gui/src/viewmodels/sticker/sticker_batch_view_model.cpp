@@ -236,7 +236,7 @@ void StickerBatchViewModel::start() {
     // Plan 0043 amendment point 10 (merge 2026-12-02): no STICKER tab reads on this reader
     // automatically while the scan holds it (ADR-0459); held before the tab's session is taken.
     m_holdingReader = true;
-    m_tab->holdNfcReader(m_reader);
+    m_tab->holdNfcReader(this, m_reader);
     // The tab's STICKER is read first: its session goes to the scan.
     if (m_sticker->hasSession() && m_sticker->basicInfo()) {
         const sticker::proto::BasicInfo basic = *m_sticker->basicInfo();
@@ -465,7 +465,7 @@ void StickerBatchViewModel::releaseReaderWhenFree() {
     if (m_tab) {
         // The tab's watch starts again unarmed: a STICKER still lying there is not read
         // (amendment point 10: the tab waits for its own STICKER to be placed back).
-        m_tab->holdNfcReader({});
+        m_tab->holdNfcReader(this, {});
     }
 }
 
