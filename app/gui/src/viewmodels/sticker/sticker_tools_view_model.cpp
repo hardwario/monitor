@@ -14,6 +14,8 @@
 #include <QStringLiteral>
 #include <QVariantList>
 #include <QVariantMap>
+#include <QtContainerFwd>
+#include <QtCore/qtmetamacros.h>
 
 #include <utility>
 

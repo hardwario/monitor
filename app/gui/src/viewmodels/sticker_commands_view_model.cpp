@@ -1,8 +1,6 @@
 #include "viewmodels/sticker_commands_view_model.h"
 
 #include "gui_log.h"
-#include "hwio/core/error.h"
-#include "hwio/core/json.h"
 #include "hwio/core/result.h"
 #include "hwio/sticker/proto/messages.h"
 #include "hwio/sticker/sticker_client.h"
@@ -13,17 +11,20 @@
 
 #include <QCoreApplication>
 #include <QDateTime>
+#include <QLatin1String>
 #include <QLoggingCategory>
 #include <QObject>
 #include <QString>
 #include <QStringLiteral>
 #include <QVariantList>
 #include <QVariantMap>
+#include <QtContainerFwd>
 #include <QtCore/qttranslation.h>
 
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <expected>
 #include <functional>
 #include <optional>
 #include <string_view>
@@ -167,37 +168,37 @@ const Command* findCommand(const QString& id) {
 
 // The restarting commands.
 std::function<Result<sticker::RestartResult>(sticker::StickerClient&)>
-restartingOperation(std::string_view id) {
-    if (id == "save") {
+restartingOperation(const QString& id) {
+    if (id == QLatin1String("save")) {
         return [](sticker::StickerClient& client) { return client.settingsSave(); };
     }
-    if (id == "reboot") {
+    if (id == QLatin1String("reboot")) {
         return [](sticker::StickerClient& client) { return client.reboot(); };
     }
-    if (id == "calibration") {
+    if (id == QLatin1String("calibration")) {
         return [](sticker::StickerClient& client) { return client.enterCalibration(); };
     }
-    if (id == "device-reset") {
+    if (id == QLatin1String("device-reset")) {
         return [](sticker::StickerClient& client) { return client.deviceReset(); };
     }
-    if (id == "lrw-reset") {
+    if (id == QLatin1String("lrw-reset")) {
         return [](sticker::StickerClient& client) { return client.lrwReset(); };
     }
     return [](sticker::StickerClient& client) { return client.factoryReset(); };
 }
 
 // Commands that answer with an Ack only.
-std::function<Result<bool>(sticker::StickerClient&)> ackOperation(std::string_view id) {
+std::function<Result<bool>(sticker::StickerClient&)> ackOperation(const QString& id) {
     const auto ack = [](const Status& status) -> Result<bool> {
         if (!status) {
             return std::unexpected(status.error());
         }
         return true;
     };
-    if (id == "lrw-join") {
+    if (id == QLatin1String("lrw-join")) {
         return [ack](sticker::StickerClient& client) { return ack(client.lrwJoin()); };
     }
-    if (id == "buzzer") {
+    if (id == QLatin1String("buzzer")) {
         // As `hwio sticker command buzzer` without options: melody 1, once.
         return
             [ack](sticker::StickerClient& client) { return ack(client.buzzer(1, std::nullopt)); };
@@ -305,79 +306,16 @@ bool StickerCommandsViewModel::run(const QString& id) {
     m_tab->setBusy(QString::fromLatin1(pageId), tr("Running “%1” on the STICKER").arg(title),
                    tr("A command is running on the STICKER. Cancel it and close the tab?"),
                    [this] { cancel(); });
-    const QPointer<StickerCommandsViewModel> self(this);
-    bool submitted = false;
     const std::string_view key(command->id);
+    bool submitted = false;
     if (command->restarts) {
-        submitted = m_sticker->submit<sticker::RestartResult>(
-            id, restartingOperation(key), [this, self, id](Result<sticker::RestartResult> result) {
-                if (!self) {
-                    return;
-                }
-                if (!result) {
-                    finish(id, false, ErrorInfo(result.error()).message());
-                    return;
-                }
-                if (result->backOnline) {
-                    finish(id, true, tr("The STICKER restarted and answers again."));
-                } else {
-                    finish(id, false,
-                           result->waitError
-                               ? tr("The command was sent, but the STICKER did not answer after "
-                                    "the restart: %1")
-                                     .arg(ErrorInfo(*result->waitError).message())
-                               : tr("The command was sent, but the STICKER did not answer after "
-                                    "the restart."));
-                }
-                if (m_sticker) {
-                    m_sticker->restarted(); // signal: the pages read again
-                }
-            });
+        submitted = submitRestarting(id);
     } else if (key == "sync-time") {
-        const auto now = static_cast<std::uint32_t>(QDateTime::currentSecsSinceEpoch());
-        submitted = m_sticker->submit<sticker::proto::Info>(
-            id, [now](sticker::StickerClient& client) { return client.clockSync(now); },
-            [this, self, id, now](Result<sticker::proto::Info> info) {
-                if (!self) {
-                    return;
-                }
-                if (!info) {
-                    finish(id, false, ErrorInfo(info.error()).message());
-                    return;
-                }
-                finish(id, true,
-                       tr("Clock set to %1.")
-                           .arg(sticker_texts::utcText(info->unixTime.value_or(now))));
-            });
+        submitted = submitSyncTime(id);
     } else if (key == "sample") {
-        submitted = m_sticker->submit<sticker::proto::Telemetry>(
-            id, [](sticker::StickerClient& client) { return client.sample(); },
-            [this, self, id](Result<sticker::proto::Telemetry> telemetry) {
-                if (!self) {
-                    return;
-                }
-                if (!telemetry) {
-                    finish(id, false, ErrorInfo(telemetry.error()).message());
-                    return;
-                }
-                finish(id, true, tr("Measured and transmitted."),
-                       sticker_texts::telemetryRows(*telemetry));
-            });
+        submitted = submitSample(id);
     } else {
-        submitted = m_sticker->submit<bool>(
-            id, ackOperation(key), [this, self, id, key](Result<bool> done) {
-                if (!self) {
-                    return;
-                }
-                if (!done) {
-                    finish(id, false, ErrorInfo(done.error()).message());
-                    return;
-                }
-                finish(id, true,
-                       key == "lrw-join"         ? tr("The STICKER tries to join the network now.")
-                       : key == "reset-counters" ? tr("The counters were reset.")
-                                                 : tr("Done."));
-            });
+        submitted = submitAck(id);
     }
     if (!submitted) {
         finish(id, false, tr("The STICKER is not on the reader."));
@@ -385,6 +323,94 @@ bool StickerCommandsViewModel::run(const QString& id) {
     }
     changed(); // signal
     return true;
+}
+
+bool StickerCommandsViewModel::submitRestarting(const QString& id) {
+    const QPointer<StickerCommandsViewModel> self(this);
+    return m_sticker->submit<sticker::RestartResult>(
+        id, restartingOperation(id), [this, self, id](Result<sticker::RestartResult> result) {
+            if (!self) {
+                return;
+            }
+            if (!result) {
+                finish(id, false, ErrorInfo(result.error()).message());
+                return;
+            }
+            if (result->backOnline) {
+                finish(id, true, tr("The STICKER restarted and answers again."));
+            } else {
+                finish(id, false,
+                       result->waitError
+                           ? tr("The command was sent, but the STICKER did not answer after "
+                                "the restart: %1")
+                                 .arg(ErrorInfo(*result->waitError).message())
+                           : tr("The command was sent, but the STICKER did not answer after "
+                                "the restart."));
+            }
+            if (m_sticker) {
+                m_sticker->restarted(); // signal: the pages read again
+            }
+        });
+}
+
+bool StickerCommandsViewModel::submitSyncTime(const QString& id) {
+    const QPointer<StickerCommandsViewModel> self(this);
+    const auto now = static_cast<std::uint32_t>(QDateTime::currentSecsSinceEpoch());
+    return m_sticker->submit<sticker::proto::Info>(
+        id, [now](sticker::StickerClient& client) { return client.clockSync(now); },
+        [this, self, id, now](Result<sticker::proto::Info> info) {
+            if (!self) {
+                return;
+            }
+            if (!info) {
+                finish(id, false, ErrorInfo(info.error()).message());
+                return;
+            }
+            finish(
+                id, true,
+                tr("Clock set to %1.").arg(sticker_texts::utcText(info->unixTime.value_or(now))));
+        });
+}
+
+bool StickerCommandsViewModel::submitSample(const QString& id) {
+    const QPointer<StickerCommandsViewModel> self(this);
+    return m_sticker->submit<sticker::proto::Telemetry>(
+        id, [](sticker::StickerClient& client) { return client.sample(); },
+        [this, self, id](Result<sticker::proto::Telemetry> telemetry) {
+            if (!self) {
+                return;
+            }
+            if (!telemetry) {
+                finish(id, false, ErrorInfo(telemetry.error()).message());
+                return;
+            }
+            finish(id, true, tr("Measured and transmitted."),
+                   sticker_texts::telemetryRows(*telemetry));
+        });
+}
+
+bool StickerCommandsViewModel::submitAck(const QString& id) {
+    const QPointer<StickerCommandsViewModel> self(this);
+    return m_sticker->submit<bool>(id, ackOperation(id), [this, self, id](Result<bool> done) {
+        if (!self) {
+            return;
+        }
+        if (!done) {
+            finish(id, false, ErrorInfo(done.error()).message());
+            return;
+        }
+        finish(id, true, ackDoneText(id));
+    });
+}
+
+QString StickerCommandsViewModel::ackDoneText(const QString& id) {
+    if (id == QLatin1String("lrw-join")) {
+        return tr("The STICKER tries to join the network now.");
+    }
+    if (id == QLatin1String("reset-counters")) {
+        return tr("The counters were reset.");
+    }
+    return tr("Done.");
 }
 
 void StickerCommandsViewModel::cancel() {

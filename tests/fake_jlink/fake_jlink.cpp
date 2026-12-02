@@ -1371,7 +1371,7 @@ HWIO_FAKE_JLINK_EXPORT int JLINKARM_Connect() {
     ++s.connectCalls;
     // Plan 0058: a STICKER in Stop2 answers only after the battery was reinserted, or under reset.
     const bool asleep =
-        probe->chip.asleepUntilMs > s.sinceOpen() && !(probe->chip.resetWired && s.resetType == 2);
+        probe->chip.asleepUntilMs > s.sinceOpen() && (!probe->chip.resetWired || s.resetType != 2);
     const bool reachable = State::reachable(*probe) && !asleep;
     if (reachable && probe->chip.stm32Protected() && probe->chip.rdpByte != 0xCC &&
         s.connectCalls > probe->connectFailures && s.vtref() >= probe->connectMinMillivolts) {

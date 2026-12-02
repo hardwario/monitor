@@ -21,6 +21,7 @@
 #include <QString>
 #include <QTimeZone>
 #include <QtCore/qnamespace.h>
+#include <QtTranslation>
 #include <QtTypes>
 
 #include <algorithm>

@@ -566,6 +566,23 @@ history 1000 lines, template ≤ 64 KiB, ≤ 1000 templates.
   engine quits (`tst_gui.cpp`). Reproduced deterministically with a temporary 150–300 ms delay in `checkPcsc`
   before the fix, clean with it. The GUI tests (`tst_gui`, `hwio_gui_tests`) also used the machine's real pcscd and
   reader; they now set `$HWIO_FAKE_NFC_SCENARIO` (`tests/nfc_scenarios/sticker.json`) like `hwio_diag_tests`.
+- **Verification 2026-12-02 (TSan, clang-tidy):** 31 `hwio_gui_tests` (StickerGuiTest, StickerToolsTest) reported
+  `data race … QAtomicOps<int>::deref`: `StickerSession::post()` built the operation name (and the error id) as a
+  `QString` on the reader worker inside a queued `invokeMethod` functor, and the GUI thread freed it with the
+  `QMetaCallEvent`; Qt's hand-over is uninstrumented, so TSan sees no happens-before edge (the suppressed
+  `race:QMetaObject::invokeMethod` covers only Qt's own allocation). Fix, as `DeviceSession` (ADR-0031):
+  `stateChanged`, `basicInfoChanged` and `operationFinished` go as plain values through a `BoundedQueue`
+  (`eventQueueCapacity` 256, the oldest state / basic-info event dropped first and logged) and are emitted in order
+  by `drainEvents()` on the owner thread, woken by one coalesced queued call by name; the `QString`s are built there.
+  Test: `StickerSessionTest.SignalsArriveInOrderOnTheOwnerThread`. The same shape in the STICKER debug console
+  (plan 0043, `StickerDebugToolsViewModel::send`: the reply line) now goes through a `BoundedQueue` too. Four new
+  tests that download the designated firmware through `QNetworkAccessManager` (`Stm32Tools.ChesterLrwFlash…`,
+  `StickerTools.FlashWithoutASource…`, `StickerAppCli.FlashThePreparedRelease`,
+  `StickerJLinkGui.FlashWaitsForTheStickerToWake`) report Qt's HTTP thread like the catalog tests left out under
+  TSan; they are not added to the TSan filters without the user's approval. clang-tidy: `QT_TRANSLATE_NOOP`
+  includes, an unused `<array>`, two `readability-simplify-boolean-expr` (the NaN check of the alarm dwell keeps its
+  meaning), `runErase` split (`haltAndConfirmStm32`, `eraseStm32Firmware`, `checkPibKept`; no behaviour change), and
+  test-only findings.
 
 ## Addition 2026-11-24: ACR1581 reader and hung-firmware findings
 

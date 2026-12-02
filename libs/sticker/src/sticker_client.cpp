@@ -11,6 +11,7 @@
 
 #include <QCoreApplication>
 #include <QString>
+#include <QtTranslation>
 
 #include <algorithm>
 #include <cstddef>

@@ -119,7 +119,8 @@ void registerConsolePage(AppViewModel& app) {
             // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
             return new ConsoleViewModel(
                 tab, ConsoleContext{.settings = settings, .history = history, .app = appModel});
-        }});
+        },
+        .transports = {}});
     app.pageRegistry().addSettingsSection(SettingsSectionDescriptor{
         .id = consolePageId,
         .titleSourceText = QT_TRANSLATE_NOOP("Pages", "Console"),

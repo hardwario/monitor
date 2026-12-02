@@ -356,7 +356,7 @@ public:
     // Plan 0058 (C4, D17): [Update over J-Link…] of sticker.legacy_firmware and the Info page's
     // [Update firmware over J-Link…]: a new tab on Connect via J-Link with STICKER preselected and
     // the connection guide (this NFC tab stays as it is).
-    Q_INVOKABLE void updateStickerOverJLink();
+    Q_INVOKABLE void updateStickerOverJLink() const;
     // Plan 0058 (C4): a tab that chooses a device: the J-Link view with `profileId` preselected
     // (not remembered as ui/lastTransport). False when not choosing or the profile has no J-Link
     // target.
@@ -413,7 +413,7 @@ public:
     // Plan 0042 step 5 (ADR-0456): the unsaved-changes question of the STICKER Configuration page
     // (form changes or an open alarm wizard; "" = nothing unsaved) and its [Discard].
     [[nodiscard]] QString unsavedChangesText() const;
-    void discardUnsavedChanges();
+    void discardUnsavedChanges() const;
     // Plan 0043 (merge 2026-12-02): a tool of this tab (`owner`: batch scan, raw NFC console) holds
     // the NFC reader `reader` ("" = its hold ends): no STICKER tab reads on it automatically
     // meanwhile (ADR-0459, plan 0043 amendment point 10). One hold per owner; the reader is held
@@ -481,6 +481,10 @@ private:
     [[nodiscard]] Status openRemoteSession(); // plan 0044
     void createBlePicker();
     void createNfc(); // plan 0042
+    // ADR-0081: a new tab opens in the last transport (plan 0042: also NFC).
+    void restoreLastTransport();
+    // The view models of the tab's (non-global) pages, in the registry's order.
+    void createPageViewModels();
     void onStickerIdentified(const sticker::proto::BasicInfo& basic);
     // The current page is one the tab can use (after a transport change).
     void ensureAvailablePage();

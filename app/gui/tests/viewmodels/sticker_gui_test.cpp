@@ -10,11 +10,14 @@
 #include "fake/fake_st25dv.h"
 #include "gui_test_support.h"
 #include "hwio/core/error.h"
+#include "hwio/core/result.h"
 #include "hwio/hw/pcsc/fake_pcsc_api.h"
+#include "hwio/hw/pcsc/pcsc_api.h"
 #include "hwio/sticker/config_schema.h"
 #include "hwio/sticker/formats/alarm_rules.h"
 #include "hwio/sticker/proto/messages.h"
 #include "hwio/sticker/sticker_client.h"
+#include "pages/builtin_pages.h"
 #include "settings_store.h"
 #include "viewmodels/app_view_model.h"
 #include "viewmodels/device_tab_list_model.h"
@@ -34,28 +37,35 @@
 #include "wizard/wizard_launcher.h"
 #include "wizard/wizard_view_model.h"
 
+#include <QByteArray>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QIODevice>
+#include <QModelIndex>
 #include <QObject>
 #include <QSet>
 #include <QSignalSpy>
 #include <QString>
+#include <QStringList>
 #include <QStringLiteral>
 #include <QUrl>
 #include <QVariantList>
 #include <QVariantMap>
+#include <QtContainerFwd>
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <memory>
 #include <optional>
 #include <set>
 #include <string>
 #include <string_view>
-#include <utility>
+#include <variant>
 #include <vector>
 
 namespace {
@@ -148,7 +158,7 @@ protected:
         return QUrl::fromLocalFile(path);
     }
 
-    NfcPickerViewModel& activePicker(DeviceTabViewModel& t) {
+    static NfcPickerViewModel& activePicker(DeviceTabViewModel& t) {
         t.setTransport(DeviceTabViewModel::nfcTransport());
         NfcPickerViewModel& picker = *t.nfcPicker();
         picker.setActive(true);
@@ -221,6 +231,11 @@ protected:
         tab().wizard()->primary(); // Finish
     }
 
+    FakePcscApi& api() { return *m_api; }
+    // The STICKER placed by openConfig().
+    FakeSt25dv& sticker() { return *m_sticker; }
+
+private:
     std::shared_ptr<FakePcscApi> m_api;
     std::unique_ptr<AppViewModel> m_app;
     std::shared_ptr<FakeSt25dv> m_sticker;
@@ -240,8 +255,8 @@ TEST_F(StickerGuiTest, PickerListsTheReadersWithoutTheSamSlotAndPreselectsTheOnl
 }
 
 TEST_F(StickerGuiTest, NoReaderShowsTheEmptyStateAndMissingPcscItsError) {
-    m_api->removeReader(picc);
-    m_api->removeReader(sam);
+    api().removeReader(picc);
+    api().removeReader(sam);
     NfcPickerViewModel& picker = *tab().nfcPicker();
     tab().setTransport(DeviceTabViewModel::nfcTransport());
     picker.setActive(true);
@@ -335,7 +350,7 @@ TEST_F(StickerGuiTest, TheTagLeavingKeepsTheDataAndTheSameStickerContinues) {
     ASSERT_TRUE(waitFor([&] { return info->hasInfo() && !info->reading(); }, readWait));
     StickerTabViewModel& sticker = *tab().sticker();
 
-    m_api->setTag(picc, nullptr);
+    api().setTag(picc, nullptr);
     EXPECT_TRUE(waitFor([&] { return sticker.state() == StickerTabViewModel::Absent; }, readWait));
     EXPECT_EQ(sticker.statusText(),
               QStringLiteral("Not on the reader — place it back to continue"));
@@ -344,7 +359,7 @@ TEST_F(StickerGuiTest, TheTagLeavingKeepsTheDataAndTheSameStickerContinues) {
     EXPECT_FALSE(info->canRead());
     EXPECT_EQ(tab().state(), DeviceTabViewModel::Disconnected);
 
-    m_api->setTag(picc, makeSticker(frontDoor));
+    api().setTag(picc, makeSticker(frontDoor));
     EXPECT_TRUE(
         waitFor([&] { return sticker.state() == StickerTabViewModel::Ready && sticker.canRun(); },
                 readWait));
@@ -355,11 +370,11 @@ TEST_F(StickerGuiTest, ASecondStickerOpensAnotherTabAndTheFirstComesBackToItsOwn
     ASSERT_TRUE(app().stickerKeys()->setFile(writeKeys(true)));
     ASSERT_TRUE(openSticker());
     DeviceTabViewModel* first = &tab();
-    m_api->setTag(picc, nullptr);
+    api().setTag(picc, nullptr);
     ASSERT_TRUE(waitFor([&] { return first->sticker()->state() == StickerTabViewModel::Absent; },
                         readWait));
 
-    m_api->setTag(picc, makeSticker(backDoor));
+    api().setTag(picc, makeSticker(backDoor));
     ASSERT_TRUE(waitFor([&] { return app().tabs()->count() == 2; }, readWait));
     DeviceTabViewModel* second = app().tabs()->at(1);
     EXPECT_TRUE(waitFor([&] { return second->sticker()->canRun(); }, readWait));
@@ -369,10 +384,10 @@ TEST_F(StickerGuiTest, ASecondStickerOpensAnotherTabAndTheFirstComesBackToItsOwn
     EXPECT_FALSE(first->sticker()->hasSession());
 
     // The first STICKER again: its tab gets the session (no third tab).
-    m_api->setTag(picc, nullptr);
+    api().setTag(picc, nullptr);
     ASSERT_TRUE(waitFor([&] { return second->sticker()->state() == StickerTabViewModel::Absent; },
                         readWait));
-    m_api->setTag(picc, makeSticker(frontDoor));
+    api().setTag(picc, makeSticker(frontDoor));
     EXPECT_TRUE(waitFor([&] { return first->sticker()->canRun(); }, readWait));
     EXPECT_EQ(app().tabs()->count(), 2);
     EXPECT_EQ(app().currentTabViewModel(), first);
@@ -446,7 +461,7 @@ TEST_F(StickerGuiTest, ARebootShowsTheRebootWindowAndTheTabIsBusyUntilTheSticker
 TEST_F(StickerGuiTest, CancelInTheRebootWindowClosesTheSession) {
     ASSERT_TRUE(app().stickerKeys()->setFile(writeKeys()));
     NfcPickerViewModel& picker = activePicker(tab());
-    m_api->setTag(picc, makeSticker(frontDoor, 100000)); // never back within the test
+    api().setTag(picc, makeSticker(frontDoor, 100000)); // never back within the test
     ASSERT_TRUE(waitFor([&] { return tab().sticker()->canRun(); }, readWait));
     picker.setActive(false);
     auto* commands = qobject_cast<StickerCommandsViewModel*>(
@@ -478,7 +493,7 @@ TEST_F(StickerGuiTest, CancelInTheRebootWindowClosesTheSession) {
     EXPECT_TRUE(waitFor([&] { return !tab().sticker()->stopping(); }));
     EXPECT_TRUE(info->canRead());
     EXPECT_FALSE(info->canMeasure());
-    m_api->setTag(picc, makeSticker(frontDoor));
+    api().setTag(picc, makeSticker(frontDoor));
     info->readAgain();
     EXPECT_TRUE(waitFor([&] { return tab().sticker()->canRun(); }, readWait));
 }
@@ -486,14 +501,14 @@ TEST_F(StickerGuiTest, CancelInTheRebootWindowClosesTheSession) {
 TEST_F(StickerGuiTest, AReaderWithoutFieldRecoveryAsksToLiftAndReplaceTheSticker) {
     // ACR1581 (ADR-0412): the field is never switched; a simulated user lifts the STICKER and
     // places it back 300 ms after the card is released.
-    m_api->removeReader(picc);
-    m_api->removeReader(sam);
-    m_api->addReader(acr1581);
-    m_api->setRfKillsReader(acr1581, true);
-    m_api->setUserReplaces(acr1581, 300ms);
+    api().removeReader(picc);
+    api().removeReader(sam);
+    api().addReader(acr1581);
+    api().setRfKillsReader(acr1581, true);
+    api().setUserReplaces(acr1581, 300ms);
     ASSERT_TRUE(app().stickerKeys()->setFile(writeKeys()));
     NfcPickerViewModel& picker = activePicker(tab());
-    m_api->setTag(acr1581, makeSticker(frontDoor, 20));
+    api().setTag(acr1581, makeSticker(frontDoor, 20));
     ASSERT_TRUE(waitFor([&] { return !tab().choosing() && tab().sticker()->canRun(); }, readWait));
     picker.setActive(false);
     auto* commands = qobject_cast<StickerCommandsViewModel*>(
@@ -510,7 +525,7 @@ TEST_F(StickerGuiTest, AReaderWithoutFieldRecoveryAsksToLiftAndReplaceTheSticker
     EXPECT_TRUE(waitFor([&] { return commands->runningId().isEmpty(); }, 60s));
     EXPECT_TRUE(status.contains(QStringLiteral("Lift the STICKER and place it back.")));
     EXPECT_TRUE(progress.contains(QStringLiteral("Lift the STICKER and place it back.")));
-    EXPECT_EQ(m_api->rfObjectCount(), 0);
+    EXPECT_EQ(api().rfObjectCount(), 0);
 }
 
 TEST_F(StickerGuiTest, SettingsHaveTheKeyFileSectionAndNoAdvancedToolsSetting) {
@@ -705,7 +720,7 @@ TEST_F(StickerGuiTest, ConfigSaveWritesOnlyTheChangedFieldsWithSaveOnTheLastFram
     for (std::size_t i = 0; i < split.size(); ++i) {
         EXPECT_EQ(split.at(i).save.value_or(false), i + 1 == split.size());
     }
-    const auto before = m_sticker->executed();
+    const auto before = sticker().executed();
     ASSERT_TRUE(config->canSave());
     config->save();
     EXPECT_TRUE(config->saving());
@@ -713,12 +728,12 @@ TEST_F(StickerGuiTest, ConfigSaveWritesOnlyTheChangedFieldsWithSaveOnTheLastFram
     EXPECT_TRUE(waitFor([&] { return !config->saving(); }, 60s));
     EXPECT_FALSE(config->error().valid()) << config->error().message().toStdString();
     EXPECT_FALSE(tab().isBusy());
-    const auto after = m_sticker->executed();
+    const auto after = sticker().executed();
     const auto setParams = std::count(after.begin() + static_cast<std::ptrdiff_t>(before.size()),
                                       after.end(), std::string("set_param"));
     EXPECT_EQ(setParams, frames);
-    EXPECT_EQ(m_sticker->restarts(), 1);
-    const hwio::sticker::proto::ConfigValues persisted = m_sticker->persistedConfig();
+    EXPECT_EQ(sticker().restarts(), 1);
+    const hwio::sticker::proto::ConfigValues persisted = sticker().persistedConfig();
     const auto* report = persisted.find(hwio::sticker::proto::ConfigGroup::Application, 3);
     ASSERT_NE(report, nullptr);
     ASSERT_NE(std::get_if<std::uint32_t>(report), nullptr);
@@ -886,7 +901,7 @@ TEST_F(StickerGuiTest, AlarmWizardAddsAnAlarmToTheFormOnly) {
     StickerConfigViewModel* config = openConfig();
     ASSERT_NE(config, nullptr);
     ASSERT_EQ(config->firstFreeAlarm(), 1U); // the fake has alarm_0
-    const auto before = m_sticker->executed();
+    const auto before = sticker().executed();
     ASSERT_TRUE(startAlarm({{QStringLiteral("mode"), QStringLiteral("add")}}));
     EXPECT_TRUE(tab().wizard()->isOpen());
     EXPECT_EQ(tab().wizard()->wizardId(), QStringLiteral("sticker-alarm"));
@@ -928,17 +943,18 @@ TEST_F(StickerGuiTest, AlarmWizardAddsAnAlarmToTheFormOnly) {
     wizard->setDwellText(QStringLiteral("60"));
     tab().wizard()->primary(); // Finish
     EXPECT_FALSE(tab().wizard()->isOpen());
-    const auto rule = config->alarm(1);
-    ASSERT_TRUE(rule.has_value());
-    EXPECT_EQ(rule->lo, -5.5F);
-    EXPECT_EQ(rule->hi, 30.0F);
-    EXPECT_EQ(rule->dwell, 60.0F);
-    EXPECT_EQ(rule->sensorType, 1U);
+    const auto added = config->alarm(1);
+    ASSERT_TRUE(added.has_value());
+    const auto rule = added.value_or(hwio::sticker::formats::AlarmRule{});
+    EXPECT_EQ(rule.lo, -5.5F);
+    EXPECT_EQ(rule.hi, 30.0F);
+    EXPECT_EQ(rule.dwell, 60.0F);
+    EXPECT_EQ(rule.sensorType, 1U);
     EXPECT_TRUE(config->hasChanges());
     EXPECT_TRUE(config->alarmChanged(1));
     EXPECT_EQ(tab().currentPage(), QString::fromLatin1(StickerConfigViewModel::pageId));
     // Nothing was sent.
-    EXPECT_EQ(m_sticker->executed(), before);
+    EXPECT_EQ(sticker().executed(), before);
 
     // The same alarm again is refused.
     ASSERT_TRUE(startAlarm({{QStringLiteral("mode"), QStringLiteral("add")}}));
@@ -991,11 +1007,11 @@ TEST_F(StickerGuiTest, AlarmWizardEditsAnAlarmAndTheLauncherArgumentIsChecked) {
     wizard->setHighText(QStringLiteral("35"));
     tab().wizard()->primary();
     EXPECT_FALSE(tab().wizard()->isOpen());
-    EXPECT_EQ(config->alarm(1)->hi, 35.0F);
+    EXPECT_EQ(config->alarm(1).value_or(hwio::sticker::formats::AlarmRule{}).hi, 35.0F);
 
     // Enable / disable and delete in the list (the page confirms the delete).
     config->setAlarmEnabled(1, false);
-    EXPECT_FALSE(config->alarm(1)->enabled);
+    EXPECT_FALSE(config->alarm(1).value_or(hwio::sticker::formats::AlarmRule{}).enabled);
     config->deleteAlarm(1);
     EXPECT_FALSE(config->alarm(1).has_value());
     EXPECT_FALSE(config->hasChanges()); // a rule added in the form only is gone again
@@ -1049,7 +1065,7 @@ TEST_F(StickerGuiTest, AnOpenAlarmWizardCountsAsUnsavedChanges) {
 
     // The STICKER leaves the reader: the wizard stays and Finish changes the form only.
     ASSERT_TRUE(startAlarm({{QStringLiteral("mode"), QStringLiteral("add")}}));
-    m_api->setTag(picc, nullptr);
+    api().setTag(picc, nullptr);
     EXPECT_TRUE(
         waitFor([&] { return tab().sticker()->state() == StickerTabViewModel::Absent; }, readWait));
     EXPECT_TRUE(tab().wizard()->isOpen());
@@ -1102,7 +1118,7 @@ TEST_F(StickerGuiTest, LegacyFirmwareOffersTheUpdateOverJLink) {
     FakeStickerOptions options;
     options.serial = frontDoor;
     options.mbEnSticks = false; // firmware 1.4
-    m_api->setTag(picc, std::make_shared<FakeSt25dv>(options));
+    api().setTag(picc, std::make_shared<FakeSt25dv>(options));
     ASSERT_TRUE(waitFor([&] { return picker.readError().valid(); }, readWait));
     EXPECT_EQ(picker.readError().code(), QStringLiteral("sticker.legacy_firmware"));
     EXPECT_EQ(picker.readErrorActionText(), QStringLiteral("Update over J-Link…"));
@@ -1200,7 +1216,7 @@ TEST_F(StickerGuiTest, PageShortcutsNumberThePagesTheTabShows) {
 TEST_F(StickerGuiTest, AutomaticReReadAfterCancel) {
     ASSERT_TRUE(app().stickerKeys()->setFile(writeKeys()));
     NfcPickerViewModel& picker = activePicker(tab());
-    m_api->setTag(picc, makeSticker(frontDoor, 100000)); // never back within the test
+    api().setTag(picc, makeSticker(frontDoor, 100000)); // never back within the test
     ASSERT_TRUE(waitFor([&] { return tab().sticker()->canRun(); }, readWait));
     picker.setActive(false);
     auto* commands = qobject_cast<StickerCommandsViewModel*>(
@@ -1218,10 +1234,10 @@ TEST_F(StickerGuiTest, AutomaticReReadAfterCancel) {
     EXPECT_EQ(sticker.state(), StickerTabViewModel::Stopped);
     EXPECT_FALSE(sticker.hasSession());
 
-    m_api->setTag(picc, nullptr);
+    api().setTag(picc, nullptr);
     hwio::gui::test::spin(1s);
     EXPECT_FALSE(sticker.hasSession());
-    m_api->setTag(picc, makeSticker(frontDoor));
+    api().setTag(picc, makeSticker(frontDoor));
     EXPECT_TRUE(waitFor([&] { return sticker.canRun(); }, readWait));
     EXPECT_EQ(app().tabs()->count(), 1);
     EXPECT_FALSE(sticker.watching());
@@ -1233,10 +1249,10 @@ TEST_F(StickerGuiTest, AutomaticReReadAfterHandOff) {
     ASSERT_TRUE(app().stickerKeys()->setFile(writeKeys(true)));
     ASSERT_TRUE(openSticker());
     DeviceTabViewModel* first = &tab();
-    m_api->setTag(picc, nullptr);
+    api().setTag(picc, nullptr);
     ASSERT_TRUE(waitFor([&] { return first->sticker()->state() == StickerTabViewModel::Absent; },
                         readWait));
-    m_api->setTag(picc, makeSticker(backDoor));
+    api().setTag(picc, makeSticker(backDoor));
     ASSERT_TRUE(waitFor([&] { return app().tabs()->count() == 2; }, readWait));
     DeviceTabViewModel* second = app().tabs()->at(1);
     ASSERT_TRUE(waitFor([&] { return second->sticker()->canRun(); }, readWait));
@@ -1250,9 +1266,9 @@ TEST_F(StickerGuiTest, AutomaticReReadAfterHandOff) {
     EXPECT_FALSE(first->sticker()->hasSession());
     EXPECT_EQ(app().tabs()->count(), 1);
 
-    m_api->setTag(picc, nullptr);
+    api().setTag(picc, nullptr);
     hwio::gui::test::spin(1s);
-    m_api->setTag(picc, makeSticker(frontDoor));
+    api().setTag(picc, makeSticker(frontDoor));
     EXPECT_TRUE(waitFor([&] { return first->sticker()->canRun(); }, readWait));
     EXPECT_EQ(first->sticker()->serial(), std::optional<std::uint32_t>(frontDoor));
     EXPECT_EQ(app().tabs()->count(), 1);

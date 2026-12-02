@@ -81,6 +81,14 @@ signals:
     void textsChanged();
 
 private:
+    // run() of each kind of command: submits it to the STICKER (false when it is not on the
+    // reader); the result is shown by finish().
+    [[nodiscard]] bool submitRestarting(const QString& id);
+    [[nodiscard]] bool submitSyncTime(const QString& id);
+    [[nodiscard]] bool submitSample(const QString& id);
+    [[nodiscard]] bool submitAck(const QString& id);
+    // The result text of a command answered with an Ack only.
+    [[nodiscard]] static QString ackDoneText(const QString& id);
     void finish(const QString& id, bool ok, const QString& text, const QVariantList& rows = {});
 
     QPointer<DeviceTabViewModel> m_tab;

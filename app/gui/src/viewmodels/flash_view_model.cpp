@@ -10,6 +10,7 @@
 #include "hwio/device/lrw_update_procedure.h"
 #include "hwio/device/operation.h"
 #include "hwio/device/profile.h"
+#include "hwio/firmware/designated_firmware.h"
 #include "hwio/firmware/firmware_image.h"
 #include "hwio/firmware/program_progress.h"
 #include "pages/firmware_services.h"
@@ -35,12 +36,14 @@
 #include <QVariantList>
 #include <QVariantMap>
 #include <QtContainerFwd>
+#include <QtCore/qnamespace.h>
 #include <QtTypes>
 
 #include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <expected>
 #include <filesystem>
 #include <functional>
@@ -667,7 +670,7 @@ bool FlashViewModel::eraseChipAvailable() const {
 bool FlashViewModel::keepEepromAvailable() const {
     const device::TargetProfile* target = targetProfile(targetId());
     return stm32() && target != nullptr && target->stm32 &&
-           target->dataEeprom.value_or(target->stm32->dataEepromArea).size() > 0;
+           !target->dataEeprom.value_or(target->stm32->dataEepromArea).empty();
 }
 
 void FlashViewModel::setEraseChip(bool erase) {
@@ -1345,7 +1348,7 @@ bool FlashViewModel::waitingForWake() const {
 }
 
 QString FlashViewModel::wakeText() const {
-    if (!waitingForWake()) {
+    if (!m_running || !waitingForWake()) {
         return {};
     }
     const device::TargetProfile* target = targetProfile(m_running->targetId);
@@ -1403,58 +1406,62 @@ QString FlashViewModel::consoleNote() const {
     return tr("The console is paused and resumes automatically afterwards.");
 }
 
+QString FlashViewModel::succeededText(const QString& mcu) const {
+    switch (m_lastKind) {
+    case OperationKind::Flash:
+        if (!m_lastPreparedLabel.isEmpty()) {
+            // Plan 0058 (G5): "STICKER flashed with 2.0.0."
+            return tr("%1 flashed with %2.").arg(mcu, m_lastPreparedLabel);
+        }
+        return tr("Firmware flashed and verified in %1 s.").arg(secondsText(m_duration));
+    case OperationKind::LteBundle:
+        return tr("LTE modem firmware and LTE firmware flashed in %1 s.")
+            .arg(secondsText(m_duration));
+    case OperationKind::Modem:
+        return tr("Modem firmware updated in %1 s.").arg(secondsText(m_duration));
+    case OperationKind::EraseCode:
+        if (identityTarget(m_lastTarget)) {
+            return tr("The firmware of the %1 was erased; its serial number, keys and "
+                      "configuration were kept.")
+                .arg(mcu);
+        }
+        return tr("The application firmware of the %1 MCU was erased.").arg(mcu);
+    case OperationKind::EraseAll:
+        if (identityTarget(m_lastTarget)) {
+            return tr("Everything on the %1 was erased; it is factory-blank now.").arg(mcu);
+        }
+        if (isStm32Target(m_lastTarget)) {
+            return tr("The %1 was erased (flash and data EEPROM).").arg(mcu);
+        }
+        return tr("Everything on the %1 MCU was erased.").arg(mcu);
+    case OperationKind::Recover:
+        return tr("The %1 MCU was recovered.").arg(mcu);
+    case OperationKind::Unlock:
+        return tr("The %1 was unlocked; it is now erased.").arg(mcu);
+    case OperationKind::Reset:
+        return m_resetHalt ? tr("The %1 MCU was reset and halted.").arg(mcu)
+                           : tr("The %1 MCU was reset.").arg(mcu);
+    case OperationKind::ReadMemory:
+    case OperationKind::Diagnose:
+    case OperationKind::Halt:
+    case OperationKind::Go:
+    case OperationKind::TargetStatus:
+    case OperationKind::WriteMemory:
+    case OperationKind::ReadRegisters:
+    case OperationKind::MemoryZones:
+    case OperationKind::WriteFlash:
+    case OperationKind::Identify:
+        break;
+    }
+    return {};
+}
+
 QString FlashViewModel::resultText() const {
     const device::TargetProfile* target = targetProfile(m_lastTarget);
     const QString mcu = target != nullptr ? device::targetDisplayName(*target) : m_lastTarget;
     switch (m_opState) {
     case Succeeded:
-        switch (m_lastKind) {
-        case OperationKind::Flash:
-            if (!m_lastPreparedLabel.isEmpty()) {
-                // Plan 0058 (G5): "STICKER flashed with 2.0.0."
-                return tr("%1 flashed with %2.").arg(mcu, m_lastPreparedLabel);
-            }
-            return tr("Firmware flashed and verified in %1 s.").arg(secondsText(m_duration));
-        case OperationKind::LteBundle:
-            return tr("LTE modem firmware and LTE firmware flashed in %1 s.")
-                .arg(secondsText(m_duration));
-        case OperationKind::Modem:
-            return tr("Modem firmware updated in %1 s.").arg(secondsText(m_duration));
-        case OperationKind::EraseCode:
-            if (identityTarget(m_lastTarget)) {
-                return tr("The firmware of the %1 was erased; its serial number, keys and "
-                          "configuration were kept.")
-                    .arg(mcu);
-            }
-            return tr("The application firmware of the %1 MCU was erased.").arg(mcu);
-        case OperationKind::EraseAll:
-            if (identityTarget(m_lastTarget)) {
-                return tr("Everything on the %1 was erased; it is factory-blank now.").arg(mcu);
-            }
-            if (isStm32Target(m_lastTarget)) {
-                return tr("The %1 was erased (flash and data EEPROM).").arg(mcu);
-            }
-            return tr("Everything on the %1 MCU was erased.").arg(mcu);
-        case OperationKind::Recover:
-            return tr("The %1 MCU was recovered.").arg(mcu);
-        case OperationKind::Unlock:
-            return tr("The %1 was unlocked; it is now erased.").arg(mcu);
-        case OperationKind::Reset:
-            return m_resetHalt ? tr("The %1 MCU was reset and halted.").arg(mcu)
-                               : tr("The %1 MCU was reset.").arg(mcu);
-        case OperationKind::ReadMemory:
-        case OperationKind::Diagnose:
-        case OperationKind::Halt:
-        case OperationKind::Go:
-        case OperationKind::TargetStatus:
-        case OperationKind::WriteMemory:
-        case OperationKind::ReadRegisters:
-        case OperationKind::MemoryZones:
-        case OperationKind::WriteFlash:
-        case OperationKind::Identify:
-            break;
-        }
-        return {};
+        return succeededText(mcu);
     case Cancelled:
         if (m_lastKind == OperationKind::Modem) {
             return tr("The modem update was cancelled. Flash the modem firmware again before you "
@@ -1573,6 +1580,51 @@ QString FlashViewModel::maintenanceTitle() const {
                              : tr("Maintenance");
 }
 
+// Plan 0058 (ADR-0407, D10): the identity in the preserved ranges (the STICKER's `storage`; the
+// only target with preserved ranges) is named item by item; the confirmation is typed.
+QVariantMap FlashViewModel::describeIdentityErase(bool recover, const QString& mcu) {
+    const QStringList lost{tr("Serial number"), tr("Secret key"),    tr("Claim token"),
+                           tr("LoRaWAN keys"),  tr("Configuration"), tr("Firmware")};
+    return QVariantMap{
+        {QStringLiteral("title"),
+         recover ? tr("Unlock the %1?").arg(mcu) : tr("Erase everything on the %1?").arg(mcu)},
+        {QStringLiteral("body"),
+         recover ? tr("Unlocking removes the read-out protection and erases the whole chip: "
+                      "the %1 becomes factory-blank. This erases:")
+                       .arg(mcu)
+                 : tr("The %1 becomes factory-blank. This erases:").arg(mcu)},
+        {QStringLiteral("items"), lost},
+        {QStringLiteral("consequence"),
+         tr("Only HARDWARIO can provision the %1 again. This cannot be undone.").arg(mcu)},
+        {QStringLiteral("acceptText"),
+         recover ? tr("Unlock and erase everything") : tr("Erase everything")},
+        {QStringLiteral("confirmWord"), confirmWord()},
+        {QStringLiteral("confirmPrompt"), tr("Type “%1” to confirm.").arg(confirmWord())},
+    };
+}
+
+// Plan 0039 (ADR-0276): the STM32 texts; never shown pre-checked.
+QVariantMap FlashViewModel::describeStm32Erase(bool recover, const QString& mcu) const {
+    const QStringList stm32Items{tr("Firmware (flash)"), tr("Data EEPROM")};
+    // Plan 0040 (ADR-0276): the factory LoRaWAN module runs Murata's firmware.
+    const QString consequence = recover && isGuidedTarget(m_maintenanceTarget)
+                                    ? tr("The module's original Murata firmware is removed.") +
+                                          QLatin1Char(' ') + tr("This cannot be undone.")
+                                    : tr("This cannot be undone.");
+    return QVariantMap{
+        {QStringLiteral("title"),
+         recover ? tr("Unlock the %1?").arg(mcu) : tr("Erase the %1?").arg(mcu)},
+        {QStringLiteral("body"),
+         recover ? tr("Unlocking removes the read-out protection. The chip then erases "
+                      "itself completely; the firmware on it cannot be read or kept. This "
+                      "erases:")
+                 : tr("This erases:")},
+        {QStringLiteral("items"), stm32Items},
+        {QStringLiteral("consequence"), consequence},
+        {QStringLiteral("acceptText"), recover ? tr("Unlock and erase") : tr("Erase chip")},
+    };
+}
+
 QVariantMap FlashViewModel::describeErase(bool recover) const {
     const device::TargetProfile* target = targetProfile(m_maintenanceTarget);
     const QString mcu =
@@ -1582,48 +1634,10 @@ QVariantMap FlashViewModel::describeErase(bool recover) const {
     const QStringList items{tr("Firmware (flash)"), tr("UICR configuration"),
                             tr("Product Information Block (serial number, hardware version, …)")};
     if (target != nullptr && device::destroysIdentity(*target)) {
-        // Plan 0058 (ADR-0407, D10): the identity in the preserved ranges (the STICKER's
-        // `storage`; the only target with preserved ranges) is named item by item; the
-        // confirmation is typed.
-        const QStringList lost{tr("Serial number"), tr("Secret key"),    tr("Claim token"),
-                               tr("LoRaWAN keys"),  tr("Configuration"), tr("Firmware")};
-        return QVariantMap{
-            {QStringLiteral("title"),
-             recover ? tr("Unlock the %1?").arg(mcu) : tr("Erase everything on the %1?").arg(mcu)},
-            {QStringLiteral("body"),
-             recover ? tr("Unlocking removes the read-out protection and erases the whole chip: "
-                          "the %1 becomes factory-blank. This erases:")
-                           .arg(mcu)
-                     : tr("The %1 becomes factory-blank. This erases:").arg(mcu)},
-            {QStringLiteral("items"), lost},
-            {QStringLiteral("consequence"),
-             tr("Only HARDWARIO can provision the %1 again. This cannot be undone.").arg(mcu)},
-            {QStringLiteral("acceptText"),
-             recover ? tr("Unlock and erase everything") : tr("Erase everything")},
-            {QStringLiteral("confirmWord"), confirmWord()},
-            {QStringLiteral("confirmPrompt"), tr("Type “%1” to confirm.").arg(confirmWord())},
-        };
+        return describeIdentityErase(recover, mcu);
     }
     if (target != nullptr && target->vendor == device::ChipVendor::Stm32) {
-        // Plan 0039 (ADR-0276): the STM32 texts; never shown pre-checked.
-        const QStringList stm32Items{tr("Firmware (flash)"), tr("Data EEPROM")};
-        // Plan 0040 (ADR-0276): the factory LoRaWAN module runs Murata's firmware.
-        const QString consequence = recover && isGuidedTarget(m_maintenanceTarget)
-                                        ? tr("The module's original Murata firmware is removed.") +
-                                              QLatin1Char(' ') + tr("This cannot be undone.")
-                                        : tr("This cannot be undone.");
-        return QVariantMap{
-            {QStringLiteral("title"),
-             recover ? tr("Unlock the %1?").arg(mcu) : tr("Erase the %1?").arg(mcu)},
-            {QStringLiteral("body"),
-             recover ? tr("Unlocking removes the read-out protection. The chip then erases "
-                          "itself completely; the firmware on it cannot be read or kept. This "
-                          "erases:")
-                     : tr("This erases:")},
-            {QStringLiteral("items"), stm32Items},
-            {QStringLiteral("consequence"), consequence},
-            {QStringLiteral("acceptText"), recover ? tr("Unlock and erase") : tr("Erase chip")},
-        };
+        return describeStm32Erase(recover, mcu);
     }
     QString body = tr("This erases:");
     if (recover) {

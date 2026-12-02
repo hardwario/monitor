@@ -134,7 +134,7 @@ void NfcPickerViewModel::setReading(bool reading) {
     changed(); // signal
 }
 
-void NfcPickerViewModel::setReadError(std::optional<ErrorInfo> error) {
+void NfcPickerViewModel::setReadError(const std::optional<ErrorInfo>& error) {
     m_readError = error.value_or(ErrorInfo());
     changed(); // signal
 }

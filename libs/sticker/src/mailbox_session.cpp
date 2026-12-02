@@ -16,6 +16,7 @@
 #include <QLoggingCategory>
 #include <QString>
 #include <QtLogging>
+#include <QtTranslation>
 
 #include <algorithm>
 #include <chrono>

@@ -12,7 +12,9 @@
 #include <QTimeZone>
 #include <QVariantList>
 #include <QVariantMap>
+#include <QtContainerFwd>
 #include <QtCore/qttranslation.h>
+#include <QtTypes>
 
 #include <array>
 #include <cstddef>
@@ -291,7 +293,7 @@ QString valueText(std::int64_t raw, Unit unit) {
     case Unit::Altitude10:
         return decimal(raw, 10, 1) + QStringLiteral(" m");
     case Unit::Lux2:
-        return QLocale().toString(static_cast<qlonglong>(raw * 2)) + QStringLiteral(" lx");
+        return QLocale().toString(static_cast<qlonglong>(raw) * 2) + QStringLiteral(" lx");
     case Unit::Millivolts:
         return QLocale().toString(static_cast<qlonglong>(raw)) + QStringLiteral(" mV");
     case Unit::Dbm:
@@ -362,7 +364,7 @@ QString firmwareText(const sticker::proto::BasicInfo& basic) {
 
 QString hexText(std::span<const std::byte> bytes) {
     QString text;
-    text.reserve(static_cast<qsizetype>(bytes.size() * 2));
+    text.reserve(static_cast<qsizetype>(bytes.size()) * 2);
     for (const std::byte b : bytes) {
         text += QStringLiteral("%1").arg(std::to_integer<unsigned>(b), 2, 16, QLatin1Char('0'));
     }

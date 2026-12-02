@@ -23,7 +23,8 @@ PageDescriptor page(const char* id, int order, bool global = false) {
                           .order = order,
                           .global = global,
                           .needsOperations = false,
-                          .createViewModel = {}};
+                          .createViewModel = {},
+                          .transports = {}};
 }
 
 TEST(PageRegistry, PagesAreSortedByOrder) {

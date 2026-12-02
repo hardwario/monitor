@@ -102,7 +102,7 @@ class StickerConfigSectionModel : public QAbstractListModel {
     Q_PROPERTY(int count READ count CONSTANT)
 
 public:
-    enum Role : std::uint16_t {
+    enum Role : std::uint16_t { // NOLINT(cppcoreguidelines-use-enum-class): Qt model roles are ints
         KeyRole = Qt::UserRole + 1, // "lorawan.lrw_region"
         LabelRole,                  // translated
         EditorRole,                 // "bool" | "enum" | "number" | "hex" | "sensorType"
@@ -160,7 +160,7 @@ class StickerAlarmListModel : public QAbstractListModel {
     Q_PROPERTY(int count READ count NOTIFY countChanged)
 
 public:
-    enum Role : std::uint16_t {
+    enum Role : std::uint16_t { // NOLINT(cppcoreguidelines-use-enum-class): Qt model roles are ints
         IndexRole = Qt::UserRole + 1, // the rule 0..15
         TitleRole,                    // "Alarm 3"
         TargetRole,                   // "Built-in sensors · Temperature (SHT4x)"
@@ -367,7 +367,10 @@ private:
     [[nodiscard]] QString valueText(const sticker::Setting& setting,
                                     const sticker::proto::FieldValue* value) const;
     [[nodiscard]] QString errorText(const sticker::Setting& setting) const;
-    [[nodiscard]] QString hintText(const sticker::Setting& setting) const;
+    [[nodiscard]] static QString hintText(const sticker::Setting& setting);
+    // rowData() ValueRole: the editor's value (`key` and `hidden` as rowData() computes them).
+    [[nodiscard]] QVariant rowValue(const sticker::Setting& setting, const std::string& key,
+                                    bool hidden, const sticker::proto::FieldValue* value) const;
     [[nodiscard]] std::optional<sticker::proto::Bytes> historyValue() const;
     void setFormField(const sticker::Setting& setting, sticker::proto::FieldValue value);
     void doRead();

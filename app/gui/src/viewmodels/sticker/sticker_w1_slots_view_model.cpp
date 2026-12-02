@@ -1,16 +1,16 @@
 #include "viewmodels/sticker/sticker_w1_slots_view_model.h"
 
 #include "gui_log.h"
-#include "hwio/core/error.h"
-#include "hwio/core/json.h"
 #include "hwio/core/result.h"
 #include "hwio/sticker/config_schema.h"
 #include "hwio/sticker/proto/messages.h"
+#include "hwio/sticker/proto/wire.h"
 #include "hwio/sticker/sticker_client.h"
 #include "viewmodels/device_tab_view_model.h"
 #include "viewmodels/error_info.h"
 #include "viewmodels/sticker_tab_view_model.h"
 
+#include <QLatin1String>
 #include <QLoggingCategory>
 #include <QObject>
 #include <QPointer>
@@ -18,14 +18,14 @@
 #include <QStringLiteral>
 #include <QVariantList>
 #include <QVariantMap>
+#include <QtContainerFwd>
+#include <QtCore/qtmetamacros.h>
 
 #include <algorithm>
 #include <array>
 #include <cstddef>
-#include <cstdint>
 #include <format>
 #include <optional>
-#include <string>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -233,7 +233,7 @@ void StickerW1SlotsViewModel::scan() {
 }
 
 void StickerW1SlotsViewModel::assign(int slot, const QString& rom) {
-    if (!m_read || slot < 1 || slot > static_cast<int>(slotCount)) {
+    if (!m_read || slot < 1 || std::cmp_greater(slot, slotCount)) {
         return;
     }
     const auto it =
@@ -252,7 +252,7 @@ void StickerW1SlotsViewModel::assign(int slot, const QString& rom) {
 }
 
 void StickerW1SlotsViewModel::clear(int slot) {
-    if (!m_read || slot < 1 || slot > static_cast<int>(slotCount)) {
+    if (!m_read || slot < 1 || std::cmp_greater(slot, slotCount)) {
         return;
     }
     m_form.at(static_cast<std::size_t>(slot - 1)) = Rom(romSize);
@@ -261,8 +261,8 @@ void StickerW1SlotsViewModel::clear(int slot) {
 }
 
 void StickerW1SlotsViewModel::swap(int first, int second) {
-    if (!m_read || first < 1 || second < 1 || first > static_cast<int>(slotCount) ||
-        second > static_cast<int>(slotCount) || first == second) {
+    if (!m_read || first < 1 || second < 1 || std::cmp_greater(first, slotCount) ||
+        std::cmp_greater(second, slotCount) || first == second) {
         return;
     }
     std::swap(m_form.at(static_cast<std::size_t>(first - 1)),
@@ -272,7 +272,7 @@ void StickerW1SlotsViewModel::swap(int first, int second) {
 }
 
 void StickerW1SlotsViewModel::save() {
-    if (!canSave()) {
+    if (!canSave() || !m_read) {
         return;
     }
     sticker::proto::ConfigValues changes;

@@ -59,7 +59,7 @@ class StickerHistoryTableModel : public QAbstractListModel {
     Q_PROPERTY(int count READ count NOTIFY countChanged)
 
 public:
-    enum Role : std::uint16_t {
+    enum Role : std::uint16_t { // NOLINT(cppcoreguidelines-use-enum-class): Qt model roles are ints
         TimeRole = Qt::UserRole + 1, // "2026-11-06 10:00:00" (local) or "+900 s"
         ValuesRole,                  // QStringList, one per column ("" = absent)
     };
@@ -90,7 +90,7 @@ class StickerHistorySeriesModel : public QAbstractListModel {
     Q_PROPERTY(int count READ count NOTIFY countChanged)
 
 public:
-    enum Role : std::uint16_t {
+    enum Role : std::uint16_t { // NOLINT(cppcoreguidelines-use-enum-class): Qt model roles are ints
         TitleRole = Qt::UserRole + 1, // "Temperature (°C)"
         PointsRole,                   // list<point>, x and y in 0..1 (y up), ≤ maxChartPoints
         MinTextRole,                  // "20.5 °C"
@@ -185,7 +185,7 @@ public:
     [[nodiscard]] const std::vector<sticker::formats::HistoryColumn>& columns() const noexcept {
         return m_columns;
     }
-    [[nodiscard]] QString timeText(const Row& row) const;
+    [[nodiscard]] static QString timeText(const Row& row);
     [[nodiscard]] QString valueText(std::size_t column, double value) const;
     [[nodiscard]] QString columnTitle(std::size_t column) const;
 

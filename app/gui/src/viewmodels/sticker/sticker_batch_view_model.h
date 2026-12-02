@@ -63,7 +63,7 @@ class StickerBatchDeviceListModel : public QAbstractListModel {
     Q_PROPERTY(int count READ count NOTIFY countChanged)
 
 public:
-    enum Role : std::uint16_t {
+    enum Role : std::uint16_t { // NOLINT(cppcoreguidelines-use-enum-class): Qt model roles are ints
         SerialRole = Qt::UserRole + 1, // "2162190413"
         NameRole,                      // from the key file, "" = none
         FirmwareRole,                  // "2.0.0"

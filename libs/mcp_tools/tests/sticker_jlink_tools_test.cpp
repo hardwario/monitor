@@ -25,11 +25,14 @@
 #include <QString>
 #include <QStringLiteral>
 #include <QUrl>
+#include <QtContainerFwd>
 #include <QtEnvironmentVariables>
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <string>
@@ -158,11 +161,12 @@ TEST_F(StickerTools, IdentityDestroyingCallsAreRefused) {
         const char* tool;
         QJsonObject arguments;
     };
-    const Refused refused[] = {
-        {"stm32_erase", {}},
-        {"stm32_unlock", args({{"confirm", true}})},
-        {"stm32_flash", args({{"path", QString::fromStdString(bin)}, {"erase_all", true}})},
-        {"erase", args({{"scope", "all"}})},
+    const std::array refused{
+        Refused{.tool = "stm32_erase", .arguments = {}},
+        Refused{.tool = "stm32_unlock", .arguments = args({{"confirm", true}})},
+        Refused{.tool = "stm32_flash",
+                .arguments = args({{"path", QString::fromStdString(bin)}, {"erase_all", true}})},
+        Refused{.tool = "erase", .arguments = args({{"scope", "all"}})},
     };
     for (const Refused& item : refused) {
         auto call = harness.call(QString::fromLatin1(item.tool), item.arguments, 30s);
@@ -219,13 +223,14 @@ TEST_F(StickerTools, GenericStm32wlChipRefusesWholeChipErases) {
         const char* tool;
         QJsonObject arguments;
     };
-    const Refused refused[] = {
-        {"stm32_erase", {}},
-        {"stm32_unlock", args({{"confirm", true}})},
-        {"stm32_flash", args({{"path", QString::fromStdString(bin)}, {"erase_all", true}})},
-        {"erase", {}},
-        {"erase", args({{"scope", "code"}})},
-        {"erase", args({{"scope", "all"}})},
+    const std::array refused{
+        Refused{.tool = "stm32_erase", .arguments = {}},
+        Refused{.tool = "stm32_unlock", .arguments = args({{"confirm", true}})},
+        Refused{.tool = "stm32_flash",
+                .arguments = args({{"path", QString::fromStdString(bin)}, {"erase_all", true}})},
+        Refused{.tool = "erase", .arguments = {}},
+        Refused{.tool = "erase", .arguments = args({{"scope", "code"}})},
+        Refused{.tool = "erase", .arguments = args({{"scope", "all"}})},
     };
     for (const Refused& item : refused) {
         auto call = harness.call(QString::fromLatin1(item.tool), item.arguments, 30s);
@@ -316,7 +321,7 @@ TEST_F(StickerTools, IdentityCommandsAreNotSent) {
     auto terminal = harness.call(QStringLiteral("read_terminal"), args({{"lines", 200}}));
     const QJsonArray lines = terminal.structured().value(QStringLiteral("lines")).toArray();
     bool audit = false;
-    for (const QJsonValue& value : lines) {
+    for (const auto& value : lines) {
         const QJsonObject line = value.toObject();
         const QString text = line.value(QStringLiteral("text")).toString();
         EXPECT_NE(line.value(QStringLiteral("dir")).toString(), QStringLiteral("in"))
@@ -346,7 +351,7 @@ TEST_F(StickerTools, StorageIsNeverReadOverMcp) {
         } else {
             connectGenericChip(harness);
         }
-        const QJsonObject refused[] = {
+        const std::array refused{
             args({{"address", "0x0803C000"}, {"length", 16}}),
             args({{"address", "0x0803BFF0"}, {"length", 32}}),
             args({{"address", "0x0803FFFC"}, {"length", 4}, {"width", 32}}),

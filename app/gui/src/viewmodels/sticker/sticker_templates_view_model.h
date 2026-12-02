@@ -62,7 +62,7 @@ class StickerTemplateListModel : public QAbstractListModel {
     Q_PROPERTY(int count READ count NOTIFY countChanged)
 
 public:
-    enum Role : std::uint16_t {
+    enum Role : std::uint16_t { // NOLINT(cppcoreguidelines-use-enum-class): Qt model roles are ints
         NameRole = Qt::UserRole + 1,
         SettingsRole,  // the number of settings
         SectionsRole,  // "LoRaWAN, Intervals, Alarms"
@@ -162,7 +162,7 @@ public:
     // A template of the same name is not replaced silently: replaceConfirmationNeeded asks first
     // (ConfirmDialog Replace / Cancel -> importFile(url, true)).
     Q_INVOKABLE bool importFile(const QUrl& url, bool replace = false);
-    Q_INVOKABLE bool rename(const QString& name, const QString& newName);
+    Q_INVOKABLE bool rename(const QString& current, const QString& newName);
     Q_INVOKABLE bool remove(const QString& name);
     Q_INVOKABLE bool exportFile(const QString& name, const QUrl& url);
     // The share string of a template ("" when there is none); "Copy hex" copies it.
@@ -182,7 +182,7 @@ public:
     Q_INVOKABLE void dismissError();
     void retranslate();
 
-    [[nodiscard]] QString sectionsText(const sticker::formats::ConfigTemplate& t) const;
+    [[nodiscard]] static QString sectionsText(const sticker::formats::ConfigTemplate& t);
 
 signals:
     void changed();
@@ -196,7 +196,7 @@ private:
     [[nodiscard]] sticker::formats::TemplateStore store() const;
     [[nodiscard]] DeviceTabViewModel* sourceTab() const;
     [[nodiscard]] std::optional<sticker::formats::ConfigTemplate> find(const QString& name) const;
-    bool saveNew(sticker::formats::ConfigTemplate t);
+    bool saveNew(const sticker::formats::ConfigTemplate& t);
     void setError(const Error& error);
     void defaultSource();
 

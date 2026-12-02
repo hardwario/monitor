@@ -271,30 +271,34 @@ bool StickerTabViewModel::openOn(const QString& reader, bool automatic) {
     setState(Reading);
     qCInfo(lcGui) << "STICKER: reading on" << reader;
     track<sticker::proto::BasicInfo>(
-        m_session->open(), [this, automatic](Result<sticker::proto::BasicInfo> basic) {
-            if (!basic) {
-                qCInfo(lcGui) << "STICKER: reading failed:" << toQString(idOf(basic.error().code));
-                dropSession(true);
-                if (automatic && m_basic &&
-                    (basic.error().code == ErrorCode::NfcTagLost ||
-                     basic.error().code == ErrorCode::NfcNoTag)) {
-                    setState(Absent); // ADR-0459: lifted again; the next placement is read
-                    return;
-                }
-                setError(basic.error());
-                setState(m_basic ? Stopped : Idle);
-                if (m_hooks.openFailed) {
-                    m_hooks.openFailed(basic.error());
-                }
-                return;
-            }
-            if (m_hooks.identified) {
-                m_hooks.identified(*basic);
-            } else {
-                accept(*basic);
-            }
+        m_session->open(), [this, automatic](const Result<sticker::proto::BasicInfo>& basic) {
+            onOpened(basic, automatic);
         });
     return true;
+}
+
+void StickerTabViewModel::onOpened(const Result<sticker::proto::BasicInfo>& basic, bool automatic) {
+    if (!basic) {
+        qCInfo(lcGui) << "STICKER: reading failed:" << toQString(idOf(basic.error().code));
+        dropSession(true);
+        if (automatic && m_basic &&
+            (basic.error().code == ErrorCode::NfcTagLost ||
+             basic.error().code == ErrorCode::NfcNoTag)) {
+            setState(Absent); // ADR-0459: lifted again; the next placement is read
+            return;
+        }
+        setError(basic.error());
+        setState(m_basic ? Stopped : Idle);
+        if (m_hooks.openFailed) {
+            m_hooks.openFailed(basic.error());
+        }
+        return;
+    }
+    if (m_hooks.identified) {
+        m_hooks.identified(*basic);
+    } else {
+        accept(*basic);
+    }
 }
 
 void StickerTabViewModel::connectSession() {
@@ -620,7 +624,7 @@ void StickerTabViewModel::readAgain() {
     }
 }
 
-void StickerTabViewModel::chooseKeyFile(const QUrl& url) {
+void StickerTabViewModel::chooseKeyFile(const QUrl& url) const {
     if (m_hooks.keys != nullptr) {
         (void)m_hooks.keys->setFile(url); // changed() looks the keys up again
     }

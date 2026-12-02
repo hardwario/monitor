@@ -42,6 +42,7 @@
 #include <QtCore/qtmetamacros.h>
 #include <QtLogging>
 #include <QtTranslation>
+#include <QtTypes>
 
 #include <algorithm>
 #include <chrono>

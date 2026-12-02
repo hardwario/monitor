@@ -7,6 +7,7 @@
 
 #include "fake_usb_probe_scanner.h"
 #include "hwio/core/error.h"
+#include "hwio/core/result.h"
 #include "hwio/device/device_session.h"
 #include "hwio/device/operation.h"
 #include "hwio/device/profile.h"
@@ -14,7 +15,6 @@
 #include "hwio/firmware/firmware_image.h"
 #include "hwio/firmware/program_progress.h"
 #include "hwio/hw/jlink/library_locator.h"
-#include "session_test_support.h"
 
 #include <QByteArray>
 #include <QFile>

@@ -3,6 +3,7 @@
 #include "gui_log.h"
 #include "hwio/core/error.h"
 #include "hwio/core/json.h"
+#include "hwio/hw/pcsc/pcsc_api.h"
 #include "hwio/hw/pcsc/reader_monitor.h"
 #include "hwio/hw/pcsc/types.h"
 
@@ -12,7 +13,6 @@
 #include <QtCore/qnamespace.h>
 
 #include <algorithm>
-#include <cstddef>
 #include <memory>
 #include <optional>
 #include <string>

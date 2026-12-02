@@ -314,3 +314,8 @@ history / 1-Wire / LoRaWAN keys / key changes are command-line only; the STICKER
 say "Available from HARDWARIO Monitor 2.1"; the UI labels named by the cs / de / pl / sk docs are the catalogs'
 texts. `tst_sticker.qml` `test_footersFitAt960x600` runs in English and Czech. No `%n` plurals were introduced
 (counts are worded as "Count: %1"-style phrases). Screenshots are open.
+
+**Verification 2026-12-02 (TSan):** the debug console reply line was a `QString` built on the console's reader worker
+and handed to the GUI thread inside a queued functor (uninstrumented Qt hand-over, the race TSan reported for
+`StickerSession`, plan 0041). It now goes through a `BoundedQueue` (`replyQueueCapacity` 4, DropOldest) and
+`deliverReplies()` (queued by name); behaviour unchanged.

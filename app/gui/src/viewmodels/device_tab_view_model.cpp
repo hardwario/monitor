@@ -22,9 +22,11 @@
 #include "hwio/hw/nrfutil/nrfutil.h"
 #include "hwio/remote/remote_console_session.h"
 #include "hwio/remote/session_code.h"
+#include "hwio/sticker/proto/messages.h"
 #include "settings_store.h"
 #include "viewmodels/ble_picker_view_model.h"
 #include "viewmodels/connection_view_model.h"
+#include "viewmodels/error_info.h"
 #include "viewmodels/nfc_picker_view_model.h"
 #include "viewmodels/page_registry.h"
 #include "viewmodels/probe_picker_view_model.h"
@@ -39,6 +41,7 @@
 #include "workers/ble_service.h"
 
 #include <QDesktopServices>
+#include <QLatin1String>
 #include <QLoggingCategory>
 #include <QMetaObject>
 #include <QObject>
@@ -119,16 +122,7 @@ DeviceTabViewModel::DeviceTabViewModel(TabContext context, QObject* parent)
             });
     createBlePicker();
     createNfc();
-    // ADR-0081: a new tab opens in the last transport (plan 0042: also NFC).
-    m_transport = jlinkTransport();
-    if (m_context.settings != nullptr && m_context.settings->isRegistered(lastTransportKey)) {
-        const QString last = m_context.settings->value(lastTransportKey).toString();
-        if (last == bleTransport() && m_context.ble != nullptr) {
-            m_transport = bleTransport();
-        } else if (last == nfcTransport() && m_context.nfc != nullptr) {
-            m_transport = nfcTransport();
-        }
-    }
+    restoreLastTransport();
     m_connection = new ConnectionViewModel( // NOLINT(cppcoreguidelines-owning-memory)
         this, m_context.settings);
     // A dismissed error clears the tab's red dot too (S10).
@@ -144,21 +138,39 @@ DeviceTabViewModel::DeviceTabViewModel(TabContext context, QObject* parent)
     connect(m_remoteJoin, &RemoteJoinViewModel::operationChanged, m_connection,
             &ConnectionViewModel::stateChanged);
     createWizard();
+    createPageViewModels();
+}
 
-    if (m_context.pages != nullptr) {
-        for (const PageDescriptor& page : m_context.pages->pages()) {
-            if (page.global) {
-                continue;
-            }
-            QObject* viewModel = page.createViewModel ? page.createViewModel(this) : nullptr;
-            if (viewModel != nullptr && viewModel->parent() == nullptr) {
-                viewModel->setParent(this); // Qt parent ownership (contract: parent = tab)
-            }
-            m_pageViewModels.append(viewModel);
-            m_pageIds.append(page.id);
-            if (m_currentPage.isEmpty()) {
-                m_currentPage = page.id;
-            }
+// ADR-0081: a new tab opens in the last transport (plan 0042: also NFC).
+void DeviceTabViewModel::restoreLastTransport() {
+    m_transport = jlinkTransport();
+    if (m_context.settings == nullptr || !m_context.settings->isRegistered(lastTransportKey)) {
+        return;
+    }
+    const QString last = m_context.settings->value(lastTransportKey).toString();
+    if (last == bleTransport() && m_context.ble != nullptr) {
+        m_transport = bleTransport();
+    } else if (last == nfcTransport() && m_context.nfc != nullptr) {
+        m_transport = nfcTransport();
+    }
+}
+
+void DeviceTabViewModel::createPageViewModels() {
+    if (m_context.pages == nullptr) {
+        return;
+    }
+    for (const PageDescriptor& page : m_context.pages->pages()) {
+        if (page.global) {
+            continue;
+        }
+        QObject* viewModel = page.createViewModel ? page.createViewModel(this) : nullptr;
+        if (viewModel != nullptr && viewModel->parent() == nullptr) {
+            viewModel->setParent(this); // Qt parent ownership (contract: parent = tab)
+        }
+        m_pageViewModels.append(viewModel);
+        m_pageIds.append(page.id);
+        if (m_currentPage.isEmpty()) {
+            m_currentPage = page.id;
         }
     }
 }
@@ -290,7 +302,7 @@ void DeviceTabViewModel::onStickerIdentified(const sticker::proto::BasicInfo& ba
     }
 }
 
-void DeviceTabViewModel::updateStickerOverJLink() {
+void DeviceTabViewModel::updateStickerOverJLink() const {
     const device::DeviceProfile* profile = device::ProfileRegistry::nfcProfile();
     if (profile == nullptr || profile->targets.empty() || !m_context.openJLinkTab) {
         return;
@@ -555,7 +567,7 @@ bool DeviceTabViewModel::holdsNfcReader(const QString& reader) const {
     });
 }
 
-void DeviceTabViewModel::discardUnsavedChanges() {
+void DeviceTabViewModel::discardUnsavedChanges() const {
     if (auto* config = qobject_cast<StickerConfigViewModel*>(
             pageViewModel(QString::fromLatin1(StickerConfigViewModel::pageId)))) {
         config->discardChanges();

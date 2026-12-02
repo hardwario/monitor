@@ -36,6 +36,7 @@
 #include "viewmodels/remote_join_view_model.h"
 #include "viewmodels/settings_view_model.h"
 #include "viewmodels/shortcut_registry.h"
+#include "viewmodels/sticker_tab_view_model.h"
 #include "viewmodels/ui_mode_controller.h"
 #include "viewmodels/update_view_model.h"
 #include "wizard.h"
@@ -55,6 +56,7 @@
 #include <QJsonObject>
 #include <QJsonValue>
 #include <QKeySequence>
+#include <QLatin1String>
 #include <QList>
 #include <QLoggingCategory>
 #include <QMetaObject>
@@ -127,6 +129,13 @@ bool knownView(const QString& viewId) {
     return ids.contains(viewId);
 }
 
+// Plan 0042: registers the STICKER key file's setting (sticker/keysFile), then creates the key
+// file. Qt parent ownership: a child of `parent`.
+StickerKeyFile* createStickerKeys(SettingsStore& settings, QObject* parent) {
+    StickerKeyFile::registerKeys(settings);
+    return new StickerKeyFile(&settings, parent); // NOLINT(cppcoreguidelines-owning-memory)
+}
+
 } // namespace
 
 AppViewModel::AppViewModel(AppOptions options, QObject* parent)
@@ -145,6 +154,8 @@ AppViewModel::AppViewModel(AppOptions options, QObject* parent)
                                                m_options.scanInterval)),
       m_ble(m_options.bluetooth ? std::make_unique<BleService>(m_options.bleApiFactory) : nullptr),
       m_nfc(m_options.nfc ? std::make_unique<NfcService>(m_options.nfcApiFactory) : nullptr),
+      // Plan 0042: the STICKER key file (sticker/keysFile). Qt parent ownership: a child.
+      m_stickerKeys(createStickerKeys(*m_settings, this)),
       m_diagWorker(std::make_unique<DiagWorker>()),
       m_globalWizard(new WizardViewModel( // NOLINT(cppcoreguidelines-owning-memory)
           m_wizardRegistry, this,
@@ -181,9 +192,6 @@ AppViewModel::AppViewModel(AppOptions options, QObject* parent)
     }
 
     registerShellKeys(*m_settings);
-    // Plan 0042: the STICKER key file (sticker/keysFile). Qt parent ownership: a child.
-    StickerKeyFile::registerKeys(*m_settings);
-    m_stickerKeys = new StickerKeyFile(m_settings, this); // NOLINT(cppcoreguidelines-owning-memory)
     // Plan 0045: the user mode, read before the extensions (the Settings and Flash view models use
     // it).
     m_uiMode->reload();

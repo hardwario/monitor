@@ -159,8 +159,8 @@ struct Stm32Memory {
     firmware::AddressRange flash;
     std::optional<firmware::AddressRange> dataEeprom;
     firmware::AddressRange ram;
-    const Stm32FamilyData* family = &stm32l0Data;               // plan 0058
-    std::span<const firmware::AddressRange> mcpUnreadable = {}; // ADR-0458
+    const Stm32FamilyData* family = &stm32l0Data;          // plan 0058
+    std::span<const firmware::AddressRange> mcpUnreadable; // ADR-0458
 };
 
 namespace detail {
@@ -188,7 +188,8 @@ constexpr Stm32Memory l0Memory(std::string_view id, std::uint32_t flashKib,
                           : std::optional<firmware::AddressRange>(firmware::AddressRange{
                                 .start = stm32EepromStart, .end = stm32EepromStart + eepromBytes}),
         .ram = {.start = stm32RamStart, .end = stm32RamStart + (ramKib * 1024U)},
-        .family = &stm32l0Data};
+        .family = &stm32l0Data,
+        .mcpUnreadable = {}};
 }
 // Plan 0058 (ADR-0406): a single-core STM32WLE4 / WLE5 part (flash at 0x08000000, no EEPROM).
 constexpr Stm32Memory wlMemory(std::string_view id, std::uint32_t flashKib, std::uint32_t ramKib) {

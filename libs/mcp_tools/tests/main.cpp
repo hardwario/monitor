@@ -2,6 +2,7 @@
 
 #include <QCoreApplication>
 #include <QStandardPaths>
+#include <QtEnvironmentVariables>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>

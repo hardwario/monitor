@@ -30,13 +30,16 @@
 #include <QUrl>
 #include <QVariantList>
 #include <QVariantMap>
+#include <QtContainerFwd>
+#include <QtCore/qtmetamacros.h>
+#include <QtTypes>
 
 #include <algorithm>
-#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -127,7 +130,7 @@ std::vector<WizardStep> StickerApplyTemplateWizard::plannedSteps() const {
             stepOf(Step::Result)};
 }
 
-WizardStep StickerApplyTemplateWizard::stepOf(Step step) const {
+WizardStep StickerApplyTemplateWizard::stepOf(Step step) {
     WizardStep s;
     s.kind = StepKind::Embedded;
     s.embedded = control;
@@ -373,6 +376,9 @@ void StickerApplyTemplateWizard::onRead(std::uint64_t run,
         m_error = ErrorInfo(config.error());
         emit changed();
         return;
+    }
+    if (!m_template) {
+        return; // not reached: the chosen template stays while it is read
     }
     m_device = std::move(*config);
     const std::vector<apply::Difference> rows = apply::differences(*m_device, m_template->config);

@@ -1,12 +1,11 @@
 #include "viewmodels/sticker/sticker_lrw_keys_view_model.h"
 
 #include "gui_log.h"
-#include "hwio/core/error.h"
-#include "hwio/core/json.h"
 #include "hwio/core/result.h"
 #include "hwio/sticker/config_schema.h"
 #include "hwio/sticker/formats/lrw_keys.h"
 #include "hwio/sticker/proto/messages.h"
+#include "hwio/sticker/proto/wire.h"
 #include "hwio/sticker/sticker_client.h"
 #include "viewmodels/device_tab_view_model.h"
 #include "viewmodels/error_info.h"
@@ -15,6 +14,7 @@
 #include "viewmodels/sticker_config_texts.h"
 #include "viewmodels/sticker_tab_view_model.h"
 
+#include <QLatin1String>
 #include <QLoggingCategory>
 #include <QObject>
 #include <QPointer>
@@ -23,12 +23,17 @@
 #include <QUrl>
 #include <QVariantList>
 #include <QVariantMap>
+#include <QtContainerFwd>
+#include <QtCore/qnamespace.h>
+#include <QtCore/qtmetamacros.h>
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <optional>
 #include <string>
 #include <utility>
 #include <variant>

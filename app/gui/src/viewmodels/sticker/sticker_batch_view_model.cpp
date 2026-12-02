@@ -17,6 +17,7 @@
 #include <QAbstractListModel>
 #include <QByteArray>
 #include <QHash>
+#include <QLatin1String>
 #include <QLoggingCategory>
 #include <QModelIndex>
 #include <QObject>
@@ -27,6 +28,8 @@
 #include <QTimer>
 #include <QUrl>
 #include <QVariant>
+#include <QtCore/qnamespace.h>
+#include <QtCore/qtmetamacros.h>
 
 #include <algorithm>
 #include <chrono>
@@ -110,9 +113,9 @@ StickerBatchViewModel::StickerBatchViewModel(DeviceTabViewModel* tab, QString bu
                                              std::function<std::filesystem::path()> templatesDir,
                                              QObject* parent)
     : QObject(parent), m_tab(tab), m_sticker(tab != nullptr ? tab->sticker() : nullptr),
-      m_busyPage(std::move(busyPage)), m_templatesDir(std::move(templatesDir)) {
-    // Qt parent ownership: this view model.
-    m_devices = new StickerBatchDeviceListModel(*this); // NOLINT(cppcoreguidelines-owning-memory)
+      m_busyPage(std::move(busyPage)), m_templatesDir(std::move(templatesDir)),
+      // Qt parent ownership: this view model.
+      m_devices(new StickerBatchDeviceListModel(*this)) { // NOLINT(cppcoreguidelines-owning-memory)
     if (m_sticker) {
         const StickerTabViewModel::Hooks& services = m_sticker->hooks();
         // NOLINTNEXTLINE(cppcoreguidelines-owning-memory): Qt parent ownership (this).
@@ -151,7 +154,7 @@ StickerBatchViewModel::~StickerBatchViewModel() {
 }
 
 bool StickerBatchViewModel::canStart() const {
-    if (m_scanning || !m_sticker || !m_engine || !m_tab || m_tab->isBusy() || full()) {
+    if (m_scanning || !m_sticker || m_engine == nullptr || !m_tab || m_tab->isBusy() || full()) {
         return false;
     }
     if (m_sticker->reader().isEmpty() || m_sticker->stopping() || m_sticker->operationRunning() ||
@@ -358,9 +361,9 @@ void StickerBatchViewModel::onRead(std::uint32_t serial,
         setRow(row, QStringLiteral("read"), tr("Read"));
         return;
     }
+    const sticker::proto::ConfigValues values = m_template->config;
     setRow(row, QStringLiteral("applying"), tr("Applying the template…"));
     const QPointer<StickerBatchViewModel> self(this);
-    const sticker::proto::ConfigValues values = m_template->config;
     const bool submitted = m_engine->submit<sticker::SetParamResult>(
         QStringLiteral("batch-apply"),
         [values](sticker::StickerClient& client) { return apply::apply(client, values); },
@@ -433,10 +436,10 @@ void StickerBatchViewModel::stop() {
     qCInfo(lcGui) << "STICKER batch: stopped;" << m_rows.size() << "STICKERs listed";
     // The tab's own STICKER on the reader: its session goes back to the tab.
     const std::optional<std::uint32_t> own = m_sticker ? m_sticker->serial() : std::nullopt;
+    const std::optional<sticker::proto::BasicInfo>& engineBasic = m_engine->basicInfo();
     if (m_engine->hasSession() && !m_engine->operationRunning() && own &&
-        m_engine->serial() == own && m_engine->basicInfo() && m_sticker &&
-        !m_sticker->hasSession()) {
-        const sticker::proto::BasicInfo basic = *m_engine->basicInfo();
+        m_engine->serial() == own && engineBasic && m_sticker && !m_sticker->hasSession()) {
+        const sticker::proto::BasicInfo basic = *engineBasic;
         m_sticker->adopt(m_engine->takeSession(), basic);
     } else {
         m_engine->cancelOperations(); // non-blocking; the reader is free when its worker ended

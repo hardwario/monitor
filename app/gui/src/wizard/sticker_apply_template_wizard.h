@@ -100,7 +100,7 @@ private:
     void write();
     void onWritten(std::uint64_t run, Result<sticker::SetParamResult> result);
     void setBusy(bool busy, const QString& text);
-    [[nodiscard]] WizardStep stepOf(Step step) const;
+    [[nodiscard]] static WizardStep stepOf(Step step);
 
     std::function<std::filesystem::path()> m_folder;
     QPointer<DeviceTabViewModel> m_tab;

@@ -4,7 +4,6 @@
 #include "hwio/sticker/proto/wire.h"
 
 #include <algorithm>
-#include <array>
 #include <bit>
 #include <cstddef>
 #include <cstdint>
@@ -81,7 +80,8 @@ std::optional<std::uint32_t> alarmRuleIndex(std::uint32_t field) noexcept {
 }
 
 bool alarmRuleShapeValid(const AlarmRule& rule, ChannelKind kind) noexcept {
-    if (!(rule.dwell >= 0.0F && rule.dwell <= alarmDwellMax)) { // NaN fails
+    const bool dwellInRange = rule.dwell >= 0.0F && rule.dwell <= alarmDwellMax; // NaN fails
+    if (!dwellInRange) {
         return false;
     }
     switch (kind) {

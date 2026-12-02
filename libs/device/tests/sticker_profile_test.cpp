@@ -14,14 +14,17 @@
 #include "hwio/firmware/firmware_image.h"
 #include "hwio/hw/jlink/programmer.h"
 
+#include <QString>
 #include <QStringLiteral>
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <format>
+#include <ios>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -126,6 +129,64 @@ TEST(StickerProfile, GenericStm32wlPart) {
     EXPECT_FALSE(hwio::device::designatedFirmwareOf(chip).has_value());
 }
 
+// Full erases refused over MCP, and the preserved ranges unreadable over MCP (ADR-0458).
+void expectMcpGuards(const hwio::device::DeviceProfile& deviceProfile, const TargetProfile& target,
+                     bool wl) {
+    if (wl || !target.preserved.empty()) {
+        EXPECT_TRUE(target.refuseFullEraseOverMcp) << deviceProfile.id << ":" << target.id;
+    }
+    if (target.stm32 && !target.stm32->unlockVerified) {
+        EXPECT_TRUE(target.refuseFullEraseOverMcp) << deviceProfile.id << ":" << target.id;
+    }
+    // ADR-0458: MCP never reads the preserved ranges, nor the last 16 KiB of an STM32WL
+    // part (a STICKER's `storage`), also through the boot alias at 0x00000000.
+    for (const AddressRange& range : target.preserved) {
+        EXPECT_TRUE(std::ranges::any_of(target.mcpUnreadable, [&](const AddressRange& unreadable) {
+            return unreadable.contains(range);
+        })) << target.id;
+    }
+}
+
+// The last 16 KiB of an STM32WL part (a STICKER's `storage`) are never read over MCP, also
+// through the boot alias at 0x00000000 (ADR-0458).
+void expectStorageTailUnreadable(const TargetProfile& target) {
+    const std::uint64_t end =
+        target.preserved.empty() ? target.flash.end : target.preserved.back().end;
+    for (const AddressRange& tail :
+         {AddressRange{.start = end - 0x4000, .end = end},
+          AddressRange{.start = end - 0x08000000 - 0x4000, .end = end - 0x08000000}}) {
+        EXPECT_TRUE(
+            hwio::device::mcpUnreadableOverlap(target, static_cast<std::uint32_t>(tail.start), 1)
+                .has_value())
+            << target.id;
+        EXPECT_TRUE(
+            hwio::device::mcpUnreadableOverlap(target, static_cast<std::uint32_t>(tail.end - 1), 1)
+                .has_value())
+            << target.id;
+        EXPECT_FALSE(hwio::device::mcpUnreadableOverlap(
+                         target, static_cast<std::uint32_t>(tail.start - 4), 4)
+                         .has_value())
+            << target.id;
+    }
+}
+
+// A target with preserved ranges (plan 0058).
+void expectPreservedTarget(const TargetProfile& target) {
+    EXPECT_EQ(target.defaultErase, EraseScope::Code) << target.id;
+    EXPECT_TRUE(hwio::device::destroysIdentity(target)) << target.id;
+    EXPECT_FALSE(hwio::device::erasesWholeChip(target, EraseScope::Code)) << target.id;
+    EXPECT_TRUE(hwio::device::erasesWholeChip(target, EraseScope::All)) << target.id;
+    EXPECT_GT(target.wakeRetry.count(), 0) << target.id;
+    for (const AddressRange& range : target.preserved) {
+        EXPECT_FALSE(range.overlaps(target.flash)) << target.id;
+        EXPECT_FALSE(range.overlaps(target.ram)) << target.id;
+    }
+    // The firmware-only erase is bounded (plan 0058 Bounds: 240 KiB) and needs 0xFF.
+    EXPECT_LE(target.flash.size(), 240U * 1024U) << target.id;
+    ASSERT_TRUE(target.stm32.has_value());
+    EXPECT_EQ(target.stm32.value_or(hwio::jlink::Stm32Protection{}).erasedValue, 0xFF);
+}
+
 // Plan 0058 "Tests added (2026-12-01)": every STM32WL target and every target with preserved
 // ranges refuses a full erase over MCP; a preserved target erases only its writable range by
 // default, its ranges do not overlap the flash, and its full erase / unlock destroy the identity.
@@ -134,39 +195,9 @@ TEST(StickerProfile, Invariants) {
         for (const TargetProfile& target : profile->targets) {
             const bool wl = target.stm32 &&
                             target.stm32->method == hwio::jlink::Stm32OptionMethod::OptrRegister;
-            if (wl || !target.preserved.empty()) {
-                EXPECT_TRUE(target.refuseFullEraseOverMcp) << profile->id << ":" << target.id;
-            }
-            if (target.stm32 && !target.stm32->unlockVerified) {
-                EXPECT_TRUE(target.refuseFullEraseOverMcp) << profile->id << ":" << target.id;
-            }
-            // ADR-0458: MCP never reads the preserved ranges, nor the last 16 KiB of an STM32WL
-            // part (a STICKER's `storage`), also through the boot alias at 0x00000000.
-            for (const AddressRange& range : target.preserved) {
-                EXPECT_TRUE(std::ranges::any_of(
-                    target.mcpUnreadable,
-                    [&](const AddressRange& unreadable) { return unreadable.contains(range); }))
-                    << target.id;
-            }
+            expectMcpGuards(*profile, target, wl);
             if (wl && target.flash.start == 0x08000000) {
-                const std::uint64_t end =
-                    target.preserved.empty() ? target.flash.end : target.preserved.back().end;
-                for (const AddressRange& tail :
-                     {AddressRange{.start = end - 0x4000, .end = end},
-                      AddressRange{.start = end - 0x08000000 - 0x4000, .end = end - 0x08000000}}) {
-                    EXPECT_TRUE(hwio::device::mcpUnreadableOverlap(
-                                    target, static_cast<std::uint32_t>(tail.start), 1)
-                                    .has_value())
-                        << target.id;
-                    EXPECT_TRUE(hwio::device::mcpUnreadableOverlap(
-                                    target, static_cast<std::uint32_t>(tail.end - 1), 1)
-                                    .has_value())
-                        << target.id;
-                    EXPECT_FALSE(hwio::device::mcpUnreadableOverlap(
-                                     target, static_cast<std::uint32_t>(tail.start - 4), 4)
-                                     .has_value())
-                        << target.id;
-                }
+                expectStorageTailUnreadable(target);
             }
             if (!wl && target.preserved.empty()) {
                 EXPECT_TRUE(target.mcpUnreadable.empty()) << profile->id << ":" << target.id;
@@ -175,19 +206,7 @@ TEST(StickerProfile, Invariants) {
                 EXPECT_FALSE(hwio::device::destroysIdentity(target)) << target.id;
                 continue;
             }
-            EXPECT_EQ(target.defaultErase, EraseScope::Code) << target.id;
-            EXPECT_TRUE(hwio::device::destroysIdentity(target)) << target.id;
-            EXPECT_FALSE(hwio::device::erasesWholeChip(target, EraseScope::Code)) << target.id;
-            EXPECT_TRUE(hwio::device::erasesWholeChip(target, EraseScope::All)) << target.id;
-            EXPECT_GT(target.wakeRetry.count(), 0) << target.id;
-            for (const AddressRange& range : target.preserved) {
-                EXPECT_FALSE(range.overlaps(target.flash)) << target.id;
-                EXPECT_FALSE(range.overlaps(target.ram)) << target.id;
-            }
-            // The firmware-only erase is bounded (plan 0058 Bounds: 240 KiB) and needs 0xFF.
-            EXPECT_LE(target.flash.size(), 240U * 1024U) << target.id;
-            ASSERT_TRUE(target.stm32.has_value());
-            EXPECT_EQ(target.stm32.value_or(hwio::jlink::Stm32Protection{}).erasedValue, 0xFF);
+            expectPreservedTarget(target);
         }
     }
     // STM32L0 erases stay whole-chip erases (plan 0039).

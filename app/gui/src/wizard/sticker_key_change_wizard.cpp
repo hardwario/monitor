@@ -25,8 +25,11 @@
 #include <QUrl>
 #include <QVariantList>
 #include <QVariantMap>
+#include <QtContainerFwd>
+#include <QtCore/qtmetamacros.h>
 
 #include <cstdint>
+#include <expected>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -65,8 +68,10 @@ void StickerKeyChangeWizard::start(const ErrorInfo& context, DeviceTabViewModel*
     (void)context;
     (void)tab; // set by prepare()
     if (m_vendor && m_tab && m_keys) {
-        const std::optional<sticker::DeviceKeys> keys = m_keys->find(*m_tab->sticker()->serial());
-        m_missingVendorKey = !keys || !keys->vendorKey;
+        if (const std::optional<std::uint32_t> serial = m_tab->sticker()->serial()) {
+            const std::optional<sticker::DeviceKeys> keys = m_keys->find(*serial);
+            m_missingVendorKey = !keys || !keys->vendorKey;
+        }
     }
     if (m_tab) {
         connect(m_tab->sticker(), &StickerTabViewModel::changed, this, &Wizard::changed);
@@ -79,7 +84,7 @@ std::vector<WizardStep> StickerKeyChangeWizard::plannedSteps() const {
             stepOf(Step::Result)};
 }
 
-WizardStep StickerKeyChangeWizard::stepOf(Step step) const {
+WizardStep StickerKeyChangeWizard::stepOf(Step step) {
     WizardStep s;
     s.kind = StepKind::Embedded;
     s.embedded = control;
@@ -136,9 +141,13 @@ WizardStep StickerKeyChangeWizard::current() const {
         step.primaryText = tr("Close");
         break;
     case Step::Result:
-        step.heading = succeeded()        ? tr("The new key is in use")
-                       : outcomeUnknown() ? tr("The outcome is not known yet")
-                                          : tr("The key was not changed");
+        if (succeeded()) {
+            step.heading = tr("The new key is in use");
+        } else if (outcomeUnknown()) {
+            step.heading = tr("The outcome is not known yet");
+        } else {
+            step.heading = tr("The key was not changed");
+        }
         step.primaryText = tr("Close");
         if (outcomeUnknown()) {
             step.actions =
@@ -253,11 +262,13 @@ void StickerKeyChangeWizard::setTabBusy(bool busy) {
 }
 
 void StickerKeyChangeWizard::run() {
-    if (!m_tab || !m_keys) {
+    const std::optional<std::uint32_t> stickerSerial =
+        m_tab && m_keys ? m_tab->sticker()->serial() : std::nullopt;
+    if (!stickerSerial) {
         finish(ValidKey::Old, tr("Nothing was sent to the STICKER."), std::nullopt);
         return;
     }
-    const std::uint32_t serial = *m_tab->sticker()->serial();
+    const std::uint32_t serial = *stickerSerial;
     // ADR-0344: the new key goes to the key file before anything is sent. It lives in C++ only.
     auto next = std::make_shared<const crypto::SecretKey>(crypto::SecretKey::random());
     if (const Status staged = m_keys->stageNewSecret(serial, *next); !staged) {

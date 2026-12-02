@@ -56,7 +56,8 @@ void registerTestPage(AppViewModel& app, const QUrl& qml) {
                            // Qt parent ownership: the tab.
                            // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
                            return new TestPageViewModel(tab);
-                       }});
+                       },
+                       .transports = {}});
     const hwio::Status added = app.shortcuts()->add(QStringLiteral("test.action"),
                                                     QKeySequence(QStringLiteral("Ctrl+Shift+Y")),
                                                     TestPageViewModel::pageId, "Test action");

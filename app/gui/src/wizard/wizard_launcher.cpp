@@ -7,10 +7,12 @@
 #include "wizard/wizard_registry.h"
 #include "wizard/wizard_view_model.h"
 
+#include <QLatin1String>
 #include <QLoggingCategory>
 #include <QObject>
 #include <QString>
 #include <QVariantMap>
+#include <QtContainerFwd>
 #include <QtCore/qtmetamacros.h>
 
 #include <functional>

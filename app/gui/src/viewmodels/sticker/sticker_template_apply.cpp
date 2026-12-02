@@ -5,6 +5,7 @@
 #include "hwio/sticker/formats/alarm_rules.h"
 #include "hwio/sticker/formats/template.h"
 #include "hwio/sticker/proto/messages.h"
+#include "hwio/sticker/proto/wire.h"
 #include "hwio/sticker/sticker_client.h"
 #include "viewmodels/sticker_config_texts.h"
 
@@ -13,13 +14,13 @@
 #include <QStringLiteral>
 #include <QVariantList>
 #include <QVariantMap>
+#include <QtContainerFwd>
 #include <QtCore/qttranslation.h>
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
-#include <ranges>
 #include <span>
 #include <variant>
 #include <vector>

@@ -551,6 +551,100 @@ Result<jlink::ChipInfo> runFlash(WorkflowContext& context, const FirmwareImage& 
     return chip;
 }
 
+namespace {
+
+// Review R5 / R17 / R19: the PIB compared after a code-only erase of an nRF target (`before`: its
+// bytes read before the erase). The errors are final.
+Status checkPibKept(WorkflowContext& context, const firmware::AddressRange& pib,
+                    std::span<const std::byte> before) {
+    const DeviceProfile& profile = *context.profile;
+    const TargetProfile& target = *context.target;
+    const auto pibAddress = static_cast<std::uint32_t>(pib.start);
+    auto after = context.programmer->readMemory(pibAddress, pibSize, jlink::AccessWidth::Bits8);
+    if (!after) {
+        // Review R17: say that the PIB state is unknown; keep its old bytes in the log.
+        log(context, "ERROR: the Product Information Block could not be read after the "
+                     "code-only erase; it was " +
+                         pibLogHex(before));
+        Error error = makeError(ErrorCode::TargetEraseFailed,
+                                std::format("PIB at 0x{:08X} not readable after the erase: "
+                                            "{}; before: {}",
+                                            pib.start, after.error().detail, pibLogHex(before)));
+        setText(error, ErrorText::Message, "hwio::device",
+                QT_TRANSLATE_NOOP("hwio::device",
+                                  "The Product Information Block of the %1 MCU could "
+                                  "not be checked after the erase."),
+                {targetDisplayNameText(target)});
+        // Review R19: a second erase would read the possibly wiped PIB as "before".
+        setText(error, ErrorText::Suggestion, "hwio::device",
+                QT_TRANSLATE_NOOP(
+                    "hwio::device",
+                    "Do not erase again. Run `hwio %1 %2 pib read` and compare it with the "
+                    "bytes "
+                    "in the log (see Details); if they differ, contact HARDWARIO support."),
+                {toQString(profile.id), toQString(target.id)});
+        return std::unexpected(std::move(error));
+    }
+    if (!std::ranges::equal(*after, before)) {
+        log(context, "ERROR: the code-only erase changed the Product Information Block");
+        Error error = makeError(ErrorCode::TargetEraseFailed,
+                                std::format("PIB at 0x{:08X} changed by the code-only "
+                                            "erase",
+                                            pib.start));
+        setText(error, ErrorText::Message, "hwio::device",
+                QT_TRANSLATE_NOOP("hwio::device", "Erasing the code flash of the %1 MCU also "
+                                                  "changed its Product Information Block."),
+                {targetDisplayNameText(target)});
+        setText(error, ErrorText::Suggestion, "hwio::device",
+                QT_TRANSLATE_NOOP(
+                    "hwio::device",
+                    "Do not erase again; report this with the log file to HARDWARIO support."));
+        return std::unexpected(std::move(error));
+    }
+    return {};
+}
+
+// The STM32 erases start halted and with the flash size confirmed (plan 0039 / 0058). The errors
+// are final (forTarget applied).
+Status haltAndConfirmStm32(WorkflowContext& context, const jlink::ChipInfo& chip) {
+    if (Status halted = context.programmer->reset(jlink::ResetMode::Halt); !halted) {
+        return std::unexpected(
+            forTarget(std::move(halted).error(), *context.profile, *context.target));
+    }
+    return confirmStm32Size(context, chip);
+}
+
+// Plan 0058 (ADR-0407, D11; unverified until Phase 0 P0.5): the firmware-only erase of a target
+// with preserved ranges programs the family's erased value (0xFF) over the writable range through
+// the flash loader (which erases the pages that differ) and reads it back; the preserved ranges
+// lie outside it. The errors are final (forTarget applied).
+Status eraseStm32Firmware(WorkflowContext& context, const jlink::ChipInfo& chip) {
+    const DeviceProfile& profile = *context.profile;
+    const TargetProfile& target = *context.target;
+    if (Status prepared = haltAndConfirmStm32(context, chip); !prepared) {
+        return prepared;
+    }
+    auto blank = erasedFlashImage(target);
+    if (!blank) {
+        return std::unexpected(std::move(blank).error());
+    }
+    log(context,
+        std::format("Erasing the firmware 0x{:08X}-0x{:08X} (the preserved ranges are kept)",
+                    target.flash.start, target.flash.end));
+    auto report = context.programmer->eraseCode(target.flash, context.progress, context.stop);
+    if (!report) {
+        return std::unexpected(forTarget(std::move(report).error(), profile, target));
+    }
+    context.download = *report;
+    if (Status verified = context.programmer->verify(*blank, context.progress, context.stop);
+        !verified) {
+        return std::unexpected(forTarget(std::move(verified).error(), profile, target));
+    }
+    return {};
+}
+
+} // namespace
+
 Result<jlink::ChipInfo> runErase(WorkflowContext& context, EraseScope scope) {
     const DeviceProfile& profile = *context.profile;
     const TargetProfile& target = *context.target;
@@ -562,41 +656,15 @@ Result<jlink::ChipInfo> runErase(WorkflowContext& context, EraseScope scope) {
     context.cpuHalted = true; // the erase halts the CPU; nothing runs afterwards
     Status erased;
     if (target.vendor == ChipVendor::Stm32 && !erasesWholeChip(target, scope)) {
-        // Plan 0058 (ADR-0407, D11; unverified until Phase 0 P0.5): the firmware-only erase of a
-        // target with preserved ranges programs the family's erased value (0xFF) over the
-        // writable range through the flash loader (which erases the pages that differ) and reads
-        // it back; the preserved ranges lie outside it.
-        if (Status halted = context.programmer->reset(jlink::ResetMode::Halt); !halted) {
-            return std::unexpected(forTarget(std::move(halted).error(), profile, target));
-        }
-        if (Status size = confirmStm32Size(context, *chip); !size) {
-            return std::unexpected(std::move(size).error());
-        }
-        auto blank = erasedFlashImage(target);
-        if (!blank) {
-            return std::unexpected(std::move(blank).error());
-        }
-        log(context,
-            std::format("Erasing the firmware 0x{:08X}-0x{:08X} (the preserved ranges are kept)",
-                        target.flash.start, target.flash.end));
-        auto report = context.programmer->eraseCode(target.flash, context.progress, context.stop);
-        if (!report) {
-            return std::unexpected(forTarget(std::move(report).error(), profile, target));
-        }
-        context.download = *report;
-        if (Status verified = context.programmer->verify(*blank, context.progress, context.stop);
-            !verified) {
-            return std::unexpected(forTarget(std::move(verified).error(), profile, target));
+        if (Status firmware = eraseStm32Firmware(context, *chip); !firmware) {
+            return std::unexpected(std::move(firmware).error());
         }
         erased = Status{};
     } else if (target.vendor == ChipVendor::Stm32) {
         // Plan 0039 (Phase 0 P0.5): the STM32 erase is JLINK_EraseChip, which erases flash and
         // data EEPROM (the nRF code-only erase writes 0xFF, which is not the STM32 erased state).
-        if (Status halted = context.programmer->reset(jlink::ResetMode::Halt); !halted) {
-            return std::unexpected(forTarget(std::move(halted).error(), profile, target));
-        }
-        if (Status size = confirmStm32Size(context, *chip); !size) {
-            return std::unexpected(std::move(size).error());
+        if (Status prepared = haltAndConfirmStm32(context, *chip); !prepared) {
+            return std::unexpected(std::move(prepared).error());
         }
         log(context, "Erasing the whole chip (flash and data EEPROM)");
         erased = context.programmer->eraseAll();
@@ -625,50 +693,8 @@ Result<jlink::ChipInfo> runErase(WorkflowContext& context, EraseScope scope) {
             erased = std::unexpected(std::move(report).error());
         }
         if (erased) {
-            auto after =
-                context.programmer->readMemory(pibAddress, pibSize, jlink::AccessWidth::Bits8);
-            if (!after) {
-                // Review R17: say that the PIB state is unknown; keep its old bytes in the log.
-                log(context, "ERROR: the Product Information Block could not be read after the "
-                             "code-only erase; it was " +
-                                 pibLogHex(*before));
-                Error error =
-                    makeError(ErrorCode::TargetEraseFailed,
-                              std::format("PIB at 0x{:08X} not readable after the erase: "
-                                          "{}; before: {}",
-                                          pib.start, after.error().detail, pibLogHex(*before)));
-                setText(error, ErrorText::Message, "hwio::device",
-                        QT_TRANSLATE_NOOP("hwio::device",
-                                          "The Product Information Block of the %1 MCU could "
-                                          "not be checked after the erase."),
-                        {targetDisplayNameText(target)});
-                // Review R19: a second erase would read the possibly wiped PIB as "before".
-                setText(error, ErrorText::Suggestion, "hwio::device",
-                        QT_TRANSLATE_NOOP(
-                            "hwio::device",
-                            "Do not erase again. Run `hwio %1 %2 pib read` and compare it with the "
-                            "bytes "
-                            "in the log (see Details); if they differ, contact HARDWARIO support."),
-                        {toQString(profile.id), toQString(target.id)});
-                return std::unexpected(std::move(error));
-            }
-            if (*after != *before) {
-                log(context, "ERROR: the code-only erase changed the Product Information Block");
-                Error error = makeError(ErrorCode::TargetEraseFailed,
-                                        std::format("PIB at 0x{:08X} changed by the code-only "
-                                                    "erase",
-                                                    pib.start));
-                setText(error, ErrorText::Message, "hwio::device",
-                        QT_TRANSLATE_NOOP("hwio::device",
-                                          "Erasing the code flash of the %1 MCU also "
-                                          "changed its Product Information Block."),
-                        {targetDisplayNameText(target)});
-                setText(
-                    error, ErrorText::Suggestion, "hwio::device",
-                    QT_TRANSLATE_NOOP(
-                        "hwio::device",
-                        "Do not erase again; report this with the log file to HARDWARIO support."));
-                return std::unexpected(std::move(error));
+            if (Status kept = checkPibKept(context, pib, *before); !kept) {
+                return std::unexpected(std::move(kept).error());
             }
         }
     } else {

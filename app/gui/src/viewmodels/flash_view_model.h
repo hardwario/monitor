@@ -418,6 +418,11 @@ private:
     [[nodiscard]] bool needsNrfUtil() const;
     [[nodiscard]] static QString busyText(device::OperationKind kind);
     [[nodiscard]] QVariantMap describeErase(bool recover) const;
+    // describeErase() of a target that loses its identity (plan 0058) and of an STM32 (plan 0039).
+    [[nodiscard]] static QVariantMap describeIdentityErase(bool recover, const QString& mcu);
+    [[nodiscard]] QVariantMap describeStm32Erase(bool recover, const QString& mcu) const;
+    // resultText() of a succeeded operation.
+    [[nodiscard]] QString succeededText(const QString& mcu) const;
     void onExpertActionsChanged();
 
     DeviceTabViewModel* m_tab; // parent

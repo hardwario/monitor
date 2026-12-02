@@ -29,13 +29,16 @@
 #include <QVariant>
 #include <QVariantList>
 #include <QVariantMap>
+#include <QtContainerFwd>
+#include <QtCore/qtmetamacros.h>
+#include <QtTypes>
 
 #include <algorithm>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <utility>
 #include <vector>
@@ -48,6 +51,50 @@ namespace formats = sticker::formats;
 namespace files = sticker_files;
 
 QString utf8(const std::string& text) { return QString::fromStdString(text); }
+
+// A value of one column of the history.
+struct ChartPoint {
+    std::int64_t time;
+    double value;
+    const StickerHistoryViewModel::Row* row;
+};
+
+// The values of `column`, oldest first.
+std::vector<ChartPoint> columnPoints(const std::vector<StickerHistoryViewModel::Row>& rows,
+                                     std::size_t column) {
+    std::vector<ChartPoint> points;
+    for (const StickerHistoryViewModel::Row& row : std::ranges::reverse_view(rows)) {
+        const std::optional<double> value =
+            column < row.values.size() ? row.values.at(column) : std::nullopt;
+        if (value) {
+            points.push_back(ChartPoint{.time = row.time, .value = *value, .row = &row});
+        }
+    }
+    return points;
+}
+
+// The chart of `points`: x and y in 0..1 (y up), evenly sampled down to maxChartPoints (the last
+// point always kept); `low` and `high` are the smallest and the largest value.
+QList<QPointF> chartPoints(const std::vector<ChartPoint>& points, double low, double high) {
+    QList<QPointF> scaled;
+    if (points.empty()) {
+        return scaled;
+    }
+    const auto t0 = static_cast<double>(points.front().time);
+    const double span = static_cast<double>(points.back().time) - t0;
+    const double range = high - low;
+    const std::size_t step = (points.size() + StickerHistoryViewModel::maxChartPoints - 1) /
+                             StickerHistoryViewModel::maxChartPoints;
+    for (std::size_t i = 0; i < points.size(); i += std::max<std::size_t>(step, 1)) {
+        const ChartPoint& point = points.at(i);
+        scaled.append(QPointF(span > 0 ? (static_cast<double>(point.time) - t0) / span : 0.5,
+                              range > 0 ? (point.value - low) / range : 0.5));
+    }
+    if (const ChartPoint& last = points.back(); scaled.size() < 2 || scaled.back().x() < 1.0) {
+        scaled.append(QPointF(span > 0 ? 1.0 : 0.5, range > 0 ? (last.value - low) / range : 0.5));
+    }
+    return scaled;
+}
 
 } // namespace
 
@@ -72,7 +119,7 @@ QVariant StickerHistoryTableModel::data(const QModelIndex& index, int role) cons
         m_owner.rows().at(static_cast<std::size_t>(index.row()));
     switch (role) {
     case TimeRole:
-        return m_owner.timeText(row);
+        return StickerHistoryViewModel::timeText(row);
     case ValuesRole: {
         QStringList values;
         for (std::size_t column = 0; column < m_owner.columns().size(); ++column) {
@@ -113,19 +160,7 @@ QVariant StickerHistorySeriesModel::data(const QModelIndex& index, int role) con
         return {};
     }
     const auto column = static_cast<std::size_t>(index.row());
-    // The values of this column, oldest first.
-    struct Point {
-        std::int64_t time;
-        double value;
-        const StickerHistoryViewModel::Row* row;
-    };
-    std::vector<Point> points;
-    const std::vector<StickerHistoryViewModel::Row>& rows = m_owner.rows();
-    for (auto it = rows.rbegin(); it != rows.rend(); ++it) {
-        if (column < it->values.size() && it->values.at(column)) {
-            points.push_back(Point{.time = it->time, .value = *it->values.at(column), .row = &*it});
-        }
-    }
+    const std::vector<ChartPoint> points = columnPoints(m_owner.rows(), column);
     switch (role) {
     case TitleRole:
         return m_owner.columnTitle(column);
@@ -134,15 +169,15 @@ QVariant StickerHistorySeriesModel::data(const QModelIndex& index, int role) con
     case LastTextRole:
         return points.empty() ? QString() : m_owner.valueText(column, points.back().value);
     case FromTextRole:
-        return points.empty() ? QString() : m_owner.timeText(*points.front().row);
+        return points.empty() ? QString() : StickerHistoryViewModel::timeText(*points.front().row);
     case ToTextRole:
-        return points.empty() ? QString() : m_owner.timeText(*points.back().row);
+        return points.empty() ? QString() : StickerHistoryViewModel::timeText(*points.back().row);
     default:
         break;
     }
     double low = std::numeric_limits<double>::max();
     double high = std::numeric_limits<double>::lowest();
-    for (const Point& point : points) {
+    for (const ChartPoint& point : points) {
         low = std::min(low, point.value);
         high = std::max(high, point.value);
     }
@@ -155,25 +190,7 @@ QVariant StickerHistorySeriesModel::data(const QModelIndex& index, int role) con
     if (role != PointsRole) {
         return {};
     }
-    QList<QPointF> scaled;
-    if (points.empty()) {
-        return QVariant::fromValue(scaled);
-    }
-    const double t0 = static_cast<double>(points.front().time);
-    const double span = static_cast<double>(points.back().time) - t0;
-    const double range = high - low;
-    // Evenly sampled down to maxChartPoints (the last point always kept).
-    const std::size_t step = (points.size() + StickerHistoryViewModel::maxChartPoints - 1) /
-                             StickerHistoryViewModel::maxChartPoints;
-    for (std::size_t i = 0; i < points.size(); i += std::max<std::size_t>(step, 1)) {
-        const Point& point = points.at(i);
-        scaled.append(QPointF(span > 0 ? (static_cast<double>(point.time) - t0) / span : 0.5,
-                              range > 0 ? (point.value - low) / range : 0.5));
-    }
-    if (const Point& last = points.back(); scaled.size() < 2 || scaled.back().x() < 1.0) {
-        scaled.append(QPointF(span > 0 ? 1.0 : 0.5, range > 0 ? (last.value - low) / range : 0.5));
-    }
-    return QVariant::fromValue(scaled);
+    return QVariant::fromValue(chartPoints(points, low, high));
 }
 
 void StickerHistorySeriesModel::reset() {
@@ -187,10 +204,10 @@ void StickerHistorySeriesModel::reset() {
 StickerHistoryViewModel::StickerHistoryViewModel(DeviceTabViewModel* tab, QString busyPage,
                                                  QObject* parent)
     : QObject(parent), m_tab(tab), m_sticker(tab != nullptr ? tab->sticker() : nullptr),
-      m_busyPage(std::move(busyPage)) {
-    // Qt parent ownership: this view model.
-    m_table = new StickerHistoryTableModel(*this);   // NOLINT(cppcoreguidelines-owning-memory)
-    m_series = new StickerHistorySeriesModel(*this); // NOLINT(cppcoreguidelines-owning-memory)
+      m_busyPage(std::move(busyPage)),
+      // Qt parent ownership: this view model.
+      m_table(new StickerHistoryTableModel(*this)),    // NOLINT(cppcoreguidelines-owning-memory)
+      m_series(new StickerHistorySeriesModel(*this)) { // NOLINT(cppcoreguidelines-owning-memory)
     if (m_sticker) {
         connect(m_sticker, &StickerTabViewModel::changed, this, [this] {
             // Merge 2026-12-02: the tab chooses another device (ADR-0459 device bar): the history
@@ -232,13 +249,13 @@ QString StickerHistoryViewModel::progressText() const {
     if (!m_running) {
         return {};
     }
-    const auto next = static_cast<qulonglong>(m_frames.size() + 1);
+    const auto next = static_cast<qulonglong>(m_frames.size()) + 1;
     const QString page = m_frameCount > 0 ? tr("Reading page %1 of %2…").arg(next).arg(m_frameCount)
                                           : tr("Reading page %1…").arg(next);
     return tr("%1 Records so far: %2").arg(page).arg(m_rows.size());
 }
 
-QString StickerHistoryViewModel::timeText(const Row& row) const {
+QString StickerHistoryViewModel::timeText(const Row& row) {
     if (row.absolute) {
         return QDateTime::fromSecsSinceEpoch(row.time).toLocalTime().toString(
             QStringLiteral("yyyy-MM-dd HH:mm:ss"));
@@ -411,8 +428,8 @@ void StickerHistoryViewModel::addFrame(formats::DecodedHistoryFrame frame) {
         Row row{.time = record.time, .absolute = frame.timeAbsolute, .values = {}};
         row.values.resize(m_columns.size());
         for (std::size_t i = 0; i < record.values.size() && i < map.size(); ++i) {
-            if (map.at(i)) {
-                row.values.at(*map.at(i)) = record.values.at(i);
+            if (const std::optional<std::size_t> target = map.at(i); target) {
+                row.values.at(*target) = record.values.at(i);
             }
         }
         m_rows.push_back(std::move(row));

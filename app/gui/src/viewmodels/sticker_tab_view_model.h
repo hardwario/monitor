@@ -206,7 +206,7 @@ public:
     // info and the keys again.
     Q_INVOKABLE void readAgain();
     // The unknown-device view: [Choose key file] (a local file URL); the keys are looked up again.
-    Q_INVOKABLE void chooseKeyFile(const QUrl& url);
+    Q_INVOKABLE void chooseKeyFile(const QUrl& url) const;
     Q_INVOKABLE void dismissError();
     // Stops the session without blocking (Cancel of a running operation): pending operations end
     // with `cancelled`; the state is Stopped.
@@ -284,6 +284,8 @@ private:
     void scheduleDelivery();
     void deliverReady();
     void connectSession();
+    // The bootstrap of a session opened by openOn() finished.
+    void onOpened(const Result<sticker::proto::BasicInfo>& basic, bool automatic);
     void dropSession(bool deliver);
     void releaseSessionState();
     // The session's NfcService reference: kept for the watch, or released.

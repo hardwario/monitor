@@ -15,7 +15,9 @@
 #include <QStringLiteral>
 #include <QVariantList>
 #include <QVariantMap>
+#include <QtContainerFwd>
 
+#include <cstdint>
 #include <optional>
 #include <utility>
 

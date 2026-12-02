@@ -18,12 +18,12 @@
 #include "viewmodels/sticker/sticker_files.h"
 #include "viewmodels/sticker_config_texts.h"
 #include "viewmodels/sticker_tab_view_model.h"
-#include "viewmodels/sticker_texts.h"
 #include "wizard/wizard_view_model.h"
 
 #include <QAbstractListModel>
 #include <QByteArray>
 #include <QHash>
+#include <QLatin1String>
 #include <QLoggingCategory>
 #include <QModelIndex>
 #include <QObject>
@@ -35,14 +35,17 @@
 #include <QVariant>
 #include <QVariantList>
 #include <QVariantMap>
+#include <QtContainerFwd>
+#include <QtCore/qnamespace.h>
+#include <QtCore/qtmetamacros.h>
 #include <QtCore/qttranslation.h>
+#include <QtTypes>
 
 #include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
 #include <format>
 #include <optional>
 #include <span>
@@ -128,16 +131,15 @@ bool templateField(const Setting& setting) {
     if (!setting.group) {
         return false;
     }
-    for (const formats::TemplateSection section : formats::allTemplateSections()) {
-        if (formats::templateSectionGroup(section) != *setting.group) {
-            continue;
-        }
-        const std::span<const std::uint32_t> fields = formats::templateSectionFields(section);
-        if (std::ranges::find(fields, setting.field) != fields.end()) {
-            return true;
-        }
-    }
-    return false;
+    const auto group = *setting.group;
+    return std::ranges::any_of(
+        formats::allTemplateSections(), [group, &setting](const formats::TemplateSection section) {
+            if (formats::templateSectionGroup(section) != group) {
+                return false;
+            }
+            const std::span<const std::uint32_t> fields = formats::templateSectionFields(section);
+            return std::ranges::find(fields, setting.field) != fields.end();
+        });
 }
 
 template <std::size_t N>
@@ -190,6 +192,118 @@ std::uint32_t uintOf(const FieldValue* value) {
 
 const Setting* alarmSetting(std::uint32_t index) {
     return sticker::findSetting(ConfigGroup::Alarms, formats::alarmRuleField(index));
+}
+
+QVariantMap optionOf(std::uint32_t value, const QString& text) {
+    return QVariantMap{{QStringLiteral("value"), static_cast<int>(value)},
+                       {QStringLiteral("text"), text}};
+}
+
+// The options of a sensor-type editor: none, every type but the motherboard, and the current
+// value when it is not a known type.
+QVariantList sensorTypeOptions(const FieldValue* value) {
+    QVariantList options;
+    const std::uint32_t current = uintOf(value);
+    bool known = current == formats::sensorTypeNone;
+    options.append(QVariantMap{{QStringLiteral("value"), 0},
+                               {QStringLiteral("text"), texts::sensorTypeText(0)}});
+    for (const formats::SensorTypeInfo& type : formats::sensorTypes()) {
+        if (type.id == formats::sensorTypeMotherboard) {
+            continue;
+        }
+        known = known || type.id == current;
+        options.append(optionOf(type.id, texts::sensorTypeText(type.id)));
+    }
+    if (!known) {
+        options.append(optionOf(current, texts::sensorTypeText(current)));
+    }
+    return options;
+}
+
+// OptionsRole of a row: the sensor types or the values of an enum.
+QVariantList optionsOf(const Setting& setting, const FieldValue* value) {
+    if (isSensorType(setting)) {
+        return sensorTypeOptions(value);
+    }
+    QVariantList options;
+    for (const sticker::EnumValue& option : setting.enumValues) {
+        options.append(optionOf(option.value, texts::enumValueText(option)));
+    }
+    return options;
+}
+
+// The history entries (slot << 5 | channel) of the form's value, unused entries left out.
+std::vector<std::uint32_t> historyEntries(const std::optional<sticker::proto::Bytes>& value) {
+    std::vector<std::uint32_t> selected;
+    if (!value) {
+        return selected;
+    }
+    for (const std::byte b : *value) {
+        if (const auto entry = std::to_integer<std::uint32_t>(b);
+            entry != formats::historyUnusedEntry) {
+            selected.push_back(entry);
+        }
+    }
+    return selected;
+}
+
+QVariantMap historyRow(std::uint32_t entry, const QString& text,
+                       const std::vector<std::uint32_t>& selected, bool full) {
+    const bool checked = std::ranges::find(selected, entry) != selected.end();
+    return QVariantMap{{QStringLiteral("entry"), static_cast<int>(entry)},
+                       {QStringLiteral("text"), text},
+                       {QStringLiteral("checked"), checked},
+                       {QStringLiteral("enabled"), checked || !full}};
+}
+
+// Plan 0043 amendment point 9 ("All channels"): a template is written for STICKERs it has never
+// seen, so every channel of every 1-Wire sensor type is offered on each slot (an entry names the
+// slot and the channel; types sharing a channel number share it).
+QVariantList templateHistoryRows(const std::vector<std::uint32_t>& selected, bool full) {
+    QVariantList rows;
+    std::vector<std::uint32_t> offered;
+    for (std::uint32_t slot = 0; slot <= formats::alarmSlotMax; ++slot) {
+        for (const formats::SensorTypeInfo& type : formats::sensorTypes()) {
+            if ((slot == 0) != (type.id == formats::sensorTypeMotherboard)) {
+                continue;
+            }
+            for (const formats::SensorChannelInfo& channel : type.channels) {
+                const std::uint32_t entry = (slot << 5U) | channel.channel;
+                if (std::ranges::find(offered, entry) != offered.end()) {
+                    continue;
+                }
+                offered.push_back(entry);
+                const QString text = slot == 0 ? texts::channelText(type, channel)
+                                               : QStringLiteral("s%1 · %2 · %3")
+                                                     .arg(slot)
+                                                     .arg(texts::sensorTypeText(type.id))
+                                                     .arg(texts::channelText(type, channel));
+                rows.append(historyRow(entry, text, selected, full));
+            }
+        }
+    }
+    return rows;
+}
+
+// The channels of the sensors in the slots of the form.
+QVariantList deviceHistoryRows(const formats::SlotTypes& types,
+                               const std::vector<std::uint32_t>& selected, bool full) {
+    QVariantList rows;
+    for (std::uint32_t slot = 0; slot <= formats::alarmSlotMax; ++slot) {
+        const formats::SensorTypeInfo* type = formats::alarmSlotSensorType(slot, types);
+        if (type == nullptr) {
+            continue;
+        }
+        for (const formats::SensorChannelInfo& channel : type->channels) {
+            const std::uint32_t entry = (slot << 5U) | channel.channel;
+            const QString text =
+                slot == 0
+                    ? texts::channelText(*type, channel)
+                    : QStringLiteral("s%1 · %2").arg(slot).arg(texts::channelText(*type, channel));
+            rows.append(historyRow(entry, text, selected, full));
+        }
+    }
+    return rows;
 }
 
 } // namespace
@@ -497,7 +611,7 @@ QString StickerConfigViewModel::valueText(const Setting& setting, const FieldVal
     return {};
 }
 
-QString StickerConfigViewModel::hintText(const Setting& setting) const {
+QString StickerConfigViewModel::hintText(const Setting& setting) {
     if (setting.type == SettingType::Bytes) {
         return tr("%1 hexadecimal digits").arg(setting.size * 2);
     }
@@ -528,6 +642,23 @@ QString StickerConfigViewModel::errorText(const Setting& setting) const {
     return tr("Enter a whole number.");
 }
 
+QVariant StickerConfigViewModel::rowValue(const Setting& setting, const std::string& key,
+                                          bool hidden, const FieldValue* value) const {
+    if (isSensorType(setting) || setting.type == SettingType::Enum) {
+        return static_cast<int>(uintOf(value));
+    }
+    if (setting.type == SettingType::Bool) {
+        return value != nullptr && std::get_if<bool>(value) != nullptr && *std::get_if<bool>(value);
+    }
+    if (hidden) {
+        return value != nullptr || m_texts.contains(key) ? QString::fromUtf8(mask) : QString();
+    }
+    if (const auto it = m_texts.find(key); it != m_texts.end()) {
+        return it->second;
+    }
+    return value != nullptr ? utf8(sticker::formatSettingValue(setting, *value)) : QString();
+}
+
 QVariant StickerConfigViewModel::rowData(const Setting& setting, int role) const {
     using Role = StickerConfigSectionModel::Role;
     const std::string key = keyOf(setting);
@@ -540,22 +671,8 @@ QVariant StickerConfigViewModel::rowData(const Setting& setting, int role) const
         return texts::settingLabel(setting);
     case Role::EditorRole:
         return editorOf(setting);
-    case Role::ValueRole: {
-        if (isSensorType(setting) || setting.type == SettingType::Enum) {
-            return static_cast<int>(uintOf(value));
-        }
-        if (setting.type == SettingType::Bool) {
-            return value != nullptr && std::get_if<bool>(value) != nullptr &&
-                   *std::get_if<bool>(value);
-        }
-        if (hidden) {
-            return value != nullptr || m_texts.contains(key) ? QString::fromUtf8(mask) : QString();
-        }
-        if (const auto it = m_texts.find(key); it != m_texts.end()) {
-            return it->second;
-        }
-        return value != nullptr ? utf8(sticker::formatSettingValue(setting, *value)) : QString();
-    }
+    case Role::ValueRole:
+        return rowValue(setting, key, hidden, value);
     case Role::ReadValueRole:
         return m_read ? valueText(setting, readValue(setting)) : QString();
     case Role::ChangedRole:
@@ -564,36 +681,8 @@ QVariant StickerConfigViewModel::rowData(const Setting& setting, int role) const
         return errorText(setting).isEmpty();
     case Role::ErrorRole:
         return errorText(setting);
-    case Role::OptionsRole: {
-        QVariantList options;
-        if (isSensorType(setting)) {
-            const std::uint32_t current = uintOf(value);
-            bool known = current == formats::sensorTypeNone;
-            options.append(QVariantMap{{QStringLiteral("value"), 0},
-                                       {QStringLiteral("text"), texts::sensorTypeText(0)}});
-            for (const formats::SensorTypeInfo& type : formats::sensorTypes()) {
-                if (type.id == formats::sensorTypeMotherboard) {
-                    continue;
-                }
-                known = known || type.id == current;
-                options.append(
-                    QVariantMap{{QStringLiteral("value"), static_cast<int>(type.id)},
-                                {QStringLiteral("text"), texts::sensorTypeText(type.id)}});
-            }
-            if (!known) {
-                options.append(
-                    QVariantMap{{QStringLiteral("value"), static_cast<int>(current)},
-                                {QStringLiteral("text"), texts::sensorTypeText(current)}});
-            }
-        } else {
-            for (const sticker::EnumValue& option : setting.enumValues) {
-                options.append(
-                    QVariantMap{{QStringLiteral("value"), static_cast<int>(option.value)},
-                                {QStringLiteral("text"), texts::enumValueText(option)}});
-            }
-        }
-        return options;
-    }
+    case Role::OptionsRole:
+        return optionsOf(setting, value);
     case Role::UnitRole:
         return texts::settingUnit(setting);
     case Role::HintRole:
@@ -776,71 +865,15 @@ std::optional<sticker::proto::Bytes> StickerConfigViewModel::historyValue() cons
 }
 
 QVariantList StickerConfigViewModel::historyChannels() const {
-    QVariantList rows;
     if (!m_read) {
-        return rows;
+        return {};
     }
-    std::vector<std::uint32_t> selected;
-    if (const auto value = historyValue()) {
-        for (const std::byte b : *value) {
-            if (const auto entry = std::to_integer<std::uint32_t>(b);
-                entry != formats::historyUnusedEntry) {
-                selected.push_back(entry);
-            }
-        }
-    }
+    const std::vector<std::uint32_t> selected = historyEntries(historyValue());
     const bool full = selected.size() >= formats::historyChannelsSize;
     if (m_templateMode) {
-        // Plan 0043 amendment point 9 ("All channels"): a template is written for STICKERs it
-        // has never seen, so every channel of every 1-Wire sensor type is offered on each slot
-        // (an entry names the slot and the channel; types sharing a channel number share it).
-        std::vector<std::uint32_t> offered;
-        for (std::uint32_t slot = 0; slot <= formats::alarmSlotMax; ++slot) {
-            for (const formats::SensorTypeInfo& type : formats::sensorTypes()) {
-                if ((slot == 0) != (type.id == formats::sensorTypeMotherboard)) {
-                    continue;
-                }
-                for (const formats::SensorChannelInfo& channel : type.channels) {
-                    const std::uint32_t entry = (slot << 5U) | channel.channel;
-                    if (std::ranges::find(offered, entry) != offered.end()) {
-                        continue;
-                    }
-                    offered.push_back(entry);
-                    const bool checked = std::ranges::find(selected, entry) != selected.end();
-                    const QString text = slot == 0 ? texts::channelText(type, channel)
-                                                   : QStringLiteral("s%1 · %2 · %3")
-                                                         .arg(slot)
-                                                         .arg(texts::sensorTypeText(type.id))
-                                                         .arg(texts::channelText(type, channel));
-                    rows.append(QVariantMap{{QStringLiteral("entry"), static_cast<int>(entry)},
-                                            {QStringLiteral("text"), text},
-                                            {QStringLiteral("checked"), checked},
-                                            {QStringLiteral("enabled"), checked || !full}});
-                }
-            }
-        }
-        return rows;
+        return templateHistoryRows(selected, full);
     }
-    const formats::SlotTypes types = slotTypes();
-    for (std::uint32_t slot = 0; slot <= formats::alarmSlotMax; ++slot) {
-        const formats::SensorTypeInfo* type = formats::alarmSlotSensorType(slot, types);
-        if (type == nullptr) {
-            continue;
-        }
-        for (const formats::SensorChannelInfo& channel : type->channels) {
-            const std::uint32_t entry = (slot << 5U) | channel.channel;
-            const bool checked = std::ranges::find(selected, entry) != selected.end();
-            const QString text =
-                slot == 0
-                    ? texts::channelText(*type, channel)
-                    : QStringLiteral("s%1 · %2").arg(slot).arg(texts::channelText(*type, channel));
-            rows.append(QVariantMap{{QStringLiteral("entry"), static_cast<int>(entry)},
-                                    {QStringLiteral("text"), text},
-                                    {QStringLiteral("checked"), checked},
-                                    {QStringLiteral("enabled"), checked || !full}});
-        }
-    }
-    return rows;
+    return deviceHistoryRows(slotTypes(), selected, full);
 }
 
 bool StickerConfigViewModel::historyChannelsChanged() const {
@@ -1210,11 +1243,15 @@ bool StickerConfigViewModel::canImport() const { return !m_templateMode && edita
 
 std::vector<formats::DeviceConfig> StickerConfigViewModel::exportDevices() const {
     std::vector<formats::DeviceConfig> devices;
-    if (!m_read || !m_sticker || !m_sticker->serial()) {
+    if (!m_read || !m_sticker) {
+        return devices;
+    }
+    const std::optional<std::uint32_t> serial = m_sticker->serial();
+    if (!serial) {
         return devices;
     }
     formats::DeviceConfig device;
-    device.serial = *m_sticker->serial();
+    device.serial = *serial;
     if (!m_sticker->name().isEmpty()) {
         device.name = m_sticker->name().toStdString();
     }
@@ -1260,10 +1297,14 @@ bool StickerConfigViewModel::exportToFile(const QUrl& url) {
 }
 
 bool StickerConfigViewModel::importFromFile(const QUrl& url) {
-    if (!canImport() || !m_sticker || !m_sticker->serial()) {
+    if (!canImport() || !m_sticker) {
         return false;
     }
-    const std::uint32_t serial = *m_sticker->serial();
+    const std::optional<std::uint32_t> stickerSerial = m_sticker->serial();
+    if (!stickerSerial) {
+        return false;
+    }
+    const std::uint32_t serial = *stickerSerial;
     Result<formats::ConfigFile> file = formats::readConfigFile(files::fsPath(url));
     if (!file) {
         qCInfo(lcGui) << "STICKER config: import failed:" << toQString(idOf(file.error().code));
@@ -1305,7 +1346,7 @@ bool StickerConfigViewModel::importFromFile(const QUrl& url) {
     }
     m_importNotes.clear();
     for (const formats::ConfigNote& note : entry->notes) {
-        if (static_cast<std::size_t>(m_importNotes.size()) >= maxImportNotes) {
+        if (std::cmp_greater_equal(m_importNotes.size(), maxImportNotes)) {
             break;
         }
         m_importNotes.append(utf8(formats::configNoteText(note)));

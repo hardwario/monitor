@@ -44,7 +44,7 @@ struct PageDescriptor {
     // Plan 0042 (ADR-0348): the tab transports that show the page ("jlink", "ble", "remote",
     // "nfc"). Empty = the console transports (every transport but "nfc"). Pages of other
     // transports are not in the rail and cannot be current.
-    QStringList transports{};
+    QStringList transports;
 };
 
 struct SettingsSectionDescriptor {    // a section of the global Settings page (rendered by 0006)

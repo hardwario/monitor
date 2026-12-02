@@ -15,7 +15,6 @@
 #include "gui_test_support.h"
 #include "hex_builder.h"
 #include "http_fixture.h"
-#include "hwio/core/error.h"
 #include "hwio/core/result.h"
 #include "hwio/device/device_session.h"
 #include "hwio/device/operation.h"
@@ -41,6 +40,7 @@
 #include <QUuid>
 #include <QVariantList>
 #include <QVariantMap>
+#include <QtContainerFwd>
 #include <QtEnvironmentVariables>
 
 #include <gtest/gtest.h>
@@ -165,7 +165,7 @@ protected:
                     std::chrono::seconds(20));
         const bool done = started && waitFor([&] { return result.has_value(); });
         QObject::disconnect(connection);
-        if (!done || !result->status) {
+        if (!done || !result.has_value() || !result->status) {
             return {};
         }
         return result->data;
@@ -188,6 +188,10 @@ protected:
         });
     }
 
+    // The local HTTP fixture that serves the prepared firmware.
+    [[nodiscard]] hwio::firmware::test::HttpFixture& http() { return m_http; }
+
+private:
     hwio::firmware::test::HttpFixture m_http;
     std::string m_scenario;
     std::unique_ptr<AppViewModel> m_app;
@@ -224,7 +228,7 @@ TEST_F(StickerJLinkGui, FlashCardOffersThePreparedFirmware) {
     source().setDesignatedChoice(1);
     EXPECT_EQ(source().designatedChoice(), 0);
     // Nothing is downloaded before the card is shown.
-    EXPECT_EQ(m_http.requests(QStringLiteral("/chester/sticker.hex")), 0);
+    EXPECT_EQ(http().requests(QStringLiteral("/chester/sticker.hex")), 0);
     EXPECT_FALSE(flash().canFlash());
     EXPECT_EQ(flash().cannotFlashReason(),
               QStringLiteral("The prepared firmware is not downloaded yet"));
@@ -261,7 +265,7 @@ TEST_F(StickerJLinkGui, FlashWaitsForTheStickerToWake) {
     ASSERT_TRUE(prepared());
     ASSERT_EQ(source().designatedState(), FirmwareSourceViewModel::DesignatedReady)
         << source().designatedError().detail().toStdString();
-    EXPECT_GE(m_http.requests(QStringLiteral("/chester/sticker.hex")), 1);
+    EXPECT_GE(http().requests(QStringLiteral("/chester/sticker.hex")), 1);
     ASSERT_TRUE(flash().canFlash()) << flash().cannotFlashReason().toStdString();
     flash().flash();
     ASSERT_TRUE(waitFor(

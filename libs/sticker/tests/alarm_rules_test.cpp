@@ -80,8 +80,8 @@ TEST(AlarmRules, EmptyAndForeignBlobsAreNoRule) {
     unknownFlags[0] = std::byte{0xFD}; // bit 1 clear
     const auto rule = decodeAlarmRule(unknownFlags);
     ASSERT_TRUE(rule);
-    EXPECT_FALSE(rule->enabled);
-    EXPECT_EQ(encodeAlarmRule(*rule)[0], std::byte{0x01});
+    EXPECT_FALSE(rule.value_or(AlarmRule{}).enabled);
+    EXPECT_EQ(encodeAlarmRule(rule.value_or(AlarmRule{}))[0], std::byte{0x01});
 }
 
 TEST(AlarmRules, FieldNumbers) {
@@ -198,10 +198,12 @@ TEST(HistoryCoverage, CapacityAndSpan) {
 
     const auto coverage = historyCoverage(3, 900);
     ASSERT_TRUE(coverage);
-    EXPECT_EQ(coverage->records, 9360U);
-    EXPECT_EQ(coverage->spanSeconds(), std::uint64_t{(97 * 24 + 12) * 3600});
+    EXPECT_EQ(coverage.value_or(HistoryCoverage{}).records, 9360U);
+    EXPECT_EQ(coverage.value_or(HistoryCoverage{}).spanSeconds(),
+              std::uint64_t{(97 * 24) + 12} * 3600);
     EXPECT_TRUE(historyCoverage(2, 60));
-    EXPECT_EQ(historyCoverage(1, 86400)->spanSeconds(), std::uint64_t{28112} * 86400);
+    EXPECT_EQ(historyCoverage(1, 86400).value_or(HistoryCoverage{}).spanSeconds(),
+              std::uint64_t{28112} * 86400);
     EXPECT_FALSE(historyCoverage(2, 59));
     EXPECT_FALSE(historyCoverage(2, 86401));
     EXPECT_FALSE(historyCoverage(0, 900));
@@ -213,7 +215,8 @@ TEST(HistoryCoverage, SpanLabel) {
     EXPECT_EQ(historySpanLabel(2 * day), (HistorySpanLabel{HistorySpanUnit::Days, 2}));
     EXPECT_EQ(historySpanLabel(20 * day), (HistorySpanLabel{HistorySpanUnit::Days, 20}));
     EXPECT_EQ(historySpanLabel(21 * day), (HistorySpanLabel{HistorySpanUnit::Weeks, 3}));
-    EXPECT_EQ(historySpanLabel(97 * day + day / 2), (HistorySpanLabel{HistorySpanUnit::Months, 3}));
+    EXPECT_EQ(historySpanLabel((97 * day) + (day / 2)),
+              (HistorySpanLabel{HistorySpanUnit::Months, 3}));
     EXPECT_EQ(historySpanLabel(730 * day), (HistorySpanLabel{HistorySpanUnit::Years, 2}));
 }
 

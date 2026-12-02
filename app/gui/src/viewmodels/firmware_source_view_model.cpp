@@ -317,6 +317,9 @@ QVariantList FirmwareSourceViewModel::designatedChoices() const {
         const std::optional<firmware::DesignatedFirmware> firmware =
             i == 0 ? device::designatedFirmwareOf(*designated)
                    : std::optional(designated->expertFirmware[static_cast<std::size_t>(i - 1)]);
+        if (!firmware) {
+            continue; // not reached: count is 0 without the designated firmware
+        }
         const QString name =
             QStringLiteral("%1 %2").arg(toQString(firmware->name), toQString(firmware->version));
         list.append(QVariantMap{

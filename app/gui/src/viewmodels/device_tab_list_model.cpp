@@ -6,6 +6,7 @@
 #include <QByteArray>
 #include <QCoreApplication>
 #include <QHash>
+#include <QLatin1String>
 #include <QModelIndex>
 #include <QObject>
 #include <QQmlEngine>
@@ -13,11 +14,13 @@
 #include <QStringList>
 #include <QStringLiteral>
 #include <QVariant>
+#include <QtContainerFwd>
 #include <QtCore/qttranslation.h>
 
 #include <algorithm>
 #include <cstddef>
 #include <memory>
+#include <utility>
 
 namespace hwio::gui {
 
@@ -111,7 +114,7 @@ int DeviceTabListModel::globalRow(const QString& pageId) const {
 
 QString DeviceTabListModel::globalAt(int row) const {
     const int global = row - count();
-    if (global < 0 || global >= static_cast<int>(m_globals.size())) {
+    if (global < 0 || std::cmp_greater_equal(global, m_globals.size())) {
         return {};
     }
     return m_globals.at(static_cast<std::size_t>(global)).id;

@@ -18,6 +18,7 @@
 #include <QStringList>
 #include <QStringLiteral>
 #include <QUrl>
+#include <QtContainerFwd>
 #include <QtCore/qttranslation.h>
 
 namespace hwio::gui {

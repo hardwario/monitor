@@ -91,7 +91,8 @@ void registerFlashAndSettingsPages(AppViewModel& app) {
             // Qt parent ownership: the tab.
             // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
             return new FlashViewModel(tab, *services, *mode);
-        }});
+        },
+        .transports = {}});
     pages.add(PageDescriptor{.id = SettingsViewModel::pageId,
                              .titleSourceText = QT_TRANSLATE_NOOP("Pages", "Settings"),
                              .icon = QStringLiteral("settings"),
@@ -103,7 +104,8 @@ void registerFlashAndSettingsPages(AppViewModel& app) {
                                  // Qt parent ownership: AppViewModel (contract).
                                  // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
                                  return new SettingsViewModel(app, *services, *app.uiMode(), &app);
-                             }});
+                             },
+                             .transports = {}});
 
     // The sections of the Settings page (the Console section is 0005's, order 20).
     pages.addSettingsSection(

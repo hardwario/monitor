@@ -12,6 +12,7 @@
 #include "wizard/wizard.h"
 #include "wizard/wizard_registry.h"
 
+#include <QLatin1String>
 #include <QLocale>
 #include <QLoggingCategory>
 #include <QObject>
@@ -21,6 +22,7 @@
 #include <QVariant>
 #include <QVariantList>
 #include <QVariantMap>
+#include <QtContainerFwd>
 #include <QtCore/qtmetamacros.h>
 
 #include <algorithm>
@@ -83,11 +85,13 @@ QString StickerAlarmWizard::title() const {
 }
 
 bool StickerAlarmWizard::prepare(const QVariantMap& arguments, DeviceTabViewModel* tab) {
-    StickerConfigViewModel* config = m_form ? m_form()
-                                     : tab != nullptr
-                                         ? qobject_cast<StickerConfigViewModel*>(tab->pageViewModel(
-                                               QString::fromLatin1(StickerConfigViewModel::pageId)))
-                                         : nullptr;
+    StickerConfigViewModel* config = nullptr;
+    if (m_form) {
+        config = m_form();
+    } else if (tab != nullptr) {
+        config = qobject_cast<StickerConfigViewModel*>(
+            tab->pageViewModel(QString::fromLatin1(StickerConfigViewModel::pageId)));
+    }
     if (config == nullptr || !config->hasForm()) {
         return false; // a STICKER tab whose configuration was read (or an open template)
     }
@@ -266,7 +270,8 @@ bool StickerAlarmWizard::canPrimary() const {
         if (info->kind == ChannelKind::Threshold) {
             const auto low = parseNumber(m_low);
             const auto high = parseNumber(m_high);
-            return !(low && high && *high <= *low); // an inverted band blocks (Manager)
+            const bool inverted = low && high && *high <= *low; // an inverted band blocks (Manager)
+            return !inverted;
         }
         return true;
     }
@@ -589,7 +594,7 @@ void StickerAlarmWizard::setSensorSlot(int slot) {
             m_assumed.at(number - 1) = type;
         }
     } else {
-        if (static_cast<std::uint32_t>(slot) == m_slot) {
+        if (std::cmp_equal(slot, m_slot)) {
             return;
         }
         const std::vector<std::uint32_t> available = formats::alarmSlots(slotTypes());
@@ -614,11 +619,11 @@ void StickerAlarmWizard::setSensorSlot(int slot) {
 }
 
 void StickerAlarmWizard::setChannel(int channel) {
-    if (channel < 0 || (m_channel && static_cast<int>(*m_channel) == channel)) {
+    if (channel < 0 || (m_channel && std::cmp_equal(*m_channel, channel))) {
         return;
     }
     for (const formats::SensorChannelInfo* info : targets()) {
-        if (static_cast<int>(info->channel) == channel) {
+        if (std::cmp_equal(info->channel, channel)) {
             m_channel = info->channel;
             coerceMode();
             m_error.clear();

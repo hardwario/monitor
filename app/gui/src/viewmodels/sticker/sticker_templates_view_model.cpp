@@ -20,6 +20,7 @@
 #include <QAbstractListModel>
 #include <QByteArray>
 #include <QHash>
+#include <QLatin1String>
 #include <QLoggingCategory>
 #include <QMetaType>
 #include <QModelIndex>
@@ -33,6 +34,9 @@
 #include <QVariant>
 #include <QVariantList>
 #include <QVariantMap>
+#include <QtContainerFwd>
+#include <QtCore/qtmetamacros.h>
+#include <QtTypes>
 
 #include <algorithm>
 #include <array>
@@ -40,7 +44,6 @@
 #include <cstdint>
 #include <filesystem>
 #include <optional>
-#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -59,7 +62,7 @@ QString utf8(const std::string& text) { return QString::fromStdString(text); }
 QStringList noteTexts(const std::vector<formats::ConfigNote>& notes, std::size_t limit) {
     QStringList texts;
     for (const formats::ConfigNote& note : notes) {
-        if (static_cast<std::size_t>(texts.size()) >= limit) {
+        if (std::cmp_greater_equal(texts.size(), limit)) {
             break;
         }
         texts.append(utf8(formats::configNoteText(note)));
@@ -100,7 +103,7 @@ QVariant StickerTemplateListModel::data(const QModelIndex& index, int role) cons
     case SettingsRole:
         return static_cast<int>(t.config.fieldCount());
     case SectionsRole:
-        return m_owner.sectionsText(t);
+        return StickerTemplatesViewModel::sectionsText(t);
     case CreatedRole:
         return utf8(t.createdAtIso);
     case SourceRole:
@@ -121,11 +124,10 @@ void StickerTemplateListModel::reset() {
 // ---- StickerTemplatesViewModel ------------------------------------------------------------------
 
 StickerTemplatesViewModel::StickerTemplatesViewModel(AppViewModel& app)
-    : QObject(&app), m_app(app) {
     // Qt parent ownership: this view model.
     // NOLINTBEGIN(cppcoreguidelines-owning-memory)
-    m_list = new StickerTemplateListModel(*this);
-    m_editor = new StickerConfigViewModel(this, StickerConfigViewModel::TemplateForm{});
+    : QObject(&app), m_app(app), m_list(new StickerTemplateListModel(*this)),
+      m_editor(new StickerConfigViewModel(this, StickerConfigViewModel::TemplateForm{})) {
     // NOLINTEND(cppcoreguidelines-owning-memory)
     m_editor->setAlarmWizardHost(app.globalWizard(), QString::fromLatin1(alarmWizardId));
     connect(m_editor, &StickerConfigViewModel::changed, this, &StickerTemplatesViewModel::changed);
@@ -177,7 +179,7 @@ bool StickerTemplatesViewModel::full() const {
     return m_templates.size() >= formats::TemplateStore::maxTemplates;
 }
 
-QString StickerTemplatesViewModel::sectionsText(const formats::ConfigTemplate& t) const {
+QString StickerTemplatesViewModel::sectionsText(const formats::ConfigTemplate& t) {
     QStringList names;
     for (const formats::TemplateSection section : formats::templateSections(t.config)) {
         switch (section) {
@@ -276,7 +278,7 @@ QString StickerTemplatesViewModel::nameError(const QString& name, const QString&
     if (trimmed.isEmpty()) {
         return tr("Enter a name.");
     }
-    if (static_cast<std::size_t>(trimmed.size()) > formats::maxTemplateNameLength) {
+    if (std::cmp_greater(trimmed.size(), formats::maxTemplateNameLength)) {
         return tr("The name is too long (at most %1 characters).")
             .arg(formats::maxTemplateNameLength);
     }
@@ -286,11 +288,12 @@ QString StickerTemplatesViewModel::nameError(const QString& name, const QString&
     return {};
 }
 
+// NOLINTNEXTLINE(readability-convert-member-functions-to-static): Q_INVOKABLE, called from QML
 QString StickerTemplatesViewModel::hexError(const QString& hex) const {
     if (hex.trimmed().isEmpty()) {
         return tr("Paste the template's hex string.");
     }
-    if (static_cast<std::size_t>(hex.size()) > formats::maxTemplateHexLength) {
+    if (std::cmp_greater(hex.size(), formats::maxTemplateHexLength)) {
         return tr("The text is too long for a template.");
     }
     if (!formats::templateFromHex(hex.toStdString(), "check", {})) {
@@ -300,7 +303,7 @@ QString StickerTemplatesViewModel::hexError(const QString& hex) const {
     return {};
 }
 
-bool StickerTemplatesViewModel::saveNew(formats::ConfigTemplate t) {
+bool StickerTemplatesViewModel::saveNew(const formats::ConfigTemplate& t) {
     formats::TemplateStore folder = store();
     if (const Status saved = folder.save(t); !saved) {
         setError(saved.error());
@@ -339,7 +342,7 @@ bool StickerTemplatesViewModel::newFromDevice(const QString& name) {
             t.createdAtIso = files::isoNow();
             t.sourceSerial = serial;
             t.config = formats::curateTemplate(*config, formats::allTemplateSections());
-            (void)saveNew(std::move(t));
+            (void)saveNew(t);
         });
     if (submitted) {
         m_reading = true;
@@ -361,7 +364,7 @@ bool StickerTemplatesViewModel::newFromForm(const QString& name) {
     t.createdAtIso = files::isoNow();
     t.sourceSerial = tab->sticker()->serial();
     t.config = formats::curateTemplate(config->formValues(), formats::allTemplateSections());
-    return saveNew(std::move(t));
+    return saveNew(t);
 }
 
 bool StickerTemplatesViewModel::newEmpty(const QString& name) {
@@ -393,7 +396,7 @@ bool StickerTemplatesViewModel::newFromHex(const QString& name, const QString& h
         setError(t.error());
         return false;
     }
-    return saveNew(std::move(*t));
+    return saveNew(*t);
 }
 
 bool StickerTemplatesViewModel::importFile(const QUrl& url, bool replace) {
@@ -420,28 +423,28 @@ bool StickerTemplatesViewModel::importFile(const QUrl& url, bool replace) {
     return true;
 }
 
-bool StickerTemplatesViewModel::rename(const QString& name, const QString& newName) {
-    const QString trimmed = newName.trimmed();
-    if (trimmed == name) {
+bool StickerTemplatesViewModel::rename(const QString& current, const QString& newName) {
+    const QString name = newName.trimmed();
+    if (name == current) {
         return true;
     }
-    std::optional<formats::ConfigTemplate> t = find(name);
-    if (!t || !nameError(trimmed, name).isEmpty()) {
+    std::optional<formats::ConfigTemplate> t = find(current);
+    if (!t || !nameError(name, current).isEmpty()) {
         return false;
     }
-    t->name = trimmed.toStdString();
+    t->name = name.toStdString();
     formats::TemplateStore folder = store();
     if (const Status saved = folder.save(*t); !saved) {
         setError(saved.error());
         return false;
     }
-    if (const Status removed = folder.remove(name.toStdString()); !removed) {
+    if (const Status removed = folder.remove(current.toStdString()); !removed) {
         setError(removed.error());
     }
-    if (m_editing && m_editing->name == name.toStdString()) {
+    if (m_editing && m_editing->name == current.toStdString()) {
         m_editing->name = t->name;
     }
-    m_status = tr("Renamed to “%1”.").arg(trimmed);
+    m_status = tr("Renamed to “%1”.").arg(name);
     refresh();
     return true;
 }
@@ -481,6 +484,7 @@ void StickerTemplatesViewModel::copyHex(const QString& name) {
     m_app.copyToClipboard(hexOf(name), tr("The template's hex string is copied."));
 }
 
+// NOLINTNEXTLINE(readability-convert-member-functions-to-static): Q_INVOKABLE, called from QML
 QString StickerTemplatesViewModel::exportFileName(const QString& name) const {
     QString file;
     for (const QChar c : name.trimmed()) {
@@ -550,7 +554,7 @@ bool StickerTemplatesViewModel::edit(const QString& name) {
 }
 
 bool StickerTemplatesViewModel::saveEdit() {
-    if (!canSaveEdit()) {
+    if (!canSaveEdit() || !m_editing) {
         return false;
     }
     formats::ConfigTemplate t = *m_editing;

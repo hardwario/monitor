@@ -5,7 +5,6 @@
 
 #include "fake_clock.h"
 #include "hwio/core/error.h"
-#include "hwio/hw/jlink/jlink_api.h"
 #include "hwio/hw/jlink/jlink_probe.h"
 #include "hwio/hw/jlink/programmer.h"
 #include "mock_jlink_api.h"

@@ -10,8 +10,9 @@
 
 #include "fake/fake_st25dv.h"
 #include "gui_test_support.h"
-#include "hwio/core/error.h"
+#include "hwio/core/result.h"
 #include "hwio/hw/pcsc/fake_pcsc_api.h"
+#include "hwio/hw/pcsc/pcsc_api.h"
 #include "hwio/sticker/config_schema.h"
 #include "hwio/sticker/formats/template.h"
 #include "hwio/sticker/proto/messages.h"
@@ -41,6 +42,8 @@
 #include "wizard/wizard_view_model.h"
 
 #include <QFile>
+#include <QIODevice>
+#include <QLatin1String>
 #include <QList>
 #include <QObject>
 #include <QPointF>
@@ -51,10 +54,13 @@
 #include <QUrl>
 #include <QVariantList>
 #include <QVariantMap>
+#include <QtContainerFwd>
+#include <QtCore/qnamespace.h>
 
 #include <gtest/gtest.h>
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <functional>
@@ -116,6 +122,11 @@ QUrl fileUrl(const std::filesystem::path& path) {
     return QUrl::fromLocalFile(QString::fromStdU16String(path.u16string()));
 }
 
+// The configuration group of a setting (interval_report has one; a root identity field has none).
+hwio::sticker::proto::ConfigGroup groupOf(const hwio::sticker::Setting& setting) {
+    return setting.group.value_or(hwio::sticker::proto::ConfigGroup{});
+}
+
 class StickerToolsTest : public hwio::gui::test::GuiTest {
 protected:
     void SetUp() override {
@@ -155,7 +166,7 @@ protected:
     DeviceTabViewModel& tab(int index = -1) {
         return index < 0 ? *app().currentTabViewModel() : *app().tabs()->at(index);
     }
-    QString templatesDir() const {
+    [[nodiscard]] QString templatesDir() const {
         return QString::fromStdU16String((root() / "templates").u16string());
     }
 
@@ -210,7 +221,7 @@ protected:
         t.createdAtIso = "2026-12-01T00:00:00Z";
         const hwio::sticker::Setting* report = hwio::sticker::findSetting("interval_report");
         ASSERT_NE(report, nullptr);
-        t.config.set(*report->group, report->field, seconds);
+        t.config.set(groupOf(*report), report->field, seconds);
         hwio::sticker::formats::TemplateStore store(root() / "templates");
         ASSERT_TRUE(store.save(t));
         templates()->refresh();
@@ -220,6 +231,15 @@ protected:
         return section->data(section->index(section->rowOf(QString::fromLatin1(key))), role);
     }
 
+    FakePcscApi& api() { return *m_api; }
+    // The STICKER placed by the last openSticker().
+    FakeSt25dv& sticker() { return *m_sticker; }
+    // The fake options of the next openSticker().
+    void tweakNextSticker(std::function<void(FakeStickerOptions&)> tweak) {
+        m_tweak = std::move(tweak);
+    }
+
+private:
     std::shared_ptr<FakePcscApi> m_api;
     std::unique_ptr<AppViewModel> m_app;
     std::shared_ptr<FakeSt25dv> m_sticker;
@@ -355,16 +375,16 @@ TEST_F(StickerToolsTest, BatchListsEachStickerOnceAndReScanRefreshes) {
     EXPECT_EQ(batch.rows().front().serial, frontDoor);
     EXPECT_EQ(batch.rows().front().name, QStringLiteral("Front door"));
     // The next STICKER: lifted, another placed; no other tab opens.
-    m_api->setTag(picc, nullptr);
+    api().setTag(picc, nullptr);
     hwio::gui::test::spin(800ms);
     EXPECT_EQ(batch.count(), 1);
-    m_api->setTag(picc, makeSticker(backDoor));
+    api().setTag(picc, makeSticker(backDoor));
     ASSERT_TRUE(waitFor([&] { return batch.readCount() == 2; }, readWait));
     EXPECT_EQ(app().tabs()->count(), 1);
     // The first one again: still two rows, the first read twice.
-    m_api->setTag(picc, nullptr);
+    api().setTag(picc, nullptr);
     hwio::gui::test::spin(800ms);
-    m_api->setTag(picc, makeSticker(frontDoor));
+    api().setTag(picc, makeSticker(frontDoor));
     ASSERT_TRUE(waitFor([&] { return batch.rows().front().reads == 2; }, readWait));
     EXPECT_EQ(batch.count(), 2);
     EXPECT_EQ(batch.rows().at(1).state, QStringLiteral("read"));
@@ -459,7 +479,8 @@ TEST_F(StickerToolsTest, TemplatesFromTheStickerFromTheFormEmptyAndFromHex) {
     }
     ASSERT_TRUE(halfHour);
     const hwio::sticker::Setting* report = hwio::sticker::findSetting("interval_report");
-    EXPECT_EQ(std::get<std::uint32_t>(*halfHour->config.find(*report->group, report->field)),
+    const auto halfHourConfig = halfHour.value_or(hwio::sticker::formats::ConfigTemplate{}).config;
+    EXPECT_EQ(std::get<std::uint32_t>(*halfHourConfig.find(groupOf(*report), report->field)),
               1800U);
 
     // From hex: validated as typed.
@@ -733,7 +754,7 @@ TEST_F(StickerToolsTest, W1SlotsReadScanAssignSwapClearAndSaveInOneWrite) {
             std::byte{0x28}, std::byte{0xFF}, std::byte{0x00}, std::byte{0x11},
             std::byte{0x22}, std::byte{0x33}, std::byte{0x44}, static_cast<std::byte>(last)};
     };
-    m_tweak = [&rom](FakeStickerOptions& o) { o.w1Roms = {rom(0xA1), rom(0xB2)}; };
+    tweakNextSticker([&rom](FakeStickerOptions& o) { o.w1Roms = {rom(0xA1), rom(0xB2)}; });
     ASSERT_TRUE(openSticker());
     StickerW1SlotsViewModel& w1 = *tools()->w1();
     ASSERT_TRUE(w1.canRead());
@@ -837,7 +858,7 @@ TEST_F(StickerToolsTest, LrwKeysAreMaskedUntilShownAndExportedOnlyOnRequest) {
 
 TEST_F(StickerToolsTest, ChangeKeyWritesTheKeyFileFirstAndTheNewKeyIsValid) {
     ASSERT_TRUE(openSticker());
-    const std::string before = m_sticker->secretKeyHex();
+    const std::string before = sticker().secretKeyHex();
     ASSERT_TRUE(app().launcher()->start(QStringLiteral("sticker-change-key"), -1));
     auto* wizard = qobject_cast<StickerKeyChangeWizard*>(tab().wizard()->wizard());
     ASSERT_NE(wizard, nullptr);
@@ -854,14 +875,14 @@ TEST_F(StickerToolsTest, ChangeKeyWritesTheKeyFileFirstAndTheNewKeyIsValid) {
         waitFor([&] { return wizard->step() == StickerKeyChangeWizard::Step::Result; }, readWait));
     EXPECT_TRUE(wizard->succeeded()) << wizard->resultText().toStdString();
     EXPECT_EQ(wizard->validKey(), QStringLiteral("new"));
-    EXPECT_NE(m_sticker->secretKeyHex(), before);
+    EXPECT_NE(sticker().secretKeyHex(), before);
     QString row; // the Front door row of the key file
     for (const QString& line : readFile(root() / "keys.csv").split(QLatin1Char('\n'))) {
         if (line.startsWith(QStringLiteral("2162190413,"))) {
             row = line;
         }
     }
-    EXPECT_TRUE(row.contains(QString::fromStdString(m_sticker->secretKeyHex())));
+    EXPECT_TRUE(row.contains(QString::fromStdString(sticker().secretKeyHex())));
     EXPECT_FALSE(row.contains(QString::fromStdString(before))); // committed: no previous key
     tab().wizard()->primary();
     ASSERT_TRUE(waitFor([&] { return !tab().wizard()->isOpen(); }));
@@ -870,7 +891,7 @@ TEST_F(StickerToolsTest, ChangeKeyWritesTheKeyFileFirstAndTheNewKeyIsValid) {
 
 TEST_F(StickerToolsTest, VendorResetWithAReadOnlyKeyFileSendsNothing) {
     ASSERT_TRUE(openSticker());
-    const std::string before = m_sticker->secretKeyHex();
+    const std::string before = sticker().secretKeyHex();
     const QString keysPath = QString::fromStdU16String((root() / "keys.csv").u16string());
     QFile::setPermissions(keysPath, QFile::ReadOwner);
     QFile::setPermissions(QString::fromStdU16String(root().u16string()),
@@ -879,7 +900,7 @@ TEST_F(StickerToolsTest, VendorResetWithAReadOnlyKeyFileSendsNothing) {
     auto* wizard = qobject_cast<StickerKeyChangeWizard*>(tab().wizard()->wizard());
     ASSERT_NE(wizard, nullptr);
     EXPECT_FALSE(wizard->missingVendorKey());
-    const int sent = m_api->transceiveCount();
+    const int sent = api().transceiveCount();
     tab().wizard()->primary();
     tab().wizard()->primary();
     QFile::setPermissions(QString::fromStdU16String(root().u16string()),
@@ -890,21 +911,21 @@ TEST_F(StickerToolsTest, VendorResetWithAReadOnlyKeyFileSendsNothing) {
               QStringLiteral("The new key could not be saved to the key file, so nothing was "
                              "sent to the STICKER."));
     EXPECT_EQ(wizard->validKey(), QStringLiteral("old"));
-    EXPECT_EQ(m_api->transceiveCount(), sent); // nothing went to the tag
-    EXPECT_EQ(m_sticker->secretKeyHex(), before);
+    EXPECT_EQ(api().transceiveCount(), sent); // nothing went to the tag
+    EXPECT_EQ(sticker().secretKeyHex(), before);
     EXPECT_FALSE(tab().isBusy());
 }
 
 TEST_F(StickerToolsTest, KeyChangeWithAnUnknownOutcomeKeepsBothKeysAndGuidesToDeviceInfo) {
-    m_tweak = [](FakeStickerOptions& o) { o.retransmitCache = false; };
+    tweakNextSticker([](FakeStickerOptions& o) { o.retransmitCache = false; });
     ASSERT_TRUE(openSticker());
-    const std::string before = m_sticker->secretKeyHex();
+    const std::string before = sticker().secretKeyHex();
     ASSERT_TRUE(app().launcher()->start(QStringLiteral("sticker-change-key"), -1));
     auto* wizard = qobject_cast<StickerKeyChangeWizard*>(tab().wizard()->wizard());
     ASSERT_NE(wizard, nullptr);
     tab().wizard()->primary();
     // The reply is lost (and not in a retransmit cache): the outcome is unknown.
-    m_sticker->dropReplies(1);
+    sticker().dropReplies(1);
     tab().wizard()->primary();
     ASSERT_TRUE(
         waitFor([&] { return wizard->step() == StickerKeyChangeWizard::Step::Result; }, readWait));
@@ -939,11 +960,11 @@ TEST_F(StickerToolsTest, RawConsoleRefusesLockCommandsWithoutSendingThem) {
     EXPECT_TRUE(debug.lines().back().startsWith(QStringLiteral("< ")))
         << debug.lines().back().toStdString();
     // Lock commands never reach the tag (the fake's frame count).
-    const int sent = m_api->transceiveCount();
+    const int sent = api().transceiveCount();
     for (const char* frame : {"02 22 00", "02 28", "02 2A", "22 22 00"}) {
         EXPECT_FALSE(debug.send(QString::fromLatin1(frame))) << frame;
     }
-    EXPECT_EQ(m_api->transceiveCount(), sent);
+    EXPECT_EQ(api().transceiveCount(), sent);
     EXPECT_TRUE(debug.lines().back().contains(StickerDebugToolsViewModel::lockRefusalText()));
     EXPECT_FALSE(debug.send(QStringLiteral("zz")));
     // Bounded history.
@@ -1005,7 +1026,7 @@ TEST_F(StickerToolsTest, ATemplateAlarmWizardDoesNotBlockTheTabsWizardsTheSetupW
 // ---- amendment point 9: every channel in a template; the device's refusal shown ---------------
 
 TEST_F(StickerToolsTest, TemplateOffersEveryChannelAndApplyShowsTheRefusedSetting) {
-    m_tweak = [](FakeStickerOptions& o) { o.rejectUntypedW1Targets = true; };
+    tweakNextSticker([](FakeStickerOptions& o) { o.rejectUntypedW1Targets = true; });
     ASSERT_TRUE(openSticker());
     saveIntervalTemplate("Probes", 900);
     StickerTemplatesViewModel& t = *templates();
@@ -1078,11 +1099,13 @@ TEST_F(StickerToolsTest, ImportingATemplateOfAnExistingNameAsksFirst) {
     EXPECT_FALSE(t.importFile(fileUrl(file)));
     EXPECT_EQ(asked, QStringLiteral("Office"));
     const hwio::sticker::Setting* report = hwio::sticker::findSetting("interval_report");
-    EXPECT_EQ(std::get<std::uint32_t>(*t.list().front().config.find(*report->group, report->field)),
-              600U);
+    EXPECT_EQ(
+        std::get<std::uint32_t>(*t.list().front().config.find(groupOf(*report), report->field)),
+        600U);
     ASSERT_TRUE(t.importFile(fileUrl(file), true)); // [Replace]
-    EXPECT_EQ(std::get<std::uint32_t>(*t.list().front().config.find(*report->group, report->field)),
-              900U);
+    EXPECT_EQ(
+        std::get<std::uint32_t>(*t.list().front().config.find(groupOf(*report), report->field)),
+        900U);
 }
 
 // ---- merge 2026-12-02: plan 0043 with plan 0042's automatic re-read, shortcuts and guards ----
@@ -1106,13 +1129,13 @@ TEST_F(StickerToolsTest, BatchScanHoldsTheReaderAndTheTabWaitsForItsOwnStickerAf
     ASSERT_TRUE(waitFor([&] { return batch.readCount() == 1; }, readWait));
     EXPECT_FALSE(sticker.hasSession());
     EXPECT_FALSE(sticker.watching()); // held by the scan
-    m_api->setTag(picc, nullptr);
+    api().setTag(picc, nullptr);
     hwio::gui::test::spin(800ms);
-    m_api->setTag(picc, makeSticker(backDoor));
+    api().setTag(picc, makeSticker(backDoor));
     ASSERT_TRUE(waitFor([&] { return batch.readCount() == 2; }, readWait));
-    m_api->setTag(picc, nullptr);
+    api().setTag(picc, nullptr);
     hwio::gui::test::spin(800ms);
-    m_api->setTag(picc, makeSticker(backDoor));
+    api().setTag(picc, makeSticker(backDoor));
     ASSERT_TRUE(waitFor([&] { return batch.rows().at(1).reads == 2; }, readWait));
     EXPECT_FALSE(tabRead);
     EXPECT_FALSE(sticker.hasSession());
@@ -1131,9 +1154,9 @@ TEST_F(StickerToolsTest, BatchScanHoldsTheReaderAndTheTabWaitsForItsOwnStickerAf
 
     // Its own STICKER placed back: read in this tab.
     QObject::disconnect(watch);
-    m_api->setTag(picc, nullptr);
+    api().setTag(picc, nullptr);
     hwio::gui::test::spin(1s);
-    m_api->setTag(picc, makeSticker(frontDoor));
+    api().setTag(picc, makeSticker(frontDoor));
     EXPECT_TRUE(waitFor([&] { return sticker.canRun(); }, readWait));
     EXPECT_EQ(sticker.serial(), std::optional<std::uint32_t>(frontDoor));
     EXPECT_EQ(app().tabs()->count(), 1);
@@ -1143,10 +1166,10 @@ TEST_F(StickerToolsTest, BatchScanHoldsTheReaderAndTheTabWaitsForItsOwnStickerAf
 TEST_F(StickerToolsTest, AnotherTabWatchingTheReaderWaitsWhileTheScanRuns) {
     ASSERT_TRUE(openSticker());
     DeviceTabViewModel* first = &tab(0);
-    m_api->setTag(picc, nullptr);
+    api().setTag(picc, nullptr);
     ASSERT_TRUE(waitFor([&] { return first->sticker()->state() == StickerTabViewModel::Absent; },
                         readWait));
-    m_api->setTag(picc, makeSticker(backDoor));
+    api().setTag(picc, makeSticker(backDoor));
     ASSERT_TRUE(waitFor([&] { return app().tabs()->count() == 2; }, readWait));
     StickerBatchViewModel& batch = *tools(1)->batch();
     ASSERT_TRUE(waitFor([&] { return batch.canStart(); }, readWait));
@@ -1155,9 +1178,9 @@ TEST_F(StickerToolsTest, AnotherTabWatchingTheReaderWaitsWhileTheScanRuns) {
     EXPECT_FALSE(first->sticker()->watching());
     ASSERT_TRUE(waitFor([&] { return batch.readCount() == 1; }, readWait));
     // The first tab's STICKER goes to the scan, not to its tab.
-    m_api->setTag(picc, nullptr);
+    api().setTag(picc, nullptr);
     hwio::gui::test::spin(800ms);
-    m_api->setTag(picc, makeSticker(frontDoor));
+    api().setTag(picc, makeSticker(frontDoor));
     ASSERT_TRUE(waitFor([&] { return batch.readCount() == 2; }, readWait));
     EXPECT_FALSE(first->sticker()->hasSession());
     EXPECT_EQ(app().tabs()->count(), 2);
@@ -1167,9 +1190,9 @@ TEST_F(StickerToolsTest, AnotherTabWatchingTheReaderWaitsWhileTheScanRuns) {
     EXPECT_TRUE(first->sticker()->watching());
     hwio::gui::test::spin(1s);
     EXPECT_FALSE(first->sticker()->hasSession());
-    m_api->setTag(picc, nullptr);
+    api().setTag(picc, nullptr);
     hwio::gui::test::spin(1s);
-    m_api->setTag(picc, makeSticker(frontDoor));
+    api().setTag(picc, makeSticker(frontDoor));
     EXPECT_TRUE(waitFor([&] { return first->sticker()->canRun(); }, readWait));
     EXPECT_EQ(app().tabs()->count(), 2);
 }
@@ -1183,9 +1206,9 @@ TEST_F(StickerToolsTest, RawConsoleHoldsTheReaderAgainstTheAutomaticReRead) {
     ASSERT_TRUE(waitFor([&] { return debug.consoleOpen(); }, readWait));
     EXPECT_TRUE(tab().holdsNfcReader(QString::fromStdString(picc)));
     EXPECT_FALSE(sticker.watching());
-    m_api->setTag(picc, nullptr);
+    api().setTag(picc, nullptr);
     hwio::gui::test::spin(1s);
-    m_api->setTag(picc, makeSticker(frontDoor));
+    api().setTag(picc, makeSticker(frontDoor));
     hwio::gui::test::spin(1s);
     EXPECT_FALSE(sticker.hasSession());
     EXPECT_TRUE(debug.consoleOpen());
@@ -1230,11 +1253,11 @@ TEST_F(StickerToolsTest, PageShortcutsNumberTheToolsPageButNotTheTemplatesPage) 
 
 // Plan 0042 amendment points 5 and 8 cover the 1-Wire slots' unsaved changes (plan 0043 step 6).
 TEST_F(StickerToolsTest, QuitAndChooseAnotherDeviceAskAboutUnsavedW1Slots) {
-    m_tweak = [](FakeStickerOptions& o) {
+    tweakNextSticker([](FakeStickerOptions& o) {
         o.w1Roms = {hwio::sticker::proto::Bytes{std::byte{0x28}, std::byte{0xFF}, std::byte{0x00},
                                                 std::byte{0x11}, std::byte{0x22}, std::byte{0x33},
                                                 std::byte{0x44}, std::byte{0xA1}}};
-    };
+    });
     ASSERT_TRUE(openSticker());
     StickerW1SlotsViewModel& w1 = *tools()->w1();
     w1.read();

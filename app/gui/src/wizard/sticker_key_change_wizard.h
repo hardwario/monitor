@@ -109,7 +109,7 @@ private:
     void onDone(std::uint32_t serial, Result<Outcome> outcome);
     void finish(ValidKey valid, const QString& text, std::optional<Error> error);
     void setTabBusy(bool busy);
-    [[nodiscard]] WizardStep stepOf(Step step) const;
+    [[nodiscard]] static WizardStep stepOf(Step step);
 
     bool m_vendor = false;
     QPointer<StickerKeyFile> m_keys;

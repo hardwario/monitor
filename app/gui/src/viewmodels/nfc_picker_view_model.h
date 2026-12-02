@@ -85,7 +85,7 @@ public:
 
     // The tab: a read runs / ended with `error` (nullopt: it worked or was handed on).
     void setReading(bool reading);
-    void setReadError(std::optional<ErrorInfo> error);
+    void setReadError(const std::optional<ErrorInfo>& error);
     // Re-reads the service (also after another tab changed its reader).
     void update();
     void retranslate();
