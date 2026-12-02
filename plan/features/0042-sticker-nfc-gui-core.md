@@ -122,7 +122,7 @@ None (0041 covers it).
 - [x] 5. Configuration form model + sections + alarm dialog + action bar + unsaved guard.
       *Amended 2026-11-24 (ADR-0411):* "alarm dialog" → alarm **wizard** (wizard class with the Manager alarm-wizard
       steps, run in the tab's wizard view; ViewModel unit tests for its steps and validation).
-- [ ] 6. Translations (en/cs/de/pl/sk), glossary update.
+- [x] 6. Translations (en/cs/de/pl/sk), glossary update. *2026-12-02: cs / de / pl / sk complete, glossary rows added.*
 - [ ] 7. Qt Quick tests (fake NFC scenarios), ViewModel unit tests; screenshots for docs (LFS).
 - [x] 8. User docs: GUI part of "STICKER over NFC". *2026-12-01: en / cs / de / pl / sk; screenshots open.*
 
@@ -388,3 +388,14 @@ Open questions of step 5 (not decided; nothing implemented for them):
 `AppViewModelTest.PagesAndGlobalPages`, `AppViewModelTest.PageModelUpdatesTitlesOnly`,
 `DeviceTabTest.PageViewModelsInRegistryOrder`, `SettingsTest.SectionsInRegistryOrder`, `SettingsTest.SectionsPerMode`
 and `tst_settings.qml` now include the STICKER pages and the STICKER section.
+
+**Translations and docs (2026-12-02)** — `update_translations` found 832 new entries per language (plans 0042, 0043,
+0058 together); all translated in cs / de / pl / sk (`check_translations`: 0 unfinished, catalogs fresh;
+`translation_lint.py` clean). The confirmation word of "Erase everything (factory-blank)" is translated (smazat /
+löschen / wymazać / vymazať, user decision 2026-12-01). `i18n/GLOSSARY.md` has rows for the new STICKER terms
+(template, Scan many, 1-Wire slot, vendor reset, factory-blank, wake window, …). Docs: `sticker-nfc.md` describes the
+Tools page, the STICKER templates page and configuration Export / Import in five languages, its intro no longer says
+history / 1-Wire / LoRaWAN keys / key changes are command-line only; the STICKER pages and their `index.md` entries
+say "Available from HARDWARIO Monitor 2.1"; the UI labels named by the cs / de / pl / sk docs are the catalogs'
+texts. `tst_sticker.qml` `test_footersFitAt960x600` runs in English and Czech. No `%n` plurals were introduced
+(counts are worded as "Count: %1"-style phrases). Screenshots are open.

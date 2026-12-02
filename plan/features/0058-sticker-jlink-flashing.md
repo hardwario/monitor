@@ -401,10 +401,11 @@ Firmware-only erase ≤ 240 KiB; curated parts ≤ 32.
 - [x] C2 Flash card, Stop2 waiting state with countdown, result hint, 1.4 link (docs page section).
 - [x] C3 Maintenance actions by user mode; typed confirmations.
 - [x] C4 NFC tab links (needs 0042): legacy-firmware button, Info-page link, preselection in Connect via J-Link.
-- [ ] C5 Qt Quick tests; translations (cs, de, pl, sk; 0 unfinished); docs page "Updating STICKER firmware" in five
+- [x] C5 Qt Quick tests; translations (cs, de, pl, sk; 0 unfinished); docs page "Updating STICKER firmware" in five
       languages, with the 1.4 → 2.0 checklist. *2026-12-01: the Qt Quick and ViewModel tests and the docs page
       (`docs/<lang>/sticker-firmware.md`, five languages) are done; the UI translations (cs / de / pl / sk catalogs)
-      are open (see "Phase C" and "Docs" in the implementation notes).*
+      are open (see "Phase C" and "Docs" in the implementation notes). 2026-12-02: the UI translations are done
+      (0 unfinished in cs / de / pl / sk); the docs name the translated confirmation word.*
 
 ### Phase D — HIL
 
@@ -735,7 +736,7 @@ count, and a download from github.com would fail the overridden SHA-256).
   tab whose target does not answer or has no RTT.
 - The Connect wizard's Power step keeps its `chester-power` illustration for STICKER (existing code; the power hint
   text is the STICKER's).
-- C5 translations and the docs page; Phase 0 and D.
+- ~~C5 translations and the docs page~~ (done 2026-12-02); Phase 0 and D.
 
 ### Docs (2026-12-01, C5 docs part)
 
@@ -757,3 +758,13 @@ count, and a download from github.com would fail the overridden SHA-256).
   firmware - Monitor has no own function to clear the old NFC records). D20 (JP1 populated on production units,
   cable) stays open; the page names only the connector as the profile's guide does.
 
+**Translations and docs (2026-12-02)** — `update_translations` found 832 new entries per language (plans 0042, 0043,
+0058 together); all translated in cs / de / pl / sk (`check_translations`: 0 unfinished, catalogs fresh;
+`translation_lint.py` clean). The confirmation word of "Erase everything (factory-blank)" is translated (smazat /
+löschen / wymazać / vymazať, user decision 2026-12-01). `i18n/GLOSSARY.md` has rows for the new STICKER terms
+(template, Scan many, 1-Wire slot, vendor reset, factory-blank, wake window, …). Docs: `sticker-nfc.md` describes the
+Tools page, the STICKER templates page and configuration Export / Import in five languages, its intro no longer says
+history / 1-Wire / LoRaWAN keys / key changes are command-line only; the STICKER pages and their `index.md` entries
+say "Available from HARDWARIO Monitor 2.1"; the UI labels named by the cs / de / pl / sk docs are the catalogs'
+texts. `tst_sticker.qml` `test_footersFitAt960x600` runs in English and Czech. No `%n` plurals were introduced
+(counts are worded as "Count: %1"-style phrases). Screenshots are open.

@@ -91,3 +91,23 @@ change a term here should change it in the whole catalog.
 | key file | soubor s klíči | Schlüsseldatei | plik kluczy | súbor s kľúčmi |
 | claim window | okno pro převzetí | Claim-Zeitfenster | okno przejęcia | okno na prevzatie |
 | claim token | token pro převzetí | Claim-Token | token przejęcia | token na prevzatie |
+| template (STICKER configuration, plans 0043 / 0058) | šablona | Vorlage | szablon | šablóna |
+| Apply template | Použít šablonu | Vorlage anwenden | Zastosuj szablon | Použiť šablónu |
+| STICKER templates (page) | Šablony STICKER | STICKER-Vorlagen | Szablony STICKER | Šablóny STICKER |
+| Scan many (batch scan) | Hromadné načtení | Mehrere scannen | Skanuj wiele | Hromadné skenovanie |
+| Tools (STICKER page) / Debug tools | Nástroje / Ladicí nástroje | Werkzeuge / Debug-Werkzeuge | Narzędzia / Narzędzia debugowania | Nástroje / Ladiace nástroje |
+| history (STICKER measurement history) | historie | Verlauf | historia | história |
+| 1-Wire slot | slot 1-Wire | 1-Wire-Slot | slot 1-Wire | slot 1-Wire |
+| bus (1-Wire) | sběrnice | Bus | magistrala | zbernica |
+| LoRaWAN keys | klíče LoRaWAN | LoRaWAN-Schlüssel | klucze LoRaWAN | kľúče LoRaWAN |
+| Change secret key | Změnit tajný klíč | Geheimen Schlüssel ändern | Zmień klucz tajny | Zmeniť tajný kľúč |
+| vendor reset | reset výrobcem | Hersteller-Reset | reset producenta | reset výrobcu |
+| factory-blank | tovární (prázdný) stav | (leerer) Werkszustand | (czysty) stan fabryczny | (prázdny) stav z výroby |
+| erase (confirmation word, typed) | smazat | löschen | wymazać | vymazať |
+| wake window | okno pro probuzení | Aufweck-Zeitfenster | okno na wybudzenie | okno na prebudenie |
+| claim (STICKER) / Re-arm claim | převzetí / Znovu otevřít převzetí | Claim / Claim neu öffnen | przejęcie / Otwórz ponownie przejęcie | prevzatie / Znova otvoriť prevzatie |
+| alarm / threshold | alarm / práh | Alarm / Schwellwert | alarm / próg | alarm / prah |
+| Lift the STICKER and place it back. | Zvedněte STICKER a položte ho zpět. | Heben Sie den STICKER an und legen Sie ihn zurück. | Podnieś STICKER i połóż go z powrotem. | Zdvihnite STICKER a položte ho späť. |
+| Raw NFC console | Přímá konzole NFC | NFC-Rohkonsole | Surowa konsola NFC | Priama konzola NFC |
+| Sample interval / Report interval | Interval měření / Interval odesílání | Messintervall / Berichtsintervall | Interwał próbkowania / Interwał raportowania | Interval merania / Interval odosielania |
+| Save to device / Read from device | Uložit do zařízení / Načíst ze zařízení | Auf Gerät speichern / Vom Gerät lesen | Zapisz w urządzeniu / Odczytaj z urządzenia | Uložiť do zariadenia / Prečítať zo zariadenia |

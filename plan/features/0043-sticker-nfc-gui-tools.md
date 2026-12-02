@@ -104,7 +104,7 @@ Settings: `sticker/templatesDir`. Charts drawn with QtQuick `Shapes` (no new mod
 - [x] 7. LoRaWAN keys.
 - [x] 8. Vendor changes.
 - [x] 9. Debug tools (console, re-arm claim, write claim code).
-- [ ] 10. Translations, Qt Quick tests, docs, screenshots.
+- [ ] 10. Translations, Qt Quick tests, docs, screenshots. *Translations and docs done 2026-12-02; screenshots open.*
 
 ## Tests and verification
 
@@ -303,3 +303,14 @@ Open after the merge: quitting with unsaved edits in the global template editor 
 them without asking — the quit guard covers device tabs only and no decision says whether it should ask; closing the
 templates row keeps the editor's state. Open question 3 (the NFC picker does not show a reader held by a batch scan or
 the raw console as "In use (tab N)") is unchanged.
+
+**Translations and docs (2026-12-02)** — `update_translations` found 832 new entries per language (plans 0042, 0043,
+0058 together); all translated in cs / de / pl / sk (`check_translations`: 0 unfinished, catalogs fresh;
+`translation_lint.py` clean). The confirmation word of "Erase everything (factory-blank)" is translated (smazat /
+löschen / wymazać / vymazať, user decision 2026-12-01). `i18n/GLOSSARY.md` has rows for the new STICKER terms
+(template, Scan many, 1-Wire slot, vendor reset, factory-blank, wake window, …). Docs: `sticker-nfc.md` describes the
+Tools page, the STICKER templates page and configuration Export / Import in five languages, its intro no longer says
+history / 1-Wire / LoRaWAN keys / key changes are command-line only; the STICKER pages and their `index.md` entries
+say "Available from HARDWARIO Monitor 2.1"; the UI labels named by the cs / de / pl / sk docs are the catalogs'
+texts. `tst_sticker.qml` `test_footersFitAt960x600` runs in English and Czech. No `%n` plurals were introduced
+(counts are worded as "Count: %1"-style phrases). Screenshots are open.
