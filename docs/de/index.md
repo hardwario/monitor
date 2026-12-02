@@ -15,8 +15,10 @@ Andere Sprachen: [English](../en/index.md) · [Čeština](../cs/index.md) · [Sl
 4. [Flashen](flashing.md): Anwendungs- und LTE-Firmware, Katalog-IDs, UICR, Löschen, Recover
 5. [Bluetooth LE](bluetooth.md): die Konsole über Bluetooth, Kopplung
 6. [Fernsupport](remote-support.md): die Konsole für den HARDWARIO-Support freigeben, einer Sitzung beitreten
-7. [STICKER über NFC](sticker-nfc.md): STICKER über ein NFC-Lesegerät konfigurieren, die Schlüsseldatei
+7. [STICKER über NFC](sticker-nfc.md): STICKER über ein NFC-Lesegerät konfigurieren, Werkzeuge und Vorlagen, die
+   Schlüsseldatei (verfügbar ab HARDWARIO Monitor 2.1)
 8. [STICKER-Firmware aktualisieren](sticker-firmware.md): STICKER über J-Link flashen, Update von Firmware 1.4
+   (verfügbar ab HARDWARIO Monitor 2.1)
 9. [Fehlerbehebung](troubleshooting.md): häufige Probleme und alle Fehlercodes
 10. [Datenschutz und gespeicherte Daten](privacy.md): Update-Prüfung, Diagnosebericht, wo Daten gespeichert werden
 

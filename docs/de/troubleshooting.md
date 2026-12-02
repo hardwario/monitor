@@ -818,10 +818,7 @@ HARDWARIO Monitor entsperrt einen gegen Auslesen geschützten STM32WL-Chip (eine
 - **Probably:** The tag left the field during a command.
 - **What to do:** Keep it on the reader and try again.
 
-After Monitor restarted the NFC field and the reader then reported no tag, the advice is instead: *If the STICKER is
-still on the reader, unplug the reader and plug it in again, then try again.* On readers that cannot restart the field
-Monitor asks you to lift the STICKER and place it back; if that did not happen in time, the message is *The STICKER
-was not lifted and placed back.* See [STICKER over NFC](sticker-nfc.md#lift-and-replace).
+Hat Monitor das NFC-Feld neu gestartet und meldet das Lesegerät danach keinen Tag, lautet der Rat stattdessen: „If the STICKER is still on the reader, unplug the reader and plug it in again, then try again.“ Bei Lesegeräten, die das Feld nicht neu starten können, fordern Sie die App (in der Geräteleiste des Tabs) oder die Kommandozeile auf, den STICKER anzuheben und zurückzulegen; geschah das nicht rechtzeitig, lautet die Meldung „The STICKER was not lifted and placed back.“ Siehe [STICKER über NFC](sticker-nfc.md#lift-and-replace).
 
 <a id="sticker.no_power"></a>
 #### `sticker.no_power`
@@ -849,9 +846,7 @@ In der Desktop-App bietet die Meldung **Update over J-Link…** (Über J-Link ak
 - **Probably:** The firmware 2.0 is running but did not read the request.
 - **What to do:** Remove the battery, insert it again and place the STICKER back on the reader.
 
-Monitor tells this apart from [`sticker.legacy_firmware`](#sticker.legacy_firmware) by the tag's configuration
-registers, which only firmware 2.0 sets (the details show them); the firmware version stored in the tag's NFC record
-is not used, because it can be stale after a firmware update.
+Monitor unterscheidet diesen Fehler von [`sticker.legacy_firmware`](#sticker.legacy_firmware) anhand der Konfigurationsregister des Tags, die nur die Firmware 2.0 setzt (die Details zeigen sie); die im NFC-Record des Tags gespeicherte Firmware-Version wird nicht verwendet, weil sie nach einem Firmware-Update veraltet sein kann.
 
 <a id="sticker.unsupported_config_version"></a>
 #### `sticker.unsupported_config_version`

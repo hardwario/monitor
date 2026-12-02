@@ -15,9 +15,10 @@ Další jazyky: [English](../en/index.md) · [Deutsch](../de/index.md) · [Slove
 4. [Flashování](flashing.md): aplikační a LTE firmware, ID z katalogu, UICR, mazání, obnovení (recover)
 5. [Bluetooth LE](bluetooth.md): konzole přes Bluetooth, párování
 6. [Vzdálená podpora](remote-support.md): sdílení konzole s podporou HARDWARIO, připojení k relaci
-7. [STICKER přes NFC](sticker-nfc.md): konfigurace STICKER přes čtečku NFC, soubor s klíči
+7. [STICKER přes NFC](sticker-nfc.md): konfigurace STICKER přes čtečku NFC, nástroje a šablony, soubor s klíči
+   (k dispozici od HARDWARIO Monitor 2.1)
 8. [Aktualizace firmwaru STICKER](sticker-firmware.md): nahrání firmwaru do zařízení STICKER přes J-Link, aktualizace
-   z firmwaru 1.4
+   z firmwaru 1.4 (k dispozici od HARDWARIO Monitor 2.1)
 9. [Řešení problémů](troubleshooting.md): časté problémy a všechny kódy chyb
 10. [Soukromí a uložená data](privacy.md): kontrola aktualizací, diagnostická zpráva, kde se ukládají data
 

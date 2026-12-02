@@ -2,6 +2,8 @@
 
 [Dokumentation](index.md) › STICKER-Firmware aktualisieren
 
+> Verfügbar ab HARDWARIO Monitor 2.1.
+
 STICKER hat keinen Bootloader, daher lässt sich seine Firmware weder über NFC noch über Funk aktualisieren. HARDWARIO
 Monitor flasht sie über einen SEGGER J-Link, der am SWD-Anschluss des STICKER angeschlossen ist. Das Flashen behält
 die Seriennummer, die Schlüssel und die Konfiguration des STICKER.
@@ -63,7 +65,7 @@ Das Flashen löscht nur die Flash-Seiten, in die die neue Firmware geschrieben w
 LoRaWAN-Schlüssel und die Konfiguration; HARDWARIO Monitor beschreibt sie beim Flashen nie. Eine Datei mit Daten in
 diesem Bereich wird abgelehnt mit „This file would overwrite the STICKER's identity and settings
 (0x0803C000-0x0803FFFF). Use a STICKER firmware image.“ (Diese Datei würde die Identität und die Einstellungen des
-STICKER überschreiben. Verwenden Sie ein STICKER-Firmware-Image.;
+STICKER überschreiben (0x0803C000-0x0803FFFF). Verwenden Sie ein STICKER-Firmware-Image.;
 [`firmware.out_of_range`](troubleshooting.md#firmware.out_of_range)). Eine Option **Erase the whole chip first**
 (Zuerst den ganzen Chip löschen) gibt es für einen STICKER nicht.
 
@@ -127,14 +129,15 @@ gehen Sie diese Liste durch:
 | Aktion | Funktion | Modus | Fragt zuerst |
 |---|---|---|---|
 | **Reset** | Startet den STICKER neu | jeder Modus | nein |
-| **Erase firmware (keeps identity)** (Firmware löschen, Identität bleibt) | Löscht die Firmware (`0x08000000`–`0x0803BFFF`); die Seriennummer, die Schlüssel und die Konfiguration bleiben erhalten | Advanced, Expert | nein |
-| **Erase everything (factory-blank)…** (Alles löschen, Werkszustand…) | Löscht den ganzen Chip | Expert | ja, mit Eingabe |
+| **Erase firmware (keeps identity)** (Firmware löschen (Identität bleibt)) | Löscht die Firmware (`0x08000000`–`0x0803BFFF`); die Seriennummer, die Schlüssel und die Konfiguration bleiben erhalten | Advanced, Expert | nein |
+| **Erase everything (factory-blank)…** (Alles löschen (Werkszustand)…) | Löscht den ganzen Chip | Expert | ja, mit Eingabe |
 
 **Erase everything (factory-blank)…** versetzt den STICKER in den leeren Werkszustand. Es löscht die
 **Seriennummer**, den **geheimen Schlüssel**, den **Claim-Token**, die **LoRaWAN-Schlüssel**, die **Konfiguration**
 und die **Firmware**. Nur HARDWARIO kann den STICKER erneut provisionieren; das lässt sich nicht rückgängig machen. Die
-Rückfrage verlangt, dass Sie das Wort **erase** eingeben, bevor **Erase everything** (Alles löschen) gedrückt werden
-kann.
+Rückfrage verlangt, dass Sie ein Wort eingeben, bevor **Erase everything** (Alles löschen) gedrückt werden kann: in
+der deutschen App **löschen**, in der englischen App **erase** (in einer anderen Sprache der App das Wort in dieser
+Sprache; die Rückfrage zeigt es).
 
 Einen STICKER mit Ausleseschutz kann HARDWARIO Monitor noch nicht entsperren: Das Entsperren eines STM32WL-Chips wurde
 an echten Chips noch nicht geprüft. Die App bietet **Unlock** (Entsperren) nicht an, und die Kommandozeile bricht mit

@@ -2,6 +2,8 @@
 
 [Dokumentace](index.md) › Aktualizace firmwaru STICKER
 
+> K dispozici od HARDWARIO Monitor 2.1.
+
 STICKER nemá bootloader, proto jeho firmware nelze aktualizovat přes NFC ani přes rádio. HARDWARIO Monitor ho nahrává
 přes SEGGER J-Link připojený ke konektoru SWD zařízení STICKER. Nahrání zachová sériové číslo, klíče a konfiguraci
 zařízení STICKER.
@@ -117,7 +119,8 @@ seznam:
 
 **Smazat vše (tovární stav)…** uvede STICKER do továrního (prázdného) stavu. Smaže **sériové číslo**, **tajný
 klíč**, **token pro převzetí**, **klíče LoRaWAN**, **konfiguraci** a **firmware**. STICKER pak může znovu zprovoznit
-jen HARDWARIO; nelze to vrátit zpět. Dotaz vás požádá o napsání slova **erase**, než půjde stisknout **Smazat vše**.
+jen HARDWARIO; nelze to vrátit zpět. Dotaz vás požádá o napsání slova **smazat**, než půjde stisknout **Smazat vše**
+(v jiném jazyce aplikace je to slovo v tomto jazyce; dotaz ho ukazuje).
 
 STICKER s ochranou proti čtení zatím HARDWARIO Monitor odemknout neumí: odemčení čipu STM32WL nebylo ověřeno na
 skutečných čipech. Aplikace **Odemknout** nenabízí a příkazová řádka skončí chybou

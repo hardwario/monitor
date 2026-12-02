@@ -818,9 +818,9 @@ HARDWARIO Monitor neodemkne čip STM32WL chráněný proti čtení (STICKER nebo
 - **Co dělat:** Nechte ho na čtečce a zkuste to znovu.
 
 Když Monitor restartoval pole NFC a čtečka potom nehlásila žádný tag, rada zní jinak: *Pokud je STICKER stále na
-čtečce, odpojte čtečku, znovu ji připojte a zkuste to znovu.* U čteček, které pole restartovat neumějí, vás Monitor
-požádá, abyste STICKER zvedli a položili zpět; pokud se to nestalo včas, zpráva zní *STICKER nebyl zvednut a položen
-zpět.* Viz [STICKER přes NFC](sticker-nfc.md#lift-and-replace).
+čtečce, odpojte čtečku, znovu ji připojte a zkuste to znovu.* U čteček, které pole restartovat neumějí, vás aplikace
+(v liště zařízení karty) nebo příkazová řádka požádá, abyste STICKER zvedli a položili zpět; pokud se to nestalo včas,
+zpráva zní *STICKER nebyl zvednut a položen zpět.* Viz [STICKER přes NFC](sticker-nfc.md#lift-and-replace).
 
 <a id="sticker.no_power"></a>
 #### `sticker.no_power`

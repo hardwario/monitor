@@ -15,8 +15,10 @@ komunikuje cez sondu SEGGER J-Link a cez Bluetooth LE a HARDWARIO STICKER konfig
 4. [Nahrávanie firmvéru](flashing.md): aplikačný a LTE firmvér, ID z katalógu, UICR, vymazanie, obnovenie
 5. [Bluetooth LE](bluetooth.md): konzola cez Bluetooth, párovanie
 6. [Vzdialená podpora](remote-support.md): zdieľanie konzoly s podporou HARDWARIO, pripojenie k relácii
-7. [STICKER cez NFC](sticker-nfc.md): konfigurácia STICKER cez čítačku NFC, súbor s kľúčmi
+7. [STICKER cez NFC](sticker-nfc.md): konfigurácia STICKER cez čítačku NFC, nástroje a šablóny, súbor s kľúčmi
+   (k dispozícii od HARDWARIO Monitor 2.1)
 8. [Aktualizácia firmvéru STICKER](sticker-firmware.md): nahrávanie STICKER cez J-Link, aktualizácia z firmvéru 1.4
+   (k dispozícii od HARDWARIO Monitor 2.1)
 9. [Riešenie problémov](troubleshooting.md): časté problémy a všetky kódy chýb
 10. [Súkromie a uložené údaje](privacy.md): kontrola aktualizácií, diagnostická správa, kde sú uložené údaje
 

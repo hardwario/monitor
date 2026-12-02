@@ -16,9 +16,10 @@ Inne języki: [Čeština](../cs/index.md) · [Deutsch](../de/index.md) · [Slove
 4. [Wgrywanie firmware](flashing.md): firmware aplikacji i LTE, identyfikatory z katalogu, UICR, kasowanie, recover
 5. [Bluetooth LE](bluetooth.md): konsola przez Bluetooth, parowanie
 6. [Zdalne wsparcie](remote-support.md): udostępnianie konsoli wsparciu HARDWARIO, dołączanie do sesji
-7. [STICKER przez NFC](sticker-nfc.md): konfiguracja STICKER przez czytnik NFC, plik kluczy
+7. [STICKER przez NFC](sticker-nfc.md): konfiguracja STICKER przez czytnik NFC, narzędzia i szablony, plik kluczy
+   (dostępne od HARDWARIO Monitor 2.1)
 8. [Aktualizacja firmware STICKER](sticker-firmware.md): wgrywanie firmware do STICKER przez J-Link, aktualizacja
-   z firmware 1.4
+   z firmware 1.4 (dostępne od HARDWARIO Monitor 2.1)
 9. [Rozwiązywanie problemów](troubleshooting.md): typowe problemy i wszystkie kody błędów
 10. [Prywatność i przechowywane dane](privacy.md): sprawdzanie aktualizacji, raport diagnostyczny, miejsca przechowywania danych
 

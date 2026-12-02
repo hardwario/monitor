@@ -2,6 +2,8 @@
 
 [Dokumentacja](index.md) › Aktualizacja firmware STICKER
 
+> Dostępne od HARDWARIO Monitor 2.1.
+
 STICKER nie ma bootloadera, więc jego firmware nie można zaktualizować przez NFC ani drogą radiową. HARDWARIO Monitor
 wgrywa go przez SEGGER J-Link podłączony do złącza SWD urządzenia STICKER. Wgrywanie zachowuje numer seryjny, klucze i
 konfigurację urządzenia STICKER.
@@ -119,8 +121,8 @@ przez tę listę:
 
 **Wymaż wszystko (stan fabryczny)…** przywraca STICKER do czystego stanu fabrycznego. Wymazuje **numer seryjny**,
 **klucz tajny**, **token przejęcia**, **klucze LoRaWAN**, **konfigurację** i **firmware**. Tylko HARDWARIO może
-ponownie provisionować STICKER; tego nie można cofnąć. Pytanie prosi o wpisanie słowa **erase**, zanim będzie można
-nacisnąć **Wymaż wszystko**.
+ponownie provisionować STICKER; tego nie można cofnąć. Pytanie prosi o wpisanie słowa **wymazać**, zanim będzie można
+nacisnąć **Wymaż wszystko** (w innym języku aplikacji jest to słowo w tym języku; pytanie je pokazuje).
 
 STICKER z ochroną przed odczytem nie może być jeszcze odblokowany przez HARDWARIO Monitor: odblokowanie układu STM32WL
 nie zostało zweryfikowane na prawdziwych układach. Aplikacja nie oferuje **Odblokuj**, a wiersz poleceń kończy się
