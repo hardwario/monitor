@@ -2,6 +2,8 @@
 
 [Documentation](index.md) › Updating STICKER firmware
 
+> Available from HARDWARIO Monitor 2.1.
+
 STICKER has no bootloader, so its firmware cannot be updated over NFC or over the radio. HARDWARIO Monitor flashes it
 over a SEGGER J-Link connected to the STICKER's SWD connector. Flashing keeps the serial number, the keys and the
 configuration of the STICKER.
@@ -117,7 +119,8 @@ list:
 **Erase everything (factory-blank)…** makes the STICKER factory-blank. It erases the **serial number**, the **secret
 key**, the **claim token**, the **LoRaWAN keys**, the **configuration** and the **firmware**. Only HARDWARIO can
 provision the STICKER again; this cannot be undone. The question asks you to type the word **erase** before
-**Erase everything** can be pressed.
+**Erase everything** can be pressed (in another language of the app, the word in that language; the question shows
+it).
 
 A STICKER with read-out protection cannot be unlocked by HARDWARIO Monitor yet: unlocking an STM32WL chip has not
 been verified on real chips. The app does not offer **Unlock**, and the command line stops with

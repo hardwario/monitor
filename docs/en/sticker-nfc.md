@@ -2,15 +2,19 @@
 
 [Documentation](index.md) › STICKER over NFC
 
+> Available from HARDWARIO Monitor 2.1.
+
 HARDWARIO Monitor configures HARDWARIO STICKER through an NFC reader connected to the computer, with the functions
 of the HARDWARIO Manager mobile app. It talks to the STICKER firmware 2.0 over its NFC mailbox. The firmware cannot be
 updated over NFC (STICKER has no bootloader for it); flash it over J-Link: see
 [Updating STICKER firmware](sticker-firmware.md).
 
 - The **desktop app** shows the device info, runs commands and edits the configuration, including the alarms
-  ([In the desktop app](#desktop-app)).
-- The **command line** (`hwio sticker`, `hwio nfc`) also reads the history and handles the 1-Wire slots, the LoRaWAN
-  keys and key changes ([Command line](#command-line)).
+  ([In the desktop app](#desktop-app)). Its **Tools** page reads the history, handles the 1-Wire slots, the LoRaWAN
+  keys and key changes, applies configuration templates and scans many STICKERs one after another ([Tools](#tools),
+  [STICKER templates](#templates)).
+- The **command line** (`hwio sticker`, `hwio nfc`) does the same from a terminal or a script
+  ([Command line](#command-line)).
 - **AI assistants** get read-only MCP tools ([MCP server](mcp.md)).
 
 <a id="nfc-reader"></a>
@@ -68,8 +72,8 @@ tab comes back to that tab.
 ### The STICKER tab
 
 The tab is named after the STICKER (its name from the [key file](#key-file), for example **STICKER · Front door**).
-Its pages are **Info**, **Commands** and **Configuration** (<kbd>Ctrl</kbd>+<kbd>1</kbd>, <kbd>Ctrl</kbd>+<kbd>2</kbd>,
-<kbd>Ctrl</kbd>+<kbd>3</kbd>).
+Its pages are **Info**, **Commands**, **Configuration** and **Tools** (<kbd>Ctrl</kbd>+<kbd>1</kbd> to
+<kbd>Ctrl</kbd>+<kbd>4</kbd>).
 
 The **device bar** at the top shows the reader and the state of the STICKER: **On the reader**, **Reading STICKER…**,
 **Waiting for the STICKER to restart (up to 2 min)…**, **Lift the STICKER and place it back.**
@@ -125,6 +129,10 @@ are in the sections **LoRaWAN**, **Measurement & reporting**, **Sensors**, **His
 - The bar at the bottom shows **No changes** or **Changed settings: N** and **NFC messages to write: N**.
   **Revert to read values** drops the changes. **Save to device** writes only the changed settings; the STICKER
   stores them and restarts. Nothing is sent to the STICKER before **Save to device**.
+- **Export…** saves the configuration read from the STICKER (not the unsaved changes) to a JSON or CSV file in the
+  format of the HARDWARIO Manager app. **Import…** loads such a file into the form (the entry of this STICKER, or the
+  only entry of the file); it changes the form only, so check the changes and press **Save to device**. A file from
+  older firmware is converted, and the page lists what was converted.
 
 <a id="alarms"></a>
 **Alarms** lists the alarm rules of the STICKER (up to 16), each with a switch that turns it on or off, **Edit** and
@@ -139,6 +147,80 @@ Unsaved changes (also an alarm guide that is open) are not lost silently. **Read
 values**, closing the tab, **Choose another device** and quitting HARDWARIO Monitor ask **Discard** or **Stay**
 first. Leaving the **Configuration** page asks only when settings were changed. Switching to another tab or to
 Settings keeps the changes and does not ask.
+
+<a id="tools"></a>
+### Tools
+
+The **Tools** page lists the tools of the STICKER tab. **Scan many**, **History**, **1-Wire slots**, **LoRaWAN keys**
+and **Debug tools** open as pages of their own with **Back**; **Apply template**, **Change secret key** and **Vendor
+reset** open a guide in the tab. A scan or a history download that is running continues when you switch to another
+page or tab.
+
+- **Scan many** reads every STICKER you place on the reader: press **Start scanning**, then place the STICKERs on
+  the reader one after another. Each STICKER is listed once by its serial number (placed again, its row is
+  refreshed), with **Name**, **Firmware** and **Result**; a STICKER that is not in the key file is listed but its
+  configuration cannot be read. With **Apply a template to each STICKER** and a **Template**, each STICKER saves the
+  template and restarts after it was read. **Stop** ends the scan. **Export all…** saves the configurations of the
+  list to a JSON or CSV file; **Clear list** empties it (the list holds at most 1000 STICKERs). While the scan runs,
+  STICKERs placed on the reader do not open tabs.
+- **Apply template** writes a [template](#templates) to the STICKER on the reader in five steps: **Template**
+  (choose it), **Read** (the configuration of the STICKER), **Review** (every setting of the template, **On the
+  STICKER** and in the **Template**, the changed ones first), **Write** and **Result**. **Write to the STICKER**
+  saves the changed settings and the STICKER restarts; when nothing changes, there is nothing to write. When the
+  STICKER refuses a setting, the result names it.
+- **History** reads the measurement history of the STICKER: **Read history** (later **Read again**) reads it page by
+  page with progress; **Cancel** stops and keeps the pages read so far. Reading the whole history can take a few
+  minutes; keep the STICKER on the reader. The page shows a **Summary** (records, interval, oldest and newest
+  record, whether the clock was synchronised), a chart for each recorded value and a table, newest first (at most
+  4000 records). **Export CSV…** saves it.
+- **1-Wire slots** shows the four slots of the 1-Wire sensors: **Read slots** reads them, **Scan the bus** lists the
+  1-Wire devices connected to the STICKER. **To N** assigns a found device to slot N (it leaves another slot it was
+  in), **Clear** empties a slot, **Swap with N** swaps two neighbouring slots. **Save to device** writes the changed
+  slots and the STICKER restarts; **Revert** drops the changes. Unsaved slots are not lost silently: **Back**, **Read
+  slots**, closing the tab, **Choose another device** and quitting HARDWARIO Monitor ask **Discard** or **Stay**
+  first.
+- **LoRaWAN keys** reads the LoRaWAN keys of the STICKER on the reader (**Read keys**) and collects several STICKERs
+  in a list (at most 100; reading a STICKER again replaces its entry). The keys are masked until you press **Show**.
+  **Copy** copies all of them, **Export…** saves them to a JSON, CSV or text file, **Clear list** empties the list.
+  The keys give access to the LoRaWAN traffic of the STICKERs: export or copy them only to hand them to your network
+  server ([key security](#key-file-security)).
+- **Change secret key** gives the STICKER a new secret key; use it when the current key may be known to others.
+- **Vendor reset** wipes everything but the serial number and the vendor token, gives the STICKER a new secret key
+  and restarts it; use it when the secret key is lost or the STICKER goes to a new owner. It needs the vendor token
+  of the STICKER in the key file (`vendor_key`).
+
+  Both guides go **About**, **Confirm**, **Progress** and **Result**. The new key is written to the
+  [key file](#key-file) **before** it is sent; if the file cannot be written, nothing is sent to the STICKER. The
+  result says which key is valid now: the new one, the old one, or not known yet (the key file then keeps both keys;
+  **Read device info** checks the STICKER). While the key is being sent, the guide cannot be cancelled.
+- **Debug tools** are listed only in Expert [mode](getting-started.md#modes). **Re-arm claim** opens the claim window
+  of the STICKER again and **Write claim code** writes a claim code (32 hexadecimal digits); both ask first and the
+  STICKER restarts. **Raw NFC console** (**Open console**) stops the STICKER session and sends raw ISO 15693 frames
+  (**Frame to send**, **Send**); lock commands are refused because they make the tag read-only for ever. **Close
+  console** reads the STICKER again.
+
+<a id="templates"></a>
+### STICKER templates
+
+A template is a part of a STICKER configuration (LoRaWAN basics, intervals, sensors, history, alarms; never keys)
+that you apply to other STICKERs. The files are compatible with the HARDWARIO Manager app. The page **STICKER
+templates** is in the rail (also without a STICKER) and opens like Settings.
+
+- **Folder** shows where the templates are kept; **Change…** chooses another folder, **Default** goes back to the
+  default one (also in **Settings › STICKER**).
+- **New template**: enter a **Name** and choose where the values come from: **From the STICKER** (reads the
+  configuration of the STICKER of an open tab), **From its configuration form** (the values of that tab's
+  **Configuration** page, also those not saved yet), **Empty**, or a **Hex string** shared from the Manager app
+  (**Add from hex**). **Import…** adds a template file; a template of the same name is replaced after you confirm.
+- Each template has **Edit**, **Rename**, **Export…**, **Copy hex** and **Delete** (asks first; the file is deleted
+  from the folder).
+- **Edit** opens the template with the sections of the **Configuration** page. A template carries only the values
+  set in it: empty a number to leave it out; applying the template changes only these settings. Alarms are added and
+  changed with the same guide as on the **Configuration** page. **Save template** stores it, **Revert** drops the
+  changes; **Back** with unsaved changes asks **Discard** or **Stay**.
+- A template from older firmware is converted; the page lists what was converted.
+
+To write a template to STICKERs, use **Apply template** or **Scan many** on the [Tools](#tools) page.
 
 <a id="unknown-sticker"></a>
 ### A STICKER that is not in the key file
@@ -164,7 +246,8 @@ serial,name,secret_key,vendor_key,tags
   section shows **Devices in the key file: N** and the lines it could not use. HARDWARIO Monitor loads the file again
   when it changes on disk; **Load again** does it at once.
 - On the command line give the file with `--keys FILE` or the environment variable `HWIO_STICKER_KEYS`.
-- When Monitor changes a key (`hwio sticker set-key`, `vendor-reset`), it writes the file **before** it sends the
+- When Monitor changes a key (**Change secret key** or **Vendor reset** on the [Tools](#tools) page,
+  `hwio sticker set-key`, `vendor-reset`), it writes the file **before** it sends the
   command: a backup `FILE.bak`, the new key in `secret_key` and the old one in a `previous_secret_key` column. The
   previous key is removed once the STICKER answers with the new key. If the file cannot be written, the command is
   not sent.
@@ -173,6 +256,9 @@ serial,name,secret_key,vendor_key,tags
 **The key file contains secret keys in plain text.** Anyone with the file can configure or reset your devices. Keep
 it on an encrypted disk, do not send it by e-mail, and give it only to people who manage the devices. Monitor never
 writes the keys anywhere else: not into logs, diagnostic reports, `--json` output or the MCP tools.
+
+The same care applies to the files of **LoRaWAN keys** (**Export…**, **Copy**): they contain the LoRaWAN keys in
+plain text. Templates and configuration exports leave the keys out.
 
 <a id="command-line"></a>
 ## Command line
@@ -189,7 +275,7 @@ hwio sticker command sample --keys ~/stickers.csv
 Settings are named `<section>.<name>` as in the STICKER firmware (`hwio sticker config get` lists them). Without
 `--save` the changes stay staged until the next restart; `--save` stores them and the STICKER restarts. Monitor waits
 for it to answer again (up to about two minutes); keep the STICKER on the reader, or lift it and place it back when
-the command line asks for it ([why](#lift-and-replace)).
+the command line or the app asks for it ([why](#lift-and-replace)).
 
 Commands that restart, reset or change keys ask before they run; add `--yes` in scripts. See
 [Command line](cli.md#sticker-over-nfc-hwio-sticker) for every command.
@@ -205,7 +291,7 @@ Commands that restart, reset or change keys ask before they run; add `--yes` in 
 | The STICKER does not respond. | Check the battery; after inserting it, wait a few seconds. |
 | This STICKER runs firmware 1.4 … | [Update the firmware over J-Link](sticker-firmware.md) (**Update over J-Link…** in the app), or use the Manager app on Android. |
 | The STICKER firmware does not answer. | The firmware 2.0 hangs: remove the battery, insert it again and place the STICKER back on the reader. |
-| The STICKER was not lifted and placed back. | Lift the STICKER when the command line asks for it, place it back and try again. |
+| The STICKER was not lifted and placed back. | Lift the STICKER when the app or the command line asks for it, place it back and try again. |
 | The STICKER was moved away from the reader. | Keep it on the reader. If it lay on the reader the whole time, unplug the reader and plug it in again. |
 | The STICKER rejected the command. | The key in the key file is not the device's key. Check that the file is current. |
 | The STICKER did not answer. | Try again; if it repeats, check the key. |

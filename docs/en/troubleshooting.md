@@ -828,8 +828,8 @@ HARDWARIO Monitor does not unlock a read-out protected STM32WL chip (a STICKER, 
 
 After Monitor restarted the NFC field and the reader then reported no tag, the advice is instead: *If the STICKER is
 still on the reader, unplug the reader and plug it in again, then try again.* On readers that cannot restart the field
-Monitor asks you to lift the STICKER and place it back; if that did not happen in time, the message is *The STICKER
-was not lifted and placed back.* See [STICKER over NFC](sticker-nfc.md#lift-and-replace).
+the app (in the tab's device bar) or the command line asks you to lift the STICKER and place it back; if that did not
+happen in time, the message is *The STICKER was not lifted and placed back.* See [STICKER over NFC](sticker-nfc.md#lift-and-replace).
 
 <a id="sticker.no_power"></a>
 #### `sticker.no_power`
