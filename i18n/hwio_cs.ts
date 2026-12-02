@@ -142,6 +142,61 @@
     </message>
 </context>
 <context>
+    <name>AlarmConditionStep</name>
+    <message>
+        <location filename="../app/gui/qml/sticker/config/AlarmConditionStep.qml" line="44"/>
+        <location filename="../app/gui/qml/sticker/config/AlarmConditionStep.qml" line="50"/>
+        <source>Lower limit</source>
+        <translation>Dolní mez</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/config/AlarmConditionStep.qml" line="61"/>
+        <location filename="../app/gui/qml/sticker/config/AlarmConditionStep.qml" line="67"/>
+        <source>Upper limit</source>
+        <translation>Horní mez</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/config/AlarmConditionStep.qml" line="81"/>
+        <location filename="../app/gui/qml/sticker/config/AlarmConditionStep.qml" line="95"/>
+        <source>Active on</source>
+        <translation>Aktivní při</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/config/AlarmConditionStep.qml" line="102"/>
+        <location filename="../app/gui/qml/sticker/config/AlarmConditionStep.qml" line="109"/>
+        <source>Count</source>
+        <translation>Počet</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/config/AlarmConditionStep.qml" line="144"/>
+        <source>s</source>
+        <translation>s</translation>
+    </message>
+</context>
+<context>
+    <name>AlarmSensorStep</name>
+    <message>
+        <location filename="../app/gui/qml/sticker/config/AlarmSensorStep.qml" line="23"/>
+        <location filename="../app/gui/qml/sticker/config/AlarmSensorStep.qml" line="38"/>
+        <source>Sensor</source>
+        <translation>Senzor</translation>
+    </message>
+</context>
+<context>
+    <name>AlarmValueStep</name>
+    <message>
+        <location filename="../app/gui/qml/sticker/config/AlarmValueStep.qml" line="24"/>
+        <location filename="../app/gui/qml/sticker/config/AlarmValueStep.qml" line="41"/>
+        <source>Measured value</source>
+        <translation>Měřená hodnota</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/config/AlarmValueStep.qml" line="61"/>
+        <source>This sensor has no value an alarm can watch.</source>
+        <translation>Tento senzor nemá žádnou hodnotu, kterou by alarm mohl sledovat.</translation>
+    </message>
+</context>
+<context>
     <name>AlreadyRunningDialog</name>
     <message>
         <location filename="../app/gui/qml/AlreadyRunningDialog.qml" line="22"/>
@@ -162,6 +217,39 @@
         <location filename="../app/gui/qml/AlreadyRunningDialog.qml" line="58"/>
         <source>Quit</source>
         <translation>Ukončit</translation>
+    </message>
+</context>
+<context>
+    <name>ApplyTemplateStep</name>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/ApplyTemplateStep.qml" line="28"/>
+        <source>Template: %1</source>
+        <translation>Šablona: %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/ApplyTemplateStep.qml" line="62"/>
+        <source>This template comes from older firmware and was converted:</source>
+        <translation>Tato šablona pochází ze staršího firmwaru a byla převedena:</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/ApplyTemplateStep.qml" line="98"/>
+        <source>Setting</source>
+        <translation>Nastavení</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/ApplyTemplateStep.qml" line="106"/>
+        <source>On the STICKER</source>
+        <translation>V zařízení STICKER</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/ApplyTemplateStep.qml" line="114"/>
+        <source>Template</source>
+        <translation>Šablona</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/ApplyTemplateStep.qml" line="160"/>
+        <source>unchanged</source>
+        <translation>beze změny</translation>
     </message>
 </context>
 <context>
@@ -188,6 +276,99 @@
         <location filename="../app/gui/qml/console/Banners.qml" line="31"/>
         <source>Resume</source>
         <translation>Pokračovat</translation>
+    </message>
+</context>
+<context>
+    <name>BatchTool</name>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="39"/>
+        <source>Start scanning</source>
+        <translation>Spustit načítání</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="46"/>
+        <source>Stop</source>
+        <translation>Zastavit</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="75"/>
+        <source>Apply a template to each STICKER</source>
+        <translation>Použít šablonu na každý STICKER</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="87"/>
+        <source>Template</source>
+        <translation>Šablona</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="95"/>
+        <source>No templates yet: create them on the STICKER templates page.</source>
+        <translation>Zatím žádné šablony: vytvořte je na stránce Šablony STICKER.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="106"/>
+        <source>Each STICKER saves the template and restarts after it was read.</source>
+        <translation>Každý STICKER po načtení uloží šablonu a restartuje se.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="149"/>
+        <source>Serial number</source>
+        <translation>Sériové číslo</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="157"/>
+        <source>Name</source>
+        <translation>Název</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="165"/>
+        <source>Firmware</source>
+        <translation>Firmware</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="173"/>
+        <source>Result</source>
+        <translation>Výsledek</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="234"/>
+        <source>No STICKERs read yet</source>
+        <translation>Zatím nebyl načten žádný STICKER</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="235"/>
+        <source>Start scanning, then place the STICKERs on the reader one after another.</source>
+        <translation>Spusťte načítání a potom pokládejte zařízení STICKER na čtečku jedno po druhém.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="248"/>
+        <source>STICKERs listed: %1 (at most 1000)</source>
+        <translation>Zařízení STICKER v seznamu: %1 (nejvýše 1000)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="256"/>
+        <source>Clear list</source>
+        <translation>Vymazat seznam</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="263"/>
+        <source>Export all…</source>
+        <translation>Exportovat vše…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="275"/>
+        <source>Export the configurations</source>
+        <translation>Export konfigurací</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="277"/>
+        <source>JSON files (*.json)</source>
+        <translation>Soubory JSON (*.json)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="277"/>
+        <source>CSV files (*.csv)</source>
+        <translation>Soubory CSV (*.csv)</translation>
     </message>
 </context>
 <context>
@@ -306,100 +487,105 @@
 <context>
     <name>ChooseDevicePage</name>
     <message>
-        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="57"/>
-        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="66"/>
+        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="65"/>
+        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="74"/>
         <source>Connect via</source>
         <translation>Připojit přes</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="72"/>
+        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="80"/>
         <source>J-Link</source>
         <translation>J-Link</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="83"/>
+        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="92"/>
         <source>Bluetooth</source>
         <translation>Bluetooth</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="98"/>
+        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="105"/>
+        <source>NFC</source>
+        <translation>NFC</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="120"/>
         <source>Join support session…</source>
         <translation>Připojit se k relaci podpory…</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="130"/>
+        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="162"/>
         <source>No J-Link probe found</source>
         <translation>Nenalezen žádný programátor J-Link</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="131"/>
+        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="163"/>
         <source>Connect the J-Link to USB and to the device.</source>
         <translation>Připojte J-Link do USB a k zařízení.</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="132"/>
+        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="164"/>
         <source>Refresh</source>
         <translation>Obnovit</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="148"/>
+        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="180"/>
         <source>J-Link Software found (%1)</source>
         <translation>Software J-Link nalezen (%1)</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="149"/>
+        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="181"/>
         <source>J-Link Software not found</source>
         <translation>Software J-Link nenalezen</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="164"/>
+        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="196"/>
         <source>Is the USB cable connected?</source>
         <translation>Je připojen USB kabel?</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="174"/>
+        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="206"/>
         <source>Guide me</source>
         <translation>Provést mě</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="361"/>
+        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="393"/>
         <source>Not sure how to connect? Guide me</source>
         <translation>Nevíte, jak připojit? Provést mě</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="372"/>
+        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="404"/>
         <source>Flash firmware with a guide</source>
         <translation>Nahrát firmware s průvodcem</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="202"/>
+        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="234"/>
         <source>Choose a device to connect</source>
         <translation>Vyberte zařízení k připojení</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="210"/>
+        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="242"/>
         <source>J-Link probes connected to this computer. The list refreshes automatically.</source>
         <translation>Programátory J-Link připojené k tomuto počítači. Seznam se obnovuje automaticky.</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="247"/>
-        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="266"/>
+        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="279"/>
+        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="298"/>
         <source>Device</source>
         <translation>Zařízení</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="336"/>
+        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="368"/>
         <source>Choose a free probe in the list above.</source>
         <translation>Vyberte v seznamu výše volný programátor.</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="349"/>
+        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="381"/>
         <source>Connect</source>
         <translation>Připojit</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="295"/>
-        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="310"/>
+        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="327"/>
+        <location filename="../app/gui/qml/pages/ChooseDevicePage.qml" line="342"/>
         <source>Chip</source>
         <translation>Čip</translation>
     </message>
@@ -418,14 +604,219 @@
     </message>
 </context>
 <context>
+    <name>CommandsPage</name>
+    <message>
+        <location filename="../app/gui/qml/sticker/CommandsPage.qml" line="105"/>
+        <source>Cancel</source>
+        <translation>Zrušit</translation>
+    </message>
+</context>
+<context>
+    <name>ConfigPage</name>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="91"/>
+        <source>Reading the configuration…</source>
+        <translation>Načítání konfigurace…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="92"/>
+        <source>Saving the configuration to the STICKER…</source>
+        <translation>Ukládání konfigurace do zařízení STICKER…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="109"/>
+        <source>Read from device</source>
+        <translation>Načíst ze zařízení</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="119"/>
+        <source>The file comes from older firmware and was converted:</source>
+        <translation>Soubor pochází ze staršího firmwaru a byl převeden:</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="120"/>
+        <source>Got it</source>
+        <translation>Rozumím</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="137"/>
+        <source>No configuration read yet</source>
+        <translation>Zatím nebyla načtena žádná konfigurace</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="138"/>
+        <source>Place the STICKER on the reader and read its configuration.</source>
+        <translation>Položte STICKER na čtečku a načtěte jeho konfiguraci.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="185"/>
+        <source>Recorded values</source>
+        <translation>Zaznamenávané hodnoty</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="273"/>
+        <source>%1 (deleted)</source>
+        <translation>%1 (smazáno)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="283"/>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="292"/>
+        <source>The slot expects another sensor type now: this alarm is not evaluated.</source>
+        <translation>Slot nyní očekává jiný typ senzoru: tento alarm se nevyhodnocuje.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="304"/>
+        <source>%1 active</source>
+        <translation>%1 aktivní</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="312"/>
+        <source>Edit</source>
+        <translation>Upravit</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="321"/>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="493"/>
+        <source>Delete</source>
+        <translation>Smazat</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="324"/>
+        <source>Delete %1?</source>
+        <translation>Smazat %1?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="335"/>
+        <source>No alarms.</source>
+        <translation>Žádné alarmy.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="341"/>
+        <source>Add alarm</source>
+        <translation>Přidat alarm</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="418"/>
+        <source>Export…</source>
+        <translation>Exportovat…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="420"/>
+        <source>Writes the configuration read from the STICKER to a file (without the LoRaWAN keys).</source>
+        <translation>Zapíše konfiguraci načtenou ze zařízení STICKER do souboru (bez klíčů LoRaWAN).</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="430"/>
+        <source>Import…</source>
+        <translation>Importovat…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="432"/>
+        <source>Fills the form from a configuration file; nothing is sent until “Save to device”.</source>
+        <translation>Vyplní formulář z konfiguračního souboru; nic se neodešle až do „Uložit do zařízení“.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="438"/>
+        <source>Revert to read values</source>
+        <translation>Vrátit načtené hodnoty</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="446"/>
+        <source>Save to device</source>
+        <translation>Uložit do zařízení</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="448"/>
+        <source>Writes the changed settings; the STICKER restarts.</source>
+        <translation>Zapíše změněná nastavení; STICKER se restartuje.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="457"/>
+        <source>Export the configuration</source>
+        <translation>Export konfigurace</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="459"/>
+        <source>JSON files (*.json)</source>
+        <translation>Soubory JSON (*.json)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="459"/>
+        <source>CSV files (*.csv)</source>
+        <translation>Soubory CSV (*.csv)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="466"/>
+        <source>Import a configuration</source>
+        <translation>Import konfigurace</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="468"/>
+        <source>Configuration files (*.json *.csv)</source>
+        <translation>Konfigurační soubory (*.json *.csv)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="468"/>
+        <source>All files (*)</source>
+        <translation>Všechny soubory (*)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="476"/>
+        <source>Discard the changes?</source>
+        <translation>Zahodit změny?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="477"/>
+        <source>Discard</source>
+        <translation>Zahodit</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="478"/>
+        <source>Stay</source>
+        <translation>Zůstat</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/ConfigPage.qml" line="492"/>
+        <source>The alarm is removed from the configuration; the STICKER keeps it until “Save to device”.</source>
+        <translation>Alarm se odstraní z konfigurace; STICKER si ho ponechá až do „Uložit do zařízení“.</translation>
+    </message>
+</context>
+<context>
+    <name>ConfigSection</name>
+    <message>
+        <location filename="../app/gui/qml/sticker/config/ConfigSection.qml" line="92"/>
+        <source>On the device: %1</source>
+        <translation>V zařízení: %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/config/ConfigSection.qml" line="157"/>
+        <source>Hide</source>
+        <translation>Skrýt</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/config/ConfigSection.qml" line="157"/>
+        <source>Show</source>
+        <translation>Zobrazit</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/config/ConfigSection.qml" line="158"/>
+        <source>Shows the key on this page</source>
+        <translation>Zobrazí klíč na této stránce</translation>
+    </message>
+</context>
+<context>
     <name>ConfirmDialog</name>
     <message>
-        <location filename="../app/gui/qml/components/ConfirmDialog.qml" line="18"/>
+        <location filename="../app/gui/qml/components/ConfirmDialog.qml" line="20"/>
         <source>OK</source>
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/components/ConfirmDialog.qml" line="19"/>
+        <location filename="../app/gui/qml/components/ConfirmDialog.qml" line="21"/>
         <source>Cancel</source>
         <translation>Zrušit</translation>
     </message>
@@ -935,70 +1326,186 @@
     </message>
 </context>
 <context>
+    <name>DebugTool</name>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/DebugTool.qml" line="44"/>
+        <source>Claim</source>
+        <translation>Převzetí</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/DebugTool.qml" line="52"/>
+        <location filename="../app/gui/qml/sticker/tools/DebugTool.qml" line="219"/>
+        <source>Re-arm claim</source>
+        <translation>Znovu otevřít převzetí</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/DebugTool.qml" line="67"/>
+        <source>Claim code (32 hexadecimal digits)</source>
+        <translation>Kód pro převzetí (32 šestnáctkových číslic)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/DebugTool.qml" line="68"/>
+        <source>Claim code</source>
+        <translation>Kód pro převzetí</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/DebugTool.qml" line="73"/>
+        <location filename="../app/gui/qml/sticker/tools/DebugTool.qml" line="219"/>
+        <source>Write claim code</source>
+        <translation>Zapsat kód pro převzetí</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/DebugTool.qml" line="98"/>
+        <source>Opening the claim window…</source>
+        <translation>Otevírání okna pro převzetí…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/DebugTool.qml" line="112"/>
+        <source>Raw NFC console</source>
+        <translation>Přímá konzole NFC</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/DebugTool.qml" line="130"/>
+        <source>Open console</source>
+        <translation>Otevřít konzoli</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/DebugTool.qml" line="131"/>
+        <source>Stops the STICKER session and sends raw ISO 15693 frames.</source>
+        <translation>Ukončí relaci se zařízením STICKER a odesílá přímé rámce ISO 15693.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/DebugTool.qml" line="138"/>
+        <source>Close console</source>
+        <translation>Zavřít konzoli</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/DebugTool.qml" line="186"/>
+        <source>A frame in hex (flags command [mfg] params, no CRC), e.g. 02 AD 02 02, or &quot;cycle&quot;</source>
+        <translation>Rámec v šestnáctkovém zápisu (flags command [mfg] params, bez CRC), např. 02 AD 02 02, nebo &quot;cycle&quot;</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/DebugTool.qml" line="187"/>
+        <source>Frame to send</source>
+        <translation>Rámec k odeslání</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/DebugTool.qml" line="197"/>
+        <source>Send</source>
+        <translation>Odeslat</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/DebugTool.qml" line="207"/>
+        <source>Clear</source>
+        <translation>Vymazat</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/DebugTool.qml" line="217"/>
+        <source>Re-arm the claim?</source>
+        <translation>Znovu otevřít převzetí?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/DebugTool.qml" line="217"/>
+        <source>Write the claim code?</source>
+        <translation>Zapsat kód pro převzetí?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/DebugTool.qml" line="218"/>
+        <source>The claim window of the STICKER opens again (anyone with the claim code can claim it) and the STICKER restarts.</source>
+        <translation>Okno pro převzetí zařízení STICKER se znovu otevře (kdokoli s kódem pro převzetí ho může převzít) a STICKER se restartuje.</translation>
+    </message>
+</context>
+<context>
     <name>DeviceBar</name>
     <message>
-        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="42"/>
+        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="46"/>
         <source>Choose device</source>
         <translation>Vyberte zařízení</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="58"/>
+        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="62"/>
+        <source>NFC reader %1</source>
+        <translation>Čtečka NFC %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="63"/>
         <source>Bluetooth device %1</source>
         <translation>Zařízení Bluetooth %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="59"/>
+        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="64"/>
         <source>Probe %1</source>
         <translation>Programátor %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="71"/>
+        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="76"/>
         <source>Probe</source>
         <translation>Programátor</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="147"/>
+        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="154"/>
+        <source>Read again</source>
+        <translation>Načíst znovu</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="170"/>
         <source>Choose another probe</source>
         <translation>Vybrat jiný programátor</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="147"/>
+        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="245"/>
+        <source>Discard the changes?</source>
+        <translation>Zahodit změny?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="246"/>
+        <source>Discard</source>
+        <translation>Zahodit</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="247"/>
+        <source>Stay</source>
+        <translation>Zůstat</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="162"/>
+        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="170"/>
         <source>Choose another device</source>
         <translation>Vybrat jiné zařízení</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="175"/>
+        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="198"/>
         <source>Connect</source>
         <translation>Připojit</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="156"/>
-        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="176"/>
+        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="179"/>
+        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="199"/>
         <source>Cancel</source>
         <translation>Zrušit</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="177"/>
+        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="200"/>
         <source>Leave session</source>
         <translation>Opustit relaci</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="178"/>
+        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="201"/>
         <source>Disconnect</source>
         <translation>Odpojit</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="157"/>
+        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="180"/>
         <source>Cancel the AI operation</source>
         <translation>Zrušit operaci AI</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="178"/>
+        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="201"/>
         <source>Join again</source>
         <translation>Připojit se znovu</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="201"/>
+        <location filename="../app/gui/qml/shell/DeviceBar.qml" line="224"/>
         <source>Advanced</source>
         <translation>Pokročilé</translation>
     </message>
@@ -1054,32 +1561,32 @@
         <translation>Karty zařízení</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/shell/DeviceTabBar.qml" line="203"/>
+        <location filename="../app/gui/qml/shell/DeviceTabBar.qml" line="206"/>
         <source>Close tab</source>
         <translation>Zavřít kartu</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/shell/DeviceTabBar.qml" line="177"/>
+        <location filename="../app/gui/qml/shell/DeviceTabBar.qml" line="180"/>
         <source>AI</source>
         <translation>AI</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/shell/DeviceTabBar.qml" line="50"/>
+        <location filename="../app/gui/qml/shell/DeviceTabBar.qml" line="52"/>
         <source>Wizard: %1</source>
         <translation>Průvodce: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/shell/DeviceTabBar.qml" line="190"/>
+        <location filename="../app/gui/qml/shell/DeviceTabBar.qml" line="193"/>
         <source>Opened by %1</source>
         <translation>Otevřel(a) %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/shell/DeviceTabBar.qml" line="226"/>
+        <location filename="../app/gui/qml/shell/DeviceTabBar.qml" line="229"/>
         <source>New device</source>
         <translation>Nové zařízení</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/shell/DeviceTabBar.qml" line="242"/>
+        <location filename="../app/gui/qml/shell/DeviceTabBar.qml" line="245"/>
         <source>At most %1 devices can be open.</source>
         <translation>Otevřít lze nejvýše %1 zařízení.</translation>
     </message>
@@ -1256,22 +1763,22 @@
         <translation>Provést mě</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/pages/FlashPage.qml" line="186"/>
+        <location filename="../app/gui/qml/pages/FlashPage.qml" line="190"/>
         <source>LTE firmware update</source>
         <translation>Aktualizace firmwaru LTE</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/pages/FlashPage.qml" line="191"/>
+        <location filename="../app/gui/qml/pages/FlashPage.qml" line="195"/>
         <source>Updating the LTE MCU needs the J-Link moved between the APP and LTE connectors. The guide stops the application, updates the LTE MCU and puts the application back.</source>
         <translation>Aktualizace LTE MCU vyžaduje přepojit J-Link mezi konektory APP a LTE. Průvodce zastaví aplikaci, aktualizuje LTE MCU a vrátí aplikaci zpět.</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/pages/FlashPage.qml" line="199"/>
+        <location filename="../app/gui/qml/pages/FlashPage.qml" line="203"/>
         <source>Update LTE firmware…</source>
         <translation>Aktualizovat firmware LTE…</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/pages/FlashPage.qml" line="246"/>
+        <location filename="../app/gui/qml/pages/FlashPage.qml" line="250"/>
         <source>Choose a firmware file</source>
         <translation>Vyberte soubor s firmwarem</translation>
     </message>
@@ -1336,6 +1843,19 @@
     </message>
 </context>
 <context>
+    <name>HistoryChart</name>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/HistoryChart.qml" line="29"/>
+        <source>%1: from %2 to %3, last %4</source>
+        <translation>%1: od %2 do %3, poslední %4</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/HistoryChart.qml" line="52"/>
+        <source>Last: %1</source>
+        <translation>Poslední: %1</translation>
+    </message>
+</context>
+<context>
     <name>HistoryPopup</name>
     <message>
         <location filename="../app/gui/qml/console/HistoryPopup.qml" line="50"/>
@@ -1356,6 +1876,102 @@
         <location filename="../app/gui/qml/console/HistoryPopup.qml" line="113"/>
         <source>No matching commands</source>
         <translation>Žádné odpovídající příkazy</translation>
+    </message>
+</context>
+<context>
+    <name>HistoryTool</name>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/HistoryTool.qml" line="45"/>
+        <source>Read again</source>
+        <translation>Načíst znovu</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/HistoryTool.qml" line="45"/>
+        <source>Read history</source>
+        <translation>Načíst historii</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/HistoryTool.qml" line="61"/>
+        <source>Export CSV…</source>
+        <translation>Exportovat CSV…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/HistoryTool.qml" line="103"/>
+        <source>Cancel</source>
+        <translation>Zrušit</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/HistoryTool.qml" line="128"/>
+        <source>No history read yet</source>
+        <translation>Zatím nebyla načtena žádná historie</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/HistoryTool.qml" line="129"/>
+        <source>Reading the whole history can take a few minutes; keep the STICKER on the reader.</source>
+        <translation>Načtení celé historie může trvat několik minut; nechte STICKER na čtečce.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/HistoryTool.qml" line="137"/>
+        <source>Summary</source>
+        <translation>Souhrn</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/HistoryTool.qml" line="217"/>
+        <source>Time</source>
+        <translation>Čas</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/HistoryTool.qml" line="283"/>
+        <source>Export the history</source>
+        <translation>Export historie</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/HistoryTool.qml" line="285"/>
+        <source>CSV files (*.csv)</source>
+        <translation>Soubory CSV (*.csv)</translation>
+    </message>
+</context>
+<context>
+    <name>InfoPage</name>
+    <message>
+        <location filename="../app/gui/qml/sticker/InfoPage.qml" line="105"/>
+        <source>STICKER</source>
+        <translation>STICKER</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/InfoPage.qml" line="160"/>
+        <source>Update firmware over J-Link…</source>
+        <translation>Aktualizovat firmware přes J-Link…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/InfoPage.qml" line="172"/>
+        <source>Read again</source>
+        <translation>Načíst znovu</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/InfoPage.qml" line="181"/>
+        <source>Radio</source>
+        <translation>Rádio</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/InfoPage.qml" line="186"/>
+        <source>Not read yet.</source>
+        <translation>Zatím nenačteno.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/InfoPage.qml" line="199"/>
+        <source>Sensors</source>
+        <translation>Senzory</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/InfoPage.qml" line="206"/>
+        <source>Measure now reads every sensor and also transmits the values over LoRaWAN.</source>
+        <translation>Změřit teď přečte všechny senzory a hodnoty také odešle přes LoRaWAN.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/InfoPage.qml" line="234"/>
+        <source>Measure now</source>
+        <translation>Změřit teď</translation>
     </message>
 </context>
 <context>
@@ -1479,6 +2095,29 @@
     </message>
 </context>
 <context>
+    <name>KeyChangeStep</name>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/KeyChangeStep.qml" line="40"/>
+        <source>Key file: %1</source>
+        <translation>Soubor s klíči: %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/KeyChangeStep.qml" line="88"/>
+        <source>Valid now: the new key (in the key file).</source>
+        <translation>Nyní platí: nový klíč (v souboru s klíči).</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/KeyChangeStep.qml" line="89"/>
+        <source>Valid now: the old key (in the key file).</source>
+        <translation>Nyní platí: starý klíč (v souboru s klíči).</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/KeyChangeStep.qml" line="90"/>
+        <source>Valid now: not known yet; the key file keeps both keys.</source>
+        <translation>Nyní platí: zatím neznámo; soubor s klíči uchovává oba klíče.</translation>
+    </message>
+</context>
+<context>
     <name>KindCards</name>
     <message>
         <location filename="../app/gui/qml/flash/KindCards.qml" line="19"/>
@@ -1499,6 +2138,79 @@
         <location filename="../app/gui/qml/flash/KindCards.qml" line="195"/>
         <source>How to install ↗</source>
         <translation>Jak nainstalovat ↗</translation>
+    </message>
+</context>
+<context>
+    <name>LrwKeysTool</name>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/LrwKeysTool.qml" line="43"/>
+        <source>Read keys</source>
+        <translation>Načíst klíče</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/LrwKeysTool.qml" line="61"/>
+        <source>Copy</source>
+        <translation>Kopírovat</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/LrwKeysTool.qml" line="68"/>
+        <source>Export…</source>
+        <translation>Exportovat…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/LrwKeysTool.qml" line="79"/>
+        <source>Clear list</source>
+        <translation>Vymazat seznam</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/LrwKeysTool.qml" line="87"/>
+        <source>The keys give access to the STICKERs&apos; LoRaWAN traffic: export or copy them only to hand them to your network server.</source>
+        <translation>Klíče dávají přístup ke komunikaci LoRaWAN zařízení STICKER: exportujte nebo kopírujte je jen proto, abyste je předali svému síťovému serveru.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/LrwKeysTool.qml" line="104"/>
+        <source>No keys read yet</source>
+        <translation>Zatím nebyly načteny žádné klíče</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/LrwKeysTool.qml" line="105"/>
+        <source>Place a STICKER on the reader and read its keys; read several to collect them in the list.</source>
+        <translation>Položte STICKER na čtečku a načtěte jeho klíče; načtěte jich víc, abyste je shromáždili v seznamu.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/LrwKeysTool.qml" line="118"/>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/LrwKeysTool.qml" line="153"/>
+        <source>Hide</source>
+        <translation>Skrýt</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/LrwKeysTool.qml" line="153"/>
+        <source>Show</source>
+        <translation>Zobrazit</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/LrwKeysTool.qml" line="166"/>
+        <source>Export the LoRaWAN keys</source>
+        <translation>Export klíčů LoRaWAN</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/LrwKeysTool.qml" line="168"/>
+        <source>JSON files (*.json)</source>
+        <translation>Soubory JSON (*.json)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/LrwKeysTool.qml" line="168"/>
+        <source>CSV files (*.csv)</source>
+        <translation>Soubory CSV (*.csv)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/LrwKeysTool.qml" line="168"/>
+        <source>Text files (*.txt)</source>
+        <translation>Textové soubory (*.txt)</translation>
     </message>
 </context>
 <context>
@@ -1542,28 +2254,46 @@
         <translation>HARDWARIO Monitor</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/Main.qml" line="195"/>
+        <location filename="../app/gui/qml/Main.qml" line="237"/>
         <source>Close the tab?</source>
         <translation>Zavřít kartu?</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/Main.qml" line="196"/>
+        <location filename="../app/gui/qml/Main.qml" line="238"/>
         <source>Cancel and close</source>
         <translation>Zrušit a zavřít</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/Main.qml" line="197"/>
-        <location filename="../app/gui/qml/Main.qml" line="207"/>
+        <location filename="../app/gui/qml/Main.qml" line="239"/>
+        <location filename="../app/gui/qml/Main.qml" line="263"/>
         <source>Keep running</source>
         <translation>Pokračovat</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/Main.qml" line="205"/>
+        <location filename="../app/gui/qml/Main.qml" line="251"/>
+        <source>Discard the changes?</source>
+        <translation>Zahodit změny?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/Main.qml" line="252"/>
+        <location filename="../app/gui/qml/Main.qml" line="274"/>
+        <source>Discard</source>
+        <translation>Zahodit</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/Main.qml" line="253"/>
+        <location filename="../app/gui/qml/Main.qml" line="275"/>
+        <source>Stay</source>
+        <translation>Zůstat</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/Main.qml" line="261"/>
+        <location filename="../app/gui/qml/Main.qml" line="273"/>
         <source>Quit HARDWARIO Monitor?</source>
         <translation>Ukončit HARDWARIO Monitor?</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/Main.qml" line="206"/>
+        <location filename="../app/gui/qml/Main.qml" line="262"/>
         <source>Cancel and quit</source>
         <translation>Zrušit a ukončit</translation>
     </message>
@@ -1571,37 +2301,37 @@
 <context>
     <name>MaintenanceSection</name>
     <message>
-        <location filename="../app/gui/qml/flash/MaintenanceSection.qml" line="39"/>
+        <location filename="../app/gui/qml/flash/MaintenanceSection.qml" line="42"/>
         <source>Collapse</source>
         <translation>Sbalit</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/MaintenanceSection.qml" line="39"/>
+        <location filename="../app/gui/qml/flash/MaintenanceSection.qml" line="42"/>
         <source>Expand</source>
         <translation>Rozbalit</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/MaintenanceSection.qml" line="76"/>
+        <location filename="../app/gui/qml/flash/MaintenanceSection.qml" line="79"/>
         <source>MCU</source>
         <translation>MCU</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/MaintenanceSection.qml" line="106"/>
+        <location filename="../app/gui/qml/flash/MaintenanceSection.qml" line="109"/>
         <source>Reset</source>
         <translation>Reset</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/MaintenanceSection.qml" line="114"/>
+        <location filename="../app/gui/qml/flash/MaintenanceSection.qml" line="117"/>
         <source>Reset and halt</source>
         <translation>Reset a zastavit</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/MaintenanceSection.qml" line="122"/>
+        <location filename="../app/gui/qml/flash/MaintenanceSection.qml" line="125"/>
         <source>Erase application</source>
         <translation>Smazat aplikaci</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/MaintenanceSection.qml" line="123"/>
+        <location filename="../app/gui/qml/flash/MaintenanceSection.qml" line="127"/>
         <source>Erases the firmware only; the UICR configuration and the Product Information Block are kept.</source>
         <translation>Smaže jen firmware; konfigurace UICR a blok informací o produktu (PIB) zůstanou zachovány.</translation>
     </message>
@@ -1847,24 +2577,82 @@
 <context>
     <name>NavRail</name>
     <message>
-        <location filename="../app/gui/qml/shell/NavRail.qml" line="26"/>
+        <location filename="../app/gui/qml/shell/NavRail.qml" line="28"/>
         <source>Pages</source>
         <translation>Stránky</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/shell/NavRail.qml" line="55"/>
+        <location filename="../app/gui/qml/shell/NavRail.qml" line="57"/>
         <source>Busy</source>
         <translation>Probíhá operace</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/shell/NavRail.qml" line="124"/>
+        <location filename="../app/gui/qml/shell/NavRail.qml" line="126"/>
         <source>Wizard</source>
         <translation>Průvodce</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/shell/NavRail.qml" line="186"/>
+        <location filename="../app/gui/qml/shell/NavRail.qml" line="191"/>
         <source>Help</source>
         <translation>Nápověda</translation>
+    </message>
+</context>
+<context>
+    <name>NfcReaderList</name>
+    <message>
+        <location filename="../app/gui/qml/shell/NfcReaderList.qml" line="33"/>
+        <source>No NFC reader</source>
+        <translation>Žádná čtečka NFC</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/shell/NfcReaderList.qml" line="34"/>
+        <source>No NFC reader. Connect one; on Linux install pcscd and libccid, then re-plug it.</source>
+        <translation>Žádná čtečka NFC. Připojte ji; v Linuxu nainstalujte pcscd a libccid a potom ji odpojte a znovu připojte.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/shell/NfcReaderList.qml" line="35"/>
+        <source>Run checks</source>
+        <translation>Spustit kontroly</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/shell/NfcReaderList.qml" line="42"/>
+        <source>Refresh</source>
+        <translation>Obnovit</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/shell/NfcReaderList.qml" line="70"/>
+        <source>Read a STICKER</source>
+        <translation>Načíst STICKER</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/shell/NfcReaderList.qml" line="78"/>
+        <source>NFC readers connected to this computer. The list refreshes automatically.</source>
+        <translation>Čtečky NFC připojené k tomuto počítači. Seznam se obnovuje sám.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/shell/NfcReaderList.qml" line="101"/>
+        <source>NFC readers</source>
+        <translation>Čtečky NFC</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/shell/NfcReaderList.qml" line="170"/>
+        <source>In use (tab %1)</source>
+        <translation>Používá se (karta %1)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/shell/NfcReaderList.qml" line="171"/>
+        <source>Tag present</source>
+        <translation>Tag přítomen</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/shell/NfcReaderList.qml" line="171"/>
+        <source>No tag</source>
+        <translation>Žádný tag</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/shell/NfcReaderList.qml" line="224"/>
+        <source>About STICKER over NFC ↗</source>
+        <translation>O STICKER přes NFC ↗</translation>
     </message>
 </context>
 <context>
@@ -1929,37 +2717,37 @@
 <context>
     <name>OptionsCard</name>
     <message>
-        <location filename="../app/gui/qml/flash/OptionsCard.qml" line="15"/>
+        <location filename="../app/gui/qml/flash/OptionsCard.qml" line="16"/>
         <source>Options</source>
         <translation>Možnosti</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/OptionsCard.qml" line="53"/>
+        <location filename="../app/gui/qml/flash/OptionsCard.qml" line="55"/>
         <source>Halt the CPU after flashing</source>
         <translation>Po nahrání zastavit procesor</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/OptionsCard.qml" line="65"/>
+        <location filename="../app/gui/qml/flash/OptionsCard.qml" line="67"/>
         <source>Allow writing UICR</source>
         <translation>Povolit zápis UICR</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/OptionsCard.qml" line="73"/>
+        <location filename="../app/gui/qml/flash/OptionsCard.qml" line="75"/>
         <source>The firmware contains UICR configuration. Writing it changes the device configuration; the Product Information Block is kept.</source>
         <translation>Firmware obsahuje konfiguraci UICR. Jejím zápisem se změní konfigurace zařízení; blok informací o produktu (PIB) zůstane zachován.</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/OptionsCard.qml" line="21"/>
+        <location filename="../app/gui/qml/flash/OptionsCard.qml" line="23"/>
         <source>Erase the whole chip first</source>
         <translation>Nejprve smazat celý čip</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/OptionsCard.qml" line="33"/>
+        <location filename="../app/gui/qml/flash/OptionsCard.qml" line="35"/>
         <source>Keep data EEPROM</source>
         <translation>Zachovat datovou EEPROM</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/OptionsCard.qml" line="43"/>
+        <location filename="../app/gui/qml/flash/OptionsCard.qml" line="45"/>
         <source>The firmware contains data EEPROM records. Turn off Keep data EEPROM to write them.</source>
         <translation>Firmware obsahuje záznamy pro datovou EEPROM. Pro jejich zápis vypněte Zachovat datovou EEPROM.</translation>
     </message>
@@ -1967,22 +2755,22 @@
 <context>
     <name>PageHost</name>
     <message>
-        <location filename="../app/gui/qml/shell/PageHost.qml" line="90"/>
+        <location filename="../app/gui/qml/shell/PageHost.qml" line="93"/>
         <source>Update LTE firmware…</source>
         <translation>Aktualizovat firmware LTE…</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/shell/PageHost.qml" line="97"/>
+        <location filename="../app/gui/qml/shell/PageHost.qml" line="100"/>
         <source>Retry</source>
         <translation>Zkusit znovu</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/shell/PageHost.qml" line="149"/>
+        <location filename="../app/gui/qml/shell/PageHost.qml" line="152"/>
         <source>Disconnect and update…</source>
         <translation>Odpojit a aktualizovat…</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/shell/PageHost.qml" line="167"/>
+        <location filename="../app/gui/qml/shell/PageHost.qml" line="170"/>
         <source>Not now</source>
         <translation>Teď ne</translation>
     </message>
@@ -2002,7 +2790,7 @@
     </message>
     <message>
         <location filename="../app/gui/src/pages/flash_settings_pages.cpp" line="96"/>
-        <location filename="../app/gui/src/viewmodels/device_tab_list_model.cpp" line="34"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_list_model.cpp" line="80"/>
         <source>Settings</source>
         <translation>Nastavení</translation>
     </message>
@@ -2035,6 +2823,36 @@
         <location filename="../app/gui/src/mcp/mcp_registration.cpp" line="21"/>
         <source>AI assistants (MCP)</source>
         <translation>AI asistenti (MCP)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="42"/>
+        <source>Tools</source>
+        <translation>Nástroje</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="66"/>
+        <source>STICKER templates</source>
+        <translation>Šablony STICKER</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="96"/>
+        <source>Info</source>
+        <translation>Informace</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="112"/>
+        <source>Commands</source>
+        <translation>Příkazy</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="128"/>
+        <source>Configuration</source>
+        <translation>Konfigurace</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="149"/>
+        <source>STICKER</source>
+        <translation>STICKER</translation>
     </message>
 </context>
 <context>
@@ -2233,7 +3051,7 @@
 <context>
     <name>ProgressCard</name>
     <message>
-        <location filename="../app/gui/qml/flash/ProgressCard.qml" line="38"/>
+        <location filename="../app/gui/qml/flash/ProgressCard.qml" line="40"/>
         <source>Cancelling…</source>
         <translation>Rušení…</translation>
     </message>
@@ -2506,22 +3324,22 @@
 <context>
     <name>ResultCard</name>
     <message>
-        <location filename="../app/gui/qml/flash/ResultCard.qml" line="82"/>
+        <location filename="../app/gui/qml/flash/ResultCard.qml" line="95"/>
         <source>Open console</source>
         <translation>Otevřít konzoli</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/ResultCard.qml" line="88"/>
+        <location filename="../app/gui/qml/flash/ResultCard.qml" line="101"/>
         <source>Flash again</source>
         <translation>Nahrát znovu</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/ResultCard.qml" line="88"/>
+        <location filename="../app/gui/qml/flash/ResultCard.qml" line="101"/>
         <source>Done</source>
         <translation>Hotovo</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/ResultCard.qml" line="100"/>
+        <location filename="../app/gui/qml/flash/ResultCard.qml" line="113"/>
         <source>Back</source>
         <translation>Zpět</translation>
     </message>
@@ -2620,45 +3438,50 @@
 <context>
     <name>Shortcuts</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="471"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="228"/>
+        <source>Show the page at this position in the rail</source>
+        <translation>Zobrazit stránku na této pozici v liště</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="480"/>
         <source>New device tab</source>
         <translation>Nová karta zařízení</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="474"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="483"/>
         <source>Close the device tab</source>
         <translation>Zavřít kartu zařízení</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="477"/>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="480"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="486"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="489"/>
         <source>Next tab</source>
         <translation>Další karta</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="483"/>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="486"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="492"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="495"/>
         <source>Previous tab</source>
         <translation>Předchozí karta</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="489"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="498"/>
         <source>Settings</source>
         <translation>Nastavení</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="492"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="501"/>
         <source>Connect or disconnect</source>
         <translation>Připojit nebo odpojit</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="495"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="504"/>
         <source>Reconnect</source>
         <translation>Znovu připojit</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="498"/>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="501"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="507"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="510"/>
         <source>Keyboard shortcuts</source>
         <translation>Klávesové zkratky</translation>
     </message>
@@ -2771,111 +3594,196 @@
 <context>
     <name>SourceCard</name>
     <message>
-        <location filename="../app/gui/qml/flash/SourceCard.qml" line="40"/>
+        <location filename="../app/gui/qml/flash/SourceCard.qml" line="47"/>
         <source>Firmware</source>
         <translation>Firmware</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/SourceCard.qml" line="96"/>
+        <location filename="../app/gui/qml/flash/SourceCard.qml" line="135"/>
         <source>LTE application and modem firmware</source>
         <translation>Aplikace LTE a firmware modemu</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/SourceCard.qml" line="166"/>
+        <location filename="../app/gui/qml/flash/SourceCard.qml" line="205"/>
         <source>Use your own file…</source>
         <translation>Použít vlastní soubor…</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/SourceCard.qml" line="203"/>
+        <location filename="../app/gui/qml/flash/SourceCard.qml" line="242"/>
         <source>Browse…</source>
         <translation>Procházet…</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/SourceCard.qml" line="204"/>
+        <location filename="../app/gui/qml/flash/SourceCard.qml" line="243"/>
         <source>Choose a firmware file (%1)</source>
         <translation>Vybrat soubor s firmwarem (%1)</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/SourceCard.qml" line="223"/>
+        <location filename="../app/gui/qml/flash/SourceCard.qml" line="262"/>
         <source>or firmware ID from the catalog</source>
         <translation>nebo ID firmwaru z katalogu</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/SourceCard.qml" line="234"/>
+        <location filename="../app/gui/qml/flash/SourceCard.qml" line="273"/>
         <source>e.g. %1</source>
         <translation>např. %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/SourceCard.qml" line="236"/>
+        <location filename="../app/gui/qml/flash/SourceCard.qml" line="275"/>
         <source>Firmware ID from the catalog</source>
         <translation>ID firmwaru z katalogu</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/SourceCard.qml" line="468"/>
+        <location filename="../app/gui/qml/flash/SourceCard.qml" line="507"/>
         <source>Updating the modem takes 1–3 minutes. The console is disconnected meanwhile.</source>
         <translation>Aktualizace modemu trvá 1–3 minuty. Konzole je mezitím odpojena.</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/SourceCard.qml" line="147"/>
-        <location filename="../app/gui/qml/flash/SourceCard.qml" line="243"/>
+        <location filename="../app/gui/qml/flash/SourceCard.qml" line="186"/>
+        <location filename="../app/gui/qml/flash/SourceCard.qml" line="282"/>
         <source>Download</source>
         <translation>Stáhnout</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/SourceCard.qml" line="139"/>
-        <location filename="../app/gui/qml/flash/SourceCard.qml" line="330"/>
+        <location filename="../app/gui/qml/flash/SourceCard.qml" line="178"/>
+        <location filename="../app/gui/qml/flash/SourceCard.qml" line="369"/>
         <source>Cancel</source>
         <translation>Zrušit</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/SourceCard.qml" line="251"/>
+        <location filename="../app/gui/qml/flash/SourceCard.qml" line="290"/>
         <source>Find firmware IDs ↗</source>
         <translation>Najít ID firmwaru ↗</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/SourceCard.qml" line="360"/>
+        <location filename="../app/gui/qml/flash/SourceCard.qml" line="399"/>
         <source>Remove the file</source>
         <translation>Odebrat soubor</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/SourceCard.qml" line="435"/>
+        <location filename="../app/gui/qml/flash/SourceCard.qml" line="474"/>
         <source>Switch</source>
         <translation>Přepnout</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/SourceCard.qml" line="500"/>
+        <location filename="../app/gui/qml/flash/SourceCard.qml" line="539"/>
         <source>All application copies</source>
         <translation>Všechny kopie aplikace</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/SourceCard.qml" line="529"/>
+        <location filename="../app/gui/qml/flash/SourceCard.qml" line="568"/>
         <source>Open backups folder</source>
         <translation>Otevřít složku záloh</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/SourceCard.qml" line="545"/>
+        <location filename="../app/gui/qml/flash/SourceCard.qml" line="584"/>
         <source>Recent</source>
         <translation>Nedávné</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/SourceCard.qml" line="602"/>
+        <location filename="../app/gui/qml/flash/SourceCard.qml" line="641"/>
         <source>Remove from the recent list</source>
         <translation>Odebrat ze seznamu nedávných</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/SourceCard.qml" line="95"/>
+        <location filename="../app/gui/qml/flash/SourceCard.qml" line="134"/>
         <source>Open LoRaWAN modem firmware by HARDWARIO for the Murata module</source>
         <translation>Otevřený firmware LoRaWAN modemu od HARDWARIO pro modul Murata</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/SourceCard.qml" line="374"/>
+        <location filename="../app/gui/qml/flash/SourceCard.qml" line="413"/>
         <source>Start address</source>
         <translation>Počáteční adresa</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/flash/SourceCard.qml" line="385"/>
+        <location filename="../app/gui/qml/flash/SourceCard.qml" line="424"/>
         <source>Start address of the .bin file</source>
         <translation>Počáteční adresa souboru .bin</translation>
+    </message>
+</context>
+<context>
+    <name>StickerSection</name>
+    <message>
+        <location filename="../app/gui/qml/settings/StickerSection.qml" line="23"/>
+        <source>Key file</source>
+        <translation>Soubor s klíči</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/settings/StickerSection.qml" line="24"/>
+        <source>The CSV file with the secret keys of your STICKERs (as exported by the HARDWARIO Manager app).</source>
+        <translation>Soubor CSV s tajnými klíči vašich zařízení STICKER (jak ho exportuje aplikace HARDWARIO Manager).</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/settings/StickerSection.qml" line="36"/>
+        <source>No key file chosen</source>
+        <translation>Není zvolen žádný soubor s klíči</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/settings/StickerSection.qml" line="37"/>
+        <source>Key file path</source>
+        <translation>Cesta k souboru s klíči</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/settings/StickerSection.qml" line="42"/>
+        <location filename="../app/gui/qml/settings/StickerSection.qml" line="119"/>
+        <source>Browse…</source>
+        <translation>Procházet…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/settings/StickerSection.qml" line="50"/>
+        <source>Clear</source>
+        <translation>Vymazat</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/settings/StickerSection.qml" line="70"/>
+        <source>Lines of the file that were not used: %1</source>
+        <translation>Nepoužité řádky souboru: %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/settings/StickerSection.qml" line="85"/>
+        <source>Load again</source>
+        <translation>Načíst znovu</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/settings/StickerSection.qml" line="92"/>
+        <source>About the key file ↗</source>
+        <translation>O souboru s klíči ↗</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/settings/StickerSection.qml" line="101"/>
+        <location filename="../app/gui/qml/settings/StickerSection.qml" line="114"/>
+        <source>Template folder</source>
+        <translation>Složka šablon</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/settings/StickerSection.qml" line="102"/>
+        <source>Where the STICKER configuration templates are kept (one file each).</source>
+        <translation>Kde se ukládají šablony konfigurace STICKER (každá v jednom souboru).</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/settings/StickerSection.qml" line="128"/>
+        <source>Default</source>
+        <translation>Výchozí</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/settings/StickerSection.qml" line="137"/>
+        <source>Choose the template folder</source>
+        <translation>Vyberte složku šablon</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/settings/StickerSection.qml" line="144"/>
+        <source>Choose the STICKER key file</source>
+        <translation>Vyberte soubor s klíči STICKER</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/settings/StickerSection.qml" line="146"/>
+        <source>Key files (*.csv)</source>
+        <translation>Soubory s klíči (*.csv)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/settings/StickerSection.qml" line="146"/>
+        <source>All files (*)</source>
+        <translation>Všechny soubory (*)</translation>
     </message>
 </context>
 <context>
@@ -2894,6 +3802,363 @@
         <location filename="../app/gui/qml/console/SuggestionList.qml" line="92"/>
         <source>History: %1</source>
         <translation>Historie: %1</translation>
+    </message>
+</context>
+<context>
+    <name>TemplateEditor</name>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplateEditor.qml" line="53"/>
+        <source>Back</source>
+        <translation>Zpět</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplateEditor.qml" line="55"/>
+        <source>Back to the list of templates</source>
+        <translation>Zpět na seznam šablon</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplateEditor.qml" line="63"/>
+        <source>Template: %1</source>
+        <translation>Šablona: %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplateEditor.qml" line="97"/>
+        <source>A template carries only the values set here. Empty a number to leave it out; applying the template changes only these settings.</source>
+        <translation>Šablona obsahuje jen hodnoty nastavené zde. Vymažte číslo, abyste ho vynechali; použití šablony změní jen tato nastavení.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplateEditor.qml" line="106"/>
+        <source>This template comes from older firmware and was converted:</source>
+        <translation>Tato šablona pochází ze staršího firmwaru a byla převedena:</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplateEditor.qml" line="142"/>
+        <source>Recorded values</source>
+        <translation>Zaznamenávané hodnoty</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplateEditor.qml" line="216"/>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplateEditor.qml" line="225"/>
+        <source>%1 active</source>
+        <translation>%1 aktivní</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplateEditor.qml" line="231"/>
+        <source>Edit</source>
+        <translation>Upravit</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplateEditor.qml" line="238"/>
+        <location filename="../app/gui/qml/sticker/tools/TemplateEditor.qml" line="358"/>
+        <source>Delete</source>
+        <translation>Smazat</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplateEditor.qml" line="241"/>
+        <source>Delete %1?</source>
+        <translation>Smazat %1?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplateEditor.qml" line="252"/>
+        <source>No alarms in this template.</source>
+        <translation>V této šabloně nejsou žádné alarmy.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplateEditor.qml" line="258"/>
+        <source>Add alarm</source>
+        <translation>Přidat alarm</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplateEditor.qml" line="306"/>
+        <source>Revert</source>
+        <translation>Vrátit</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplateEditor.qml" line="314"/>
+        <source>Save template</source>
+        <translation>Uložit šablonu</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplateEditor.qml" line="335"/>
+        <location filename="../app/gui/qml/sticker/tools/TemplateEditor.qml" line="346"/>
+        <source>Discard the changes?</source>
+        <translation>Zahodit změny?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplateEditor.qml" line="336"/>
+        <location filename="../app/gui/qml/sticker/tools/TemplateEditor.qml" line="347"/>
+        <source>Discard</source>
+        <translation>Zahodit</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplateEditor.qml" line="337"/>
+        <location filename="../app/gui/qml/sticker/tools/TemplateEditor.qml" line="348"/>
+        <source>Stay</source>
+        <translation>Zůstat</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplateEditor.qml" line="357"/>
+        <source>The alarm is removed from the template when you save it.</source>
+        <translation>Alarm se ze šablony odstraní, až ji uložíte.</translation>
+    </message>
+</context>
+<context>
+    <name>TemplatesPage</name>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="35"/>
+        <source>Replace the template “%1”?</source>
+        <translation>Nahradit šablonu „%1“?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="72"/>
+        <source>STICKER templates</source>
+        <translation>Šablony STICKER</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="82"/>
+        <source>A template is a part of a STICKER configuration (LoRaWAN basics, intervals, sensors, history, alarms; never keys) to apply to other STICKERs. The files are compatible with the HARDWARIO Manager app.</source>
+        <translation>Šablona je část konfigurace STICKER (základy LoRaWAN, intervaly, senzory, historie, alarmy; nikdy klíče), kterou lze použít na další zařízení STICKER. Soubory jsou kompatibilní s aplikací HARDWARIO Manager.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="94"/>
+        <source>Folder</source>
+        <translation>Složka</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="104"/>
+        <source>Template folder</source>
+        <translation>Složka šablon</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="109"/>
+        <source>Change…</source>
+        <translation>Změnit…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="116"/>
+        <source>Default</source>
+        <translation>Výchozí</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="122"/>
+        <source>Import…</source>
+        <translation>Importovat…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="153"/>
+        <source>New template</source>
+        <translation>Nová šablona</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="162"/>
+        <source>Name</source>
+        <translation>Název</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="172"/>
+        <source>e.g. Office, 15 min</source>
+        <translation>např. Kancelář, 15 min</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="173"/>
+        <source>Name of the new template</source>
+        <translation>Název nové šablony</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="195"/>
+        <source>STICKER</source>
+        <translation>STICKER</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="209"/>
+        <source>No STICKER tab open</source>
+        <translation>Žádná karta STICKER není otevřená</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="211"/>
+        <source>STICKER to take the configuration from</source>
+        <translation>STICKER, ze kterého se převezme konfigurace</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="227"/>
+        <source>From the STICKER</source>
+        <translation>Ze zařízení STICKER</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="228"/>
+        <source>Reads the configuration of the STICKER</source>
+        <translation>Načte konfiguraci zařízení STICKER</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="235"/>
+        <source>From its configuration form</source>
+        <translation>Z jeho konfiguračního formuláře</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="236"/>
+        <source>Takes the values of the STICKER&apos;s Configuration page, also those not saved yet</source>
+        <translation>Převezme hodnoty ze stránky Konfigurace zařízení STICKER, i ty dosud neuložené</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="243"/>
+        <source>Empty</source>
+        <translation>Prázdná</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="255"/>
+        <source>Hex string</source>
+        <translation>Šestnáctkový řetězec</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="266"/>
+        <source>Paste a template shared from the Manager app</source>
+        <translation>Vložte šablonu sdílenou z aplikace Manager</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="267"/>
+        <source>Template hex string</source>
+        <translation>Šestnáctkový řetězec šablony</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="274"/>
+        <source>Add from hex</source>
+        <translation>Přidat z hex</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="299"/>
+        <source>Files in the folder that are not templates: %1</source>
+        <translation>Soubory ve složce, které nejsou šablonami: %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="305"/>
+        <source>No templates yet</source>
+        <translation>Zatím žádné šablony</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="306"/>
+        <source>Create one above, or import a template file.</source>
+        <translation>Vytvořte jednu výše, nebo importujte soubor šablony.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="347"/>
+        <source>%1 · settings: %2</source>
+        <translation>%1 · nastavení: %2</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="348"/>
+        <source>from STICKER %1</source>
+        <translation>ze zařízení STICKER %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="356"/>
+        <source>Edit</source>
+        <translation>Upravit</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="363"/>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="424"/>
+        <source>Rename</source>
+        <translation>Přejmenovat</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="374"/>
+        <source>Export…</source>
+        <translation>Exportovat…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="385"/>
+        <source>Copy hex</source>
+        <translation>Kopírovat hex</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="392"/>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="473"/>
+        <source>Delete</source>
+        <translation>Smazat</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="395"/>
+        <source>Delete the template “%1”?</source>
+        <translation>Smazat šablonu „%1“?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="413"/>
+        <source>New name of %1</source>
+        <translation>Nový název pro %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="434"/>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="489"/>
+        <source>Cancel</source>
+        <translation>Zrušit</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="455"/>
+        <source>Converted from older firmware:</source>
+        <translation>Převedeno ze staršího firmwaru:</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="456"/>
+        <source>Got it</source>
+        <translation>Rozumím</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="472"/>
+        <source>The template file is deleted from the folder.</source>
+        <translation>Soubor šablony se ze složky smaže.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="487"/>
+        <source>A template of this name is in the folder already; importing replaces it.</source>
+        <translation>Šablona s tímto názvem už ve složce je; import ji nahradí.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="488"/>
+        <source>Replace</source>
+        <translation>Nahradit</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="497"/>
+        <source>Import a template</source>
+        <translation>Import šablony</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="499"/>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="508"/>
+        <source>Template files (*.json)</source>
+        <translation>Soubory šablon (*.json)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="499"/>
+        <source>All files (*)</source>
+        <translation>Všechny soubory (*)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="506"/>
+        <source>Export the template</source>
+        <translation>Export šablony</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/TemplatesPage.qml" line="518"/>
+        <source>Choose the template folder</source>
+        <translation>Vyberte složku šablon</translation>
+    </message>
+</context>
+<context>
+    <name>ToolsPage</name>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/ToolsPage.qml" line="147"/>
+        <source>Back</source>
+        <translation>Zpět</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/ToolsPage.qml" line="149"/>
+        <source>Back to the list of tools</source>
+        <translation>Zpět na seznam nástrojů</translation>
     </message>
 </context>
 <context>
@@ -3386,6 +4651,89 @@
     </message>
 </context>
 <context>
+    <name>UnknownStickerView</name>
+    <message>
+        <location filename="../app/gui/qml/sticker/UnknownStickerView.qml" line="39"/>
+        <source>STICKER %1 is not in the key file</source>
+        <translation>STICKER %1 není v souboru s klíči</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/UnknownStickerView.qml" line="49"/>
+        <source>Its configuration and commands need its secret key. Choose the key file that contains this STICKER (a CSV file with the columns serial, name, secret_key, vendor_key and tags).</source>
+        <translation>Jeho konfigurace a příkazy potřebují jeho tajný klíč. Vyberte soubor s klíči, který tento STICKER obsahuje (soubor CSV se sloupci serial, name, secret_key, vendor_key a tags).</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/UnknownStickerView.qml" line="59"/>
+        <source>Key file: %1 — %2</source>
+        <translation>Soubor s klíči: %1 — %2</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/UnknownStickerView.qml" line="72"/>
+        <source>Choose key file…</source>
+        <translation>Vybrat soubor s klíči…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/UnknownStickerView.qml" line="79"/>
+        <source>About the key file ↗</source>
+        <translation>O souboru s klíči ↗</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/UnknownStickerView.qml" line="87"/>
+        <source>Without a key</source>
+        <translation>Bez klíče</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/UnknownStickerView.qml" line="96"/>
+        <source>Serial number</source>
+        <translation>Sériové číslo</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/UnknownStickerView.qml" line="108"/>
+        <source>Firmware</source>
+        <translation>Firmware</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/UnknownStickerView.qml" line="120"/>
+        <source>Configuration version</source>
+        <translation>Verze konfigurace</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/UnknownStickerView.qml" line="132"/>
+        <source>Claim</source>
+        <translation>Převzetí</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/UnknownStickerView.qml" line="140"/>
+        <source>Not read</source>
+        <translation>Nenačteno</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/UnknownStickerView.qml" line="141"/>
+        <source>Claimed</source>
+        <translation>Převzato</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/UnknownStickerView.qml" line="142"/>
+        <source>Not claimed yet (claim token %1)</source>
+        <translation>Zatím nepřevzato (token pro převzetí %1)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/UnknownStickerView.qml" line="158"/>
+        <source>Choose the STICKER key file</source>
+        <translation>Vyberte soubor s klíči STICKER</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/UnknownStickerView.qml" line="160"/>
+        <source>Key files (*.csv)</source>
+        <translation>Soubory s klíči (*.csv)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/UnknownStickerView.qml" line="160"/>
+        <source>All files (*)</source>
+        <translation>Všechny soubory (*)</translation>
+    </message>
+</context>
+<context>
     <name>UpdateBanner</name>
     <message>
         <location filename="../app/gui/qml/shell/UpdateBanner.qml" line="58"/>
@@ -3409,6 +4757,99 @@
         <location filename="../app/gui/qml/components/ViewFrame.qml" line="23"/>
         <source>Close</source>
         <translation>Zavřít</translation>
+    </message>
+</context>
+<context>
+    <name>W1Tool</name>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/W1Tool.qml" line="67"/>
+        <source>Read slots</source>
+        <translation>Načíst sloty</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/W1Tool.qml" line="74"/>
+        <source>Scan the bus</source>
+        <translation>Prohledat sběrnici</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/W1Tool.qml" line="107"/>
+        <source>Slots</source>
+        <translation>Sloty</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/W1Tool.qml" line="132"/>
+        <source>Slot %1</source>
+        <translation>Slot %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/W1Tool.qml" line="141"/>
+        <source>Empty</source>
+        <translation>Prázdný</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/W1Tool.qml" line="150"/>
+        <source>Swap with %1</source>
+        <translation>Prohodit s %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/W1Tool.qml" line="158"/>
+        <source>Clear</source>
+        <translation>Vymazat</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/W1Tool.qml" line="168"/>
+        <source>Devices on the bus</source>
+        <translation>Zařízení na sběrnici</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/W1Tool.qml" line="175"/>
+        <source>No 1-Wire device found.</source>
+        <translation>Nebylo nalezeno žádné zařízení 1-Wire.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/W1Tool.qml" line="194"/>
+        <source>%1 (slot %2)</source>
+        <translation>%1 (slot %2)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/W1Tool.qml" line="211"/>
+        <source>To %1</source>
+        <translation>Do %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/W1Tool.qml" line="212"/>
+        <source>Assign to slot %1</source>
+        <translation>Přiřadit do slotu %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/W1Tool.qml" line="231"/>
+        <source>Revert</source>
+        <translation>Vrátit</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/W1Tool.qml" line="239"/>
+        <source>Save to device</source>
+        <translation>Uložit do zařízení</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/W1Tool.qml" line="241"/>
+        <source>Writes the changed slots; the STICKER restarts.</source>
+        <translation>Zapíše změněné sloty; STICKER se restartuje.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/W1Tool.qml" line="252"/>
+        <source>Discard the changes?</source>
+        <translation>Zahodit změny?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/W1Tool.qml" line="253"/>
+        <source>Discard</source>
+        <translation>Zahodit</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/W1Tool.qml" line="254"/>
+        <source>Stay</source>
+        <translation>Zůstat</translation>
     </message>
 </context>
 <context>
@@ -3537,2338 +4978,2356 @@
 <context>
     <name>hwio::core</name>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="227"/>
+        <location filename="../libs/core/src/error.cpp" line="228"/>
         <source>An unexpected internal error occurred.</source>
         <comment>internal.unexpected message</comment>
         <translation>Došlo k neočekávané vnitřní chybě.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="229"/>
+        <location filename="../libs/core/src/error.cpp" line="230"/>
         <source>This is a bug in HARDWARIO Monitor.</source>
         <comment>internal.unexpected cause</comment>
         <translation>Jde o chybu v aplikaci HARDWARIO Monitor.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="232"/>
+        <location filename="../libs/core/src/error.cpp" line="233"/>
         <source>Please report it with the log file (see Details).</source>
         <comment>internal.unexpected suggestion</comment>
         <translation>Nahlaste ji prosím a přiložte soubor protokolu (viz Podrobnosti).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="237"/>
+        <location filename="../libs/core/src/error.cpp" line="238"/>
         <source>An internal buffer is full.</source>
         <comment>internal.queue_full message</comment>
         <translation>Vnitřní vyrovnávací paměť je plná.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="239"/>
+        <location filename="../libs/core/src/error.cpp" line="240"/>
         <source>This is a bug in HARDWARIO Monitor or the computer is overloaded.</source>
         <comment>internal.queue_full cause</comment>
         <translation>Jde o chybu v aplikaci HARDWARIO Monitor nebo je počítač přetížený.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="243"/>
+        <location filename="../libs/core/src/error.cpp" line="244"/>
         <source>Please report it with the log file (see Details).</source>
         <comment>internal.queue_full suggestion</comment>
         <translation>Nahlaste ji prosím a přiložte soubor protokolu (viz Podrobnosti).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="248"/>
+        <location filename="../libs/core/src/error.cpp" line="249"/>
         <source>An argument or option is invalid.</source>
         <comment>usage.invalid_argument message</comment>
         <translation>Argument nebo volba je neplatná.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="251"/>
+        <location filename="../libs/core/src/error.cpp" line="252"/>
         <source>The request contains a value that is not supported.</source>
         <comment>usage.invalid_argument cause</comment>
         <translation>Požadavek obsahuje nepodporovanou hodnotu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="253"/>
+        <location filename="../libs/core/src/error.cpp" line="254"/>
         <source>Check the arguments and try again.</source>
         <comment>usage.invalid_argument suggestion</comment>
         <translation>Zkontrolujte argumenty a zkuste to znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="258"/>
+        <location filename="../libs/core/src/error.cpp" line="259"/>
         <source>The file was not found.</source>
         <comment>io.file_not_found message</comment>
         <translation>Soubor nebyl nalezen.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="261"/>
+        <location filename="../libs/core/src/error.cpp" line="262"/>
         <source>The path is wrong or the file was moved or deleted.</source>
         <comment>io.file_not_found cause</comment>
         <translation>Cesta je chybná nebo byl soubor přesunut či smazán.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="263"/>
+        <location filename="../libs/core/src/error.cpp" line="264"/>
         <source>Check the file path (see Details).</source>
         <comment>io.file_not_found suggestion</comment>
         <translation>Zkontrolujte cestu k souboru (viz Podrobnosti).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="268"/>
+        <location filename="../libs/core/src/error.cpp" line="269"/>
         <source>The file could not be read.</source>
         <comment>io.read_failed message</comment>
         <translation>Soubor nelze přečíst.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="270"/>
+        <location filename="../libs/core/src/error.cpp" line="271"/>
         <source>You do not have permission to read it or the disk reported an error.</source>
         <comment>io.read_failed cause</comment>
         <translation>Nemáte oprávnění ke čtení nebo disk ohlásil chybu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="273"/>
+        <location filename="../libs/core/src/error.cpp" line="274"/>
         <source>Check the file path and its permissions (see Details).</source>
         <comment>io.read_failed suggestion</comment>
         <translation>Zkontrolujte cestu k souboru a jeho oprávnění (viz Podrobnosti).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="279"/>
+        <location filename="../libs/core/src/error.cpp" line="280"/>
         <source>The file could not be written.</source>
         <comment>io.write_failed message</comment>
         <translation>Soubor nelze zapsat.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="281"/>
+        <location filename="../libs/core/src/error.cpp" line="282"/>
         <source>The disk is full or read-only, or you do not have permission to write.</source>
         <comment>io.write_failed cause</comment>
         <translation>Disk je plný nebo jen pro čtení, nebo nemáte oprávnění k zápisu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="284"/>
+        <location filename="../libs/core/src/error.cpp" line="285"/>
         <source>Check the path, the free disk space and the permissions (see Details).</source>
         <comment>io.write_failed suggestion</comment>
         <translation>Zkontrolujte cestu, volné místo na disku a oprávnění (viz Podrobnosti).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="290"/>
+        <location filename="../libs/core/src/error.cpp" line="291"/>
         <source>Settings were written by a newer version and are opened read-only.</source>
         <comment>settings.newer_schema message</comment>
         <translation>Nastavení bylo uloženo novější verzí a je otevřeno jen pro čtení.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="293"/>
+        <location filename="../libs/core/src/error.cpp" line="294"/>
         <source>An older version of HARDWARIO Monitor is running now.</source>
         <comment>settings.newer_schema cause</comment>
         <translation>Nyní běží starší verze aplikace HARDWARIO Monitor.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="297"/>
+        <location filename="../libs/core/src/error.cpp" line="298"/>
         <source>Changes will not be saved; update HARDWARIO Monitor.</source>
         <comment>settings.newer_schema suggestion</comment>
         <translation>Změny nebudou uloženy; aktualizujte HARDWARIO Monitor.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="302"/>
+        <location filename="../libs/core/src/error.cpp" line="303"/>
         <source>The operation timed out.</source>
         <comment>timeout message</comment>
         <translation>Vypršel časový limit operace.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="303"/>
+        <location filename="../libs/core/src/error.cpp" line="304"/>
         <source>The other side did not respond in time.</source>
         <comment>timeout cause</comment>
         <translation>Druhá strana neodpověděla včas.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="305"/>
+        <location filename="../libs/core/src/error.cpp" line="306"/>
         <source>Try it again.</source>
         <comment>timeout suggestion</comment>
         <translation>Zkuste to znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="309"/>
+        <location filename="../libs/core/src/error.cpp" line="310"/>
         <source>Cancelled by user.</source>
         <comment>cancelled message</comment>
         <translation>Zrušeno uživatelem.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="310"/>
+        <location filename="../libs/core/src/error.cpp" line="311"/>
         <source>The operation was stopped before it finished.</source>
         <comment>cancelled cause</comment>
         <translation>Operace byla zastavena před dokončením.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="312"/>
+        <location filename="../libs/core/src/error.cpp" line="313"/>
         <source>Run the operation again if needed.</source>
         <comment>cancelled suggestion</comment>
         <translation>V případě potřeby operaci spusťte znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="317"/>
+        <location filename="../libs/core/src/error.cpp" line="318"/>
         <source>SEGGER J-Link Software was not found.</source>
         <comment>dependency.jlink_not_found message</comment>
         <translation>Software SEGGER J-Link nebyl nalezen.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="319"/>
+        <location filename="../libs/core/src/error.cpp" line="320"/>
         <source>It is not installed, or it is installed in a non-standard location.</source>
         <comment>dependency.jlink_not_found cause</comment>
         <translation>Není nainstalován, nebo je nainstalován v nestandardním umístění.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="322"/>
+        <location filename="../libs/core/src/error.cpp" line="323"/>
         <source>Install J-Link Software 8.00 or newer, or set its path with --jlink-library.</source>
         <comment>dependency.jlink_not_found suggestion</comment>
         <translation>Nainstalujte J-Link Software 8.00 nebo novější, nebo zadejte jeho cestu volbou --jlink-library.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="330"/>
+        <location filename="../libs/core/src/error.cpp" line="331"/>
         <source>The J-Link library could not be loaded.</source>
         <comment>dependency.jlink_load_failed message</comment>
         <translation>Knihovnu J-Link se nepodařilo načíst.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="332"/>
+        <location filename="../libs/core/src/error.cpp" line="333"/>
         <source>The installation is damaged, is for another processor architecture, or lacks a required function.</source>
         <comment>dependency.jlink_load_failed cause</comment>
         <translation>Instalace je poškozená, je určena pro jinou architekturu procesoru, nebo v ní chybí potřebná funkce.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="336"/>
+        <location filename="../libs/core/src/error.cpp" line="337"/>
         <source>Reinstall J-Link Software.</source>
         <comment>dependency.jlink_load_failed suggestion</comment>
         <translation>Přeinstalujte J-Link Software.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="342"/>
+        <location filename="../libs/core/src/error.cpp" line="343"/>
         <source>The J-Link Software is too old.</source>
         <comment>dependency.jlink_too_old message</comment>
         <translation>J-Link Software je příliš starý.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="344"/>
+        <location filename="../libs/core/src/error.cpp" line="345"/>
         <source>HARDWARIO Monitor needs J-Link Software 8.00 or newer.</source>
         <comment>dependency.jlink_too_old cause</comment>
         <translation>HARDWARIO Monitor potřebuje J-Link Software 8.00 nebo novější.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="347"/>
+        <location filename="../libs/core/src/error.cpp" line="348"/>
         <source>Install the current J-Link Software.</source>
         <comment>dependency.jlink_too_old suggestion</comment>
         <translation>Nainstalujte aktuální J-Link Software.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="354"/>
+        <location filename="../libs/core/src/error.cpp" line="355"/>
         <source>No J-Link probe found.</source>
         <comment>probe.not_found message</comment>
         <translation>Nebyla nalezena žádná sonda J-Link.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="355"/>
+        <location filename="../libs/core/src/error.cpp" line="356"/>
         <source>The USB cable is disconnected or the J-Link is not powered.</source>
         <comment>probe.not_found cause</comment>
         <translation>Kabel USB je odpojený nebo J-Link není napájený.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="358"/>
+        <location filename="../libs/core/src/error.cpp" line="359"/>
         <source>Check the USB cable between the J-Link and the computer.</source>
         <comment>probe.not_found suggestion</comment>
         <translation>Zkontrolujte kabel USB mezi J-Linkem a počítačem.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="365"/>
+        <location filename="../libs/core/src/error.cpp" line="366"/>
         <source>The J-Link is used by another program.</source>
         <comment>probe.in_use_by_other_process message</comment>
         <translation>J-Link používá jiný program.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="367"/>
+        <location filename="../libs/core/src/error.cpp" line="368"/>
         <source>Another HARDWARIO Monitor window or hwio command is using it.</source>
         <comment>probe.in_use_by_other_process cause</comment>
         <translation>Používá ho jiné okno aplikace HARDWARIO Monitor nebo příkaz hwio.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="371"/>
+        <location filename="../libs/core/src/error.cpp" line="372"/>
         <source>Close the other program, or choose another J-Link.</source>
         <comment>probe.in_use_by_other_process suggestion</comment>
         <translation>Ukončete druhý program, nebo zvolte jiný J-Link.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="377"/>
+        <location filename="../libs/core/src/error.cpp" line="378"/>
         <source>The J-Link probe could not be opened.</source>
         <comment>probe.open_failed message</comment>
         <translation>Sondu J-Link se nepodařilo otevřít.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="379"/>
+        <location filename="../libs/core/src/error.cpp" line="380"/>
         <source>It is used by another program or session, or the USB permissions are missing (Linux udev rules).</source>
         <comment>probe.open_failed cause</comment>
         <translation>Používá ji jiný program nebo relace, nebo chybí oprávnění k USB (pravidla udev v Linuxu).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="384"/>
+        <location filename="../libs/core/src/error.cpp" line="385"/>
         <source>Close other programs using the J-Link and try again.</source>
         <comment>probe.open_failed suggestion</comment>
         <translation>Ukončete ostatní programy, které J-Link používají, a zkuste to znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="390"/>
+        <location filename="../libs/core/src/error.cpp" line="391"/>
         <source>The J-Link firmware is outdated.</source>
         <comment>probe.firmware_outdated message</comment>
         <translation>Firmware J-Linku je zastaralý.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="392"/>
+        <location filename="../libs/core/src/error.cpp" line="393"/>
         <source>The J-Link firmware differs from the firmware bundled with the J-Link Software.</source>
         <comment>probe.firmware_outdated cause</comment>
         <translation>Firmware J-Linku se liší od firmwaru dodávaného s J-Link Software.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="396"/>
+        <location filename="../libs/core/src/error.cpp" line="397"/>
         <source>Run `hwio jlink update-firmware`.</source>
         <comment>probe.firmware_outdated suggestion</comment>
         <translation>Spusťte `hwio jlink update-firmware`.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="403"/>
+        <location filename="../libs/core/src/error.cpp" line="404"/>
         <source>The device has no power.</source>
         <comment>target.no_power message</comment>
         <translation>Zařízení nemá napájení.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="404"/>
+        <location filename="../libs/core/src/error.cpp" line="405"/>
         <source>The device is not powered or the flat cable is disconnected.</source>
         <comment>target.no_power cause</comment>
         <translation>Zařízení není napájené nebo je odpojený plochý kabel.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="407"/>
+        <location filename="../libs/core/src/error.cpp" line="408"/>
         <source>Power the device and check the flat cable.</source>
         <comment>target.no_power suggestion</comment>
         <translation>Zapněte napájení zařízení a zkontrolujte plochý kabel.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="413"/>
+        <location filename="../libs/core/src/error.cpp" line="414"/>
         <source>Could not connect to the device.</source>
         <comment>target.connect_failed message</comment>
         <translation>K zařízení se nepodařilo připojit.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="415"/>
+        <location filename="../libs/core/src/error.cpp" line="416"/>
         <source>The flat cable is disconnected or in the wrong connector, or the MCU is in a low-power or protected state.</source>
         <comment>target.connect_failed cause</comment>
         <translation>Plochý kabel je odpojený nebo zapojený do nesprávného konektoru, nebo je MCU v úsporném či chráněném režimu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="419"/>
+        <location filename="../libs/core/src/error.cpp" line="420"/>
         <source>Check the flat cable between the J-Link and the device.</source>
         <comment>target.connect_failed suggestion</comment>
         <translation>Zkontrolujte plochý kabel mezi J-Linkem a zařízením.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="426"/>
+        <location filename="../libs/core/src/error.cpp" line="427"/>
         <source>The device&apos;s console (RTT) was not found.</source>
         <comment>target.rtt_not_found message</comment>
         <translation>Konzole zařízení (RTT) nebyla nalezena.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="428"/>
+        <location filename="../libs/core/src/error.cpp" line="429"/>
         <source>The firmware has no RTT console, is still booting, or the CPU is halted.</source>
         <comment>target.rtt_not_found cause</comment>
         <translation>Firmware nemá konzoli RTT, ještě startuje, nebo je procesor zastavený.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="432"/>
+        <location filename="../libs/core/src/error.cpp" line="433"/>
         <source>Reset the device or flash firmware with RTT console support.</source>
         <comment>target.rtt_not_found suggestion</comment>
         <translation>Resetujte zařízení, nebo nahrajte firmware s podporou konzole RTT.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="439"/>
+        <location filename="../libs/core/src/error.cpp" line="440"/>
         <source>An RTT buffer was not found.</source>
         <comment>target.rtt_buffer_not_found message</comment>
         <translation>Vyrovnávací paměť RTT nebyla nalezena.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="441"/>
+        <location filename="../libs/core/src/error.cpp" line="442"/>
         <source>The firmware is older or different.</source>
         <comment>target.rtt_buffer_not_found cause</comment>
         <translation>Firmware je starší nebo jiný.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="443"/>
+        <location filename="../libs/core/src/error.cpp" line="444"/>
         <source>Use firmware with the CHESTER shell.</source>
         <comment>target.rtt_buffer_not_found suggestion</comment>
         <translation>Použijte firmware s shellem CHESTER.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="449"/>
+        <location filename="../libs/core/src/error.cpp" line="450"/>
         <source>The device is not reading commands.</source>
         <comment>target.rtt_write_timeout message</comment>
         <translation>Zařízení nečte příkazy.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="451"/>
+        <location filename="../libs/core/src/error.cpp" line="452"/>
         <source>The firmware is hung or its shell is disabled.</source>
         <comment>target.rtt_write_timeout cause</comment>
         <translation>Firmware se zasekl nebo má vypnutý shell.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="453"/>
+        <location filename="../libs/core/src/error.cpp" line="454"/>
         <source>Reset the device.</source>
         <comment>target.rtt_write_timeout suggestion</comment>
         <translation>Resetujte zařízení.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="459"/>
+        <location filename="../libs/core/src/error.cpp" line="460"/>
         <source>Reading from the device failed.</source>
         <comment>target.rtt_read_failed message</comment>
         <translation>Čtení ze zařízení selhalo.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="462"/>
+        <location filename="../libs/core/src/error.cpp" line="463"/>
         <source>A cable was disconnected or the device was reset.</source>
         <comment>target.rtt_read_failed cause</comment>
         <translation>Byl odpojen kabel nebo bylo zařízení resetováno.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="464"/>
+        <location filename="../libs/core/src/error.cpp" line="465"/>
         <source>Check the cables; the console reconnects automatically if enabled.</source>
         <comment>target.rtt_read_failed suggestion</comment>
         <translation>Zkontrolujte kabely; je-li to zapnuté, konzole se znovu připojí automaticky.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="471"/>
+        <location filename="../libs/core/src/error.cpp" line="472"/>
         <source>Too many devices are open (max 8).</source>
         <comment>internal.session_limit message</comment>
         <translation>Je otevřeno příliš mnoho zařízení (nejvýše 8).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="473"/>
+        <location filename="../libs/core/src/error.cpp" line="474"/>
         <source>HARDWARIO Monitor works with at most 8 devices at the same time.</source>
         <comment>internal.session_limit cause</comment>
         <translation>HARDWARIO Monitor pracuje nejvýše s 8 zařízeními současně.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="476"/>
+        <location filename="../libs/core/src/error.cpp" line="477"/>
         <source>Close a device first.</source>
         <comment>internal.session_limit suggestion</comment>
         <translation>Nejprve zavřete některé zařízení.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="481"/>
+        <location filename="../libs/core/src/error.cpp" line="482"/>
         <source>This operation needs confirmation.</source>
         <comment>usage.confirmation_required message</comment>
         <translation>Tato operace vyžaduje potvrzení.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="483"/>
+        <location filename="../libs/core/src/error.cpp" line="484"/>
         <source>The command runs non-interactively, so it cannot ask.</source>
         <comment>usage.confirmation_required cause</comment>
         <translation>Příkaz běží neinteraktivně, takže se nemůže zeptat.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="486"/>
+        <location filename="../libs/core/src/error.cpp" line="487"/>
         <source>Re-run with --yes.</source>
         <comment>usage.confirmation_required suggestion</comment>
         <translation>Spusťte ho znovu s volbou --yes.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="491"/>
+        <location filename="../libs/core/src/error.cpp" line="492"/>
         <source>Writing to the device failed.</source>
         <comment>target.rtt_write_failed message</comment>
         <translation>Zápis do zařízení selhal.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="494"/>
+        <location filename="../libs/core/src/error.cpp" line="495"/>
         <source>A cable was disconnected or the device was reset.</source>
         <comment>target.rtt_write_failed cause</comment>
         <translation>Byl odpojen kabel nebo bylo zařízení resetováno.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="496"/>
+        <location filename="../libs/core/src/error.cpp" line="497"/>
         <source>Check the cables; the console reconnects automatically if enabled.</source>
         <comment>target.rtt_write_failed suggestion</comment>
         <translation>Zkontrolujte kabely; je-li to zapnuté, konzole se znovu připojí automaticky.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="503"/>
+        <location filename="../libs/core/src/error.cpp" line="504"/>
         <source>The J-Link firmware could not be updated.</source>
         <comment>probe.firmware_update_failed message</comment>
         <translation>Firmware J-Linku se nepodařilo aktualizovat.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="505"/>
+        <location filename="../libs/core/src/error.cpp" line="506"/>
         <source>The update failed or the probe still reports a firmware different from the library&apos;s.</source>
         <comment>probe.firmware_update_failed cause</comment>
         <translation>Aktualizace selhala, nebo sonda stále hlásí jiný firmware, než obsahuje knihovna.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="509"/>
+        <location filename="../libs/core/src/error.cpp" line="510"/>
         <source>Disconnect and reconnect the J-Link, then run `hwio jlink update-firmware` again.</source>
         <comment>probe.firmware_update_failed suggestion</comment>
         <translation>Odpojte a znovu připojte J-Link a pak znovu spusťte `hwio jlink update-firmware`.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="517"/>
+        <location filename="../libs/core/src/error.cpp" line="518"/>
         <source>The device is not connected.</source>
         <comment>target.not_connected message</comment>
         <translation>Zařízení není připojené.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="520"/>
+        <location filename="../libs/core/src/error.cpp" line="521"/>
         <source>The console is disconnected or still reconnecting.</source>
         <comment>target.not_connected cause</comment>
         <translation>Konzole je odpojená, nebo se teprve znovu připojuje.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="522"/>
+        <location filename="../libs/core/src/error.cpp" line="523"/>
         <source>Reconnect the console (F4).</source>
         <comment>target.not_connected suggestion</comment>
         <translation>Připojte konzoli znovu (F4).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="529"/>
+        <location filename="../libs/core/src/error.cpp" line="530"/>
         <source>The firmware file is not a valid HEX file.</source>
         <comment>firmware.hex_parse_error message</comment>
         <translation>Soubor s firmwarem není platný soubor HEX.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="531"/>
+        <location filename="../libs/core/src/error.cpp" line="532"/>
         <source>The file is damaged or it is not a HEX file.</source>
         <comment>firmware.hex_parse_error cause</comment>
         <translation>Soubor je poškozený nebo to není soubor HEX.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="533"/>
+        <location filename="../libs/core/src/error.cpp" line="534"/>
         <source>Use the .hex file produced by the build or download it again.</source>
         <comment>firmware.hex_parse_error suggestion</comment>
         <translation>Použijte soubor .hex vytvořený sestavením nebo jej stáhněte znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="540"/>
+        <location filename="../libs/core/src/error.cpp" line="541"/>
         <source>The file is not a supported firmware file.</source>
         <comment>firmware.invalid_image message</comment>
         <translation>Soubor není podporovaný soubor s firmwarem.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="542"/>
+        <location filename="../libs/core/src/error.cpp" line="543"/>
         <source>It is not a CHESTER LTE bundle, a modem firmware zip or a HEX file, or the zip exceeds the safety limits.</source>
         <comment>firmware.invalid_image cause</comment>
         <translation>Nejde o balíček CHESTER LTE, zip s firmwarem modemu ani soubor HEX, nebo zip překračuje bezpečnostní limity.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="547"/>
+        <location filename="../libs/core/src/error.cpp" line="548"/>
         <source>Use a CHESTER .hex file or LTE bundle (.zip).</source>
         <comment>firmware.invalid_image suggestion</comment>
         <translation>Použijte soubor .hex pro CHESTER nebo balíček LTE (.zip).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="553"/>
+        <location filename="../libs/core/src/error.cpp" line="554"/>
         <source>The firmware does not fit the MCU.</source>
         <comment>firmware.out_of_range message</comment>
         <translation>Firmware neodpovídá MCU.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="555"/>
+        <location filename="../libs/core/src/error.cpp" line="556"/>
         <source>The image was built for another MCU.</source>
         <comment>firmware.out_of_range cause</comment>
         <translation>Obraz byl sestaven pro jiný MCU.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="557"/>
+        <location filename="../libs/core/src/error.cpp" line="558"/>
         <source>Check that the firmware is for this MCU.</source>
         <comment>firmware.out_of_range suggestion</comment>
         <translation>Zkontrolujte, že je firmware určen pro tento MCU.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="563"/>
+        <location filename="../libs/core/src/error.cpp" line="564"/>
         <source>The firmware also writes the UICR configuration area.</source>
         <comment>firmware.uicr_in_image message</comment>
         <translation>Firmware zapisuje také do konfigurační oblasti UICR.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="566"/>
+        <location filename="../libs/core/src/error.cpp" line="567"/>
         <source>The build includes UICR settings.</source>
         <comment>firmware.uicr_in_image cause</comment>
         <translation>Sestavení obsahuje nastavení UICR.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="568"/>
+        <location filename="../libs/core/src/error.cpp" line="569"/>
         <source>Re-run with --allow-uicr if this is intended; the Product Information Block is kept.</source>
         <comment>firmware.uicr_in_image suggestion</comment>
         <translation>Pokud je to záměr, spusťte příkaz znovu s --allow-uicr; blok informací o produktu (PIB) zůstane zachován.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="575"/>
+        <location filename="../libs/core/src/error.cpp" line="576"/>
         <source>Verification of the written firmware failed.</source>
         <comment>firmware.verify_failed message</comment>
         <translation>Ověření zapsaného firmwaru selhalo.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="577"/>
+        <location filename="../libs/core/src/error.cpp" line="578"/>
         <source>The connection is unstable, or the flash is protected or faulty.</source>
         <comment>firmware.verify_failed cause</comment>
         <translation>Spojení je nestabilní nebo je paměť flash chráněná či vadná.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="580"/>
+        <location filename="../libs/core/src/error.cpp" line="581"/>
         <source>Flash again; if it repeats, lower the J-Link speed or check the cables.</source>
         <comment>firmware.verify_failed suggestion</comment>
         <translation>Nahrajte firmware znovu; pokud se chyba opakuje, snižte rychlost J-Linku nebo zkontrolujte kabely.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="587"/>
+        <location filename="../libs/core/src/error.cpp" line="588"/>
         <source>The firmware was not found in the catalog.</source>
         <comment>firmware.not_found_in_catalog message</comment>
         <translation>Firmware nebyl v katalogu nalezen.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="589"/>
+        <location filename="../libs/core/src/error.cpp" line="590"/>
         <source>The firmware ID is wrong or it was deleted.</source>
         <comment>firmware.not_found_in_catalog cause</comment>
         <translation>ID firmwaru je chybné nebo byl firmware smazán.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="591"/>
+        <location filename="../libs/core/src/error.cpp" line="592"/>
         <source>Check the firmware ID.</source>
         <comment>firmware.not_found_in_catalog suggestion</comment>
         <translation>Zkontrolujte ID firmwaru.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="597"/>
+        <location filename="../libs/core/src/error.cpp" line="598"/>
         <source>The modem firmware update failed.</source>
         <comment>firmware.modem_update_failed message</comment>
         <translation>Aktualizace firmwaru modemu selhala.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="599"/>
+        <location filename="../libs/core/src/error.cpp" line="600"/>
         <source>The modem firmware zip is wrong, the connection was lost, or nRF Util reported an error (see Details).</source>
         <comment>firmware.modem_update_failed cause</comment>
         <translation>Zip s firmwarem modemu je chybný, spojení bylo přerušeno nebo nRF Util ohlásil chybu (viz Podrobnosti).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="603"/>
+        <location filename="../libs/core/src/error.cpp" line="604"/>
         <source>Check the cable and power, then flash the modem firmware again.</source>
         <comment>firmware.modem_update_failed suggestion</comment>
         <translation>Zkontrolujte kabel a napájení a nahrajte firmware modemu znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="610"/>
+        <location filename="../libs/core/src/error.cpp" line="611"/>
         <source>Downloading the firmware failed.</source>
         <comment>network.download_failed message</comment>
         <translation>Stažení firmwaru selhalo.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="612"/>
+        <location filename="../libs/core/src/error.cpp" line="613"/>
         <source>There is no internet connection, a proxy blocks it, or the server failed.</source>
         <comment>network.download_failed cause</comment>
         <translation>Není připojení k internetu, blokuje jej proxy nebo selhal server.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="617"/>
+        <location filename="../libs/core/src/error.cpp" line="618"/>
         <source>Check the internet connection and try again.</source>
         <comment>network.download_failed suggestion</comment>
         <translation>Zkontrolujte připojení k internetu a zkuste to znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="622"/>
+        <location filename="../libs/core/src/error.cpp" line="623"/>
         <source>The J-Link is connected to another MCU.</source>
         <comment>target.wrong_family message</comment>
         <translation>J-Link je připojen k jinému MCU.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="624"/>
+        <location filename="../libs/core/src/error.cpp" line="625"/>
         <source>The J-Link is connected to the other connector of the device.</source>
         <comment>target.wrong_family cause</comment>
         <translation>J-Link je připojen k druhému konektoru zařízení.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="627"/>
+        <location filename="../libs/core/src/error.cpp" line="628"/>
         <source>Connect the J-Link to the connector of the MCU you want to program.</source>
         <comment>target.wrong_family suggestion</comment>
         <translation>Připojte J-Link ke konektoru MCU, který chcete programovat.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="634"/>
+        <location filename="../libs/core/src/error.cpp" line="635"/>
         <source>The MCU is read-back protected.</source>
         <comment>target.protected message</comment>
         <translation>MCU je chráněn proti čtení.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="636"/>
+        <location filename="../libs/core/src/error.cpp" line="637"/>
         <source>Access port protection (APPROTECT) is enabled.</source>
         <comment>target.protected cause</comment>
         <translation>Je zapnutá ochrana přístupového portu (APPROTECT).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="638"/>
+        <location filename="../libs/core/src/error.cpp" line="639"/>
         <source>Recover the MCU (this erases it), then flash it again.</source>
         <comment>target.protected suggestion</comment>
         <translation>Obnovte MCU (tím se vymaže) a pak do něj nahrajte firmware znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="645"/>
+        <location filename="../libs/core/src/error.cpp" line="646"/>
         <source>Programming the MCU failed.</source>
         <comment>target.program_failed message</comment>
         <translation>Programování MCU selhalo.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="647"/>
+        <location filename="../libs/core/src/error.cpp" line="648"/>
         <source>The connection was lost, the power is low or the MCU is protected.</source>
         <comment>target.program_failed cause</comment>
         <translation>Spojení bylo přerušeno, napájení je nízké nebo je MCU chráněn.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="651"/>
+        <location filename="../libs/core/src/error.cpp" line="652"/>
         <source>Check the cables and power, then try again.</source>
         <comment>target.program_failed suggestion</comment>
         <translation>Zkontrolujte kabely a napájení a zkuste to znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="657"/>
+        <location filename="../libs/core/src/error.cpp" line="658"/>
         <source>Erasing the MCU failed.</source>
         <comment>target.erase_failed message</comment>
         <translation>Mazání MCU selhalo.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="659"/>
+        <location filename="../libs/core/src/error.cpp" line="660"/>
         <source>The connection was lost, the power is low or the MCU is protected.</source>
         <comment>target.erase_failed cause</comment>
         <translation>Spojení bylo přerušeno, napájení je nízké nebo je MCU chráněn.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="663"/>
+        <location filename="../libs/core/src/error.cpp" line="664"/>
         <source>Check the cables and power, then try again.</source>
         <comment>target.erase_failed suggestion</comment>
         <translation>Zkontrolujte kabely a napájení a zkuste to znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="669"/>
+        <location filename="../libs/core/src/error.cpp" line="670"/>
         <source>Recovering the MCU failed.</source>
         <comment>target.recover_failed message</comment>
         <translation>Obnovení MCU selhalo.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="671"/>
+        <location filename="../libs/core/src/error.cpp" line="672"/>
         <source>The device has no power or its control access port does not answer.</source>
         <comment>target.recover_failed cause</comment>
         <translation>Zařízení nemá napájení nebo jeho řídicí přístupový port neodpovídá.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="675"/>
+        <location filename="../libs/core/src/error.cpp" line="676"/>
         <source>Power-cycle the device and try again.</source>
         <comment>target.recover_failed suggestion</comment>
         <translation>Odpojte a znovu připojte napájení zařízení a zkuste to znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="682"/>
+        <location filename="../libs/core/src/error.cpp" line="683"/>
         <source>The Product Information Block is missing or damaged.</source>
         <comment>pib.invalid message</comment>
         <translation>Blok informací o produktu (PIB) chybí nebo je poškozený.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="684"/>
+        <location filename="../libs/core/src/error.cpp" line="685"/>
         <source>It was never written, or it was erased by a full erase or a recover.</source>
         <comment>pib.invalid cause</comment>
         <translation>Nebyl nikdy zapsán, nebo byl vymazán úplným smazáním či obnovením.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="688"/>
+        <location filename="../libs/core/src/error.cpp" line="689"/>
         <source>Contact HARDWARIO support to restore it.</source>
         <comment>pib.invalid suggestion</comment>
         <translation>Pro jeho obnovení kontaktujte podporu HARDWARIO.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="693"/>
+        <location filename="../libs/core/src/error.cpp" line="694"/>
         <source>nRF Util was not found.</source>
         <comment>dependency.nrfutil_not_found message</comment>
         <translation>nRF Util nebyl nalezen.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="695"/>
+        <location filename="../libs/core/src/error.cpp" line="696"/>
         <source>It is not installed; it is needed only for the modem firmware.</source>
         <comment>dependency.nrfutil_not_found cause</comment>
         <translation>Není nainstalován; je potřeba jen pro firmware modemu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="698"/>
+        <location filename="../libs/core/src/error.cpp" line="699"/>
         <source>Install nRF Util and its device command, or set its path with --nrfutil.</source>
         <comment>dependency.nrfutil_not_found suggestion</comment>
         <translation>Nainstalujte nRF Util a jeho příkaz device, nebo zadejte jeho cestu volbou --nrfutil.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="706"/>
+        <location filename="../libs/core/src/error.cpp" line="707"/>
         <source>The nRF Util device command is not installed.</source>
         <comment>dependency.nrfutil_device_missing message</comment>
         <translation>Příkaz device programu nRF Util není nainstalován.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="709"/>
+        <location filename="../libs/core/src/error.cpp" line="710"/>
         <source>nRF Util is installed without its device command.</source>
         <comment>dependency.nrfutil_device_missing cause</comment>
         <translation>nRF Util je nainstalován bez příkazu device.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="711"/>
+        <location filename="../libs/core/src/error.cpp" line="712"/>
         <source>Run `nrfutil install device`.</source>
         <comment>dependency.nrfutil_device_missing suggestion</comment>
         <translation>Spusťte `nrfutil install device`.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="717"/>
+        <location filename="../libs/core/src/error.cpp" line="718"/>
         <source>nRF Util is too old.</source>
         <comment>dependency.nrfutil_too_old message</comment>
         <translation>nRF Util je příliš starý.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="719"/>
+        <location filename="../libs/core/src/error.cpp" line="720"/>
         <source>HARDWARIO Monitor needs a newer nRF Util or device command.</source>
         <comment>dependency.nrfutil_too_old cause</comment>
         <translation>HARDWARIO Monitor potřebuje novější nRF Util nebo příkaz device.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="722"/>
+        <location filename="../libs/core/src/error.cpp" line="723"/>
         <source>Run `nrfutil self-upgrade` and `nrfutil upgrade device`.</source>
         <comment>dependency.nrfutil_too_old suggestion</comment>
         <translation>Spusťte `nrfutil self-upgrade` a `nrfutil upgrade device`.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="729"/>
+        <location filename="../libs/core/src/error.cpp" line="730"/>
         <source>Another operation is running on this device.</source>
         <comment>internal.busy message</comment>
         <translation>Na tomto zařízení probíhá jiná operace.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="731"/>
+        <location filename="../libs/core/src/error.cpp" line="732"/>
         <source>Only one operation can run at a time.</source>
         <comment>internal.busy cause</comment>
         <translation>Najednou může probíhat jen jedna operace.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="733"/>
+        <location filename="../libs/core/src/error.cpp" line="734"/>
         <source>Wait for it to finish or cancel it.</source>
         <comment>internal.busy suggestion</comment>
         <translation>Počkejte na její dokončení nebo ji zrušte.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="738"/>
+        <location filename="../libs/core/src/error.cpp" line="739"/>
         <source>Communication with the J-Link failed.</source>
         <comment>probe.io_failed message</comment>
         <translation>Komunikace s J-Linkem selhala.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="740"/>
+        <location filename="../libs/core/src/error.cpp" line="741"/>
         <source>The J-Link did not answer: a USB glitch, or the USB cable was disconnected.</source>
         <comment>probe.io_failed cause</comment>
         <translation>J-Link neodpověděl: krátký výpadek USB, nebo byl odpojen kabel USB.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="744"/>
+        <location filename="../libs/core/src/error.cpp" line="745"/>
         <source>Check the USB cable between the J-Link and the computer; the console reconnects automatically if enabled.</source>
         <comment>probe.io_failed suggestion</comment>
         <translation>Zkontrolujte kabel USB mezi J-Linkem a počítačem; je-li to zapnuté, konzole se znovu připojí automaticky.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="754"/>
+        <location filename="../libs/core/src/error.cpp" line="755"/>
         <source>This computer does not allow access to the J-Link (USB permissions).</source>
         <comment>usb.access_denied message</comment>
         <translation>Tento počítač nepovoluje přístup k J-Linku (oprávnění USB).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="757"/>
+        <location filename="../libs/core/src/error.cpp" line="758"/>
         <source>The udev rule for SEGGER devices is missing.</source>
         <comment>usb.access_denied cause</comment>
         <translation>Chybí pravidlo udev pro zařízení SEGGER.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="759"/>
+        <location filename="../libs/core/src/error.cpp" line="760"/>
         <source>Install the udev rule shown in the setup wizard, then reconnect the J-Link. The rule gives access only to the user logged in at this computer; users connected only over SSH need their own udev rule.</source>
         <comment>usb.access_denied suggestion</comment>
         <translation>Nainstalujte pravidlo udev zobrazené v průvodci nastavením a potom J-Link znovu připojte. Pravidlo dává přístup jen uživateli přihlášenému přímo u tohoto počítače; uživatelé připojení jen přes SSH potřebují vlastní pravidlo udev.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="769"/>
+        <location filename="../libs/core/src/error.cpp" line="770"/>
         <source>Another program is running and may be using the J-Link.</source>
         <comment>probe.held_by_program message</comment>
         <translation>Běží jiný program, který může J-Link používat.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="772"/>
+        <location filename="../libs/core/src/error.cpp" line="773"/>
         <source>Another debugging or programming tool keeps the probe open.</source>
         <comment>probe.held_by_program cause</comment>
         <translation>Jiný ladicí nebo programovací nástroj drží J-Link otevřený.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="775"/>
+        <location filename="../libs/core/src/error.cpp" line="776"/>
         <source>Close the other program and try again.</source>
         <comment>probe.held_by_program suggestion</comment>
         <translation>Zavřete druhý program a zkuste to znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="781"/>
+        <location filename="../libs/core/src/error.cpp" line="782"/>
         <source>The diagnostic report could not be saved.</source>
         <comment>diag.report_write_failed message</comment>
         <translation>Diagnostickou zprávu se nepodařilo uložit.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="783"/>
+        <location filename="../libs/core/src/error.cpp" line="784"/>
         <source>The folder is not writable or the disk is full.</source>
         <comment>diag.report_write_failed cause</comment>
         <translation>Do složky nelze zapisovat nebo je disk plný.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="785"/>
+        <location filename="../libs/core/src/error.cpp" line="786"/>
         <source>Choose another folder.</source>
         <comment>diag.report_write_failed suggestion</comment>
         <translation>Zvolte jinou složku.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="790"/>
+        <location filename="../libs/core/src/error.cpp" line="791"/>
         <source>A check did not finish in time.</source>
         <comment>diag.check_timeout message</comment>
         <translation>Kontrola nebyla dokončena včas.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="792"/>
+        <location filename="../libs/core/src/error.cpp" line="793"/>
         <source>The system is slow or a tool does not answer.</source>
         <comment>diag.check_timeout cause</comment>
         <translation>Systém je pomalý nebo některý nástroj neodpovídá.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="794"/>
+        <location filename="../libs/core/src/error.cpp" line="795"/>
         <source>Run the checks again.</source>
         <comment>diag.check_timeout suggestion</comment>
         <translation>Spusťte kontroly znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="800"/>
+        <location filename="../libs/core/src/error.cpp" line="801"/>
         <source>No Bluetooth adapter was found.</source>
         <comment>ble.adapter_not_found message</comment>
         <translation>Nebyl nalezen žádný adaptér Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="802"/>
+        <location filename="../libs/core/src/error.cpp" line="803"/>
         <source>The computer has no Bluetooth or it is disabled in the system.</source>
         <comment>ble.adapter_not_found cause</comment>
         <translation>Počítač nemá Bluetooth nebo je v systému zakázané.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="806"/>
+        <location filename="../libs/core/src/error.cpp" line="807"/>
         <source>Enable Bluetooth or connect a USB Bluetooth adapter.</source>
         <comment>ble.adapter_not_found suggestion</comment>
         <translation>Povolte Bluetooth nebo připojte USB adaptér Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="813"/>
+        <location filename="../libs/core/src/error.cpp" line="814"/>
         <source>Bluetooth is turned off.</source>
         <comment>ble.adapter_off message</comment>
         <translation>Bluetooth je vypnuté.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="814"/>
+        <location filename="../libs/core/src/error.cpp" line="815"/>
         <source>Bluetooth is turned off in the system settings or with a hardware switch.</source>
         <comment>ble.adapter_off cause</comment>
         <translation>Bluetooth je vypnuté v nastavení systému nebo hardwarovým vypínačem.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="818"/>
+        <location filename="../libs/core/src/error.cpp" line="819"/>
         <source>Turn Bluetooth on in the system settings.</source>
         <comment>ble.adapter_off suggestion</comment>
         <translation>Zapněte Bluetooth v nastavení systému.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="825"/>
+        <location filename="../libs/core/src/error.cpp" line="826"/>
         <source>HARDWARIO Monitor is not allowed to use Bluetooth.</source>
         <comment>ble.permission_denied message</comment>
         <translation>HARDWARIO Monitor nemá povoleno používat Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="828"/>
+        <location filename="../libs/core/src/error.cpp" line="829"/>
         <source>Bluetooth access was denied in the privacy settings.</source>
         <comment>ble.permission_denied cause</comment>
         <translation>Přístup k Bluetooth byl zamítnut v nastavení soukromí.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="830"/>
+        <location filename="../libs/core/src/error.cpp" line="831"/>
         <source>Allow Bluetooth for HARDWARIO Monitor (or your terminal) in System Settings → Privacy &amp; Security → Bluetooth.</source>
         <comment>ble.permission_denied suggestion</comment>
         <translation>Povolte Bluetooth pro HARDWARIO Monitor (nebo pro svůj terminál) v Nastavení systému → Soukromí a zabezpečení → Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="840"/>
+        <location filename="../libs/core/src/error.cpp" line="841"/>
         <source>The Bluetooth service of the system is not available.</source>
         <comment>ble.stack_unavailable message</comment>
         <translation>Systémová služba Bluetooth není dostupná.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="843"/>
+        <location filename="../libs/core/src/error.cpp" line="844"/>
         <source>The Bluetooth service of the system (BlueZ on Linux) is not running.</source>
         <comment>ble.stack_unavailable cause</comment>
         <translation>Systémová služba Bluetooth (v Linuxu BlueZ) neběží.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="846"/>
+        <location filename="../libs/core/src/error.cpp" line="847"/>
         <source>Start the Bluetooth service: `sudo systemctl start bluetooth`.</source>
         <comment>ble.stack_unavailable suggestion</comment>
         <translation>Spusťte službu Bluetooth: `sudo systemctl start bluetooth`.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="853"/>
+        <location filename="../libs/core/src/error.cpp" line="854"/>
         <source>The Bluetooth device was not found.</source>
         <comment>ble.device_not_found message</comment>
         <translation>Zařízení Bluetooth nebylo nalezeno.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="855"/>
+        <location filename="../libs/core/src/error.cpp" line="856"/>
         <source>The device is out of range, turned off or its Bluetooth is disabled.</source>
         <comment>ble.device_not_found cause</comment>
         <translation>Zařízení je mimo dosah, vypnuté nebo má vypnuté Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="858"/>
+        <location filename="../libs/core/src/error.cpp" line="859"/>
         <source>Bring the device closer and make sure its Bluetooth is on.</source>
         <comment>ble.device_not_found suggestion</comment>
         <translation>Přibližte zařízení a ověřte, že má zapnuté Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="866"/>
+        <location filename="../libs/core/src/error.cpp" line="867"/>
         <source>Could not connect to the device over Bluetooth.</source>
         <comment>ble.connect_failed message</comment>
         <translation>K zařízení se nepodařilo připojit přes Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="868"/>
+        <location filename="../libs/core/src/error.cpp" line="869"/>
         <source>The signal is weak or the device is busy with another connection.</source>
         <comment>ble.connect_failed cause</comment>
         <translation>Signál je slabý nebo je zařízení zaneprázdněné jiným připojením.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="871"/>
+        <location filename="../libs/core/src/error.cpp" line="872"/>
         <source>Move closer, disconnect other phones or computers from the device and try again.</source>
         <comment>ble.connect_failed suggestion</comment>
         <translation>Přibližte se, odpojte od zařízení jiné telefony nebo počítače a zkuste to znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="880"/>
+        <location filename="../libs/core/src/error.cpp" line="881"/>
         <source>The device does not offer the console service (NUS).</source>
         <comment>ble.service_not_found message</comment>
         <translation>Zařízení nenabízí službu konzole (NUS).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="882"/>
+        <location filename="../libs/core/src/error.cpp" line="883"/>
         <source>The firmware has no Bluetooth shell.</source>
         <comment>ble.service_not_found cause</comment>
         <translation>Firmware nemá shell přes Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="885"/>
+        <location filename="../libs/core/src/error.cpp" line="886"/>
         <source>Use firmware with the Bluetooth console enabled.</source>
         <comment>ble.service_not_found suggestion</comment>
         <translation>Použijte firmware se zapnutou konzolí přes Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="891"/>
+        <location filename="../libs/core/src/error.cpp" line="892"/>
         <source>The device is not paired with this computer.</source>
         <comment>ble.not_paired message</comment>
         <translation>Zařízení není spárované s tímto počítačem.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="893"/>
+        <location filename="../libs/core/src/error.cpp" line="894"/>
         <source>Pairing was cancelled, failed or was removed on one side.</source>
         <comment>ble.not_paired cause</comment>
         <translation>Párování bylo zrušeno, selhalo nebo bylo na jedné straně odstraněno.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="896"/>
+        <location filename="../libs/core/src/error.cpp" line="897"/>
         <source>Pair the device: enter its passkey when the system asks.</source>
         <comment>ble.not_paired suggestion</comment>
         <translation>Spárujte zařízení: zadejte jeho přístupový klíč, až se systém zeptá.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="903"/>
+        <location filename="../libs/core/src/error.cpp" line="904"/>
         <source>Pairing with the device failed.</source>
         <comment>ble.pairing_failed message</comment>
         <translation>Párování se zařízením selhalo.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="905"/>
+        <location filename="../libs/core/src/error.cpp" line="906"/>
         <source>A wrong passkey, a timeout or a stale bond on one side.</source>
         <comment>ble.pairing_failed cause</comment>
         <translation>Chybný přístupový klíč, vypršení času nebo zastaralé spárování na jedné straně.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="908"/>
+        <location filename="../libs/core/src/error.cpp" line="909"/>
         <source>Remove the device in the system Bluetooth settings and pair again.</source>
         <comment>ble.pairing_failed suggestion</comment>
         <translation>Odeberte zařízení v systémovém nastavení Bluetooth a spárujte ho znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="915"/>
+        <location filename="../libs/core/src/error.cpp" line="916"/>
         <source>This system pairs Bluetooth devices only when connecting.</source>
         <comment>ble.pairing_not_supported message</comment>
         <translation>Tento systém páruje zařízení Bluetooth jen při připojení.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="919"/>
+        <location filename="../libs/core/src/error.cpp" line="920"/>
         <source>macOS pairs a device automatically when it connects.</source>
         <comment>ble.pairing_not_supported cause</comment>
         <translation>macOS zařízení spáruje automaticky při připojení.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="922"/>
+        <location filename="../libs/core/src/error.cpp" line="923"/>
         <source>Connect to the device; macOS asks for the passkey.</source>
         <comment>ble.pairing_not_supported suggestion</comment>
         <translation>Připojte se k zařízení; macOS se zeptá na přístupový klíč.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="927"/>
+        <location filename="../libs/core/src/error.cpp" line="928"/>
         <source>Sending to the device over Bluetooth failed.</source>
         <comment>ble.write_failed message</comment>
         <translation>Odeslání do zařízení přes Bluetooth selhalo.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="929"/>
+        <location filename="../libs/core/src/error.cpp" line="930"/>
         <source>The link was lost during the write.</source>
         <comment>ble.write_failed cause</comment>
         <translation>Spojení bylo během zápisu ztraceno.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="931"/>
+        <location filename="../libs/core/src/error.cpp" line="932"/>
         <source>Reconnect.</source>
         <comment>ble.write_failed suggestion</comment>
         <translation>Připojte se znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="936"/>
+        <location filename="../libs/core/src/error.cpp" line="937"/>
         <source>The device is not reading commands.</source>
         <comment>ble.write_timeout message</comment>
         <translation>Zařízení nečte příkazy.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="938"/>
+        <location filename="../libs/core/src/error.cpp" line="939"/>
         <source>The firmware is busy or the link is stalled.</source>
         <comment>ble.write_timeout cause</comment>
         <translation>Firmware je zaneprázdněný nebo spojení vázne.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="941"/>
+        <location filename="../libs/core/src/error.cpp" line="942"/>
         <source>Reconnect; if it repeats, restart the device.</source>
         <comment>ble.write_timeout suggestion</comment>
         <translation>Připojte se znovu; pokud se to opakuje, restartujte zařízení.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="948"/>
+        <location filename="../libs/core/src/error.cpp" line="949"/>
         <source>The Bluetooth connection to the device was lost.</source>
         <comment>ble.disconnected message</comment>
         <translation>Spojení Bluetooth se zařízením bylo ztraceno.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="950"/>
+        <location filename="../libs/core/src/error.cpp" line="951"/>
         <source>The device is out of range, was restarted or turned off.</source>
         <comment>ble.disconnected cause</comment>
         <translation>Zařízení je mimo dosah, bylo restartováno nebo vypnuto.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="953"/>
+        <location filename="../libs/core/src/error.cpp" line="954"/>
         <source>Bring the device closer; the console reconnects automatically if enabled.</source>
         <comment>ble.disconnected suggestion</comment>
         <translation>Přibližte zařízení; konzole se znovu připojí automaticky, pokud je to zapnuté.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="961"/>
+        <location filename="../libs/core/src/error.cpp" line="962"/>
         <source>The device is used by another program.</source>
         <comment>ble.in_use_by_other_process message</comment>
         <translation>Zařízení používá jiný program.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="963"/>
+        <location filename="../libs/core/src/error.cpp" line="964"/>
         <source>Another HARDWARIO Monitor window or `hwio` command is connected to it.</source>
         <comment>ble.in_use_by_other_process cause</comment>
         <translation>Je k němu připojené jiné okno HARDWARIO Monitor nebo příkaz `hwio`.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="966"/>
+        <location filename="../libs/core/src/error.cpp" line="967"/>
         <source>Close the other program.</source>
         <comment>ble.in_use_by_other_process suggestion</comment>
         <translation>Zavřete druhý program.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="971"/>
+        <location filename="../libs/core/src/error.cpp" line="972"/>
         <source>No program is ready to ask for the Bluetooth passkey.</source>
         <comment>ble.no_pairing_agent message</comment>
         <translation>Žádný program není připraven vyžádat si přístupový klíč Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="974"/>
+        <location filename="../libs/core/src/error.cpp" line="975"/>
         <source>No pairing agent is running (on GNOME the agent may only be active in Settings → Bluetooth).</source>
         <comment>ble.no_pairing_agent cause</comment>
         <translation>Neběží žádný párovací agent (v prostředí GNOME může být agent aktivní jen v Nastavení → Bluetooth).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="979"/>
+        <location filename="../libs/core/src/error.cpp" line="980"/>
         <source>Pair the device from the system Bluetooth settings, or with bluetoothctl: `agent KeyboardOnly`, `default-agent`, `pair &lt;id&gt;`.</source>
         <comment>ble.no_pairing_agent suggestion</comment>
         <translation>Spárujte zařízení v systémovém nastavení Bluetooth, nebo pomocí bluetoothctl: `agent KeyboardOnly`, `default-agent`, `pair &lt;id&gt;`.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="988"/>
+        <location filename="../libs/core/src/error.cpp" line="989"/>
         <source>The MCP port is already in use.</source>
         <comment>mcp.port_in_use message</comment>
         <translation>Port MCP je již používán.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="990"/>
+        <location filename="../libs/core/src/error.cpp" line="991"/>
         <source>Another HARDWARIO Monitor, `hwio mcp --http` or another MCP server (for example rttt) is listening on it.</source>
         <comment>mcp.port_in_use cause</comment>
         <translation>Naslouchá na něm jiný HARDWARIO Monitor, `hwio mcp --http` nebo jiný server MCP (například rttt).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="994"/>
+        <location filename="../libs/core/src/error.cpp" line="995"/>
         <source>Stop the other server or choose another port with --port.</source>
         <comment>mcp.port_in_use suggestion</comment>
         <translation>Ukončete druhý server nebo zvolte jiný port pomocí --port.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1000"/>
+        <location filename="../libs/core/src/error.cpp" line="1001"/>
         <source>The MCP server could not start.</source>
         <comment>mcp.listen_failed message</comment>
         <translation>Server MCP se nepodařilo spustit.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1002"/>
+        <location filename="../libs/core/src/error.cpp" line="1003"/>
         <source>The operating system refused to open the listening socket on 127.0.0.1.</source>
         <comment>mcp.listen_failed cause</comment>
         <translation>Operační systém odmítl otevřít naslouchající socket na 127.0.0.1.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1005"/>
+        <location filename="../libs/core/src/error.cpp" line="1006"/>
         <source>Choose another port with --port.</source>
         <comment>mcp.listen_failed suggestion</comment>
         <translation>Zvolte jiný port pomocí --port.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1010"/>
+        <location filename="../libs/core/src/error.cpp" line="1011"/>
         <source>The MCP token file cannot be read or created.</source>
         <comment>mcp.token_file message</comment>
         <translation>Soubor s tokenem MCP nelze přečíst ani vytvořit.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1012"/>
+        <location filename="../libs/core/src/error.cpp" line="1013"/>
         <source>The file or its folder has the wrong permissions, or the file does not contain a valid token.</source>
         <comment>mcp.token_file cause</comment>
         <translation>Soubor nebo jeho složka mají nesprávná oprávnění, nebo soubor neobsahuje platný token.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1016"/>
+        <location filename="../libs/core/src/error.cpp" line="1017"/>
         <source>Check the file permissions, or delete the file to create a new token.</source>
         <comment>mcp.token_file suggestion</comment>
         <translation>Zkontrolujte oprávnění souboru, nebo soubor smažte, aby se vytvořil nový token.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1022"/>
+        <location filename="../libs/core/src/error.cpp" line="1023"/>
         <source>This MCP tool is not allowed by the server.</source>
         <comment>mcp.tool_not_allowed message</comment>
         <translation>Tento nástroj MCP server nepovoluje.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1024"/>
+        <location filename="../libs/core/src/error.cpp" line="1025"/>
         <source>Destructive tools must be allowed when the server starts.</source>
         <comment>mcp.tool_not_allowed cause</comment>
         <translation>Destruktivní nástroje je nutné povolit při spuštění serveru.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1027"/>
+        <location filename="../libs/core/src/error.cpp" line="1028"/>
         <source>Start the server with --allow and the tool&apos;s category, or with --allow all.</source>
         <comment>mcp.tool_not_allowed suggestion</comment>
         <translation>Spusťte server s --allow a kategorií nástroje, nebo s --allow all.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1034"/>
+        <location filename="../libs/core/src/error.cpp" line="1035"/>
         <source>The user did not allow this action.</source>
         <comment>mcp.consent_denied message</comment>
         <translation>Uživatel tuto akci nepovolil.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1036"/>
+        <location filename="../libs/core/src/error.cpp" line="1037"/>
         <source>The user declined the permission request in HARDWARIO Monitor.</source>
         <comment>mcp.consent_denied cause</comment>
         <translation>Uživatel v HARDWARIO Monitor odmítl žádost o povolení.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1040"/>
+        <location filename="../libs/core/src/error.cpp" line="1041"/>
         <source>Ask the user to allow it in HARDWARIO Monitor.</source>
         <comment>mcp.consent_denied suggestion</comment>
         <translation>Požádejte uživatele, aby akci povolil v HARDWARIO Monitor.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1045"/>
+        <location filename="../libs/core/src/error.cpp" line="1046"/>
         <source>Nobody answered the permission request.</source>
         <comment>mcp.consent_timeout message</comment>
         <translation>Na žádost o povolení nikdo neodpověděl.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1047"/>
+        <location filename="../libs/core/src/error.cpp" line="1048"/>
         <source>The permission request in HARDWARIO Monitor was not answered within 2 minutes.</source>
         <comment>mcp.consent_timeout cause</comment>
         <translation>Na žádost o povolení v HARDWARIO Monitor nikdo neodpověděl do 2 minut.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1051"/>
+        <location filename="../libs/core/src/error.cpp" line="1052"/>
         <source>Ask the user to watch HARDWARIO Monitor and try again.</source>
         <comment>mcp.consent_timeout suggestion</comment>
         <translation>Požádejte uživatele, aby sledoval HARDWARIO Monitor, a zkuste to znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1057"/>
+        <location filename="../libs/core/src/error.cpp" line="1058"/>
         <source>Several devices are connected and the tool does not know which one to use.</source>
         <comment>mcp.device_ambiguous message</comment>
         <translation>Je připojeno více zařízení a nástroj neví, které použít.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1061"/>
+        <location filename="../libs/core/src/error.cpp" line="1062"/>
         <source>The device argument was left out while more than one device is open.</source>
         <comment>mcp.device_ambiguous cause</comment>
         <translation>Argument device chybí, ale otevřeno je více zařízení.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1064"/>
+        <location filename="../libs/core/src/error.cpp" line="1065"/>
         <source>Pass the device argument; list_devices shows the ids.</source>
         <comment>mcp.device_ambiguous suggestion</comment>
         <translation>Zadejte argument device; identifikátory ukáže list_devices.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1070"/>
+        <location filename="../libs/core/src/error.cpp" line="1071"/>
         <source>The device is not connected.</source>
         <comment>mcp.device_not_open message</comment>
         <translation>Zařízení není připojené.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1072"/>
+        <location filename="../libs/core/src/error.cpp" line="1073"/>
         <source>It was never connected, it was disconnected, or its tab was closed.</source>
         <comment>mcp.device_not_open cause</comment>
         <translation>Nebylo nikdy připojeno, bylo odpojeno, nebo byla zavřena jeho karta.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1075"/>
+        <location filename="../libs/core/src/error.cpp" line="1076"/>
         <source>Call connect first.</source>
         <comment>mcp.device_not_open suggestion</comment>
         <translation>Nejprve zavolejte connect.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1080"/>
+        <location filename="../libs/core/src/error.cpp" line="1081"/>
         <source>This tool needs a J-Link connection.</source>
         <comment>mcp.capability_missing message</comment>
         <translation>Tento nástroj potřebuje připojení přes J-Link.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1082"/>
+        <location filename="../libs/core/src/error.cpp" line="1083"/>
         <source>The device is connected over Bluetooth, which provides only the console.</source>
         <comment>mcp.capability_missing cause</comment>
         <translation>Zařízení je připojené přes Bluetooth, které poskytuje jen konzoli.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1086"/>
+        <location filename="../libs/core/src/error.cpp" line="1087"/>
         <source>Connect the device with a J-Link probe.</source>
         <comment>mcp.capability_missing suggestion</comment>
         <translation>Připojte zařízení pomocí sondy J-Link.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1091"/>
+        <location filename="../libs/core/src/error.cpp" line="1092"/>
         <source>Too many MCP requests are running.</source>
         <comment>mcp.too_many_requests message</comment>
         <translation>Běží příliš mnoho požadavků MCP.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1093"/>
+        <location filename="../libs/core/src/error.cpp" line="1094"/>
         <source>The server runs at most 32 tool calls at the same time.</source>
         <comment>mcp.too_many_requests cause</comment>
         <translation>Server spouští nejvýše 32 volání nástrojů současně.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1097"/>
+        <location filename="../libs/core/src/error.cpp" line="1098"/>
         <source>Wait for running calls to finish and try again.</source>
         <comment>mcp.too_many_requests suggestion</comment>
         <translation>Počkejte, až běžící volání skončí, a zkuste to znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1103"/>
+        <location filename="../libs/core/src/error.cpp" line="1104"/>
         <source>The CPU is running.</source>
         <comment>target.not_halted message</comment>
         <translation>Procesor běží.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1105"/>
+        <location filename="../libs/core/src/error.cpp" line="1106"/>
         <source>Registers can be read only while the core is halted.</source>
         <comment>target.not_halted cause</comment>
         <translation>Registry lze číst jen při zastaveném jádru.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1107"/>
+        <location filename="../libs/core/src/error.cpp" line="1108"/>
         <source>Halt the core first.</source>
         <comment>target.not_halted suggestion</comment>
         <translation>Nejprve zastavte jádro.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1113"/>
+        <location filename="../libs/core/src/error.cpp" line="1114"/>
         <source>The address range is not allowed for this operation.</source>
         <comment>target.address_out_of_range message</comment>
         <translation>Rozsah adres není pro tuto operaci povolen.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1115"/>
+        <location filename="../libs/core/src/error.cpp" line="1116"/>
         <source>Memory writes are allowed only in the RAM and peripheral ranges of the target.</source>
         <comment>target.address_out_of_range cause</comment>
         <translation>Zápis do paměti je povolen jen v rozsazích RAM a periferií cílového MCU.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1119"/>
+        <location filename="../libs/core/src/error.cpp" line="1120"/>
         <source>Use an address inside the RAM or peripheral ranges of the target.</source>
         <comment>target.address_out_of_range suggestion</comment>
         <translation>Použijte adresu uvnitř rozsahů RAM nebo periferií cílového MCU.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1125"/>
+        <location filename="../libs/core/src/error.cpp" line="1126"/>
         <source>Reading or writing target memory failed.</source>
         <comment>target.memory_access_failed message</comment>
         <translation>Čtení nebo zápis paměti cílového MCU selhal.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1127"/>
+        <location filename="../libs/core/src/error.cpp" line="1128"/>
         <source>The address is not mapped, or the core is in a fault state.</source>
         <comment>target.memory_access_failed cause</comment>
         <translation>Adresa není namapovaná, nebo je jádro ve stavu chyby.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1131"/>
+        <location filename="../libs/core/src/error.cpp" line="1132"/>
         <source>Check the address and try again after a reset.</source>
         <comment>target.memory_access_failed suggestion</comment>
         <translation>Zkontrolujte adresu a zkuste to znovu po resetu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1136"/>
+        <location filename="../libs/core/src/error.cpp" line="1137"/>
         <source>The output file already exists.</source>
         <comment>io.file_exists message</comment>
         <translation>Výstupní soubor již existuje.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1138"/>
+        <location filename="../libs/core/src/error.cpp" line="1139"/>
         <source>Existing files are never overwritten by this command.</source>
         <comment>io.file_exists cause</comment>
         <translation>Tento příkaz nikdy nepřepisuje existující soubory.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1142"/>
+        <location filename="../libs/core/src/error.cpp" line="1143"/>
         <source>Choose a new file name or delete the file first.</source>
         <comment>io.file_exists suggestion</comment>
         <translation>Zvolte nový název souboru, nebo soubor nejprve smažte.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1147"/>
+        <location filename="../libs/core/src/error.cpp" line="1148"/>
         <source>The installed J-Link software does not provide a function this operation needs.</source>
         <comment>dependency.jlink_function_missing message</comment>
         <translation>Nainstalovaný software J-Link neposkytuje funkci, kterou tato operace potřebuje.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1151"/>
+        <location filename="../libs/core/src/error.cpp" line="1152"/>
         <source>The J-Link library is older than, or different from, the versions HARDWARIO Monitor was tested with.</source>
         <comment>dependency.jlink_function_missing cause</comment>
         <translation>Knihovna J-Link je starší než verze, se kterými byl HARDWARIO Monitor testován, nebo se od nich liší.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1155"/>
+        <location filename="../libs/core/src/error.cpp" line="1156"/>
         <source>Install the latest J-Link Software and Documentation Pack.</source>
         <comment>dependency.jlink_function_missing suggestion</comment>
         <translation>Nainstalujte nejnovější J-Link Software and Documentation Pack.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1161"/>
+        <location filename="../libs/core/src/error.cpp" line="1162"/>
         <source>The downloaded firmware is damaged (checksum mismatch).</source>
         <comment>firmware.checksum_mismatch message</comment>
         <translation>Stažený firmware je poškozený (nesouhlasí kontrolní součet).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1165"/>
+        <location filename="../libs/core/src/error.cpp" line="1166"/>
         <source>The file was changed or damaged during the download.</source>
         <comment>firmware.checksum_mismatch cause</comment>
         <translation>Soubor byl během stahování změněn nebo poškozen.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1168"/>
+        <location filename="../libs/core/src/error.cpp" line="1169"/>
         <source>Try again; if it repeats, report it to HARDWARIO.</source>
         <comment>firmware.checksum_mismatch suggestion</comment>
         <translation>Zkuste to znovu; pokud se to opakuje, nahlaste to společnosti HARDWARIO.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1175"/>
+        <location filename="../libs/core/src/error.cpp" line="1176"/>
         <source>Could not reach GitHub to check for updates.</source>
         <comment>update.network message</comment>
         <translation>Nepodařilo se spojit s GitHubem a zjistit dostupnost aktualizací.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1177"/>
+        <location filename="../libs/core/src/error.cpp" line="1178"/>
         <source>There is no internet connection, or a firewall or proxy blocks GitHub.</source>
         <comment>update.network cause</comment>
         <translation>Není k dispozici připojení k internetu, nebo GitHub blokuje firewall či proxy.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1180"/>
+        <location filename="../libs/core/src/error.cpp" line="1181"/>
         <source>Check your connection or try again later.</source>
         <comment>update.network suggestion</comment>
         <translation>Zkontrolujte připojení nebo to zkuste později.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1186"/>
+        <location filename="../libs/core/src/error.cpp" line="1187"/>
         <source>GitHub temporarily refused the update check.</source>
         <comment>update.rate_limited message</comment>
         <translation>GitHub dočasně odmítl kontrolu aktualizací.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1188"/>
+        <location filename="../libs/core/src/error.cpp" line="1189"/>
         <source>GitHub limits how often a network address may ask; other computers on the same network may have used up the limit.</source>
         <comment>update.rate_limited cause</comment>
         <translation>GitHub omezuje, jak často se smí z jedné síťové adresy ptát; limit mohly vyčerpat jiné počítače ve stejné síti.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1193"/>
+        <location filename="../libs/core/src/error.cpp" line="1194"/>
         <source>Try again in an hour.</source>
         <comment>update.rate_limited suggestion</comment>
         <translation>Zkuste to znovu za hodinu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1199"/>
-        <location filename="../libs/core/src/error.cpp" line="1216"/>
+        <location filename="../libs/core/src/error.cpp" line="1200"/>
+        <location filename="../libs/core/src/error.cpp" line="1217"/>
         <source>The update information from GitHub could not be read.</source>
         <comment>update.bad_response message</comment>
         <translation>Informace o aktualizacích z GitHubu se nepodařilo přečíst.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1202"/>
-        <location filename="../libs/core/src/error.cpp" line="1219"/>
+        <location filename="../libs/core/src/error.cpp" line="1203"/>
+        <location filename="../libs/core/src/error.cpp" line="1220"/>
         <source>GitHub sent an unexpected answer, or a proxy changed it.</source>
         <comment>update.bad_response cause</comment>
         <translation>GitHub poslal neočekávanou odpověď, nebo ji změnila proxy.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1206"/>
-        <location filename="../libs/core/src/error.cpp" line="1223"/>
+        <location filename="../libs/core/src/error.cpp" line="1207"/>
+        <location filename="../libs/core/src/error.cpp" line="1224"/>
         <source>Try again later; if it persists, check the releases page: https://github.com/hardwario/monitor/releases</source>
         <comment>update.bad_response suggestion</comment>
         <translation>Zkuste to později; pokud problém trvá, podívejte se na stránku vydání: https://github.com/hardwario/monitor/releases</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1233"/>
+        <location filename="../libs/core/src/error.cpp" line="1234"/>
         <source>The file name must be a plain name.</source>
         <comment>mcp.to_file_not_allowed message</comment>
         <translation>Název souboru musí být prostý název.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1235"/>
+        <location filename="../libs/core/src/error.cpp" line="1236"/>
         <source>Memory dumps are written only into the server&apos;s dump folder.</source>
         <comment>mcp.to_file_not_allowed cause</comment>
         <translation>Výpisy paměti se zapisují jen do složky výpisů serveru.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1238"/>
+        <location filename="../libs/core/src/error.cpp" line="1239"/>
         <source>Use a plain file name such as flash.bin, or start the server with --dump-dir DIR.</source>
         <comment>mcp.to_file_not_allowed suggestion</comment>
         <translation>Použijte prostý název souboru, například flash.bin, nebo spusťte server s volbou --dump-dir DIR.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1246"/>
+        <location filename="../libs/core/src/error.cpp" line="1247"/>
         <source>The output file is a symbolic link.</source>
         <comment>cli.file_is_symlink message</comment>
         <translation>Výstupní soubor je symbolický odkaz.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1248"/>
+        <location filename="../libs/core/src/error.cpp" line="1249"/>
         <source>Symbolic links are never followed or replaced, even with --force.</source>
         <comment>cli.file_is_symlink cause</comment>
         <translation>Symbolické odkazy se nikdy nenásledují ani nenahrazují, ani s volbou --force.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1252"/>
+        <location filename="../libs/core/src/error.cpp" line="1253"/>
         <source>Choose another file name or remove the link first.</source>
         <comment>cli.file_is_symlink suggestion</comment>
         <translation>Zvolte jiný název souboru, nebo nejprve odkaz odstraňte.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1259"/>
+        <location filename="../libs/core/src/error.cpp" line="1260"/>
         <source>Every user account on this computer can use the J-Link (USB permissions).</source>
         <comment>usb.world_accessible message</comment>
         <translation>J-Link může používat každý uživatelský účet na tomto počítači (oprávnění USB).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1263"/>
+        <location filename="../libs/core/src/error.cpp" line="1264"/>
         <source>A udev rule, usually /etc/udev/rules.d/99-jlink.rules from the SEGGER J-Link Software, makes the probe accessible to all accounts.</source>
         <comment>usb.world_accessible cause</comment>
         <translation>Pravidlo udev, obvykle /etc/udev/rules.d/99-jlink.rules ze SEGGER J-Link Software, zpřístupňuje programátor všem účtům.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1268"/>
+        <location filename="../libs/core/src/error.cpp" line="1269"/>
         <source>Remove that rule (or its MODE=&quot;0666&quot;), install the rule shown in the setup wizard, then reconnect the J-Link. A J-Link Software update may install the rule again.</source>
         <comment>usb.world_accessible suggestion</comment>
         <translation>Odstraňte toto pravidlo (nebo jeho MODE=&quot;0666&quot;), nainstalujte pravidlo zobrazené v průvodci nastavením a potom J-Link znovu připojte. Aktualizace J-Link Software může pravidlo nainstalovat znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1279"/>
+        <location filename="../libs/core/src/error.cpp" line="1280"/>
         <source>The J-Link is connected to another MCU of the device.</source>
         <comment>target.other_connector message</comment>
         <translation>J-Link je připojen k jinému MCU zařízení.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1282"/>
+        <location filename="../libs/core/src/error.cpp" line="1283"/>
         <source>The console runs on another MCU; the J-Link cable is on the other connector.</source>
         <comment>target.other_connector cause</comment>
         <translation>Konzole běží na jiném MCU; kabel J-Linku je na druhém konektoru.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1286"/>
+        <location filename="../libs/core/src/error.cpp" line="1287"/>
         <source>Move the J-Link cable to the connector of the console&apos;s MCU, or update the LTE firmware.</source>
         <comment>target.other_connector suggestion</comment>
         <translation>Přepojte kabel J-Linku ke konektoru MCU konzole, nebo aktualizujte firmware LTE.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1298"/>
+        <location filename="../libs/core/src/error.cpp" line="1299"/>
         <source>The LTE MCU was reset during the update.</source>
         <comment>target.reset_during_update message</comment>
         <translation>MCU LTE byl během aktualizace resetován.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1300"/>
+        <location filename="../libs/core/src/error.cpp" line="1301"/>
         <source>The application firmware on the application MCU reset the LTE MCU through its reset pin while the LTE MCU was being updated.</source>
         <comment>target.reset_during_update cause</comment>
         <translation>Aplikační firmware na aplikačním MCU resetoval MCU LTE přes jeho resetovací pin, zatímco se MCU LTE aktualizoval.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1305"/>
+        <location filename="../libs/core/src/error.cpp" line="1306"/>
         <source>Use the guided update, which stops the application first: Flash › Update LTE firmware… in the desktop app, or `hwio chester lte flash --guided`.</source>
         <comment>target.reset_during_update suggestion</comment>
         <translation>Použijte průvodce aktualizací, který nejdřív zastaví aplikaci: Nahrát FW › Aktualizovat firmware LTE… v desktopové aplikaci, nebo `hwio chester lte flash --guided`.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1373"/>
+        <location filename="../libs/core/src/error.cpp" line="1374"/>
         <source>Cannot reach the support server.</source>
         <comment>remote.relay_unreachable message</comment>
         <translation>Server podpory není dostupný.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1375"/>
+        <location filename="../libs/core/src/error.cpp" line="1376"/>
         <source>The network, a proxy or a firewall blocks the connection to the support server (wss://terminal.hardwario.com).</source>
         <comment>remote.relay_unreachable cause</comment>
         <translation>Síť, proxy nebo firewall blokuje spojení se serverem podpory (wss://terminal.hardwario.com).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1379"/>
+        <location filename="../libs/core/src/error.cpp" line="1380"/>
         <source>Check the internet connection or try another network.</source>
         <comment>remote.relay_unreachable suggestion</comment>
         <translation>Zkontrolujte připojení k internetu nebo zkuste jinou síť.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1385"/>
+        <location filename="../libs/core/src/error.cpp" line="1386"/>
         <source>The session code is not valid.</source>
         <comment>remote.code_invalid message</comment>
         <translation>Kód relace není platný.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1387"/>
+        <location filename="../libs/core/src/error.cpp" line="1388"/>
         <source>The session code must be a number: 6 digits from HARDWARIO Monitor, up to 6 digits from the web Terminal.</source>
         <comment>remote.code_invalid cause</comment>
         <translation>Kód relace musí být číslo: 6 číslic z HARDWARIO Monitoru, nejvýše 6 číslic z webového Terminalu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1391"/>
+        <location filename="../libs/core/src/error.cpp" line="1392"/>
         <source>Check the code and type it again.</source>
         <comment>remote.code_invalid suggestion</comment>
         <translation>Zkontrolujte kód a napište ho znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1396"/>
+        <location filename="../libs/core/src/error.cpp" line="1397"/>
         <source>Another device is using this session code.</source>
         <comment>remote.code_collision message</comment>
         <translation>Tento kód relace používá jiné zařízení.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1398"/>
+        <location filename="../libs/core/src/error.cpp" line="1399"/>
         <source>Someone else shares a console under the same session code. The session was ended for safety.</source>
         <comment>remote.code_collision cause</comment>
         <translation>Někdo jiný sdílí konzoli pod stejným kódem relace. Relace byla z bezpečnostních důvodů ukončena.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1402"/>
+        <location filename="../libs/core/src/error.cpp" line="1403"/>
         <source>Start sharing again to get a new code.</source>
         <comment>remote.code_collision suggestion</comment>
         <translation>Zahajte sdílení znovu, abyste dostali nový kód.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1407"/>
+        <location filename="../libs/core/src/error.cpp" line="1408"/>
         <source>The customer did not allow you to join.</source>
         <comment>remote.join_not_allowed message</comment>
         <translation>Zákazník vám nepovolil připojení.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1409"/>
+        <location filename="../libs/core/src/error.cpp" line="1410"/>
         <source>The customer ended the session instead of allowing you, or did not answer within 2 minutes.</source>
         <comment>remote.join_not_allowed cause</comment>
         <translation>Zákazník místo povolení relaci ukončil, nebo neodpověděl do 2 minut.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1413"/>
+        <location filename="../libs/core/src/error.cpp" line="1414"/>
         <source>Ask the customer to share the console again and to allow you when you join.</source>
         <comment>remote.join_not_allowed suggestion</comment>
         <translation>Požádejte zákazníka, aby konzoli sdílel znovu a po vašem připojení vám to povolil.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1420"/>
+        <location filename="../libs/core/src/error.cpp" line="1421"/>
         <source>The remote session ended.</source>
         <comment>remote.host_ended message</comment>
         <translation>Vzdálená relace skončila.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1422"/>
+        <location filename="../libs/core/src/error.cpp" line="1423"/>
         <source>The customer ended sharing, or their device or HARDWARIO Monitor disconnected.</source>
         <comment>remote.host_ended cause</comment>
         <translation>Zákazník ukončil sdílení, nebo se jeho zařízení či HARDWARIO Monitor odpojil.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1426"/>
+        <location filename="../libs/core/src/error.cpp" line="1427"/>
         <source>Ask the customer to share the console again if you need more time.</source>
         <comment>remote.host_ended suggestion</comment>
         <translation>Pokud potřebujete více času, požádejte zákazníka, aby konzoli sdílel znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1432"/>
+        <location filename="../libs/core/src/error.cpp" line="1433"/>
         <source>The customer denied the request.</source>
         <comment>remote.operation_denied message</comment>
         <translation>Zákazník žádost zamítl.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1434"/>
+        <location filename="../libs/core/src/error.cpp" line="1435"/>
         <source>The customer denied the operation, or did not answer within 60 seconds.</source>
         <comment>remote.operation_denied cause</comment>
         <translation>Zákazník operaci zamítl, nebo neodpověděl do 60 sekund.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1437"/>
+        <location filename="../libs/core/src/error.cpp" line="1438"/>
         <source>Ask the customer to allow the operation and try again.</source>
         <comment>remote.operation_denied suggestion</comment>
         <translation>Požádejte zákazníka, aby operaci povolil, a zkuste to znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1443"/>
+        <location filename="../libs/core/src/error.cpp" line="1444"/>
         <source>The customer&apos;s application supports only the console.</source>
         <comment>remote.operation_unsupported_peer message</comment>
         <translation>Aplikace zákazníka podporuje jen konzoli.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1446"/>
+        <location filename="../libs/core/src/error.cpp" line="1447"/>
         <source>The customer uses the web Terminal, which cannot flash, erase, recover or reset the device remotely.</source>
         <comment>remote.operation_unsupported_peer cause</comment>
         <translation>Zákazník používá webový Terminal, který neumí zařízení vzdáleně nahrát firmware, smazat, obnovit ani resetovat.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1450"/>
+        <location filename="../libs/core/src/error.cpp" line="1451"/>
         <source>Ask the customer to share the console from HARDWARIO Monitor.</source>
         <comment>remote.operation_unsupported_peer suggestion</comment>
         <translation>Požádejte zákazníka, aby konzoli sdílel z HARDWARIO Monitoru.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1457"/>
+        <location filename="../libs/core/src/error.cpp" line="1458"/>
         <source>This firmware is not in the HARDWARIO catalog.</source>
         <comment>remote.firmware_not_in_catalog message</comment>
         <translation>Tento firmware není v katalogu HARDWARIO.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1459"/>
+        <location filename="../libs/core/src/error.cpp" line="1460"/>
         <source>Remote flashing accepts only firmware from the HARDWARIO firmware catalog, identified by its ID.</source>
         <comment>remote.firmware_not_in_catalog cause</comment>
         <translation>Vzdálené nahrávání přijímá jen firmware z katalogu firmwarů HARDWARIO, určený jeho ID.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1463"/>
+        <location filename="../libs/core/src/error.cpp" line="1464"/>
         <source>Check the firmware ID, or ask the customer to flash a file locally.</source>
         <comment>remote.firmware_not_in_catalog suggestion</comment>
         <translation>Zkontrolujte ID firmwaru, nebo požádejte zákazníka, aby nahrál soubor lokálně.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1469"/>
+        <location filename="../libs/core/src/error.cpp" line="1470"/>
         <source>Unexpected data in the remote session.</source>
         <comment>remote.protocol_error message</comment>
         <translation>Neočekávaná data ve vzdálené relaci.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1471"/>
+        <location filename="../libs/core/src/error.cpp" line="1472"/>
         <source>The support server or the other participant sent data that HARDWARIO Monitor does not understand. It was ignored, or the session was ended for safety.</source>
         <comment>remote.protocol_error cause</comment>
         <translation>Server podpory nebo druhý účastník poslal data, kterým HARDWARIO Monitor nerozumí. Byla ignorována, nebo byla relace z bezpečnostních důvodů ukončena.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1476"/>
+        <location filename="../libs/core/src/error.cpp" line="1477"/>
         <source>Report the issue with a diagnostic report.</source>
         <comment>remote.protocol_error suggestion</comment>
         <translation>Nahlaste problém s diagnostickou zprávou.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1481"/>
+        <location filename="../libs/core/src/error.cpp" line="1482"/>
         <source>The LTE firmware was updated, but the application was not written back.</source>
         <comment>remote.application_not_restored message</comment>
         <translation>Firmware LTE byl aktualizován, ale aplikace nebyla zapsána zpět.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1484"/>
+        <location filename="../libs/core/src/error.cpp" line="1485"/>
         <source>The guided LTE update ended before the application was written back, or no copy of the application could be saved. The application MCU is empty.</source>
         <comment>remote.application_not_restored cause</comment>
         <translation>Řízená aktualizace LTE skončila dříve, než byla aplikace zapsána zpět, nebo se nepodařilo uložit kopii aplikace. MCU aplikace je prázdný.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1489"/>
+        <location filename="../libs/core/src/error.cpp" line="1490"/>
         <source>Flash an application: ask the customer to flash it, or ask to flash catalog firmware.</source>
         <comment>remote.application_not_restored suggestion</comment>
         <translation>Nahrajte aplikaci: požádejte zákazníka, aby ji nahrál, nebo požádejte o nahrání firmwaru z katalogu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1497"/>
+        <location filename="../libs/core/src/error.cpp" line="1498"/>
         <source>The smart-card service (PC/SC) is not available.</source>
         <comment>dependency.pcsc_not_found message</comment>
         <translation>Služba čipových karet (PC/SC) není dostupná.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1499"/>
+        <location filename="../libs/core/src/error.cpp" line="1500"/>
         <source>On Linux the pcscd service or the libpcsclite library is not installed or not running.</source>
         <comment>dependency.pcsc_not_found cause</comment>
         <translation>V Linuxu není nainstalovaná nebo nespuštěná služba pcscd nebo knihovna libpcsclite.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1503"/>
+        <location filename="../libs/core/src/error.cpp" line="1504"/>
         <source>Install pcscd and libccid, then reconnect the reader. Run `hwio doctor`.</source>
         <comment>dependency.pcsc_not_found suggestion</comment>
         <translation>Nainstalujte pcscd a libccid a potom čtečku znovu připojte. Spusťte `hwio doctor`.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1510"/>
+        <location filename="../libs/core/src/error.cpp" line="1511"/>
         <source>The encryption library is missing.</source>
         <comment>dependency.crypto_not_found message</comment>
         <translation>Chybí šifrovací knihovna.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1513"/>
+        <location filename="../libs/core/src/error.cpp" line="1514"/>
         <source>The OpenSSL 3 library libcrypto could not be loaded.</source>
         <comment>dependency.crypto_not_found cause</comment>
         <translation>Knihovnu libcrypto z OpenSSL 3 se nepodařilo načíst.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1515"/>
+        <location filename="../libs/core/src/error.cpp" line="1516"/>
         <source>Reinstall HARDWARIO Monitor (Windows, macOS) or install OpenSSL 3 (Linux).</source>
         <comment>dependency.crypto_not_found suggestion</comment>
         <translation>Přeinstalujte HARDWARIO Monitor (Windows, macOS) nebo nainstalujte OpenSSL 3 (Linux).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1522"/>
+        <location filename="../libs/core/src/error.cpp" line="1523"/>
         <source>No NFC reader is connected.</source>
         <comment>nfc.no_reader message</comment>
         <translation>Není připojena žádná čtečka NFC.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1524"/>
+        <location filename="../libs/core/src/error.cpp" line="1525"/>
         <source>No PC/SC reader was found, or the reader has no access rights.</source>
         <comment>nfc.no_reader cause</comment>
         <translation>Nebyla nalezena žádná čtečka PC/SC, nebo čtečka nemá přístupová práva.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1527"/>
+        <location filename="../libs/core/src/error.cpp" line="1528"/>
         <source>Connect the reader. On Linux re-plug it after installing libccid.</source>
         <comment>nfc.no_reader suggestion</comment>
         <translation>Připojte čtečku. V Linuxu ji po instalaci libccid odpojte a znovu připojte.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1533"/>
+        <location filename="../libs/core/src/error.cpp" line="1534"/>
         <source>This NFC reader cannot talk to STICKER.</source>
         <comment>nfc.reader_unsupported message</comment>
         <translation>Tato čtečka NFC neumí komunikovat se STICKER.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1536"/>
+        <location filename="../libs/core/src/error.cpp" line="1537"/>
         <source>The reader does not support raw ISO 15693 commands.</source>
         <comment>nfc.reader_unsupported cause</comment>
         <translation>Čtečka nepodporuje přímé příkazy ISO 15693.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1538"/>
+        <location filename="../libs/core/src/error.cpp" line="1539"/>
         <source>Use an ACS ACR1552 or another reader with PC/SC transparent ISO 15693 support.</source>
         <comment>nfc.reader_unsupported suggestion</comment>
         <translation>Použijte ACS ACR1552 nebo jinou čtečku s podporou transparentního ISO 15693 přes PC/SC.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1545"/>
+        <location filename="../libs/core/src/error.cpp" line="1546"/>
         <source>The NFC reader is used by another program.</source>
         <comment>nfc.reader_in_use message</comment>
         <translation>Čtečku NFC používá jiný program.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1547"/>
+        <location filename="../libs/core/src/error.cpp" line="1548"/>
         <source>Another application or another session holds the reader exclusively.</source>
         <comment>nfc.reader_in_use cause</comment>
         <translation>Jiná aplikace nebo jiná relace má čtečku výhradně pro sebe.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1551"/>
+        <location filename="../libs/core/src/error.cpp" line="1552"/>
         <source>Close the other program or session and try again.</source>
         <comment>nfc.reader_in_use suggestion</comment>
         <translation>Zavřete druhý program nebo relaci a zkuste to znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1556"/>
+        <location filename="../libs/core/src/error.cpp" line="1557"/>
         <source>The NFC reader reported an error.</source>
         <comment>nfc.reader_failed message</comment>
         <translation>Čtečka NFC ohlásila chybu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1559"/>
+        <location filename="../libs/core/src/error.cpp" line="1560"/>
         <source>The smart-card service returned an unexpected error.</source>
         <comment>nfc.reader_failed cause</comment>
         <translation>Služba čipových karet vrátila neočekávanou chybu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1561"/>
+        <location filename="../libs/core/src/error.cpp" line="1562"/>
         <source>Reconnect the reader and try again. Run `hwio doctor` if it repeats.</source>
         <comment>nfc.reader_failed suggestion</comment>
         <translation>Znovu připojte čtečku a zkuste to znovu. Pokud se to opakuje, spusťte `hwio doctor`.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1568"/>
+        <location filename="../libs/core/src/error.cpp" line="1569"/>
         <source>No STICKER on the reader.</source>
         <comment>nfc.no_tag message</comment>
         <translation>Na čtečce není žádný STICKER.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1569"/>
+        <location filename="../libs/core/src/error.cpp" line="1570"/>
         <source>No tag was detected within the wait time.</source>
         <comment>nfc.no_tag cause</comment>
         <translation>Během doby čekání nebyl rozpoznán žádný tag.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1571"/>
+        <location filename="../libs/core/src/error.cpp" line="1572"/>
         <source>Place the STICKER flat on the reader, NFC antenna side down.</source>
         <comment>nfc.no_tag suggestion</comment>
         <translation>Položte STICKER naplocho na čtečku, anténou NFC dolů.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1577"/>
+        <location filename="../libs/core/src/error.cpp" line="1578"/>
         <source>The STICKER was moved away from the reader.</source>
         <comment>nfc.tag_lost message</comment>
         <translation>STICKER byl odsunut ze čtečky.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1579"/>
+        <location filename="../libs/core/src/error.cpp" line="1580"/>
         <source>The tag left the field during a command.</source>
         <comment>nfc.tag_lost cause</comment>
         <translation>Tag během příkazu opustil pole čtečky.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1581"/>
+        <location filename="../libs/core/src/error.cpp" line="1582"/>
         <source>Keep it on the reader and try again.</source>
         <comment>nfc.tag_lost suggestion</comment>
         <translation>Nechte ho na čtečce a zkuste to znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1586"/>
+        <location filename="../libs/core/src/error.cpp" line="1587"/>
         <source>The STICKER does not respond.</source>
         <comment>sticker.no_power message</comment>
         <translation>STICKER neodpovídá.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1588"/>
+        <location filename="../libs/core/src/error.cpp" line="1589"/>
         <source>The battery is missing or empty, or the device is still starting.</source>
         <comment>sticker.no_power cause</comment>
         <translation>Baterie chybí nebo je vybitá, nebo se zařízení ještě spouští.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1591"/>
+        <location filename="../libs/core/src/error.cpp" line="1592"/>
         <source>Check the battery and keep the STICKER on the reader for a few seconds.</source>
         <comment>sticker.no_power suggestion</comment>
         <translation>Zkontrolujte baterii a nechte STICKER několik sekund na čtečce.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1597"/>
+        <location filename="../libs/core/src/error.cpp" line="1598"/>
         <source>This STICKER runs firmware 1.4 or has a faulty NFC mailbox.</source>
         <comment>sticker.legacy_firmware message</comment>
         <translation>Tento STICKER má firmware 1.4 nebo vadnou schránku NFC.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1600"/>
+        <location filename="../libs/core/src/error.cpp" line="1601"/>
         <source>The NFC mailbox cannot be enabled.</source>
         <comment>sticker.legacy_firmware cause</comment>
         <translation>Schránku NFC nelze zapnout.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1602"/>
+        <location filename="../libs/core/src/error.cpp" line="1603"/>
         <source>Update the firmware over J-Link, or configure it with the HARDWARIO Manager app on Android.</source>
         <comment>sticker.legacy_firmware suggestion</comment>
         <translation>Aktualizujte firmware přes J-Link, nebo zařízení nakonfigurujte aplikací HARDWARIO Manager v Androidu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1609"/>
+        <location filename="../libs/core/src/error.cpp" line="1610"/>
         <source>This STICKER firmware is not supported.</source>
         <comment>sticker.unsupported_config_version message</comment>
         <translation>Tento firmware STICKER není podporován.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1611"/>
+        <location filename="../libs/core/src/error.cpp" line="1612"/>
         <source>The device uses a configuration version that this version of HARDWARIO Monitor does not support.</source>
         <comment>sticker.unsupported_config_version cause</comment>
         <translation>Zařízení používá verzi konfigurace, kterou tato verze HARDWARIO Monitor nepodporuje.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1615"/>
+        <location filename="../libs/core/src/error.cpp" line="1616"/>
         <source>Update HARDWARIO Monitor.</source>
         <comment>sticker.unsupported_config_version suggestion</comment>
         <translation>Aktualizujte HARDWARIO Monitor.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1620"/>
+        <location filename="../libs/core/src/error.cpp" line="1621"/>
         <source>There is no key for this STICKER.</source>
         <comment>sticker.unknown_device message</comment>
         <translation>Pro tento STICKER není k dispozici žádný klíč.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1622"/>
+        <location filename="../libs/core/src/error.cpp" line="1623"/>
         <source>Its serial number is not in the key file.</source>
         <comment>sticker.unknown_device cause</comment>
         <translation>Jeho sériové číslo není v souboru s klíči.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1625"/>
+        <location filename="../libs/core/src/error.cpp" line="1626"/>
         <source>Choose the key file that contains this device.</source>
         <comment>sticker.unknown_device suggestion</comment>
         <translation>Vyberte soubor s klíči, který obsahuje toto zařízení.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1630"/>
+        <location filename="../libs/core/src/error.cpp" line="1631"/>
         <source>The STICKER rejected the command.</source>
         <comment>sticker.rejected message</comment>
         <translation>STICKER příkaz odmítl.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1632"/>
+        <location filename="../libs/core/src/error.cpp" line="1633"/>
         <source>Wrong secret key or vendor token, or an old message counter.</source>
         <comment>sticker.rejected cause</comment>
         <translation>Chybný tajný klíč nebo token výrobce, nebo starý čítač zpráv.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1635"/>
+        <location filename="../libs/core/src/error.cpp" line="1636"/>
         <source>Check that the key file is current.</source>
         <comment>sticker.rejected suggestion</comment>
         <translation>Zkontrolujte, zda je soubor s klíči aktuální.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1640"/>
+        <location filename="../libs/core/src/error.cpp" line="1641"/>
         <source>The STICKER did not answer.</source>
         <comment>sticker.no_reply message</comment>
         <translation>STICKER neodpověděl.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1642"/>
+        <location filename="../libs/core/src/error.cpp" line="1643"/>
         <source>The reply was lost, or the device ignored a message it could not authenticate.</source>
         <comment>sticker.no_reply cause</comment>
         <translation>Odpověď se ztratila, nebo zařízení ignorovalo zprávu, kterou nedokázalo ověřit.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1646"/>
+        <location filename="../libs/core/src/error.cpp" line="1647"/>
         <source>Try again. If it repeats, check the key.</source>
         <comment>sticker.no_reply suggestion</comment>
         <translation>Zkuste to znovu. Pokud se to opakuje, zkontrolujte klíč.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1651"/>
+        <location filename="../libs/core/src/error.cpp" line="1652"/>
         <source>The STICKER reported an error.</source>
         <comment>sticker.device_error message</comment>
         <translation>STICKER ohlásil chybu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1653"/>
+        <location filename="../libs/core/src/error.cpp" line="1654"/>
         <source>The firmware could not carry out the command.</source>
         <comment>sticker.device_error cause</comment>
         <translation>Firmware nedokázal příkaz provést.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1655"/>
+        <location filename="../libs/core/src/error.cpp" line="1656"/>
         <source>Check the values you sent and the state of the device, then try again.</source>
         <comment>sticker.device_error suggestion</comment>
         <translation>Zkontrolujte odeslané hodnoty a stav zařízení a zkuste to znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1661"/>
+        <location filename="../libs/core/src/error.cpp" line="1662"/>
         <source>The key file could not be used.</source>
         <comment>sticker.keys_file_invalid message</comment>
         <translation>Soubor s klíči nelze použít.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1663"/>
+        <location filename="../libs/core/src/error.cpp" line="1664"/>
         <source>The file is not a STICKER key file or a line in it is invalid.</source>
         <comment>sticker.keys_file_invalid cause</comment>
         <translation>Soubor není souborem s klíči STICKER, nebo je v něm neplatný řádek.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1666"/>
+        <location filename="../libs/core/src/error.cpp" line="1667"/>
         <source>Fix the file; the format is serial,name,secret_key,vendor_key,tags.</source>
         <comment>sticker.keys_file_invalid suggestion</comment>
         <translation>Opravte soubor; formát je serial,name,secret_key,vendor_key,tags.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1673"/>
+        <location filename="../libs/core/src/error.cpp" line="1674"/>
         <source>The new key could not be saved to the key file.</source>
         <comment>sticker.keys_write_failed message</comment>
         <translation>Nový klíč se nepodařilo uložit do souboru s klíči.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1675"/>
+        <location filename="../libs/core/src/error.cpp" line="1676"/>
         <source>The file could not be written. The command was not sent.</source>
         <comment>sticker.keys_write_failed cause</comment>
         <translation>Soubor nelze zapsat. Příkaz nebyl odeslán.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1678"/>
+        <location filename="../libs/core/src/error.cpp" line="1679"/>
         <source>Make the file writable and try again.</source>
         <comment>sticker.keys_write_failed suggestion</comment>
         <translation>Povolte zápis do souboru a zkuste to znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1684"/>
+        <location filename="../libs/core/src/error.cpp" line="1685"/>
         <source>It is not known whether the command was carried out.</source>
         <comment>sticker.outcome_unknown message</comment>
         <translation>Není známo, zda byl příkaz proveden.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1686"/>
+        <location filename="../libs/core/src/error.cpp" line="1687"/>
         <source>The device restarted or the reply was lost after a restarting command.</source>
         <comment>sticker.outcome_unknown cause</comment>
         <translation>Zařízení se restartovalo, nebo se po příkazu s restartem ztratila odpověď.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1689"/>
+        <location filename="../libs/core/src/error.cpp" line="1690"/>
         <source>Read the device info to check.</source>
         <comment>sticker.outcome_unknown suggestion</comment>
         <translation>Pro kontrolu si přečtěte informace o zařízení.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1694"/>
+        <location filename="../libs/core/src/error.cpp" line="1695"/>
         <source>The message could not be authenticated.</source>
         <comment>crypto.auth_failed message</comment>
         <translation>Zprávu se nepodařilo ověřit.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1697"/>
+        <location filename="../libs/core/src/error.cpp" line="1698"/>
         <source>The data was damaged or encrypted with another key.</source>
         <comment>crypto.auth_failed cause</comment>
         <translation>Data byla poškozena nebo zašifrována jiným klíčem.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1700"/>
+        <location filename="../libs/core/src/error.cpp" line="1701"/>
         <source>Check that the key file is current and try again.</source>
         <comment>crypto.auth_failed suggestion</comment>
         <translation>Zkontrolujte, zda je soubor s klíči aktuální, a zkuste to znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1707"/>
+        <location filename="../libs/core/src/error.cpp" line="1708"/>
         <source>The LTE MCU reports too low supply voltage.</source>
         <comment>target.low_voltage message</comment>
         <translation>MCU LTE hlásí příliš nízké napájecí napětí.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1709"/>
+        <location filename="../libs/core/src/error.cpp" line="1710"/>
         <source>The CHESTER is not powered enough (battery, power supply) or the J-Link cable does not connect the supply reference.</source>
         <comment>target.low_voltage cause</comment>
         <translation>Zařízení CHESTER nemá dostatečné napájení (baterie, zdroj) nebo kabel J-Linku nepropojuje referenci napájení.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1713"/>
+        <location filename="../libs/core/src/error.cpp" line="1714"/>
         <source>Check the power supply or batteries of the CHESTER and the J-Link cable on the connector, then try again.</source>
         <comment>target.low_voltage suggestion</comment>
         <translation>Zkontrolujte napájení nebo baterie zařízení CHESTER a kabel J-Linku na konektoru a potom to zkuste znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1751"/>
+        <location filename="../libs/core/src/error.cpp" line="1752"/>
         <source>The customer&apos;s app did not pass the command to the device.</source>
         <comment>remote.command_not_delivered message</comment>
         <translation>Aplikace zákazníka příkaz do zařízení nepředala.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1754"/>
+        <location filename="../libs/core/src/error.cpp" line="1755"/>
         <source>You are not allowed in the session yet, too many commands were sent per second, or the session is busy.</source>
         <comment>remote.command_not_delivered cause</comment>
         <translation>Ještě nemáte v relaci povolení, bylo odesláno příliš mnoho příkazů za sekundu, nebo je relace zaneprázdněná.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1759"/>
+        <location filename="../libs/core/src/error.cpp" line="1760"/>
         <source>Wait a moment and try again.</source>
         <comment>remote.command_not_delivered suggestion</comment>
         <translation>Chvíli počkejte a zkuste to znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1766"/>
+        <location filename="../libs/core/src/error.cpp" line="1767"/>
         <source>The customer has not allowed you in the session yet.</source>
         <comment>remote.waiting_for_customer message</comment>
         <translation>Zákazník vás do relace ještě nepustil.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1768"/>
+        <location filename="../libs/core/src/error.cpp" line="1769"/>
         <source>The customer&apos;s HARDWARIO Monitor asks the customer before support can send commands.</source>
         <comment>remote.waiting_for_customer cause</comment>
         <translation>HARDWARIO Monitor zákazníka se zákazníka zeptá, než podpora může posílat příkazy.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1773"/>
+        <location filename="../libs/core/src/error.cpp" line="1774"/>
         <source>Ask the customer to allow you, then try again.</source>
         <comment>remote.waiting_for_customer suggestion</comment>
         <translation>Požádejte zákazníka, aby vás pustil, a zkuste to znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1778"/>
+        <location filename="../libs/core/src/error.cpp" line="1779"/>
         <source>Windows sees a J-Link, but the SEGGER USB driver is not working.</source>
         <comment>probe.driver_missing message</comment>
         <translation>Windows vidí J-Link, ale ovladač USB od firmy SEGGER nefunguje.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1782"/>
+        <location filename="../libs/core/src/error.cpp" line="1783"/>
         <source>The J-Link USB driver was not installed with the J-Link Software, or Windows reports a problem with it.</source>
         <comment>probe.driver_missing cause</comment>
         <translation>Ovladač USB pro J-Link nebyl nainstalován s J-Link Software, nebo Windows hlásí problém s ním.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1786"/>
+        <location filename="../libs/core/src/error.cpp" line="1787"/>
         <source>Run the J-Link Software installer again with “Install USB Driver for J-Link” checked, then unplug the J-Link and plug it in again.</source>
         <comment>probe.driver_missing suggestion</comment>
         <translation>Spusťte znovu instalátor J-Link Software se zaškrtnutou volbou „Install USB Driver for J-Link“, pak J-Link odpojte a znovu připojte.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1797"/>
+        <location filename="../libs/core/src/error.cpp" line="1798"/>
         <source>The STICKER firmware does not answer.</source>
         <comment>sticker.firmware_not_answering message</comment>
         <translation>Firmware zařízení STICKER neodpovídá.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1799"/>
+        <location filename="../libs/core/src/error.cpp" line="1800"/>
         <source>The firmware 2.0 is running but did not read the request.</source>
         <comment>sticker.firmware_not_answering cause</comment>
         <translation>Firmware 2.0 běží, ale požadavek nepřečetl.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1802"/>
+        <location filename="../libs/core/src/error.cpp" line="1803"/>
         <source>Remove the battery, insert it again and place the STICKER back on the reader.</source>
         <comment>sticker.firmware_not_answering suggestion</comment>
         <translation>Vyjměte baterii, vložte ji znovu a položte STICKER zpět na čtečku.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1853"/>
+        <location filename="../libs/core/src/error.cpp" line="1811"/>
+        <source>Unlocking this chip is not available yet.</source>
+        <comment>target.unlock_not_available message</comment>
+        <translation>Odemknutí tohoto čipu zatím není k dispozici.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/error.cpp" line="1813"/>
+        <source>The unlock procedure for STM32WL chips has not been verified on hardware.</source>
+        <comment>target.unlock_not_available cause</comment>
+        <translation>Postup odemknutí čipů STM32WL nebyl ověřen na skutečném hardwaru.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/error.cpp" line="1817"/>
+        <source>Contact HARDWARIO support.</source>
+        <comment>target.unlock_not_available suggestion</comment>
+        <translation>Obraťte se na podporu HARDWARIO.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/error.cpp" line="1867"/>
         <source>Check the power supply of the CHESTER and the J-Link cable on the LTE connector, then click Try again.</source>
         <comment>suggestion of an LTE update failure in the guided update (ADR-0383)</comment>
         <translation>Zkontrolujte napájení zařízení CHESTER a kabel J-Linku na konektoru LTE a potom klikněte na Zkusit znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1865"/>
+        <location filename="../libs/core/src/error.cpp" line="1879"/>
         <source>The output was closed.</source>
         <comment>cancelled message when the stdout was closed</comment>
         <translation>Výstup byl uzavřen.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1723"/>
+        <location filename="../libs/core/src/error.cpp" line="1724"/>
         <source>The customer&apos;s device has no such target, or this operation is not available on it remotely.</source>
         <comment>remote.target_unsupported message</comment>
         <translation>Zařízení zákazníka takový cíl nemá, nebo tato operace na něm není vzdáleně dostupná.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1727"/>
+        <location filename="../libs/core/src/error.cpp" line="1728"/>
         <source>The device or its firmware does not support it in a support session.</source>
         <comment>remote.target_unsupported cause</comment>
         <translation>Zařízení nebo jeho firmware ji v relaci vzdálené podpory nepodporuje.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1730"/>
+        <location filename="../libs/core/src/error.cpp" line="1731"/>
         <source>Choose another operation or ask the customer to do it locally.</source>
         <comment>remote.target_unsupported suggestion</comment>
         <translation>Zvolte jinou operaci, nebo požádejte zákazníka, aby ji provedl lokálně.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1737"/>
+        <location filename="../libs/core/src/error.cpp" line="1738"/>
         <source>The customer&apos;s Monitor refused this command.</source>
         <comment>remote.command_refused message</comment>
         <translation>Monitor zákazníka tento příkaz odmítl.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1739"/>
+        <location filename="../libs/core/src/error.cpp" line="1740"/>
         <source>It would read or change the device&apos;s keys or identity, which is not possible in a support session.</source>
         <comment>remote.command_refused cause</comment>
         <translation>Četl by nebo měnil klíče či identitu zařízení, což v relaci vzdálené podpory není možné.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1743"/>
+        <location filename="../libs/core/src/error.cpp" line="1744"/>
         <source>Ask the customer to run it locally if it is really needed.</source>
         <comment>remote.command_refused suggestion</comment>
         <translation>Pokud je opravdu potřeba, požádejte zákazníka, aby jej spustil lokálně.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1316"/>
+        <location filename="../libs/core/src/error.cpp" line="1317"/>
         <source>The connected chip is not the selected one.</source>
         <comment>target.wrong_chip message</comment>
         <translation>Připojený čip není ten zvolený.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1318"/>
+        <location filename="../libs/core/src/error.cpp" line="1319"/>
         <source>The probe is connected to another chip, or a different chip was chosen.</source>
         <comment>target.wrong_chip cause</comment>
         <translation>Programátor je připojen k jinému čipu, nebo byl zvolen jiný čip.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1321"/>
+        <location filename="../libs/core/src/error.cpp" line="1322"/>
         <source>Check that the cable is on the right connector, or choose the found chip.</source>
         <comment>target.wrong_chip suggestion</comment>
         <translation>Zkontrolujte, že je kabel na správném konektoru, nebo zvolte nalezený čip.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1330"/>
+        <location filename="../libs/core/src/error.cpp" line="1331"/>
         <source>This chip is permanently locked (RDP level 2) and cannot be reprogrammed.</source>
         <comment>target.permanently_protected message</comment>
         <translation>Tento čip je trvale uzamčen (RDP úroveň 2) a nelze jej znovu naprogramovat.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1334"/>
+        <location filename="../libs/core/src/error.cpp" line="1335"/>
         <source>Its read-out protection was set to level 2, which cannot be undone.</source>
         <comment>target.permanently_protected cause</comment>
         <translation>Jeho ochrana proti čtení byla nastavena na úroveň 2, kterou nelze vrátit.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1338"/>
+        <location filename="../libs/core/src/error.cpp" line="1339"/>
         <source>Replace the chip or the module.</source>
         <comment>target.permanently_protected suggestion</comment>
         <translation>Vyměňte čip nebo modul.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1345"/>
+        <location filename="../libs/core/src/error.cpp" line="1346"/>
         <source>Unlocking the chip failed.</source>
         <comment>target.unlock_failed message</comment>
         <translation>Odemčení čipu selhalo.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1347"/>
+        <location filename="../libs/core/src/error.cpp" line="1348"/>
         <source>The read-out protection was not removed in time, or the connection was lost.</source>
         <comment>target.unlock_failed cause</comment>
         <translation>Ochrana proti čtení nebyla odstraněna včas, nebo bylo přerušeno spojení.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1351"/>
+        <location filename="../libs/core/src/error.cpp" line="1352"/>
         <source>Power-cycle the board, check the connection and unlock again.</source>
         <comment>target.unlock_failed suggestion</comment>
         <translation>Odpojte a znovu připojte napájení desky, zkontrolujte spojení a čip znovu odemkněte.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1361"/>
+        <location filename="../libs/core/src/error.cpp" line="1362"/>
         <source>A start address is needed for this .bin file.</source>
         <comment>firmware.bin_address_required message</comment>
         <translation>Pro tento soubor .bin je potřeba počáteční adresa.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1363"/>
+        <location filename="../libs/core/src/error.cpp" line="1364"/>
         <source>A .bin file contains only bytes, not where they belong.</source>
         <comment>firmware.bin_address_required cause</comment>
         <translation>Soubor .bin obsahuje jen bajty, nikoli informaci, kam patří.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1367"/>
+        <location filename="../libs/core/src/error.cpp" line="1368"/>
         <source>Give the start address (for example 0x08000000).</source>
         <comment>firmware.bin_address_required suggestion</comment>
         <translation>Zadejte počáteční adresu (například 0x08000000).</translation>
@@ -5965,7 +7424,7 @@
     <message>
         <location filename="../libs/device/src/ble_session.cpp" line="395"/>
         <location filename="../libs/device/src/device_session.cpp" line="91"/>
-        <location filename="../libs/device/src/device_session.cpp" line="496"/>
+        <location filename="../libs/device/src/device_session.cpp" line="507"/>
         <source>The device %1 has no target &quot;%2&quot;.</source>
         <translation>Zařízení %1 nemá cíl &quot;%2&quot;.</translation>
     </message>
@@ -5981,7 +7440,7 @@
     </message>
     <message>
         <location filename="../libs/device/src/device_session.cpp" line="98"/>
-        <location filename="../libs/device/src/device_session.cpp" line="789"/>
+        <location filename="../libs/device/src/device_session.cpp" line="800"/>
         <source>The %1 target of %2 has no console.</source>
         <translation>Cíl %1 zařízení %2 nemá konzoli.</translation>
     </message>
@@ -5996,68 +7455,73 @@
         <translation>Latence musí být mezi %1 a %2 ms.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="534"/>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="184"/>
+        <location filename="../libs/device/src/device_session.cpp" line="123"/>
+        <source>The wake window must be between 0 and %1 seconds.</source>
+        <translation>Okno pro probuzení musí být mezi 0 a %1 sekundami.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/device_session.cpp" line="545"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="206"/>
         <source>The firmware image is empty.</source>
         <translation>Obraz firmwaru je prázdný.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="550"/>
+        <location filename="../libs/device/src/device_session.cpp" line="561"/>
         <source>The LTE bundle is incomplete.</source>
         <translation>Balíček LTE je neúplný.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="587"/>
+        <location filename="../libs/device/src/device_session.cpp" line="598"/>
         <source>No modem firmware file was given.</source>
         <translation>Nebyl zadán soubor s firmwarem modemu.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="616"/>
+        <location filename="../libs/device/src/device_session.cpp" line="627"/>
         <source>A %1 must be between 1 and %2 bytes.</source>
         <translation>%1 musí mít 1 až %2 bajtů.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="624"/>
+        <location filename="../libs/device/src/device_session.cpp" line="635"/>
         <source>With %1-bit units the address and the length must be multiples of %2.</source>
         <translation>U %1bitových jednotek musí být adresa i délka násobkem %2.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="641"/>
+        <location filename="../libs/device/src/device_session.cpp" line="652"/>
         <source>A memory read must be between 1 and %1 bytes.</source>
         <translation>Čtení paměti musí mít 1 až %1 bajtů.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="647"/>
+        <location filename="../libs/device/src/device_session.cpp" line="658"/>
         <source>memory read</source>
         <translation>Čtení paměti</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="691"/>
+        <location filename="../libs/device/src/device_session.cpp" line="702"/>
         <source>memory write</source>
         <translation>Zápis do paměti</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="728"/>
+        <location filename="../libs/device/src/device_session.cpp" line="739"/>
         <source>A flash write must be between 1 and %1 bytes.</source>
         <translation>Zápis do flash musí mít 1 až %1 bajtů.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="761"/>
+        <location filename="../libs/device/src/device_session.cpp" line="772"/>
         <source>Unknown last check &quot;%1&quot;.</source>
         <translation>Neznámá poslední kontrola „%1“.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="781"/>
+        <location filename="../libs/device/src/device_session.cpp" line="792"/>
         <source>Only a session with an open probe can be connected.</source>
         <translation>Připojit lze jen relaci s otevřeným J-Linkem.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="810"/>
+        <location filename="../libs/device/src/device_session.cpp" line="821"/>
         <source>Operation %1 is not running.</source>
         <translation>Operace %1 neprobíhá.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="127"/>
+        <location filename="../libs/device/src/device_session.cpp" line="137"/>
         <source>At this J-Link speed the console may not be found within %1 s. Use auto or %2 kHz or more.</source>
         <translation>Při této rychlosti J-Linku nemusí být konzole nalezena do %1 s. Použijte auto nebo alespoň %2 kHz.</translation>
     </message>
@@ -6096,20 +7560,20 @@
     </message>
     <message>
         <location filename="../libs/device/src/session_worker.cpp" line="372"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1677"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1777"/>
         <location filename="../libs/diag/src/environment.cpp" line="384"/>
         <source>The J-Link firmware is newer than the J-Link library.</source>
         <translation>Firmware J-Linku je novější než knihovna J-Link.</translation>
     </message>
     <message>
         <location filename="../libs/device/src/session_worker.cpp" line="459"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1962"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="2062"/>
         <source>RTT buffer &quot;%1&quot; not found; the device log is not shown.</source>
         <translation>Vyrovnávací paměť RTT &quot;%1&quot; nebyla nalezena; log zařízení se nezobrazí.</translation>
     </message>
     <message>
         <location filename="../libs/device/src/session_worker.cpp" line="720"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1696"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1796"/>
         <source>The device has no power (%1 mV).</source>
         <translation>Zařízení nemá napájení (%1 mV).</translation>
     </message>
@@ -6120,72 +7584,77 @@
         <translation>Počkejte, až se konzole znovu připojí.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1576"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1655"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1756"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1760"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1207"/>
+        <source>The %1 may be asleep: remove the battery and insert it again, then try again. Check the J-Link cable and the battery.</source>
+        <translation>%1 možná spí: vyjměte baterii a vložte ji znovu, potom to zkuste znovu. Zkontrolujte kabel J-Link a baterii.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/session_worker.cpp" line="1676"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1755"/>
         <location filename="../libs/device/src/session_worker.cpp" line="1856"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1927"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1860"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1956"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="2027"/>
         <source>Cancelled</source>
         <translation>Zrušeno</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1581"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1681"/>
         <source>Not checked</source>
         <translation>Nezkontrolováno</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1594"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1694"/>
         <source>Not checked: the time for the checks ran out</source>
         <translation>Nezkontrolováno: čas na kontroly vypršel</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1750"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1850"/>
         <source>Not measured by this J-Link</source>
         <translation>Tento J-Link napětí neměří</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1777"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1877"/>
         <source>Only the debug port answers</source>
         <translation>Odpovídá jen ladicí port</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1788"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1888"/>
         <source>Connected (SWD %1 kHz)</source>
         <translation>Připojeno (SWD %1 kHz)</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1790"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1890"/>
         <source>Connected (SWD, automatic speed)</source>
         <translation>Připojeno (SWD, automatická rychlost)</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1870"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1970"/>
         <source>%1, not protected</source>
         <translation>%1, nechráněno</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1892"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1992"/>
         <source>This MCU has no console</source>
         <translation>Tento MCU nemá konzoli</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1896"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1996"/>
         <source>Not checked: the MCU is protected</source>
         <translation>Nezkontrolováno: MCU je chráněn</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1943"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="2043"/>
         <source>Found</source>
         <translation>Nalezeno</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="2238"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="2338"/>
         <source>Another program opened the J-Link after it was released.</source>
         <translation>Po uvolnění J-Linku jej otevřel jiný program.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="2241"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="2341"/>
         <source>Close the other program, then reacquire the J-Link.</source>
         <translation>Zavřete druhý program a pak J-Link znovu převezměte.</translation>
     </message>
@@ -6210,102 +7679,132 @@
         <translation>Obnovení MCU %1 selhalo.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="167"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="148"/>
+        <source>This %1 is read-out protected. Unlocking erases the whole chip, including its serial number, keys and configuration; HARDWARIO must provision it again.</source>
+        <translation>Tento %1 je chráněný proti čtení. Odemknutí smaže celý čip včetně sériového čísla, klíčů a konfigurace; HARDWARIO ho pak musí znovu zprovoznit.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="161"/>
+        <source>The chip is read-out protected (RDP level 1). Unlocking erases the whole chip.</source>
+        <translation>Čip je chráněný proti čtení (RDP úrovně 1). Odemknutí smaže celý čip.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="172"/>
+        <source>Unlocking this chip is not available yet; contact HARDWARIO support.</source>
+        <translation>Odemknutí tohoto čipu zatím není k dispozici; obraťte se na podporu HARDWARIO.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="189"/>
         <source>The %1 MCU is read-back protected.</source>
         <translation>MCU %1 je chráněn proti čtení.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="169"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="191"/>
         <source>Run `hwio %1 %2 recover` (erases the MCU).</source>
         <translation>Spusťte `hwio %1 %2 recover` (vymaže MCU).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="360"/>
+        <location filename="../libs/device/src/profile.cpp" line="361"/>
         <source>The range runs past the end of the address space.</source>
         <translation>Rozsah přesahuje konec adresního prostoru.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="362"/>
+        <location filename="../libs/device/src/profile.cpp" line="363"/>
         <source>Use a shorter range or a lower address.</source>
         <translation>Použijte kratší rozsah nebo nižší adresu.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="378"/>
+        <location filename="../libs/device/src/profile.cpp" line="379"/>
         <source>The range overlaps system or debug registers of the CPU, through which a write could make the device run arbitrary code.</source>
         <translation>Rozsah zasahuje do systémových nebo ladicích registrů procesoru, přes které by zápis mohl přimět zařízení spustit libovolný kód.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="382"/>
+        <location filename="../libs/device/src/profile.cpp" line="383"/>
         <source>The range overlaps the flash controller registers, whose tasks erase flash, UICR and the product information.</source>
         <translation>Rozsah zasahuje do registrů řadiče flash, jejichž úlohy mažou flash, UICR a informace o produktu.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="471"/>
+        <location filename="../libs/device/src/profile.cpp" line="507"/>
+        <source>This file would overwrite the %1&apos;s identity and settings (%2-%3). Use a %1 firmware image.</source>
+        <translation>Tento soubor by přepsal identitu a nastavení zařízení %1 (%2-%3). Použijte obraz firmwaru %1.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profile.cpp" line="513"/>
+        <source>Use the prepared firmware or an image built for the %1.</source>
+        <translation>Použijte připravený firmware nebo obraz sestavený pro %1.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profile.cpp" line="528"/>
         <source>The firmware writes into the Product Information Block (address %1).</source>
         <translation>Firmware zapisuje do bloku informací o produktu (PIB) (adresa %1).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="487"/>
+        <location filename="../libs/device/src/profile.cpp" line="544"/>
         <source>The firmware does not fit the %1 MCU (address %2).</source>
         <translation>Firmware neodpovídá MCU %1 (adresa %2).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="490"/>
+        <location filename="../libs/device/src/profile.cpp" line="547"/>
         <source>Check that the firmware is for the %1 MCU.</source>
         <translation>Zkontrolujte, že je firmware určen pro MCU %1.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="225"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="247"/>
         <source>Expected the %1 MCU (%2) but found %3.</source>
         <translation>Očekáván MCU %1 (%2), ale nalezen %3.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="228"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="250"/>
         <source>Connect the J-Link to the %1 connector.</source>
         <translation>Připojte J-Link ke konektoru %1.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="241"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="263"/>
         <source>an %1 MCU</source>
         <translation>MCU %1</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="258"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="280"/>
         <source>The type of the %1 MCU could not be read.</source>
         <translation>Typ MCU %1 nelze přečíst.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="293"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="315"/>
         <source>The J-Link is connected to the %1 MCU.</source>
         <translation>J-Link je připojen k MCU %1.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="296"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="318"/>
         <source>The console runs on the %1 MCU; the J-Link cable is on the other connector.</source>
         <translation>Konzole běží na MCU %1; kabel J-Linku je na druhém konektoru.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="303"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="325"/>
         <source>Move the J-Link cable to the %1 connector, or update the LTE firmware.</source>
         <translation>Přepojte kabel J-Linku ke konektoru %1, nebo aktualizujte firmware LTE.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="555"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="487"/>
+        <source>Flashing the %1 never erases the whole chip first: that would erase its identity.</source>
+        <translation>Nahrávání do zařízení %1 nikdy předem nesmaže celý čip: smazalo by to jeho identitu.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="641"/>
         <source>The Product Information Block of the %1 MCU could not be checked after the erase.</source>
         <translation>Blok informací o produktu (PIB) MCU %1 nelze po smazání zkontrolovat.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="561"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="647"/>
         <source>Do not erase again. Run `hwio %1 %2 pib read` and compare it with the bytes in the log (see Details); if they differ, contact HARDWARIO support.</source>
         <translation>Nemažte znovu. Spusťte `hwio %1 %2 pib read` a porovnejte výsledek s bajty v protokolu (viz Podrobnosti); pokud se liší, kontaktujte podporu HARDWARIO.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="576"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="662"/>
         <source>Erasing the code flash of the %1 MCU also changed its Product Information Block.</source>
         <translation>Mazání paměti programu MCU %1 změnilo také jeho blok informací o produktu (PIB).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="582"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="668"/>
         <source>Do not erase again; report this with the log file to HARDWARIO support.</source>
         <translation>Nemažte znovu; nahlaste to podpoře HARDWARIO a přiložte soubor protokolu.</translation>
     </message>
@@ -6319,6 +7818,7 @@
         <location filename="../libs/device/src/profiles/chester.cpp" line="119"/>
         <location filename="../libs/device/src/profiles/chester.cpp" line="132"/>
         <location filename="../libs/device/src/profiles/stm32.cpp" line="28"/>
+        <location filename="../libs/device/src/profiles/sticker.cpp" line="44"/>
         <source>Cable</source>
         <translation>Kabel</translation>
     </message>
@@ -6373,32 +7873,37 @@
         <translation>Přístupový klíč je 123456, pokud nebyl změněn při konfiguraci zařízení.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/operation.cpp" line="119"/>
+        <location filename="../libs/device/src/operation.cpp" line="158"/>
+        <source>Disconnect the J-Link and reinsert the battery: with the probe attached the %1 cannot sleep and drains its battery.</source>
+        <translation>Odpojte J-Link a znovu vložte baterii: s připojeným programátorem %1 nemůže usnout a vybíjí baterii.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/operation.cpp" line="185"/>
         <source>J-Link probe</source>
         <translation>J-Link</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/operation.cpp" line="121"/>
+        <location filename="../libs/device/src/operation.cpp" line="187"/>
         <source>Device power</source>
         <translation>Napájení zařízení</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/operation.cpp" line="123"/>
+        <location filename="../libs/device/src/operation.cpp" line="189"/>
         <source>Connection to the %1 MCU</source>
         <translation>Připojení k MCU %1</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/operation.cpp" line="127"/>
+        <location filename="../libs/device/src/operation.cpp" line="193"/>
         <source>MCU type</source>
         <translation>Typ MCU</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/operation.cpp" line="130"/>
+        <location filename="../libs/device/src/operation.cpp" line="196"/>
         <source>Device console (RTT)</source>
         <translation>Konzole zařízení (RTT)</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/operation.cpp" line="132"/>
+        <location filename="../libs/device/src/operation.cpp" line="198"/>
         <source>Console channels</source>
         <translation>Kanály konzole</translation>
     </message>
@@ -6448,72 +7953,72 @@
         <translation>Toto zařízení nemá žádné informace k uložení.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="146"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="156"/>
         <source>The chip is read-out protected (RDP level 1). Unlocking erases the whole chip, including its data EEPROM.</source>
         <translation>Čip je chráněn proti čtení (RDP úroveň 1). Odemčení smaže celý čip včetně jeho datové EEPROM.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="150"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="166"/>
         <source>Its firmware or a programming tool set the read-out protection.</source>
         <translation>Ochranu proti čtení nastavil jeho firmware nebo programovací nástroj.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="155"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="177"/>
         <source>Unlock the chip (this erases it): `hwio stm32 unlock --chip %1`.</source>
         <translation>Odemkněte čip (tím se smaže): `hwio stm32 unlock --chip %1`.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="160"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="182"/>
         <source>Unlock the chip (this erases it): `hwio %1 %2 unlock`.</source>
         <translation>Odemkněte čip (tím se smaže): `hwio %1 %2 unlock`.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="426"/>
+        <location filename="../libs/device/src/profile.cpp" line="427"/>
         <source>The firmware writes into the data EEPROM of the %1 (address %2).</source>
         <translation>Firmware zapisuje do datové EEPROM čipu %1 (adresa %2).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="430"/>
+        <location filename="../libs/device/src/profile.cpp" line="431"/>
         <source>Allow writing the data EEPROM if the file is meant to change it.</source>
         <translation>Pokud má soubor datovou EEPROM změnit, povolte její zápis.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="442"/>
+        <location filename="../libs/device/src/profile.cpp" line="443"/>
         <source>Data EEPROM is not supported for the %1 (address %2).</source>
         <translation>Datová EEPROM není u čipu %1 podporována (adresa %2).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="447"/>
+        <location filename="../libs/device/src/profile.cpp" line="448"/>
         <source>The firmware does not fit the %1 (address %2).</source>
         <translation>Firmware neodpovídá čipu %1 (adresa %2).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="451"/>
+        <location filename="../libs/device/src/profile.cpp" line="452"/>
         <source>Check that the firmware is for the %1.</source>
         <translation>Zkontrolujte, že je firmware určen pro čip %1.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="321"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="343"/>
         <source>an unknown chip</source>
         <translation>neznámý čip</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="330"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="352"/>
         <source>The connected chip is %1 (ID %2), not the selected %3.</source>
         <translation>Připojený čip je %1 (ID %2), nikoli zvolený %3.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="334"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="356"/>
         <source>Check that the cable is on the right connector, or choose %1 (%2) as the chip.</source>
         <translation>Zkontrolujte, že je kabel na správném konektoru, nebo jako čip zvolte %1 (%2).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="341"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="363"/>
         <source>Check that the cable is on the right connector.</source>
         <translation>Zkontrolujte, že je kabel na správném konektoru.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="606"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="692"/>
         <source>An STM32 chip is not recovered but unlocked.</source>
         <translation>Čip STM32 se neobnovuje (recover), ale odemyká.</translation>
     </message>
@@ -6543,97 +8048,117 @@
         <translation>Připojte napájení desky s čipem; J-Link měří její napětí na VTref.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="99"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="211"/>
         <source>STM32L0 cat. 1, 8 KiB</source>
         <translation>STM32L0 kat. 1, 8 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="101"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="213"/>
         <source>STM32L011 / L021 with 8 KiB flash. Not for STM32L010.</source>
         <translation>STM32L011 / L021 s 8 KiB paměti flash. Ne pro STM32L010.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="102"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="214"/>
         <source>STM32L0 cat. 1, 16 KiB</source>
         <translation>STM32L0 kat. 1, 16 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="104"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="216"/>
         <source>STM32L011 / L021 with 16 KiB flash. Not for STM32L010.</source>
         <translation>STM32L011 / L021 s 16 KiB paměti flash. Ne pro STM32L010.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="106"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="218"/>
         <source>STM32L0 cat. 2, 16 KiB</source>
         <translation>STM32L0 kat. 2, 16 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="108"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="220"/>
         <source>STM32L031 / L041 with 16 KiB flash. Not for STM32L010.</source>
         <translation>STM32L031 / L041 s 16 KiB paměti flash. Ne pro STM32L010.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="110"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="222"/>
         <source>STM32L0 cat. 2, 32 KiB</source>
         <translation>STM32L0 kat. 2, 32 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="112"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="224"/>
         <source>STM32L031 / L041 with 32 KiB flash. Not for STM32L010.</source>
         <translation>STM32L031 / L041 s 32 KiB paměti flash. Ne pro STM32L010.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="114"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="226"/>
         <source>STM32L0 cat. 3, 32 KiB</source>
         <translation>STM32L0 kat. 3, 32 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="116"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="228"/>
         <source>STM32L051 / L052 / L053 with 32 KiB flash. Not for STM32L010.</source>
         <translation>STM32L051 / L052 / L053 s 32 KiB paměti flash. Ne pro STM32L010.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="118"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="230"/>
         <source>STM32L0 cat. 3, 64 KiB</source>
         <translation>STM32L0 kat. 3, 64 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="120"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="232"/>
         <source>STM32L051 / L052 / L053 / L062 / L063 with 64 KiB flash, e.g. CHESTER-S1 (Clime IAQ). Not for STM32L010.</source>
         <translation>STM32L051 / L052 / L053 / L062 / L063 s 64 KiB paměti flash, např. CHESTER-S1 (Clime IAQ). Ne pro STM32L010.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="123"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="235"/>
         <source>STM32L0 cat. 5, 64 KiB</source>
         <translation>STM32L0 kat. 5, 64 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="125"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="237"/>
         <source>STM32L071 / L072 / L073 / L083 with 64 KiB flash (data EEPROM not supported). Not for STM32L010.</source>
         <translation>STM32L071 / L072 / L073 / L083 s 64 KiB paměti flash (datová EEPROM není podporována). Ne pro STM32L010.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="129"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="241"/>
         <source>STM32L0 cat. 5, 128 KiB</source>
         <translation>STM32L0 kat. 5, 128 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="131"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="243"/>
         <source>STM32L071 / L072 / L073 / L081 / L082 / L083 with 128 KiB flash. Not for STM32L010.</source>
         <translation>STM32L071 / L072 / L073 / L081 / L082 / L083 s 128 KiB paměti flash. Ne pro STM32L010.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="134"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="246"/>
         <source>STM32L0 cat. 5, 192 KiB</source>
         <translation>STM32L0 kat. 5, 192 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="136"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="248"/>
         <source>STM32L071 / L072 / L073 / L081 / L082 / L083 with 192 KiB flash, e.g. Murata Type ABZ (CHESTER LoRaWAN).</source>
         <translation>STM32L071 / L072 / L073 / L081 / L082 / L083 s 192 KiB paměti flash, např. Murata Type ABZ (CHESTER LoRaWAN).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/sticker.cpp" line="30"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="254"/>
+        <source>STM32WLE5 / WLE4, 256 KiB</source>
+        <translation>STM32WLE5 / WLE4, 256 KiB</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="256"/>
+        <source>STM32WLE5 / WLE4 (single core) with 256 KiB flash, e.g. HARDWARIO STICKER - connect it as STICKER to keep its identity.</source>
+        <translation>STM32WLE5 / WLE4 (jedno jádro) s 256 KiB flash, např. HARDWARIO STICKER – připojte ho jako STICKER, aby se zachovala jeho identita.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/sticker.cpp" line="45"/>
+        <source>Connect the J-Link to the 10-pin SWD connector of the STICKER (1.27 mm, pin 1 = VDD). Insert a charged battery: the J-Link needs the STICKER&apos;s supply on pin 1.</source>
+        <translation>Připojte J-Link k 10pinovému konektoru SWD zařízení STICKER (1,27 mm, pin 1 = VDD). Vložte nabitou baterii: J-Link potřebuje napájení zařízení STICKER na pinu 1.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/sticker.cpp" line="123"/>
+        <source>STICKER</source>
+        <translation>STICKER</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/sticker.cpp" line="158"/>
         <source>Insert a charged battery into STICKER.</source>
         <translation>Vložte do STICKER nabitou baterii.</translation>
     </message>
@@ -6797,7 +8322,7 @@
 <context>
     <name>hwio::diag</name>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1618"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1718"/>
         <location filename="../libs/diag/src/check.cpp" line="236"/>
         <location filename="../libs/diag/src/environment.cpp" line="290"/>
         <source>The check &quot;%1&quot; did not finish in time.</source>
@@ -7091,17 +8616,27 @@
 <context>
     <name>hwio::gui::AppViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="694"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="702"/>
         <source>Wait until the J-Link firmware update has finished.</source>
         <translation>Počkejte na dokončení aktualizace firmwaru J-Linku.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="911"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="948"/>
         <source>Close a tab first: at most %1 device tabs can be open.</source>
         <translation>Nejprve zavřete kartu: otevřených může být nejvýše %1 karet zařízení.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="1342"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="978"/>
+        <source>Close a tab first: no more tabs can be opened.</source>
+        <translation>Nejprve zavřete některou kartu: další karty už nelze otevřít.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="1473"/>
+        <source>Several STICKER tabs have configuration changes that are not saved. Discard them?</source>
+        <translation>Několik karet STICKER má neuložené změny konfigurace. Zahodit je?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="1554"/>
         <source>Copied to clipboard.</source>
         <translation>Zkopírováno do schránky.</translation>
     </message>
@@ -7184,154 +8719,154 @@
         <translation>Připojit zařízení</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="244"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="267"/>
         <source>Probe</source>
         <translation>Programátor</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="251"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="274"/>
         <source>Cable</source>
         <translation>Kabel</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="255"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="278"/>
         <source>Power</source>
         <translation>Napájení</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="259"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="282"/>
         <source>Check</source>
         <translation>Kontrola</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="263"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="286"/>
         <source>Done</source>
         <translation>Hotovo</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="281"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="304"/>
         <source>Choose the J-Link</source>
         <translation>Vyberte J-Link</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="282"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="305"/>
         <source>Connect the J-Link to your computer with a USB cable.</source>
         <translation>Připojte J-Link k počítači kabelem USB.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="284"/>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="299"/>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="309"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="307"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="322"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="332"/>
         <source>Next</source>
         <translation>Další</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="287"/>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="353"/>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="357"/>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="361"/>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="368"/>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="372"/>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="382"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="310"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="376"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="380"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="384"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="391"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="395"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="405"/>
         <source>Check again</source>
         <translation>Zkontrolovat znovu</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="292"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="315"/>
         <source>Connect the J-Link to the device</source>
         <translation>Připojte J-Link k zařízení</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="304"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="327"/>
         <source>Power the device</source>
         <translation>Napájejte zařízení</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="324"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="347"/>
         <source>Checking the connection</source>
         <translation>Kontrola připojení</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="328"/>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="332"/>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="338"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="351"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="355"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="361"/>
         <source>Connect</source>
         <translation>Připojit</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="331"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="354"/>
         <source>The device answers</source>
         <translation>Zařízení odpovídá</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="335"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="358"/>
         <source>The MCU is read-back protected. Recover removes the protection but erases the MCU completely.</source>
         <translation>MCU je chráněno proti čtení. Obnovení odstraní ochranu, ale MCU úplně smaže.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="337"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="360"/>
         <source>Open Flash page</source>
         <translation>Otevřít stránku Nahrát</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="341"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="364"/>
         <source>The device has no console. It may need firmware with the CHESTER shell.</source>
         <translation>Zařízení nemá konzoli. Možná potřebuje firmware se shellem CHESTER.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="343"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="366"/>
         <source>Flash firmware…</source>
         <translation>Nahrát firmware…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="345"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="368"/>
         <source>Connect anyway</source>
         <translation>Přesto připojit</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="348"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="371"/>
         <source>The J-Link is on the LTE connector. Move it to the APP connector.</source>
         <translation>J-Link je na konektoru LTE. Přesuňte ho na konektor APP.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="349"/>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="356"/>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="360"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="372"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="379"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="383"/>
         <source>Show me how</source>
         <translation>Ukažte mi jak</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="351"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="374"/>
         <source>Update LTE firmware…</source>
         <translation>Aktualizovat firmware LTE…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="366"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="389"/>
         <source>Help me fix this</source>
         <translation>Pomozte mi to vyřešit</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="380"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="403"/>
         <source>Could not connect</source>
         <translation>Nepodařilo se připojit</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="387"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="410"/>
         <source>Connecting…</source>
         <translation>Připojování…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="399"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="422"/>
         <source>Connected to %1 · %2 · %3.</source>
         <translation>Připojeno k %1 · %2 · %3.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="403"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="426"/>
         <source>Open console</source>
         <translation>Otevřít konzoli</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="741"/>
+        <location filename="../app/gui/src/wizard/connect_wizard.cpp" line="767"/>
         <source>The connection is being checked. Cancel it and close the wizard?</source>
         <translation>Probíhá kontrola připojení. Zrušit ji a zavřít průvodce?</translation>
     </message>
@@ -7904,64 +9439,69 @@
 <context>
     <name>hwio::gui::DeviceTabViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="214"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="447"/>
         <source>New device</source>
         <translation>Nové zařízení</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="252"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="487"/>
         <source>Flashing needs a J-Link. Open a J-Link tab to flash this device.</source>
         <translation>Nahrávání firmwaru vyžaduje J-Link. Pro nahrání do tohoto zařízení otevřete kartu s J-Linkem.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="801"/>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="902"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1110"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1234"/>
         <source>— disconnected: %1 —</source>
         <translation>— odpojeno: %1 —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="821"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1130"/>
         <source>— you left the session —</source>
         <translation>— opustili jste relaci —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="824"/>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="905"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1133"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1237"/>
         <source>— disconnected —</source>
         <translation>— odpojeno —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="845"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1175"/>
         <source>Close the wizard first: it works on this tab&apos;s device.</source>
         <translation>Nejprve zavřete průvodce: pracuje se zařízením této karty.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="893"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1225"/>
         <source>— connected (remote) —</source>
         <translation>— připojeno (vzdáleně) —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="896"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1228"/>
         <source>— connected —</source>
         <translation>— připojeno —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="890"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1222"/>
         <source>— connected (Bluetooth) —</source>
         <translation>— připojeno (Bluetooth) —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="206"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="279"/>
+        <source>Another STICKER is on the reader. Close a tab to open it.</source>
+        <translation>Na čtečce je jiný STICKER. Zavřete některou kartu, abyste ho mohli otevřít.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="433"/>
         <source>Session %1</source>
         <translation>Relace %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1034"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1366"/>
         <source>— paused: %1 —</source>
         <translation>— pozastaveno: %1 —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1048"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1380"/>
         <source>— resumed —</source>
         <translation>— obnoveno —</translation>
     </message>
@@ -8006,177 +9546,187 @@
 <context>
     <name>hwio::gui::FirmwareSourceViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="336"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="407"/>
         <source>%1 · LTE bundle (application + modem firmware)</source>
         <translation>%1 · LTE balíček (aplikace + firmware modemu)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="339"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="410"/>
         <source>Loading %1…</source>
         <translation>Načítání %1…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="342"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="413"/>
         <source>Downloading %1…</source>
         <translation>Stahování %1…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="358"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="429"/>
         <source>%1 · LTE application · %2 · %3</source>
         <translation>%1 · aplikace LTE · %2 · %3</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="361"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="432"/>
         <source>%1 · Intel HEX · %2 · %3</source>
         <translation>%1 · Intel HEX · %2 · %3</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="364"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="435"/>
         <source>%1 · LTE bundle (application + modem firmware) · %2</source>
         <translation>%1 · LTE balíček (aplikace + firmware modemu) · %2</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="375"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="446"/>
         <source>%1 · Modem firmware (modem only) · %2</source>
         <translation>%1 · firmware modemu (jen modem) · %2</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="377"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="448"/>
         <source>%1 · Modem firmware %2 (modem only) · %3</source>
         <translation>%1 · firmware modemu %2 (jen modem) · %3</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="446"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="517"/>
         <source>This is LTE firmware — switch to LTE firmware?</source>
         <translation>Toto je firmware LTE — přepnout na firmware LTE?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="513"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="584"/>
         <source>Drop a .hex file, an LTE bundle .zip or a modem firmware .zip here</source>
         <translation>Sem přetáhněte soubor .hex, LTE balíček .zip nebo firmware modemu .zip</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="582"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="663"/>
         <source>%1 %2 (recommended)</source>
         <translation>%1 %2 (doporučeno)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="592"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="672"/>
         <source>Downloading… %1 / %2 MB</source>
         <translation>Stahování… %1 / %2 MB</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="594"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="674"/>
         <source>Downloading…</source>
         <translation>Stahování…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="596"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="676"/>
         <source>Ready</source>
         <translation>Připraveno</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="716"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="795"/>
         <source>The downloaded file is damaged. Try again.</source>
         <translation>Stažený soubor je poškozený. Zkuste to znovu.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="719"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="798"/>
         <source>You can also choose your own file.</source>
         <translation>Můžete také vybrat vlastní soubor.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="771"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="850"/>
         <source>Looking up the firmware…</source>
         <translation>Vyhledávání firmwaru…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="774"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="853"/>
         <source>Unknown firmware — it can still be flashed.</source>
         <translation>Neznámý firmware — přesto ho lze nahrát.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="781"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="860"/>
         <source>%1 · uploaded %2</source>
         <translation>%1 · nahráno %2</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="1057"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="1136"/>
         <source>Application copy of %1 from %2</source>
         <translation>Kopie aplikace zařízení %1 z %2</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="1058"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="1137"/>
         <source>Application copy from %1</source>
         <translation>Kopie aplikace z %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="501"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="572"/>
         <source>Intel HEX files (*.hex)</source>
         <translation>Soubory Intel HEX (*.hex)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="498"/>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="501"/>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="503"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="569"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="572"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="574"/>
         <source>All files (*)</source>
         <translation>Všechny soubory (*)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="503"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="574"/>
         <source>LTE firmware (*.hex *.zip)</source>
         <translation>LTE firmware (*.hex *.zip)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="511"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="582"/>
         <source>Drop a .hex file here</source>
         <translation>Přetáhněte sem soubor .hex</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="877"/>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="896"/>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="1252"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="956"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="975"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="1331"/>
         <source>The ID has 32 characters 0–9 a–f.</source>
         <translation>ID má 32 znaků 0–9 a–f.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="912"/>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="1243"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="991"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="1322"/>
         <source>Catalog ID %1</source>
         <translation>ID z katalogu %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="369"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="440"/>
         <source>%1 · binary · %2 · from %3</source>
         <translation>%1 · binární · %2 · od %3</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="371"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="324"/>
+        <source>%1 (recommended)</source>
+        <translation>%1 (doporučeno)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="403"/>
+        <source>%1 · prepared firmware</source>
+        <translation>%1 · připravený firmware</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="442"/>
         <source>%1 · binary · %2</source>
         <translation>%1 · binární · %2</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="428"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="499"/>
         <source>A .bin file can only be flashed to an STM32 chip.</source>
         <translation>Soubor .bin lze nahrát jen do čipu STM32.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="439"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="510"/>
         <source>This is LoRaWAN module firmware — switch?</source>
         <translation>Toto je firmware modulu LoRaWAN — přepnout?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="441"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="512"/>
         <source>This is not LoRaWAN module firmware — switch to Application firmware?</source>
         <translation>Toto není firmware modulu LoRaWAN — přepnout na aplikační firmware?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="498"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="569"/>
         <source>STM32 firmware (*.hex *.bin)</source>
         <translation>Firmware STM32 (*.hex *.bin)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="508"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="579"/>
         <source>Drop a .hex or .bin file here</source>
         <translation>Přetáhněte sem soubor .hex nebo .bin</translation>
     </message>
@@ -8186,7 +9736,7 @@
         <translation>Zadejte adresu, např. 0x08000000 (násobek 4).</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="335"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="406"/>
         <source>%1 · LoRaWAN module firmware</source>
         <translation>%1 · firmware modulu LoRaWAN</translation>
     </message>
@@ -8194,571 +9744,723 @@
 <context>
     <name>hwio::gui::FlashViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="255"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="271"/>
         <source>Application firmware</source>
         <translation>Aplikační firmware</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="256"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="272"/>
         <source>Application MCU</source>
         <translation>Aplikační MCU</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="257"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="273"/>
         <source>.hex file or catalog ID</source>
         <translation>soubor .hex nebo ID z katalogu</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="261"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="277"/>
         <source>LTE firmware</source>
         <translation>LTE firmware</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="262"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="278"/>
         <source>LTE MCU</source>
         <translation>LTE MCU</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="262"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="278"/>
         <source>%1 + modem</source>
         <translation>%1 + modem</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="263"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="279"/>
         <source>The HARDWARIO LTE firmware or your own .hex / .zip</source>
         <translation>Firmware HARDWARIO LTE nebo vlastní .hex / .zip</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="333"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="349"/>
         <source>nRF Util was not found. It is needed for LTE firmware.</source>
         <translation>nRF Util nebyl nalezen. Je potřeba pro firmware LTE.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="355"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="371"/>
         <source>Choose a device first</source>
         <translation>Nejdříve vyberte zařízení</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="359"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="375"/>
         <source>Use Update LTE firmware… above: the J-Link has to be moved between the connectors.</source>
         <translation>Použijte Aktualizovat firmware LTE… výše: J-Link je potřeba přepojit mezi konektory.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="363"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="379"/>
         <source>Another operation is running</source>
         <translation>Probíhá jiná operace</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="396"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="415"/>
         <source>The LTE firmware is not downloaded yet</source>
         <translation>Firmware LTE ještě není stažený</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="399"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="418"/>
         <source>Choose a firmware file</source>
         <translation>Vyberte soubor s firmwarem</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="398"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="417"/>
         <source>Choose a firmware file or enter a catalog ID</source>
         <translation>Vyberte soubor s firmwarem nebo zadejte ID z katalogu</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="401"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="420"/>
         <source>Loading the firmware file…</source>
         <translation>Načítání souboru s firmwarem…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="403"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="422"/>
         <source>Downloading the firmware…</source>
         <translation>Stahování firmwaru…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="407"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="429"/>
         <source>The LTE firmware could not be downloaded</source>
         <translation>Firmware LTE se nepodařilo stáhnout</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="409"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="431"/>
         <source>The file does not match the chosen kind</source>
         <translation>Soubor neodpovídá zvolenému druhu firmwaru</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="410"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="432"/>
         <source>The firmware cannot be used</source>
         <translation>Firmware nelze použít</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="371"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="387"/>
         <source>nRF Util was not found</source>
         <translation>nRF Util nebyl nalezen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="376"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="248"/>
+        <source>%1 firmware</source>
+        <translation>Firmware %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="251"/>
+        <source>The prepared firmware or your own .hex / .bin file</source>
+        <translation>Připravený firmware nebo váš vlastní soubor .hex / .bin</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="392"/>
         <source>The firmware writes the UICR: allow it in Options</source>
         <translation>Firmware zapisuje UICR: povolte to v Možnostech</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="744"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="412"/>
+        <source>The prepared firmware is not downloaded yet</source>
+        <translation>Připravený firmware ještě není stažený</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="426"/>
+        <source>The prepared firmware could not be downloaded</source>
+        <translation>Připravený firmware se nepodařilo stáhnout</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="693"/>
+        <source>Erase everything (factory-blank)…</source>
+        <translation>Smazat vše (tovární stav)…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="700"/>
+        <source>Unlock (erases everything)…</source>
+        <translation>Odemknout (smaže vše)…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="707"/>
+        <source>Erase firmware (keeps identity)</source>
+        <translation>Smazat firmware (zachová identitu)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="712"/>
+        <source>Erases the firmware and the stored history; the serial number, keys and configuration are kept.</source>
+        <translation>Smaže firmware a uloženou historii; sériové číslo, klíče a konfigurace zůstanou zachovány.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="852"/>
         <source>%1 MCU</source>
         <translation>MCU %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="836"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="959"/>
         <source>Flashing is in progress. Cancel it and close the tab?</source>
         <translation>Probíhá nahrávání. Zrušit ho a zavřít kartu?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="837"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="960"/>
         <source>An operation is running on this device. Cancel it and close the tab?</source>
         <translation>Na zařízení probíhá operace. Zrušit ji a zavřít kartu?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="983"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1108"/>
         <source>In the device: %1</source>
         <translation>V zařízení: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="988"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1113"/>
         <source>Now in the device: %1</source>
         <translation>Nyní v zařízení: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1068"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1193"/>
         <source>Flashing…</source>
         <translation>Nahrávání…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1070"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1195"/>
         <source>Updating the modem…</source>
         <translation>Aktualizace modemu…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1073"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1198"/>
         <source>Erasing…</source>
         <translation>Mazání…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1075"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1200"/>
         <source>Recovering…</source>
         <translation>Obnovování…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1079"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1204"/>
         <source>Resetting…</source>
         <translation>Resetování…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1092"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1217"/>
         <source>Working…</source>
         <translation>Probíhá…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1103"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1228"/>
         <source>Flashing %1 to the %2 MCU</source>
         <translation>Nahrávání %1 do MCU %2</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1105"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1230"/>
         <source>Flashing the LTE bundle %1</source>
         <translation>Nahrávání LTE balíčku %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1107"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1232"/>
         <source>Updating the modem firmware with %1</source>
         <translation>Aktualizace firmwaru modemu z %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1109"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1235"/>
+        <source>Erasing the firmware of the %1</source>
+        <translation>Mazání firmwaru zařízení %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1237"/>
         <source>Erasing the application firmware of the %1 MCU</source>
         <translation>Mazání aplikačního firmwaru MCU %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1114"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1242"/>
         <source>Erasing everything on the %1 MCU</source>
         <translation>Mazání všeho v MCU %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1116"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1244"/>
         <source>Recovering the %1 MCU</source>
         <translation>Obnovování MCU %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1123"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1251"/>
         <source>Resetting the %1 MCU</source>
         <translation>Resetování MCU %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1142"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1270"/>
         <source>Connecting</source>
         <translation>Připojování</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1144"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1272"/>
         <source>Switching MCU</source>
         <translation>Přepnutí MCU</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1146"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1274"/>
         <source>Erasing</source>
         <translation>Mazání</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1148"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1276"/>
         <source>Programming</source>
         <translation>Programování</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1150"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1278"/>
         <source>Verifying</source>
         <translation>Ověřování</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1152"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1280"/>
         <source>Updating the modem</source>
         <translation>Aktualizace modemu</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1154"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1282"/>
         <source>Recovering</source>
         <translation>Obnovení</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1156"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1284"/>
         <source>Resetting</source>
         <translation>Reset</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1158"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1286"/>
         <source>Restoring console</source>
         <translation>Obnovení konzole</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1182"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1290"/>
+        <source>Waiting for the device to wake</source>
+        <translation>Čekání na probuzení zařízení</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1312"/>
         <source>Step %1 of %2</source>
         <translation>Krok %1 z %2</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1221"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1355"/>
+        <source>The %1 is asleep. Remove the battery and insert it again — Monitor keeps trying for %2 seconds.</source>
+        <translation>%1 spí. Vyjměte baterii a vložte ji znovu — Monitor to bude zkoušet %2 sekund.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1366"/>
+        <source>Still trying for %1 s</source>
+        <translation>Další pokusy ještě %1 s</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1380"/>
         <source>The console is disconnected during the modem update and resumes automatically afterwards.</source>
         <translation>Konzole je během aktualizace modemu odpojená a poté se automaticky obnoví.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1225"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1384"/>
         <source>The console is paused. The erased MCU stays halted: reconnect after flashing.</source>
         <translation>Konzole je pozastavená. Smazaný MCU zůstane zastavený: po nahrání se znovu připojte.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1227"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1386"/>
         <source>The console is paused. The CPU stays halted after flashing.</source>
         <translation>Konzole je pozastavená. Procesor po nahrání zůstane zastavený.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1228"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1387"/>
         <source>The console is paused and resumes automatically after flashing.</source>
         <translation>Konzole je pozastavená a po nahrání se automaticky obnoví.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1244"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1403"/>
         <source>The console is paused and resumes automatically afterwards.</source>
         <translation>Konzole je pozastavená a poté se automaticky obnoví.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1254"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1415"/>
+        <source>%1 flashed with %2.</source>
+        <translation>Do zařízení %1 byl nahrán firmware %2.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1417"/>
         <source>Firmware flashed and verified in %1 s.</source>
         <translation>Firmware nahrán a ověřen za %1 s.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1256"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1419"/>
         <source>LTE modem firmware and LTE firmware flashed in %1 s.</source>
         <translation>Firmware LTE modemu a LTE firmware nahrány za %1 s.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1259"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1422"/>
         <source>Modem firmware updated in %1 s.</source>
         <translation>Firmware modemu aktualizován za %1 s.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1261"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1425"/>
+        <source>The firmware of the %1 was erased; its serial number, keys and configuration were kept.</source>
+        <translation>Firmware zařízení %1 byl smazán; sériové číslo, klíče a konfigurace zůstaly zachovány.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1429"/>
         <source>The application firmware of the %1 MCU was erased.</source>
         <translation>Aplikační firmware MCU %1 byl smazán.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1266"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1432"/>
+        <source>Everything on the %1 was erased; it is factory-blank now.</source>
+        <translation>Vše v zařízení %1 bylo smazáno; je nyní v továrním (prázdném) stavu.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1437"/>
         <source>Everything on the %1 MCU was erased.</source>
         <translation>Vše v MCU %1 bylo smazáno.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1268"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1439"/>
         <source>The %1 MCU was recovered.</source>
         <translation>MCU %1 byl obnoven.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1272"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1443"/>
         <source>The %1 MCU was reset and halted.</source>
         <translation>MCU %1 byl resetován a zastaven.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1273"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1444"/>
         <source>The %1 MCU was reset.</source>
         <translation>MCU %1 byl resetován.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1289"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1460"/>
         <source>The modem update was cancelled. Flash the modem firmware again before you use LTE.</source>
         <translation>Aktualizace modemu byla zrušena. Než začnete používat LTE, nahrajte firmware modemu znovu.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1293"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1464"/>
         <source>Flashing was cancelled. The device may not start until you flash it again.</source>
         <translation>Nahrávání bylo zrušeno. Zařízení se nemusí spustit, dokud firmware znovu nenahrajete.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1295"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1466"/>
         <source>The operation was cancelled.</source>
         <translation>Operace byla zrušena.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1299"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1470"/>
         <source>Flashing was interrupted. The firmware may be partly written: flash it again.</source>
         <translation>Nahrávání bylo přerušeno. Firmware může být zapsán jen zčásti: nahrajte ho znovu.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1315"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1497"/>
+        <source>Flashing keeps the serial number, keys and configuration of the %1.</source>
+        <translation>Nahrání zachová sériové číslo, klíče a konfiguraci zařízení %1.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1520"/>
+        <source>Updating from firmware 1.4?</source>
+        <translation>Aktualizujete z firmwaru 1.4?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1550"/>
         <source>Chip: %1</source>
         <translation>Čip: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1337"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1572"/>
         <source>Maintenance — %1 MCU</source>
         <translation>Údržba — MCU %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1338"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1573"/>
         <source>Maintenance</source>
         <translation>Údržba</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1347"/>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1351"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1582"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1609"/>
         <source>Firmware (flash)</source>
         <translation>Firmware (flash)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1347"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1582"/>
         <source>UICR configuration</source>
         <translation>Konfigurace UICR</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1348"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1583"/>
         <source>Product Information Block (serial number, hardware version, …)</source>
         <translation>Blok informací o produktu (sériové číslo, verze hardwaru, …)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1364"/>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1370"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1588"/>
+        <source>Serial number</source>
+        <translation>Sériové číslo</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1588"/>
+        <source>Secret key</source>
+        <translation>Tajný klíč</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1588"/>
+        <source>Claim token</source>
+        <translation>Token pro převzetí</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1589"/>
+        <source>LoRaWAN keys</source>
+        <translation>Klíče LoRaWAN</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1589"/>
+        <source>Configuration</source>
+        <translation>Konfigurace</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1589"/>
+        <source>Firmware</source>
+        <translation>Firmware</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1592"/>
+        <source>Erase everything on the %1?</source>
+        <translation>Smazat vše v zařízení %1?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1594"/>
+        <source>Unlocking removes the read-out protection and erases the whole chip: the %1 becomes factory-blank. This erases:</source>
+        <translation>Odemknutí odstraní ochranu proti čtení a smaže celý čip: %1 bude v továrním (prázdném) stavu. Smaže se:</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1597"/>
+        <source>The %1 becomes factory-blank. This erases:</source>
+        <translation>%1 bude v továrním (prázdném) stavu. Smaže se:</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1600"/>
+        <source>Only HARDWARIO can provision the %1 again. This cannot be undone.</source>
+        <translation>%1 může znovu zprovoznit jen HARDWARIO. Nelze to vrátit zpět.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1602"/>
+        <source>Unlock and erase everything</source>
+        <translation>Odemknout a smazat vše</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1604"/>
+        <source>Type “%1” to confirm.</source>
+        <translation>Pro potvrzení napište „%1“.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1622"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1628"/>
         <source>This erases:</source>
         <translation>Bude smazáno:</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1373"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1631"/>
         <source>Recover removes the read-out protection by erasing the %1 MCU completely, then programs a small image that keeps it debuggable. This erases:</source>
         <translation>Obnovení (recover) odstraní ochranu proti čtení úplným smazáním MCU %1 a pak nahraje malý obraz, díky kterému zůstane MCU laditelný. Bude smazáno:</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1376"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1634"/>
         <source>Recover removes the read-out protection by erasing the %1 MCU completely. This erases:</source>
         <translation>Obnovení (recover) odstraní ochranu proti čtení úplným smazáním MCU %1. Bude smazáno:</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1381"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1639"/>
         <source>Recover the %1 MCU?</source>
         <translation>Obnovit MCU %1?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1382"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1640"/>
         <source>Erase everything on the %1 MCU?</source>
         <translation>Smazat vše v MCU %1?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1355"/>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1356"/>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1385"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1660"/>
+        <source>erase</source>
+        <translation>smazat</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1613"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1614"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1643"/>
         <source>This cannot be undone.</source>
         <translation>Tuto akci nelze vrátit.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1386"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1644"/>
         <source>Recover</source>
         <translation>Obnovit</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1386"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1602"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1644"/>
         <source>Erase everything</source>
         <translation>Smazat vše</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="239"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="255"/>
         <source>Firmware for %1</source>
         <translation>Firmware pro %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="243"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="259"/>
         <source>.hex or .bin file</source>
         <translation>soubor .hex nebo .bin</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="274"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="290"/>
         <source>LoRaWAN module</source>
         <translation>Modul LoRaWAN</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="276"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="292"/>
         <source>Murata Type ABZ</source>
         <translation>Murata Type ABZ</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="276"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="292"/>
         <source>Murata Type ABZ (%1)</source>
         <translation>Murata Type ABZ (%1)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="277"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="293"/>
         <source>lora-modem for CHESTER or your own .hex / .bin</source>
         <translation>lora-modem pro CHESTER nebo vlastní .hex / .bin</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="293"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="309"/>
         <source>Flash first asks for the APP connector to stop the application MCU, then for the LoRaWAN module&apos;s connector.</source>
         <translation>Nahrát nejdříve požádá o konektor APP kvůli zastavení MCU aplikace, potom o konektor modulu LoRaWAN.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="381"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="397"/>
         <source>Enter a valid start address for the .bin file</source>
         <translation>Zadejte platnou počáteční adresu souboru .bin</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="384"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="400"/>
         <source>The firmware writes the data EEPROM: turn off Keep data EEPROM in Options</source>
         <translation>Firmware zapisuje datovou EEPROM: vypněte Zachovat datovou EEPROM v Možnostech</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="395"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="414"/>
         <source>The LoRaWAN module firmware is not downloaded yet</source>
         <translation>Firmware modulu LoRaWAN ještě není stažený</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="406"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="428"/>
         <source>The LoRaWAN module firmware could not be downloaded</source>
         <translation>Firmware modulu LoRaWAN se nepodařilo stáhnout</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="621"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="695"/>
         <source>Erase chip…</source>
         <translation>Smazat čip…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="621"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="695"/>
         <source>Erase everything…</source>
         <translation>Smazat vše…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="625"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="702"/>
         <source>Unlock (erase)…</source>
         <translation>Odemknout (smazat)…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="625"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="702"/>
         <source>Recover…</source>
         <translation>Obnovit (recover)…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="649"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="745"/>
         <source>Unlock…</source>
         <translation>Odemknout…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="652"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="748"/>
         <source>Use %1</source>
         <translation>Použít %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1077"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1202"/>
         <source>Unlocking…</source>
         <translation>Odemykání…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1101"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1226"/>
         <source>Flashing %1 to the %2</source>
         <translation>Nahrávání %1 do čipu %2</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1112"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1240"/>
         <source>Erasing the %1</source>
         <translation>Mazání čipu %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1118"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1246"/>
         <source>Unlocking the %1</source>
         <translation>Odemykání čipu %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1121"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1249"/>
         <source>Resetting the %1</source>
         <translation>Resetování čipu %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1160"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1288"/>
         <source>Unlocking</source>
         <translation>Odemykání</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1264"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1435"/>
         <source>The %1 was erased (flash and data EEPROM).</source>
         <translation>Čip %1 byl smazán (flash i datová EEPROM).</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1270"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1441"/>
         <source>The %1 was unlocked; it is now erased.</source>
         <translation>Čip %1 byl odemčen; nyní je smazaný.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1335"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1570"/>
         <source>Maintenance — %1</source>
         <translation>Údržba — %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1351"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1609"/>
         <source>Data EEPROM</source>
         <translation>Datová EEPROM</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1354"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1612"/>
         <source>The module&apos;s original Murata firmware is removed.</source>
         <translation>Původní firmware Murata v modulu se odstraní.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1359"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1592"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1617"/>
         <source>Unlock the %1?</source>
         <translation>Odemknout čip %1?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1359"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1617"/>
         <source>Erase the %1?</source>
         <translation>Smazat čip %1?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1361"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1619"/>
         <source>Unlocking removes the read-out protection. The chip then erases itself completely; the firmware on it cannot be read or kept. This erases:</source>
         <translation>Odemčení odstraní ochranu proti čtení. Čip se poté celý smaže; firmware v něm nelze přečíst ani zachovat. Bude smazáno:</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1367"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1625"/>
         <source>Unlock and erase</source>
         <translation>Odemknout a smazat</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1367"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1625"/>
         <source>Erase chip</source>
         <translation>Smazat čip</translation>
     </message>
@@ -9568,6 +11270,24 @@
     </message>
 </context>
 <context>
+    <name>hwio::gui::NfcPickerViewModel</name>
+    <message>
+        <location filename="../app/gui/src/viewmodels/nfc_picker_view_model.cpp" line="70"/>
+        <source>Reading STICKER…</source>
+        <translation>Načítání zařízení STICKER…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/nfc_picker_view_model.cpp" line="73"/>
+        <source>Choose the NFC reader in the list above.</source>
+        <translation>Vyberte čtečku NFC v seznamu výše.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/nfc_picker_view_model.cpp" line="75"/>
+        <source>Place the STICKER on the reader.</source>
+        <translation>Položte STICKER na čtečku.</translation>
+    </message>
+</context>
+<context>
     <name>hwio::gui::ProbeFirmwareViewModel</name>
     <message>
         <location filename="../app/gui/src/viewmodels/probe_firmware_view_model.cpp" line="54"/>
@@ -10126,6 +11846,2618 @@ Sdílení skončí po 30 minutách bez aktivity nebo po 8 hodinách.</translatio
     </message>
 </context>
 <context>
+    <name>hwio::gui::StickerAlarmWizard</name>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="82"/>
+        <source>Edit alarm %1</source>
+        <translation>Upravit alarm %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="82"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="240"/>
+        <source>Add alarm</source>
+        <translation>Přidat alarm</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="219"/>
+        <source>Sensor</source>
+        <translation>Senzor</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="220"/>
+        <source>Which sensor should the alarm watch?</source>
+        <translation>Který senzor má alarm sledovat?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="221"/>
+        <source>The built-in sensors of the STICKER, or a 1-Wire slot with a sensor type.</source>
+        <translation>Vestavěné senzory zařízení STICKER, nebo slot 1-Wire s typem senzoru.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="223"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="231"/>
+        <source>Next</source>
+        <translation>Další</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="227"/>
+        <source>Value</source>
+        <translation>Hodnota</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="228"/>
+        <source>Which value?</source>
+        <translation>Která hodnota?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="229"/>
+        <source>Only the values an alarm can watch are listed.</source>
+        <translation>Jsou uvedeny jen hodnoty, které může alarm sledovat.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="235"/>
+        <source>Condition</source>
+        <translation>Podmínka</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="236"/>
+        <source>When should the alarm fire?</source>
+        <translation>Kdy se má alarm spustit?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="237"/>
+        <source>The alarm is added to the configuration. It is written to the STICKER with “Save to device”.</source>
+        <translation>Alarm se přidá do konfigurace. Do zařízení STICKER se zapíše tlačítkem „Uložit do zařízení“.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="240"/>
+        <source>Apply changes</source>
+        <translation>Použít změny</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="315"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="359"/>
+        <source>This sensor has no value an alarm can watch.</source>
+        <translation>Tento senzor nemá žádnou hodnotu, kterou by alarm mohl sledovat.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="320"/>
+        <source>Enter a hold time between 0 and 3600 s.</source>
+        <translation>Zadejte dobu držení od 0 do 3600 s.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="337"/>
+        <source>Enter the lower and upper limit (a number).</source>
+        <translation>Zadejte dolní a horní mez (číslo).</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="340"/>
+        <source>The upper limit must be above the lower one.</source>
+        <translation>Horní mez musí být vyšší než dolní.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="353"/>
+        <source>Enter the count (a number).</source>
+        <translation>Zadejte počet (číslo).</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="362"/>
+        <source>The STICKER would refuse this alarm. Check the values.</source>
+        <translation>STICKER by tento alarm odmítl. Zkontrolujte hodnoty.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="367"/>
+        <source>An identical alarm exists already. Change it or cancel.</source>
+        <translation>Stejný alarm už existuje. Změňte ho, nebo akci zrušte.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="428"/>
+        <source>This alarm was set up for %1. Choose the value again for the sensor the slot expects now.</source>
+        <translation>Tento alarm byl nastaven pro %1. Vyberte znovu hodnotu pro senzor, který slot nyní očekává.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="448"/>
+        <source>Alarm type: %1</source>
+        <translation>Typ alarmu: %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="500"/>
+        <source>The upper limit must be above the lower limit.</source>
+        <translation>Horní mez musí být vyšší než dolní mez.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="501"/>
+        <source>The alarm fires when the value leaves the band between the limits.</source>
+        <translation>Alarm se spustí, když hodnota opustí pásmo mezi mezemi.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="504"/>
+        <source>The alarm fires when the count grows by at least this value within the window.</source>
+        <translation>Alarm se spustí, když počet v rámci okna vzroste alespoň o tuto hodnotu.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="520"/>
+        <source>Delay before the alarm</source>
+        <translation>Zpoždění před alarmem</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="522"/>
+        <source>Counting window</source>
+        <translation>Okno počítání</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="525"/>
+        <source>Confirm time</source>
+        <translation>Doba potvrzení</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="527"/>
+        <source>Re-arm hold</source>
+        <translation>Doba do opětovné aktivace</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="527"/>
+        <source>Quiet time</source>
+        <translation>Doba klidu</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="541"/>
+        <source>The value must stay outside the band this long before the alarm fires (0 = at once).</source>
+        <translation>Hodnota musí zůstat mimo pásmo takto dlouho, než se alarm spustí (0 = ihned).</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="544"/>
+        <source>0 = one report interval.</source>
+        <translation>0 = jeden interval odesílání.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="547"/>
+        <source>The input must hold the triggering state this long before the alarm fires; it then stays active as long before it can fire again (0 = at once).</source>
+        <translation>Vstup musí spouštěcí stav držet takto dlouho, než se alarm spustí; potom zůstane aktivní stejně dlouho, než se může spustit znovu (0 = ihned).</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="551"/>
+        <source>The alarm fires on the first event and ends when no event came for this long.</source>
+        <translation>Alarm se spustí při první události a skončí, když po tuto dobu nepřijde žádná událost.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="555"/>
+        <source>The alarm fires when no event came for this long; the next event ends it.</source>
+        <translation>Alarm se spustí, když po tuto dobu nepřijde žádná událost; další událost ho ukončí.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="557"/>
+        <source>After it fired, the alarm waits this long before it can fire again.</source>
+        <translation>Po spuštění alarm čeká takto dlouho, než se může spustit znovu.</translation>
+    </message>
+</context>
+<context>
+    <name>hwio::gui::StickerApplyTemplateWizard</name>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="71"/>
+        <source>Alarm %1</source>
+        <translation>Alarm %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="83"/>
+        <source>Apply template</source>
+        <translation>Použít šablonu</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="137"/>
+        <source>Template</source>
+        <translation>Šablona</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="143"/>
+        <source>Read</source>
+        <translation>Načtení</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="147"/>
+        <source>Review</source>
+        <translation>Kontrola</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="151"/>
+        <source>Write</source>
+        <translation>Zápis</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="155"/>
+        <source>Result</source>
+        <translation>Výsledek</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="167"/>
+        <source>No templates yet</source>
+        <translation>Zatím žádné šablony</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="168"/>
+        <source>Create a template on the STICKER templates page first (from a STICKER, from its configuration or from a hex string).</source>
+        <translation>Nejprve vytvořte šablonu na stránce Šablony STICKER (ze zařízení STICKER, z jeho konfigurace nebo z šestnáctkového řetězce).</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="170"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="185"/>
+        <source>Next</source>
+        <translation>Další</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="173"/>
+        <source>Choose the template to apply</source>
+        <translation>Vyberte šablonu, kterou chcete použít</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="174"/>
+        <source>Its settings are compared with the STICKER&apos;s configuration before anything is written.</source>
+        <translation>Její nastavení se porovnají s konfigurací zařízení STICKER dřív, než se cokoli zapíše.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="182"/>
+        <source>Settings: %1</source>
+        <translation>Nastavení: %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="188"/>
+        <source>Reading the configuration of the STICKER</source>
+        <translation>Načítání konfigurace zařízení STICKER</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="189"/>
+        <source>The configuration could not be read</source>
+        <translation>Konfiguraci se nepodařilo načíst</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="190"/>
+        <source>Try again</source>
+        <translation>Zkusit znovu</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="193"/>
+        <source>Review the changes</source>
+        <translation>Zkontrolujte změny</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="194"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="198"/>
+        <source>Write to the STICKER</source>
+        <translation>Zapsat do zařízení STICKER</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="194"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="203"/>
+        <source>Close</source>
+        <translation>Zavřít</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="197"/>
+        <source>Writing the template to the STICKER</source>
+        <translation>Zápis šablony do zařízení STICKER</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="202"/>
+        <source>The template is applied</source>
+        <translation>Šablona je použita</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="202"/>
+        <source>The template was not applied</source>
+        <translation>Šablona nebyla použita</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="216"/>
+        <source>Reading the configuration…</source>
+        <translation>Načítání konfigurace…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="218"/>
+        <source>Settings that change: %1</source>
+        <translation>Měněná nastavení: %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="219"/>
+        <source>The STICKER has these settings already: nothing to write.</source>
+        <translation>STICKER už tato nastavení má: není co zapisovat.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="222"/>
+        <source>Writing the settings…</source>
+        <translation>Zápis nastavení…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="331"/>
+        <source>A template is being applied to the STICKER. Cancel it and close the tab?</source>
+        <translation>Na STICKER se používá šablona. Zrušit to a zavřít kartu?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="361"/>
+        <source>Reading the configuration for a template</source>
+        <translation>Načítání konfigurace pro šablonu</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="403"/>
+        <source>Writing a template to the STICKER</source>
+        <translation>Zápis šablony do zařízení STICKER</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="408"/>
+        <source>Nothing was written.</source>
+        <translation>Nic nebylo zapsáno.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="426"/>
+        <source>The STICKER refused “%1”, so the template was not saved. Check that the STICKER has the sensors the template&apos;s alarms and history name.</source>
+        <translation>STICKER odmítl „%1“, proto šablona nebyla uložena. Zkontrolujte, zda má STICKER senzory, které uvádějí alarmy a historie šablony.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="433"/>
+        <source>Cancelled. The STICKER may have kept a part of the template; read it again on the Info page.</source>
+        <translation>Zrušeno. STICKER si mohl ponechat část šablony; načtěte ho znovu na stránce Informace.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="435"/>
+        <source>The STICKER may have kept a part of the template; read its configuration again.</source>
+        <translation>STICKER si mohl ponechat část šablony; načtěte znovu jeho konfiguraci.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="442"/>
+        <source>The template is saved; the STICKER restarted with it.</source>
+        <translation>Šablona je uložena; STICKER se s ní restartoval.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="443"/>
+        <source>The template is saved; the STICKER has not answered after its restart yet. Read it again later.</source>
+        <translation>Šablona je uložena; STICKER po restartu zatím neodpověděl. Načtěte ho znovu později.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="453"/>
+        <source>The template is being written to the STICKER. Cancel it? The STICKER may keep a part of it.</source>
+        <translation>Šablona se zapisuje do zařízení STICKER. Zrušit to? STICKER si může ponechat její část.</translation>
+    </message>
+</context>
+<context>
+    <name>hwio::gui::StickerBatchViewModel</name>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="174"/>
+        <source>Place the STICKERs on the reader one after another.</source>
+        <translation>Pokládejte zařízení STICKER na čtečku jedno po druhém.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="232"/>
+        <source>Scanning STICKERs</source>
+        <translation>Načítání zařízení STICKER</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="233"/>
+        <source>STICKERs are being scanned. Stop the scan and close the tab?</source>
+        <translation>Načítají se zařízení STICKER. Zastavit načítání a zavřít kartu?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="263"/>
+        <source>The list is full (%1 STICKERs). Export it and clear it to scan more.</source>
+        <translation>Seznam je plný (zařízení STICKER: %1). Exportujte ho a vymažte, abyste mohli načítat další.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="273"/>
+        <source>Not in the key file: the configuration cannot be read.</source>
+        <translation>Není v souboru s klíči: konfiguraci nelze načíst.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="276"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="318"/>
+        <source>Reading…</source>
+        <translation>Načítání…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="358"/>
+        <source>Read</source>
+        <translation>Načteno</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="361"/>
+        <source>Applying the template…</source>
+        <translation>Použití šablony…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="373"/>
+        <source>Read; the template was not applied.</source>
+        <translation>Načteno; šablona nebyla použita.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="387"/>
+        <source>Template not applied: %1</source>
+        <translation>Šablona nebyla použita: %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="396"/>
+        <source>Template applied; the STICKER restarted.</source>
+        <translation>Šablona použita; STICKER se restartoval.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="397"/>
+        <source>Template applied; the STICKER has not answered after its restart yet.</source>
+        <translation>Šablona použita; STICKER po restartu zatím neodpověděl.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="449"/>
+        <source>Stopped</source>
+        <translation>Zastaveno</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="517"/>
+        <source>%1 configurations exported to %2.</source>
+        <translation>Konfigurace exportovány do %2 (počet: %1).</translation>
+    </message>
+</context>
+<context>
+    <name>hwio::gui::StickerCommandsViewModel</name>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="51"/>
+        <source>Sync time</source>
+        <translation>Synchronizovat čas</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="52"/>
+        <source>Sets the clock of the STICKER to the time of this computer (UTC).</source>
+        <translation>Nastaví hodiny zařízení STICKER na čas tohoto počítače (UTC).</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="59"/>
+        <source>Sample data</source>
+        <translation>Změřit data</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="60"/>
+        <source>Reads every sensor now, shows the values and transmits them over LoRaWAN.</source>
+        <translation>Hned přečte všechny senzory, zobrazí hodnoty a odešle je přes LoRaWAN.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="67"/>
+        <source>LoRaWAN join</source>
+        <translation>Připojit k LoRaWAN</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="68"/>
+        <source>Asks the STICKER to join the network now. Nothing is erased and it does not restart.</source>
+        <translation>Požádá STICKER, aby se hned připojil k síti. Nic se nesmaže a zařízení se nerestartuje.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="75"/>
+        <source>Buzzer</source>
+        <translation>Bzučák</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="76"/>
+        <source>Plays the buzzer once (a STICKER with a buzzer).</source>
+        <translation>Jednou zapípá bzučákem (STICKER s bzučákem).</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="82"/>
+        <source>Save settings</source>
+        <translation>Uložit nastavení</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="83"/>
+        <source>Saves the configuration to the flash memory and restarts.</source>
+        <translation>Uloží konfiguraci do paměti flash a restartuje se.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="86"/>
+        <source>The STICKER saves its settings and restarts.</source>
+        <translation>STICKER uloží svá nastavení a restartuje se.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="91"/>
+        <source>Reboot</source>
+        <translation>Restartovat</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="92"/>
+        <source>Restarts the STICKER. Settings, keys and stored data are kept.</source>
+        <translation>Restartuje STICKER. Nastavení, klíče a uložená data zůstanou zachována.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="96"/>
+        <source>The STICKER restarts.</source>
+        <translation>STICKER se restartuje.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="100"/>
+        <source>Reset counters</source>
+        <translation>Vynulovat čítače</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="101"/>
+        <source>Resets the hall left and right and the input A and B counters.</source>
+        <translation>Vynuluje čítače Hallových senzorů vlevo a vpravo a vstupů A a B.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="104"/>
+        <source>The STICKER resets its hall and input counters.</source>
+        <translation>STICKER vynuluje čítače Hallových senzorů a vstupů.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="109"/>
+        <source>Calibration mode</source>
+        <translation>Kalibrační režim</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="110"/>
+        <source>Restarts into the sensor calibration mode: live readings over LoRaWAN for up to about 2 hours.</source>
+        <translation>Restartuje do režimu kalibrace senzorů: průběžné hodnoty přes LoRaWAN asi až 2 hodiny.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="113"/>
+        <source>The STICKER restarts into calibration mode.</source>
+        <translation>STICKER se restartuje do kalibračního režimu.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="118"/>
+        <source>Device reset</source>
+        <translation>Reset zařízení</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="119"/>
+        <source>Resets the settings to their defaults; the identity and LoRaWAN are kept.</source>
+        <translation>Vrátí nastavení na výchozí hodnoty; identita a LoRaWAN zůstanou zachovány.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="122"/>
+        <source>The STICKER resets sensors, alarms, intervals and history settings (it keeps its identity and LoRaWAN) and restarts.</source>
+        <translation>STICKER vrátí na výchozí hodnoty nastavení senzorů, alarmů, intervalů a historie (identitu a LoRaWAN si ponechá) a restartuje se.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="129"/>
+        <source>LoRaWAN reset</source>
+        <translation>Reset LoRaWAN</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="130"/>
+        <source>Clears the LoRaWAN session so that the STICKER joins again; keys and configuration are kept.</source>
+        <translation>Vymaže relaci LoRaWAN, aby se STICKER znovu připojil; klíče a konfigurace zůstanou zachovány.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="133"/>
+        <source>The STICKER restarts and loses its LoRaWAN session.</source>
+        <translation>STICKER se restartuje a ztratí relaci LoRaWAN.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="138"/>
+        <source>Factory reset</source>
+        <translation>Tovární reset</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="139"/>
+        <source>Resets everything except the identity of the STICKER.</source>
+        <translation>Resetuje vše kromě identity zařízení STICKER.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="141"/>
+        <source>The STICKER keeps only its identity, drops the LoRaWAN session and keys and restarts; it must join again. This cannot be undone.</source>
+        <translation>STICKER si ponechá jen svou identitu, zahodí relaci a klíče LoRaWAN a restartuje se; musí se znovu připojit k síti. Nelze to vrátit zpět.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="154"/>
+        <source>Tools</source>
+        <translation>Nástroje</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="156"/>
+        <source>Maintenance</source>
+        <translation>Údržba</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="157"/>
+        <source>Reset</source>
+        <translation>Reset</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="244"/>
+        <source>%1: send the command?</source>
+        <translation>%1: odeslat příkaz?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="286"/>
+        <source>Sending “%1”…</source>
+        <translation>Odesílání „%1“…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="305"/>
+        <source>Running “%1” on the STICKER</source>
+        <translation>Provádění „%1“ v zařízení STICKER</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="306"/>
+        <source>A command is running on the STICKER. Cancel it and close the tab?</source>
+        <translation>V zařízení STICKER běží příkaz. Zrušit ho a zavřít kartu?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="322"/>
+        <source>The STICKER restarted and answers again.</source>
+        <translation>STICKER se restartoval a znovu odpovídá.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="326"/>
+        <source>The command was sent, but the STICKER did not answer after the restart: %1</source>
+        <translation>Příkaz byl odeslán, ale STICKER po restartu neodpověděl: %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="329"/>
+        <source>The command was sent, but the STICKER did not answer after the restart.</source>
+        <translation>Příkaz byl odeslán, ale STICKER po restartu neodpověděl.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="349"/>
+        <source>Clock set to %1.</source>
+        <translation>Hodiny nastaveny na %1.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="363"/>
+        <source>Measured and transmitted.</source>
+        <translation>Změřeno a odesláno.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="377"/>
+        <source>The STICKER tries to join the network now.</source>
+        <translation>STICKER se nyní pokouší připojit k síti.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="378"/>
+        <source>The counters were reset.</source>
+        <translation>Čítače byly vynulovány.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="379"/>
+        <source>Done.</source>
+        <translation>Hotovo.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="383"/>
+        <source>The STICKER is not on the reader.</source>
+        <translation>STICKER není na čtečce.</translation>
+    </message>
+</context>
+<context>
+    <name>hwio::gui::StickerConfigTexts</name>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="39"/>
+        <source>Calibration mode</source>
+        <translation>Kalibrační režim</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="40"/>
+        <source>Sample interval</source>
+        <translation>Interval měření</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="41"/>
+        <source>Report interval</source>
+        <translation>Interval odesílání</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="42"/>
+        <source>Record history</source>
+        <translation>Zaznamenávat historii</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="43"/>
+        <source>Recorded values</source>
+        <translation>Zaznamenávané hodnoty</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="44"/>
+        <source>Low-battery alarm threshold</source>
+        <translation>Práh alarmu slabé baterie</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="45"/>
+        <source>Allow vendor reset</source>
+        <translation>Povolit reset výrobcem</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="46"/>
+        <source>Announce interval</source>
+        <translation>Interval ohlašování</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="47"/>
+        <source>Minimum time between alarm messages</source>
+        <translation>Minimální doba mezi zprávami alarmu</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="48"/>
+        <source>Region</source>
+        <translation>Region</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="49"/>
+        <source>Radio mode</source>
+        <translation>Režim rádia</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="50"/>
+        <source>Sub-band</source>
+        <translation>Podpásmo</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="51"/>
+        <source>Network</source>
+        <translation>Síť</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="52"/>
+        <source>Adaptive data rate (ADR)</source>
+        <translation>Adaptivní datová rychlost (ADR)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="53"/>
+        <source>Activation</source>
+        <translation>Aktivace</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="54"/>
+        <source>DevEUI</source>
+        <translation>DevEUI</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="55"/>
+        <source>JoinEUI</source>
+        <translation>JoinEUI</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="56"/>
+        <source>NwkKey</source>
+        <translation>NwkKey</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="57"/>
+        <source>AppKey</source>
+        <translation>AppKey</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="58"/>
+        <source>DevAddr</source>
+        <translation>DevAddr</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="59"/>
+        <source>NwkSKey</source>
+        <translation>NwkSKey</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="60"/>
+        <source>AppSKey</source>
+        <translation>AppSKey</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="61"/>
+        <source>Data rate</source>
+        <translation>Datová rychlost</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="62"/>
+        <source>Link check every N reports</source>
+        <translation>Kontrola spojení každých N zpráv</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="63"/>
+        <source>Failed link checks before rejoin</source>
+        <translation>Neúspěšné kontroly spojení před novým připojením</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="64"/>
+        <source>Hall sensor left</source>
+        <translation>Hallův senzor vlevo</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="65"/>
+        <source>Hall sensor right</source>
+        <translation>Hallův senzor vpravo</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="66"/>
+        <source>Light sensor</source>
+        <translation>Senzor osvětlení</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="67"/>
+        <source>Barometer</source>
+        <translation>Barometr</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="68"/>
+        <source>Temperature and humidity sensor</source>
+        <translation>Senzor teploty a vlhkosti</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="69"/>
+        <source>1-Wire sensors</source>
+        <translation>Senzory 1-Wire</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="70"/>
+        <source>Accelerometer</source>
+        <translation>Akcelerometr</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="71"/>
+        <source>GPIO pins</source>
+        <translation>Piny GPIO</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="72"/>
+        <source>Input A</source>
+        <translation>Vstup A</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="73"/>
+        <source>Input B</source>
+        <translation>Vstup B</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="74"/>
+        <source>Buzzer on alarm</source>
+        <translation>Bzučák při alarmu</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="75"/>
+        <source>Confirmed alarm messages</source>
+        <translation>Potvrzované zprávy alarmu</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="76"/>
+        <source>Motion sensitivity</source>
+        <translation>Citlivost na pohyb</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="77"/>
+        <source>1-Wire slot 1 ROM</source>
+        <translation>Slot 1-Wire 1 – ROM</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="78"/>
+        <source>1-Wire slot 1 sensor</source>
+        <translation>Slot 1-Wire 1 – senzor</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="79"/>
+        <source>1-Wire slot 2 ROM</source>
+        <translation>Slot 1-Wire 2 – ROM</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="80"/>
+        <source>1-Wire slot 2 sensor</source>
+        <translation>Slot 1-Wire 2 – senzor</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="81"/>
+        <source>1-Wire slot 3 ROM</source>
+        <translation>Slot 1-Wire 3 – ROM</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="82"/>
+        <source>1-Wire slot 3 sensor</source>
+        <translation>Slot 1-Wire 3 – senzor</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="83"/>
+        <source>1-Wire slot 4 ROM</source>
+        <translation>Slot 1-Wire 4 – ROM</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="84"/>
+        <source>1-Wire slot 4 sensor</source>
+        <translation>Slot 1-Wire 4 – senzor</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="85"/>
+        <source>Count hall left pulses</source>
+        <translation>Počítat pulzy Hall vlevo</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="86"/>
+        <source>Count hall right pulses</source>
+        <translation>Počítat pulzy Hall vpravo</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="87"/>
+        <source>Count input A pulses</source>
+        <translation>Počítat pulzy vstupu A</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="88"/>
+        <source>Count input B pulses</source>
+        <translation>Počítat pulzy vstupu B</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="92"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="93"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="96"/>
+        <source>s</source>
+        <translation>s</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="94"/>
+        <source>mV</source>
+        <translation>mV</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="95"/>
+        <source>h</source>
+        <translation>h</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="100"/>
+        <source>Off</source>
+        <translation>Vypnuto</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="101"/>
+        <source>LoRaWAN</source>
+        <translation>LoRaWAN</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="102"/>
+        <source>P2P</source>
+        <translation>P2P</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="103"/>
+        <source>Public</source>
+        <translation>Veřejná</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="104"/>
+        <source>Private</source>
+        <translation>Privátní</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="105"/>
+        <source>Automatic</source>
+        <translation>Automaticky</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="106"/>
+        <source>LoRa</source>
+        <translation>LoRa</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="107"/>
+        <source>Low</source>
+        <translation>Nízká</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="108"/>
+        <source>Medium</source>
+        <translation>Střední</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="109"/>
+        <source>High</source>
+        <translation>Vysoká</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="110"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="114"/>
+        <source>Not used</source>
+        <translation>Nepoužito</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="111"/>
+        <source>Inputs A and B</source>
+        <translation>Vstupy A a B</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="112"/>
+        <source>PIR motion sensor</source>
+        <translation>Senzor pohybu PIR</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="113"/>
+        <source>Buzzer</source>
+        <translation>Bzučák</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="115"/>
+        <source>Digital</source>
+        <translation>Digitální</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="116"/>
+        <source>Analog (0–24 V)</source>
+        <translation>Analogový (0–24 V)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="117"/>
+        <source>Pulse counter</source>
+        <translation>Čítač pulzů</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="118"/>
+        <source>Once</source>
+        <translation>Jednou</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="119"/>
+        <source>Repeat every 120 s</source>
+        <translation>Opakovat každých 120 s</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="120"/>
+        <source>Repeat every 30 s</source>
+        <translation>Opakovat každých 30 s</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="121"/>
+        <source>Repeat every 10 s</source>
+        <translation>Opakovat každých 10 s</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="122"/>
+        <source>Continuous</source>
+        <translation>Nepřetržitě</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="123"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="124"/>
+        <source>Reserved (as every 30 s)</source>
+        <translation>Rezervováno (jako každých 30 s)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="129"/>
+        <source>Temperature (SHT4x)</source>
+        <translation>Teplota (SHT4x)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="130"/>
+        <source>Relative humidity (SHT4x)</source>
+        <translation>Relativní vlhkost (SHT4x)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="131"/>
+        <source>Pressure (MPL3115A2)</source>
+        <translation>Tlak (MPL3115A2)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="132"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="155"/>
+        <source>Illuminance (OPT3001)</source>
+        <translation>Osvětlení (OPT3001)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="133"/>
+        <source>Temperature (MPL3115A2)</source>
+        <translation>Teplota (MPL3115A2)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="134"/>
+        <source>Hall left — state</source>
+        <translation>Hall vlevo — stav</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="135"/>
+        <source>Hall left — pulse count</source>
+        <translation>Hall vlevo — počet pulzů</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="136"/>
+        <source>Hall right — state</source>
+        <translation>Hall vpravo — stav</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="137"/>
+        <source>Hall right — pulse count</source>
+        <translation>Hall vpravo — počet pulzů</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="138"/>
+        <source>Input A — state</source>
+        <translation>Vstup A — stav</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="139"/>
+        <source>Input A — pulse count</source>
+        <translation>Vstup A — počet pulzů</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="140"/>
+        <source>Input A — voltage</source>
+        <translation>Vstup A — napětí</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="141"/>
+        <source>Input B — state</source>
+        <translation>Vstup B — stav</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="142"/>
+        <source>Input B — pulse count</source>
+        <translation>Vstup B — počet pulzů</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="143"/>
+        <source>Input B — voltage</source>
+        <translation>Vstup B — napětí</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="144"/>
+        <source>PIR — motion</source>
+        <translation>PIR — pohyb</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="145"/>
+        <source>PIR — motion count</source>
+        <translation>PIR — počet pohybů</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="146"/>
+        <source>Accelerometer — motion</source>
+        <translation>Akcelerometr — pohyb</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="147"/>
+        <source>Accelerometer — motion count</source>
+        <translation>Akcelerometr — počet pohybů</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="148"/>
+        <source>Accelerometer — orientation</source>
+        <translation>Akcelerometr — orientace</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="149"/>
+        <source>Battery voltage</source>
+        <translation>Napětí baterie</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="150"/>
+        <source>Altitude (MPL3115A2)</source>
+        <translation>Nadmořská výška (MPL3115A2)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="151"/>
+        <source>Temperature</source>
+        <translation>Teplota</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="152"/>
+        <source>Temperature (SHT)</source>
+        <translation>Teplota (SHT)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="153"/>
+        <source>Relative humidity (SHT)</source>
+        <translation>Relativní vlhkost (SHT)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="154"/>
+        <source>Temperature (TMP112)</source>
+        <translation>Teplota (TMP112)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="156"/>
+        <source>Magnetic field (Si7210)</source>
+        <translation>Magnetické pole (Si7210)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="157"/>
+        <source>Tilt alert (LIS2DH12)</source>
+        <translation>Upozornění na náklon (LIS2DH12)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="158"/>
+        <source>Acceleration X (LIS2DH12)</source>
+        <translation>Zrychlení X (LIS2DH12)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="159"/>
+        <source>Acceleration Y (LIS2DH12)</source>
+        <translation>Zrychlení Y (LIS2DH12)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="160"/>
+        <source>Acceleration Z (LIS2DH12)</source>
+        <translation>Zrychlení Z (LIS2DH12)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="189"/>
+        <source>None</source>
+        <translation>Žádný</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="191"/>
+        <source>Built-in sensors</source>
+        <translation>Vestavěné senzory</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="194"/>
+        <source>DS18B20 thermometer</source>
+        <translation>Teploměr DS18B20</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="196"/>
+        <source>Machine probe</source>
+        <translation>Strojní sonda</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="227"/>
+        <source>Threshold (a value band)</source>
+        <translation>Práh (pásmo hodnot)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="229"/>
+        <source>State (0 or 1)</source>
+        <translation>Stav (0 nebo 1)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="232"/>
+        <source>Rate (a count increase)</source>
+        <translation>Nárůst (zvýšení počtu)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="243"/>
+        <source>Motion started / ended</source>
+        <translation>Pohyb začal / skončil</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="247"/>
+        <source>No motion (stillness)</source>
+        <translation>Žádný pohyb (klid)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="249"/>
+        <source>On each event</source>
+        <translation>Při každé události</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="252"/>
+        <source>Active on 0</source>
+        <translation>Aktivní při 0</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="255"/>
+        <source>Active on 1</source>
+        <translation>Aktivní při 1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="259"/>
+        <source>Rising edge (0 → 1)</source>
+        <translation>Náběžná hrana (0 → 1)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="263"/>
+        <source>Falling edge (1 → 0)</source>
+        <translation>Sestupná hrana (1 → 0)</translation>
+    </message>
+</context>
+<context>
+    <name>hwio::gui::StickerConfigViewModel</name>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="226"/>
+        <source>LoRaWAN</source>
+        <translation>LoRaWAN</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="228"/>
+        <source>Measurement &amp; reporting</source>
+        <translation>Měření a odesílání</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="230"/>
+        <source>Sensors</source>
+        <translation>Senzory</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="232"/>
+        <source>History</source>
+        <translation>Historie</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="234"/>
+        <source>Alarms</source>
+        <translation>Alarmy</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="236"/>
+        <source>Keys</source>
+        <translation>Klíče</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="302"/>
+        <source>Alarm %1</source>
+        <translation>Alarm %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="472"/>
+        <source>Not set</source>
+        <translation>Nenastaveno</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="482"/>
+        <source>On</source>
+        <translation>Zapnuto</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="483"/>
+        <source>Off</source>
+        <translation>Vypnuto</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="502"/>
+        <source>%1 hexadecimal digits</source>
+        <translation>Šestnáctkové číslice: %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="505"/>
+        <source>0 or %1–%2</source>
+        <translation>0 nebo %1–%2</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="519"/>
+        <source>Enter exactly %1 hexadecimal digits.</source>
+        <translation>Zadejte přesně %1 šestnáctkových číslic.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="523"/>
+        <source>Enter 0 or a whole number from %1 to %2.</source>
+        <translation>Zadejte 0 nebo celé číslo od %1 do %2.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="526"/>
+        <source>Enter a whole number from %1 to %2.</source>
+        <translation>Zadejte celé číslo od %1 do %2.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="528"/>
+        <source>Enter a whole number.</source>
+        <translation>Zadejte celé číslo.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="712"/>
+        <source>NFC messages to write: %1</source>
+        <translation>Zprávy NFC k zápisu: %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="717"/>
+        <source>No changes</source>
+        <translation>Žádné změny</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="717"/>
+        <source>Changed settings: %1</source>
+        <translation>Změněná nastavení: %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="753"/>
+        <source>The configuration has changes that are not saved to the STICKER, and an alarm is being edited. Discard them?</source>
+        <translation>Konfigurace má změny, které nejsou uložené do zařízení STICKER, a upravuje se alarm. Zahodit je?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="757"/>
+        <source>The configuration has changes that are not saved to the STICKER. Discard them?</source>
+        <translation>Konfigurace má změny, které nejsou uložené do zařízení STICKER. Zahodit je?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="761"/>
+        <source>An alarm is being edited and is not in the configuration yet. Discard it?</source>
+        <translation>Upravuje se alarm, který zatím není v konfiguraci. Zahodit ho?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="902"/>
+        <source>%1 h</source>
+        <translation>%1 h</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="905"/>
+        <source>%1 d</source>
+        <translation>%1 d</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="908"/>
+        <source>%1 wk</source>
+        <translation>%1 týd.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="911"/>
+        <source>%1 mo</source>
+        <translation>%1 měs.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="914"/>
+        <source>%1 yr</source>
+        <translation>%1 r.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="917"/>
+        <source>The STICKER keeps about %1 of history.</source>
+        <translation>STICKER uchová historii asi za %1.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="932"/>
+        <source>%1 B per record · %2 records · %3 s report interval</source>
+        <translation>%1 B na záznam · záznamů: %2 · interval odesílání %3 s</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1149"/>
+        <source>Saving the configuration to the STICKER</source>
+        <translation>Ukládání konfigurace do zařízení STICKER</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1150"/>
+        <source>The configuration is being saved to the STICKER. Cancel it and close the tab?</source>
+        <translation>Konfigurace se ukládá do zařízení STICKER. Zrušit to a zavřít kartu?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1181"/>
+        <source>Saved. The STICKER restarted with the new configuration.</source>
+        <translation>Uloženo. STICKER se restartoval s novou konfigurací.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1182"/>
+        <source>Saved. The STICKER has not answered after its restart yet; read it again later.</source>
+        <translation>Uloženo. STICKER po restartu zatím neodpověděl; načtěte ho znovu později.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1257"/>
+        <source>Configuration exported to %1.</source>
+        <translation>Konfigurace exportována do %1.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1315"/>
+        <source>Imported from %1. Check the changes, then save them to the STICKER.</source>
+        <translation>Importováno z %1. Zkontrolujte změny a potom je uložte do zařízení STICKER.</translation>
+    </message>
+</context>
+<context>
+    <name>hwio::gui::StickerDebugToolsViewModel</name>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="130"/>
+        <source>Lock commands are blocked: they make the tag read-only for ever.</source>
+        <translation>Příkazy pro uzamčení jsou blokované: tag by byl navždy jen pro čtení.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="143"/>
+        <source>&quot;cycle&quot; switches the RF field off and on.</source>
+        <translation>&quot;cycle&quot; vypne a zapne pole RF.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="144"/>
+        <source>&quot;cycle&quot; asks you to lift the STICKER and place it back (this reader has no RF off/on).</source>
+        <translation>&quot;cycle&quot; vás požádá, abyste STICKER zvedli a položili zpět (tato čtečka neumí vypnout a zapnout pole RF).</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="156"/>
+        <source>The raw NFC console is open. Close it and the tab?</source>
+        <translation>Přímá konzole NFC je otevřená. Zavřít ji i kartu?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="171"/>
+        <source>Raw NFC console open</source>
+        <translation>Přímá konzole NFC otevřená</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="200"/>
+        <source>Console open on %1.</source>
+        <translation>Konzole otevřena na %1.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="217"/>
+        <source>Console closed.</source>
+        <translation>Konzole zavřena.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="248"/>
+        <source>Not a frame: hexadecimal bytes expected (1 to 260).</source>
+        <translation>Není to rámec: očekávají se šestnáctkové bajty (1 až 260).</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="254"/>
+        <source>Refused (0x%1): %2</source>
+        <translation>Odmítnuto (0x%1): %2</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="278"/>
+        <source>&lt; field cycled (RF off/on)</source>
+        <translation>&lt; pole restartováno (RF vyp./zap.)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="279"/>
+        <source>&lt; STICKER placed back</source>
+        <translation>&lt; STICKER položen zpět</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="309"/>
+        <source>Enter the claim code: 32 hexadecimal digits.</source>
+        <translation>Zadejte kód pro převzetí: 32 šestnáctkových číslic.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="314"/>
+        <source>The claim code is 32 hexadecimal digits.</source>
+        <translation>Kód pro převzetí má 32 šestnáctkových číslic.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="351"/>
+        <source>The claim window is open; claim token %1.</source>
+        <translation>Okno pro převzetí je otevřené; token pro převzetí %1.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="362"/>
+        <source>Opening the claim window</source>
+        <translation>Otevírání okna pro převzetí</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="363"/>
+        <source>The claim window of the STICKER is being opened. Cancel it and close the tab?</source>
+        <translation>Okno pro převzetí zařízení STICKER se otevírá. Zrušit to a zavřít kartu?</translation>
+    </message>
+</context>
+<context>
+    <name>hwio::gui::StickerHistoryViewModel</name>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="236"/>
+        <source>Reading page %1 of %2…</source>
+        <translation>Načítání stránky %1 z %2…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="237"/>
+        <source>Reading page %1…</source>
+        <translation>Načítání stránky %1…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="238"/>
+        <source>%1 Records so far: %2</source>
+        <translation>%1 Dosud záznamů: %2</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="246"/>
+        <source>+%1 s</source>
+        <translation>+%1 s</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="285"/>
+        <source>Records</source>
+        <translation>Záznamy</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="286"/>
+        <source>Pages</source>
+        <translation>Stránky</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="287"/>
+        <source>Values per record</source>
+        <translation>Hodnot na záznam</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="289"/>
+        <source>Interval</source>
+        <translation>Interval</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="289"/>
+        <source>%1 s</source>
+        <translation>%1 s</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="291"/>
+        <source>Oldest</source>
+        <translation>Nejstarší</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="292"/>
+        <source>Newest</source>
+        <translation>Nejnovější</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="293"/>
+        <source>Clock</source>
+        <translation>Hodiny</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="294"/>
+        <source>Synchronised (local time)</source>
+        <translation>Synchronizované (místní čas)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="295"/>
+        <source>Not synchronised (seconds from the start of the buffer)</source>
+        <translation>Nesynchronizované (sekundy od začátku bufferu)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="324"/>
+        <source>Reading the history of the STICKER</source>
+        <translation>Načítání historie zařízení STICKER</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="325"/>
+        <source>The history of the STICKER is being read. Stop it and close the tab?</source>
+        <translation>Načítá se historie zařízení STICKER. Zastavit to a zavřít kartu?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="376"/>
+        <source>Only the first %1 records are read.</source>
+        <translation>Načte se jen prvních %1 záznamů.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="434"/>
+        <source>Stopped. The pages read so far are shown.</source>
+        <translation>Zastaveno. Zobrazují se dosud načtené stránky.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="443"/>
+        <source>The STICKER has no history.</source>
+        <translation>STICKER nemá žádnou historii.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="443"/>
+        <source>The whole history was read.</source>
+        <translation>Celá historie byla načtena.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="467"/>
+        <source>History exported to %1.</source>
+        <translation>Historie exportována do %1.</translation>
+    </message>
+</context>
+<context>
+    <name>hwio::gui::StickerInfoViewModel</name>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="79"/>
+        <source>Name</source>
+        <translation>Název</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="81"/>
+        <source>Serial number</source>
+        <translation>Sériové číslo</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="82"/>
+        <source>Firmware</source>
+        <translation>Firmware</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="83"/>
+        <source>Configuration version</source>
+        <translation>Verze konfigurace</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="88"/>
+        <source>Claim</source>
+        <translation>Převzetí</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="88"/>
+        <source>Open for claiming</source>
+        <translation>Otevřeno pro převzetí</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="89"/>
+        <source>Not open for claiming</source>
+        <translation>Neotevřeno pro převzetí</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="91"/>
+        <source>Battery</source>
+        <translation>Baterie</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="94"/>
+        <source>Last fault</source>
+        <translation>Poslední porucha</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="94"/>
+        <source>None</source>
+        <translation>Žádná</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="94"/>
+        <source>Code %1</source>
+        <translation>Kód %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="114"/>
+        <source>Measured at %1</source>
+        <translation>Změřeno v %1</translation>
+    </message>
+</context>
+<context>
+    <name>hwio::gui::StickerKeyChangeWizard</name>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="52"/>
+        <source>Vendor reset</source>
+        <translation>Reset výrobcem</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="52"/>
+        <source>Change secret key</source>
+        <translation>Změnit tajný klíč</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="89"/>
+        <source>About</source>
+        <translation>Úvod</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="95"/>
+        <source>Confirm</source>
+        <translation>Potvrzení</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="99"/>
+        <source>Progress</source>
+        <translation>Průběh</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="103"/>
+        <source>Result</source>
+        <translation>Výsledek</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="114"/>
+        <source>Reset the STICKER with the vendor token</source>
+        <translation>Resetovat STICKER tokenem výrobce</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="116"/>
+        <source>The key file has no vendor token for this STICKER, so a vendor reset is not possible.</source>
+        <translation>Soubor s klíči nemá pro tento STICKER token výrobce, proto reset výrobcem není možný.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="118"/>
+        <source>A vendor reset wipes everything but the serial number and the vendor token, installs a new secret key and restarts the STICKER. Use it when the secret key is lost or the STICKER goes to a new owner.</source>
+        <translation>Reset výrobcem smaže vše kromě sériového čísla a tokenu výrobce, nastaví nový tajný klíč a restartuje STICKER. Použijte ho, když se tajný klíč ztratil nebo STICKER přechází k novému vlastníkovi.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="123"/>
+        <source>Change the secret key</source>
+        <translation>Změnit tajný klíč</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="125"/>
+        <source>The STICKER gets a new secret key and restarts. Use it when the current key may be known to others.</source>
+        <translation>STICKER dostane nový tajný klíč a restartuje se. Použijte to, když současný klíč mohou znát jiní.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="128"/>
+        <source>Next</source>
+        <translation>Další</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="131"/>
+        <source>Reset the STICKER?</source>
+        <translation>Resetovat STICKER?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="131"/>
+        <source>Change the secret key?</source>
+        <translation>Změnit tajný klíč?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="132"/>
+        <source>Reset the STICKER</source>
+        <translation>Resetovat STICKER</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="132"/>
+        <source>Change the key</source>
+        <translation>Změnit klíč</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="135"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="245"/>
+        <source>Resetting the STICKER</source>
+        <translation>Resetování zařízení STICKER</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="135"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="245"/>
+        <source>Changing the secret key</source>
+        <translation>Změna tajného klíče</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="136"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="142"/>
+        <source>Close</source>
+        <translation>Zavřít</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="139"/>
+        <source>The new key is in use</source>
+        <translation>Nový klíč se používá</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="140"/>
+        <source>The outcome is not known yet</source>
+        <translation>Výsledek zatím není známý</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="141"/>
+        <source>The key was not changed</source>
+        <translation>Klíč nebyl změněn</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="146"/>
+        <source>Read device info</source>
+        <translation>Načíst informace o zařízení</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="159"/>
+        <source>A new secret key is created and saved to %1 before it is sent. The old key stops working. Keep the key file safe — without it the STICKER cannot be configured over NFC. Everything but the serial number and the vendor token is wiped.</source>
+        <translation>Vytvoří se nový tajný klíč a před odesláním se uloží do %1. Starý klíč přestane fungovat. Soubor s klíči dobře uchovejte — bez něj nelze STICKER přes NFC konfigurovat. Smaže se vše kromě sériového čísla a tokenu výrobce.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="165"/>
+        <source>A new secret key is created and saved to %1 before it is sent. The old key stops working. Keep the key file safe — without it the STICKER cannot be configured over NFC.</source>
+        <translation>Vytvoří se nový tajný klíč a před odesláním se uloží do %1. Starý klíč přestane fungovat. Soubor s klíči dobře uchovejte — bez něj nelze STICKER přes NFC konfigurovat.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="181"/>
+        <source>Sending the new key…</source>
+        <translation>Odesílání nového klíče…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="246"/>
+        <source>The secret key of the STICKER is being changed; stopping now could leave it unknown which key is valid. Close the tab anyway?</source>
+        <translation>Tajný klíč zařízení STICKER se mění; přerušení teď by mohlo způsobit, že nebude známo, který klíč platí. Přesto kartu zavřít?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="257"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="295"/>
+        <source>Nothing was sent to the STICKER.</source>
+        <translation>Do zařízení STICKER nebylo nic odesláno.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="267"/>
+        <source>The new key could not be saved to the key file, so nothing was sent to the STICKER.</source>
+        <translation>Nový klíč se nepodařilo uložit do souboru s klíči, proto se do zařízení STICKER nic neodeslalo.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="316"/>
+        <source>The STICKER refused the change. The old key is still valid; the key file is back to it.</source>
+        <translation>STICKER změnu odmítl. Starý klíč stále platí; soubor s klíči je vrácen na něj.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="318"/>
+        <source>The STICKER refused the change. The old key is still valid; the key file keeps it as the previous key.</source>
+        <translation>STICKER změnu odmítl. Starý klíč stále platí; soubor s klíči ho uchovává jako předchozí klíč.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="325"/>
+        <source>It is not known whether the STICKER took the new key. The key file keeps both keys, so the STICKER can be read either way: place it on the reader and read its device info.</source>
+        <translation>Není známo, zda STICKER nový klíč přijal. Soubor s klíči uchovává oba klíče, takže STICKER lze načíst v obou případech: položte ho na čtečku a načtěte informace o zařízení.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="333"/>
+        <source>The STICKER accepted the new key but has not confirmed it yet. The key file keeps both keys: read its device info to confirm.</source>
+        <translation>STICKER nový klíč přijal, ale zatím ho nepotvrdil. Soubor s klíči uchovává oba klíče: pro potvrzení načtěte informace o zařízení.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="343"/>
+        <source>The STICKER uses the new key. The key file still lists the previous key too; it is used only as a fallback.</source>
+        <translation>STICKER používá nový klíč. Soubor s klíči stále uvádí i předchozí klíč; ten se použije jen jako záloha.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="348"/>
+        <source>The STICKER uses the new secret key; the key file is updated.</source>
+        <translation>STICKER používá nový tajný klíč; soubor s klíči je aktualizovaný.</translation>
+    </message>
+</context>
+<context>
+    <name>hwio::gui::StickerKeyFile</name>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_key_file.cpp" line="56"/>
+        <source>No key file chosen.</source>
+        <translation>Není zvolen žádný soubor s klíči.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_key_file.cpp" line="61"/>
+        <source>Devices in the key file: %1</source>
+        <translation>Zařízení v souboru s klíči: %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_key_file.cpp" line="73"/>
+        <source>Line %1: %2</source>
+        <translation>Řádek %1: %2</translation>
+    </message>
+</context>
+<context>
+    <name>hwio::gui::StickerLrwKeysViewModel</name>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_lrw_keys_view_model.cpp" line="149"/>
+        <source>The list is full (%1 STICKERs). Export it and clear it to read more.</source>
+        <translation>Seznam je plný (zařízení STICKER: %1). Exportujte ho a vymažte, abyste mohli načíst další.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_lrw_keys_view_model.cpp" line="161"/>
+        <source>Keys read. STICKERs in the list: %1</source>
+        <translation>Klíče načteny. Zařízení STICKER v seznamu: %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_lrw_keys_view_model.cpp" line="166"/>
+        <source>Reading the LoRaWAN keys…</source>
+        <translation>Načítání klíčů LoRaWAN…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_lrw_keys_view_model.cpp" line="219"/>
+        <source>The keys are written to %1. Keep the file safe.</source>
+        <translation>Klíče jsou zapsány do %1. Soubor dobře uchovejte.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_lrw_keys_view_model.cpp" line="229"/>
+        <source>The LoRaWAN keys are copied.</source>
+        <translation>Klíče LoRaWAN jsou zkopírovány.</translation>
+    </message>
+</context>
+<context>
+    <name>hwio::gui::StickerTabViewModel</name>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_tab_view_model.cpp" line="62"/>
+        <source>Lift the STICKER and place it back.</source>
+        <translation>Zvedněte STICKER a položte ho zpět.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_tab_view_model.cpp" line="68"/>
+        <source>Update over J-Link…</source>
+        <translation>Aktualizovat přes J-Link…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_tab_view_model.cpp" line="73"/>
+        <source>Waiting for the STICKER to restart (up to 2 min)…</source>
+        <translation>Čekání na restart zařízení STICKER (až 2 min)…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_tab_view_model.cpp" line="124"/>
+        <location filename="../app/gui/src/viewmodels/sticker_tab_view_model.cpp" line="138"/>
+        <source>Reading STICKER…</source>
+        <translation>Načítání zařízení STICKER…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_tab_view_model.cpp" line="136"/>
+        <source>No key for this STICKER in the key file</source>
+        <translation>V souboru s klíči není klíč pro tento STICKER</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_tab_view_model.cpp" line="138"/>
+        <source>On the reader</source>
+        <translation>Na čtečce</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_tab_view_model.cpp" line="140"/>
+        <source>Not on the reader — place it back to continue</source>
+        <translation>Není na čtečce — pro pokračování ho položte zpět</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_tab_view_model.cpp" line="142"/>
+        <source>Stopped — read the STICKER again</source>
+        <translation>Zastaveno — načtěte STICKER znovu</translation>
+    </message>
+</context>
+<context>
+    <name>hwio::gui::StickerTemplateApply</name>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_template_apply.cpp" line="59"/>
+        <source>None</source>
+        <translation>Žádné</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_template_apply.cpp" line="67"/>
+        <source>%1 (off)</source>
+        <translation>%1 (vypnuto)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_template_apply.cpp" line="80"/>
+        <source>Not set</source>
+        <translation>Nenastaveno</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_template_apply.cpp" line="88"/>
+        <source>On</source>
+        <translation>Zapnuto</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_template_apply.cpp" line="89"/>
+        <source>Off</source>
+        <translation>Vypnuto</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_template_apply.cpp" line="142"/>
+        <source>Alarm %1</source>
+        <translation>Alarm %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_template_apply.cpp" line="146"/>
+        <source>Removed</source>
+        <translation>Odstraněno</translation>
+    </message>
+</context>
+<context>
+    <name>hwio::gui::StickerTemplatesViewModel</name>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="185"/>
+        <source>LoRaWAN</source>
+        <translation>LoRaWAN</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="188"/>
+        <source>Intervals</source>
+        <translation>Intervaly</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="191"/>
+        <source>Sensors</source>
+        <translation>Senzory</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="194"/>
+        <source>History</source>
+        <translation>Historie</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="197"/>
+        <source>Alarms</source>
+        <translation>Alarmy</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="277"/>
+        <source>Enter a name.</source>
+        <translation>Zadejte název.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="280"/>
+        <source>The name is too long (at most %1 characters).</source>
+        <translation>Název je příliš dlouhý (nejvýše %1 znaků).</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="284"/>
+        <source>A template of this name exists already.</source>
+        <translation>Šablona s tímto názvem už existuje.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="291"/>
+        <source>Paste the template&apos;s hex string.</source>
+        <translation>Vložte šestnáctkový řetězec šablony.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="294"/>
+        <source>The text is too long for a template.</source>
+        <translation>Text je pro šablonu příliš dlouhý.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="298"/>
+        <source>This is not a STICKER configuration template.</source>
+        <translation>Toto není šablona konfigurace STICKER.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="311"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="569"/>
+        <source>Template “%1” saved.</source>
+        <translation>Šablona „%1“ uložena.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="346"/>
+        <source>Reading the configuration of the STICKER…</source>
+        <translation>Načítání konfigurace zařízení STICKER…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="418"/>
+        <source>Template “%1” imported.</source>
+        <translation>Šablona „%1“ importována.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="444"/>
+        <source>Renamed to “%1”.</source>
+        <translation>Přejmenováno na „%1“.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="458"/>
+        <source>Template “%1” deleted.</source>
+        <translation>Šablona „%1“ smazána.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="470"/>
+        <source>Template exported to %1.</source>
+        <translation>Šablona exportována do %1.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="481"/>
+        <source>The template&apos;s hex string is copied.</source>
+        <translation>Šestnáctkový řetězec šablony je zkopírován.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="527"/>
+        <source>Set at least one value: an empty template cannot be saved.</source>
+        <translation>Nastavte alespoň jednu hodnotu: prázdnou šablonu nelze uložit.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="530"/>
+        <source>Correct the invalid values first.</source>
+        <translation>Nejprve opravte neplatné hodnoty.</translation>
+    </message>
+</context>
+<context>
+    <name>hwio::gui::StickerTexts</name>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="46"/>
+        <source>Alarm</source>
+        <translation>Alarm</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="50"/>
+        <source>Threshold alarm</source>
+        <translation>Prahový alarm</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="54"/>
+        <source>State alarm</source>
+        <translation>Stavový alarm</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="58"/>
+        <source>Rate alarm</source>
+        <translation>Alarm nárůstu</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="62"/>
+        <source>No-data alarm</source>
+        <translation>Alarm chybějících dat</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="66"/>
+        <source>Low battery</source>
+        <translation>Slabá baterie</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="70"/>
+        <source>Radio off</source>
+        <translation>Rádio vypnuto</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="74"/>
+        <source>LoRaWAN disabled</source>
+        <translation>LoRaWAN vypnuto</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="78"/>
+        <source>Radio link down</source>
+        <translation>Rádiové spojení nefunguje</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="82"/>
+        <source>NFC fault</source>
+        <translation>Porucha NFC</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="86"/>
+        <source>Mailbox fault</source>
+        <translation>Porucha schránky</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="90"/>
+        <source>Sensor bus fault</source>
+        <translation>Porucha sběrnice senzorů</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="94"/>
+        <source>History fault</source>
+        <translation>Porucha historie</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="98"/>
+        <source>Time not set</source>
+        <translation>Čas nenastaven</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="102"/>
+        <source>Open for claiming</source>
+        <translation>Otevřeno pro převzetí</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="135"/>
+        <source>Supply voltage</source>
+        <translation>Napájecí napětí</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="138"/>
+        <source>System flags</source>
+        <translation>Systémové příznaky</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="141"/>
+        <source>Temperature</source>
+        <translation>Teplota</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="144"/>
+        <source>Humidity</source>
+        <translation>Vlhkost</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="147"/>
+        <source>Pressure</source>
+        <translation>Tlak</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="150"/>
+        <source>Altitude</source>
+        <translation>Nadmořská výška</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="153"/>
+        <source>Illuminance</source>
+        <translation>Osvětlení</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="156"/>
+        <source>Orientation</source>
+        <translation>Orientace</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="159"/>
+        <source>Motion count</source>
+        <translation>Počet pohybů</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="162"/>
+        <source>Hall left count</source>
+        <translation>Hall vlevo – počet</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="165"/>
+        <source>Hall left flags</source>
+        <translation>Hall vlevo – příznaky</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="168"/>
+        <source>Hall right count</source>
+        <translation>Hall vpravo – počet</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="171"/>
+        <source>Hall right flags</source>
+        <translation>Hall vpravo – příznaky</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="174"/>
+        <source>Input A count</source>
+        <translation>Vstup A – počet</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="177"/>
+        <source>Input A flags</source>
+        <translation>Vstup A – příznaky</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="180"/>
+        <source>Input B count</source>
+        <translation>Vstup B – počet</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="183"/>
+        <source>Input B flags</source>
+        <translation>Vstup B – příznaky</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="186"/>
+        <source>Accelerometer motion count</source>
+        <translation>Počet pohybů akcelerometru</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="189"/>
+        <source>Input A voltage</source>
+        <translation>Napětí vstupu A</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="192"/>
+        <source>Input B voltage</source>
+        <translation>Napětí vstupu B</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="199"/>
+        <source>Join state</source>
+        <translation>Stav připojení</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="202"/>
+        <source>Spreading factor</source>
+        <translation>Spreading factor</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="205"/>
+        <source>Data rate</source>
+        <translation>Datová rychlost</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="208"/>
+        <source>Transmit power</source>
+        <translation>Vysílací výkon</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="211"/>
+        <source>Downlink RSSI</source>
+        <translation>RSSI downlinku</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="214"/>
+        <source>Downlink SNR</source>
+        <translation>SNR downlinku</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="217"/>
+        <source>Last downlink</source>
+        <translation>Poslední downlink</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="220"/>
+        <source>Last downlink time</source>
+        <translation>Čas posledního downlinku</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="223"/>
+        <source>Link check RSSI</source>
+        <translation>RSSI kontroly spojení</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="226"/>
+        <source>Link check SNR</source>
+        <translation>SNR kontroly spojení</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="229"/>
+        <source>Link check margin</source>
+        <translation>Rezerva kontroly spojení</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="232"/>
+        <source>Gateways</source>
+        <translation>Brány</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="235"/>
+        <source>Device address</source>
+        <translation>Adresa zařízení</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="238"/>
+        <source>Uplink frame counter</source>
+        <translation>Čítač uplinkových rámců</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="241"/>
+        <source>Failures in a row</source>
+        <translation>Selhání za sebou</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="244"/>
+        <source>Join attempts</source>
+        <translation>Pokusy o připojení</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="247"/>
+        <source>Blocked by duty cycle</source>
+        <translation>Blokováno střídou (duty cycle)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="250"/>
+        <source>Airtime in the last hour</source>
+        <translation>Vysílací čas za poslední hodinu</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="253"/>
+        <source>Radio uptime</source>
+        <translation>Doba běhu rádia</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="256"/>
+        <source>Transmissions</source>
+        <translation>Vysílání</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="259"/>
+        <source>Receptions</source>
+        <translation>Příjem</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="262"/>
+        <source>Retries</source>
+        <translation>Opakování</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="265"/>
+        <source>Failed transmissions</source>
+        <translation>Neúspěšná vysílání</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="268"/>
+        <source>Transmit errors</source>
+        <translation>Chyby vysílání</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="271"/>
+        <source>Joins</source>
+        <translation>Připojení</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="348"/>
+        <source>1-Wire sensor %1</source>
+        <translation>Senzor 1-Wire %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="382"/>
+        <source>%1 d %2 h</source>
+        <translation>%1 d %2 h</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="387"/>
+        <source>%1 h %2 min</source>
+        <translation>%1 h %2 min</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="392"/>
+        <source>%1 min %2 s</source>
+        <translation>%1 min %2 s</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="396"/>
+        <source>%1 s</source>
+        <translation>%1 s</translation>
+    </message>
+</context>
+<context>
+    <name>hwio::gui::StickerToolsViewModel</name>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="67"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="98"/>
+        <source>Scan many</source>
+        <translation>Hromadné načtení</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="68"/>
+        <source>Read every STICKER placed on the reader, optionally apply a template to each, and export all configurations.</source>
+        <translation>Načte každý STICKER položený na čtečku, volitelně na každý použije šablonu a exportuje všechny konfigurace.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="71"/>
+        <source>Apply template</source>
+        <translation>Použít šablonu</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="72"/>
+        <source>Write a configuration template to this STICKER after reviewing the differences.</source>
+        <translation>Zapíše šablonu konfigurace do tohoto zařízení STICKER po kontrole rozdílů.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="74"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="101"/>
+        <source>History</source>
+        <translation>Historie</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="75"/>
+        <source>Download the measurement history, see it as charts and a table, export CSV.</source>
+        <translation>Stáhne historii měření, zobrazí ji jako grafy a tabulku a exportuje CSV.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="77"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="107"/>
+        <source>1-Wire slots</source>
+        <translation>Sloty 1-Wire</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="78"/>
+        <source>Read the four slot ROMs, scan the 1-Wire bus, assign, clear or swap slots.</source>
+        <translation>Načte ROM čtyř slotů, prohledá sběrnici 1-Wire, přiřadí, vymaže nebo prohodí sloty.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="80"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="110"/>
+        <source>LoRaWAN keys</source>
+        <translation>Klíče LoRaWAN</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="81"/>
+        <source>Read the LoRaWAN keys of several STICKERs, export or copy them.</source>
+        <translation>Načte klíče LoRaWAN několika zařízení STICKER, exportuje nebo zkopíruje je.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="82"/>
+        <source>Change secret key</source>
+        <translation>Změnit tajný klíč</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="83"/>
+        <source>Give the STICKER a new secret key; the key file is updated first.</source>
+        <translation>Dá zařízení STICKER nový tajný klíč; nejprve se aktualizuje soubor s klíči.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="85"/>
+        <source>Vendor reset</source>
+        <translation>Reset výrobcem</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="86"/>
+        <source>Wipe the STICKER with the vendor token and give it a new secret key.</source>
+        <translation>Vymaže STICKER pomocí tokenu výrobce a dá mu nový tajný klíč.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="90"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="104"/>
+        <source>Debug tools</source>
+        <translation>Ladicí nástroje</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="91"/>
+        <source>Raw NFC console and claim tools (Expert mode).</source>
+        <translation>Přímá konzole NFC a nástroje pro převzetí (režim Expertní).</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="112"/>
+        <source>Tools</source>
+        <translation>Nástroje</translation>
+    </message>
+</context>
+<context>
+    <name>hwio::gui::StickerW1SlotsViewModel</name>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_w1_slots_view_model.cpp" line="126"/>
+        <source>The 1-Wire slots have changes that are not saved to the STICKER. Discard them?</source>
+        <translation>Sloty 1-Wire mají změny, které nejsou uložené do zařízení STICKER. Zahodit je?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_w1_slots_view_model.cpp" line="136"/>
+        <source>The 1-Wire slots are being written to the STICKER. Cancel it and close the tab?</source>
+        <translation>Sloty 1-Wire se zapisují do zařízení STICKER. Zrušit to a zavřít kartu?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_w1_slots_view_model.cpp" line="190"/>
+        <source>Slots read.</source>
+        <translation>Sloty načteny.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_w1_slots_view_model.cpp" line="195"/>
+        <source>Reading the 1-Wire slots…</source>
+        <translation>Načítání slotů 1-Wire…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_w1_slots_view_model.cpp" line="224"/>
+        <source>No 1-Wire device found.</source>
+        <translation>Nebylo nalezeno žádné zařízení 1-Wire.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_w1_slots_view_model.cpp" line="225"/>
+        <source>1-Wire devices found: %1</source>
+        <translation>Nalezená zařízení 1-Wire: %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_w1_slots_view_model.cpp" line="230"/>
+        <source>Scanning the 1-Wire bus…</source>
+        <translation>Prohledávání sběrnice 1-Wire…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_w1_slots_view_model.cpp" line="302"/>
+        <source>Saved. The STICKER restarted with the new slots.</source>
+        <translation>Uloženo. STICKER se restartoval s novými sloty.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_w1_slots_view_model.cpp" line="303"/>
+        <source>Saved. The STICKER has not answered after its restart yet.</source>
+        <translation>Uloženo. STICKER po restartu zatím neodpověděl.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_w1_slots_view_model.cpp" line="311"/>
+        <source>Writing the 1-Wire slots</source>
+        <translation>Zápis slotů 1-Wire</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_w1_slots_view_model.cpp" line="312"/>
+        <source>Writing the slots; the STICKER restarts…</source>
+        <translation>Zápis slotů; STICKER se restartuje…</translation>
+    </message>
+</context>
+<context>
     <name>hwio::gui::TroubleshootingWizard</name>
     <message>
         <location filename="../app/gui/src/wizard/troubleshooting_wizard.cpp" line="94"/>
@@ -10313,12 +14645,12 @@ Sdílení skončí po 30 minutách bez aktivity nebo po 8 hodinách.</translatio
 <context>
     <name>hwio::gui::WizardLauncher</name>
     <message>
-        <location filename="../app/gui/src/wizard/wizard_launcher.cpp" line="27"/>
+        <location filename="../app/gui/src/wizard/wizard_launcher.cpp" line="28"/>
         <source>This wizard works only with a device connected to this computer, not in a support session.</source>
         <translation>Tento průvodce funguje jen se zařízením připojeným k tomuto počítači, ne v relaci podpory.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/wizard_launcher.cpp" line="31"/>
+        <location filename="../app/gui/src/wizard/wizard_launcher.cpp" line="32"/>
         <source>Finish or close the setup wizard first.</source>
         <translation>Nejprve dokončete nebo zavřete průvodce nastavením.</translation>
     </message>
@@ -10370,22 +14702,22 @@ Sdílení skončí po 30 minutách bez aktivity nebo po 8 hodinách.</translatio
         <translation>Vyrovnávací paměť RTT &quot;%1&quot; nebyla nalezena.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/programmer.cpp" line="226"/>
+        <location filename="../libs/hw/jlink/src/programmer.cpp" line="229"/>
         <source>The MCU type could not be read (FICR).</source>
         <translation>Typ MCU nelze přečíst (FICR).</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/programmer.cpp" line="275"/>
+        <location filename="../libs/hw/jlink/src/programmer.cpp" line="278"/>
         <source>Programming was interrupted; the firmware may be partly written.</source>
         <translation>Programování bylo přerušeno; firmware může být zapsán jen zčásti.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/programmer.cpp" line="278"/>
+        <location filename="../libs/hw/jlink/src/programmer.cpp" line="281"/>
         <source>Check the cables and power, then flash the firmware again.</source>
         <translation>Zkontrolujte kabely a napájení a potom firmware nahrajte znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/programmer.cpp" line="408"/>
+        <location filename="../libs/hw/jlink/src/programmer.cpp" line="411"/>
         <source>Verification failed at address %1.</source>
         <translation>Ověření selhalo na adrese %1.</translation>
     </message>
@@ -10398,57 +14730,57 @@ Sdílení skončí po 30 minutách bez aktivity nebo po 8 hodinách.</translatio
 <context>
     <name>hwio::mcp</name>
     <message>
-        <location filename="../libs/mcp_tools/src/tool_support.cpp" line="660"/>
+        <location filename="../libs/mcp_tools/src/tool_support.cpp" line="739"/>
         <source>— AI (%1): %2 —</source>
         <translation>— AI (%1): %2 —</translation>
     </message>
     <message>
-        <location filename="../libs/mcp_tools/src/tool_support.cpp" line="664"/>
+        <location filename="../libs/mcp_tools/src/tool_support.cpp" line="743"/>
         <source>— AI: %1 done in %2 s —</source>
         <translation>— AI: %1 hotovo za %2 s —</translation>
     </message>
     <message>
-        <location filename="../libs/mcp_tools/src/tool_support.cpp" line="669"/>
+        <location filename="../libs/mcp_tools/src/tool_support.cpp" line="748"/>
         <source>— AI: %1 failed: %2 —</source>
         <translation>— AI: %1 selhalo: %2 —</translation>
     </message>
     <message>
-        <location filename="../libs/mcp_tools/src/tool_support.cpp" line="674"/>
+        <location filename="../libs/mcp_tools/src/tool_support.cpp" line="753"/>
         <source>— AI: %1 cancelled —</source>
         <translation>— AI: %1 zrušeno —</translation>
     </message>
     <message>
-        <location filename="../libs/mcp_tools/src/tool_support.cpp" line="679"/>
+        <location filename="../libs/mcp_tools/src/tool_support.cpp" line="758"/>
         <source>AI: Flashing…</source>
         <translation>AI: Nahrávání…</translation>
     </message>
     <message>
-        <location filename="../libs/mcp_tools/src/tool_support.cpp" line="682"/>
+        <location filename="../libs/mcp_tools/src/tool_support.cpp" line="761"/>
         <source>AI: Erasing…</source>
         <translation>AI: Mazání…</translation>
     </message>
     <message>
-        <location filename="../libs/mcp_tools/src/tool_support.cpp" line="685"/>
+        <location filename="../libs/mcp_tools/src/tool_support.cpp" line="764"/>
         <source>AI: Recovering…</source>
         <translation>AI: Obnova…</translation>
     </message>
     <message>
-        <location filename="../libs/mcp_tools/src/tool_support.cpp" line="691"/>
+        <location filename="../libs/mcp_tools/src/tool_support.cpp" line="770"/>
         <source>AI: Writing memory…</source>
         <translation>AI: Zápis do paměti…</translation>
     </message>
     <message>
-        <location filename="../libs/mcp_tools/src/tool_support.cpp" line="694"/>
+        <location filename="../libs/mcp_tools/src/tool_support.cpp" line="773"/>
         <source>AI: Resetting…</source>
         <translation>AI: Reset…</translation>
     </message>
     <message>
-        <location filename="../libs/mcp_tools/src/tool_support.cpp" line="696"/>
+        <location filename="../libs/mcp_tools/src/tool_support.cpp" line="775"/>
         <source>AI: %1…</source>
         <translation>AI: %1…</translation>
     </message>
     <message>
-        <location filename="../libs/mcp_tools/src/tool_support.cpp" line="688"/>
+        <location filename="../libs/mcp_tools/src/tool_support.cpp" line="767"/>
         <source>AI: Unlocking…</source>
         <translation>AI: Odemykání…</translation>
     </message>
