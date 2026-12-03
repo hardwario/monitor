@@ -579,7 +579,8 @@ history 1000 lines, template ≤ 64 KiB, ≤ 1000 templates.
   tests that download the designated firmware through `QNetworkAccessManager` (`Stm32Tools.ChesterLrwFlash…`,
   `StickerTools.FlashWithoutASource…`, `StickerAppCli.FlashThePreparedRelease`,
   `StickerJLinkGui.FlashWaitsForTheStickerToWake`) report Qt's HTTP thread like the catalog tests left out under
-  TSan; they are not added to the TSan filters without the user's approval. clang-tidy: the first run stopped
+  TSan; they are not added to the TSan filters without the user's approval. *2026-12-03: the user approved leaving these four out
+  under TSan ("Yes, exclude them"); they are in the TSan filters of the three test CMake files.* clang-tidy: the first run stopped
   dependents after 6 findings; with them fixed, about 300 more appeared in the STICKER backend, GUI view models,
   wizards and tests (mostly `misc-include-cleaner` — `QStringList` / `QVariantList` / `QVariantMap` need
   `<QtContainerFwd>` — and 112 designated initializers in `sticker_config_texts.cpp`; also sign comparisons,

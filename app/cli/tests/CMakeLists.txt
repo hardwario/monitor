@@ -48,9 +48,11 @@ target_compile_definitions(hwio_cli_tests PRIVATE ${HWIO_TEST_OVERRIDES_DEFINE})
 
 # Under ThreadSanitizer the catalog downloads and the update checks (plan 0016) are left out (QNetworkAccessManager's HTTP thread
 # is uninstrumented Qt code, see libs/firmware/tests/CMakeLists.txt).
+# StickerAppCli.FlashThePreparedRelease (plan 0058, prepared-firmware download) was added with the user's approval
+# (2026-12-03).
 set(_hwio_cli_test_filter "")
 if("thread" IN_LIST HWIO_SANITIZERS)
-    set(_hwio_cli_test_filter TEST_FILTER "-FlashCli.FlashByCatalogId:FlashCli.CatalogNetworkDown:FlashCli.LteFlashDesignatedFirmware:FlashCli.CatalogInfoAndVerifiedIdFlash:LrwCli.DirectFlashOfThePreparedFirmware:RemoteCli.HostRunsTheGuidedLteUpdate:RemoteCli.HostLteUpdateSupport*:UpdateCli.*")
+    set(_hwio_cli_test_filter TEST_FILTER "-FlashCli.FlashByCatalogId:FlashCli.CatalogNetworkDown:FlashCli.LteFlashDesignatedFirmware:FlashCli.CatalogInfoAndVerifiedIdFlash:LrwCli.DirectFlashOfThePreparedFirmware:RemoteCli.HostRunsTheGuidedLteUpdate:RemoteCli.HostLteUpdateSupport*:UpdateCli.*:StickerAppCli.FlashThePreparedRelease")
 endif()
 gtest_discover_tests(hwio_cli_tests
     DISCOVERY_TIMEOUT 60

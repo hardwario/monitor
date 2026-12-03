@@ -42,11 +42,13 @@ target_compile_definitions(hwio_mcp_tools_tests PRIVATE
 # user 2026-11-23) are left out like the libs/firmware catalog tests:
 # QNetworkAccessManager's HTTP thread lives inside the uninstrumented Qt libraries, so TSan reports
 # Qt's own posted events as races (plan/features/0003, review R11).
+# The two prepared-firmware download tests of plan 0058 (flash without a file) were added to the list with the
+# user's approval (2026-12-03).
 # The owner-thread stall test (OwnerThread.*) measures dispatch latency, so it runs alone
 # (RUN_SERIAL): parallel test processes on the same machine would distort the measurement.
 set(_hwio_mcp_tools_test_filter "-OwnerThread.*")
 if("thread" IN_LIST HWIO_SANITIZERS)
-    set(_hwio_mcp_tools_test_filter "-OwnerThread.*:JLinkTools.FlashFromTheCatalog:CatalogFlash.*")
+    set(_hwio_mcp_tools_test_filter "-OwnerThread.*:JLinkTools.FlashFromTheCatalog:CatalogFlash.*:Stm32Tools.ChesterLrwFlashWithoutASourceUsesThePreparedLoraModem:StickerTools.FlashWithoutASourceUsesThePreparedFirmware")
 endif()
 gtest_discover_tests(hwio_mcp_tools_tests
     DISCOVERY_TIMEOUT 60
