@@ -579,10 +579,20 @@ history 1000 lines, template ≤ 64 KiB, ≤ 1000 templates.
   tests that download the designated firmware through `QNetworkAccessManager` (`Stm32Tools.ChesterLrwFlash…`,
   `StickerTools.FlashWithoutASource…`, `StickerAppCli.FlashThePreparedRelease`,
   `StickerJLinkGui.FlashWaitsForTheStickerToWake`) report Qt's HTTP thread like the catalog tests left out under
-  TSan; they are not added to the TSan filters without the user's approval. clang-tidy: `QT_TRANSLATE_NOOP`
-  includes, an unused `<array>`, two `readability-simplify-boolean-expr` (the NaN check of the alarm dwell keeps its
-  meaning), `runErase` split (`haltAndConfirmStm32`, `eraseStm32Firmware`, `checkPibKept`; no behaviour change), and
-  test-only findings.
+  TSan; they are not added to the TSan filters without the user's approval. clang-tidy: the first run stopped
+  dependents after 6 findings; with them fixed, about 300 more appeared in the STICKER backend, GUI view models,
+  wizards and tests (mostly `misc-include-cleaner` — `QStringList` / `QVariantList` / `QVariantMap` need
+  `<QtContainerFwd>` — and 112 designated initializers in `sticker_config_texts.cpp`; also sign comparisons,
+  unchecked optionals, static / const members, member initializers and 12 functions over the cognitive-complexity
+  limit, split into helpers: `runErase` → `haltAndConfirmStm32`, `eraseStm32Firmware`, `checkPibKept`; the
+  `DeviceTabViewModel` constructor, `FlashViewModel` texts, `StickerCommandsViewModel::run`, `StickerConfigViewModel`
+  rows, `StickerTabViewModel::openOn`, the debug console `send`, the history series model, tests). The NaN check of
+  the alarm dwell keeps its meaning. New NOLINTs only for Qt model `Role` enums and three `Q_INVOKABLE`s called from
+  QML (`tokenError`, `hexError`, `exportFileName`), as for the existing Q_PROPERTY getter in `console_view_model.cpp`.
+  Result: `linux-tidy` 0 findings; `linux-tsan` 6 of 2558 failed (the four download tests above,
+  `McpControllerTest.TokenFileErrorAndRegenerate` — an installed HARDWARIO Monitor holds port 47800 on this machine —
+  and once `tst_gui.tst_mcp`: QtTest's message handler reading a data tag while the probe scanner logs, flaky, open);
+  `linux-asan` 1 of 2636 and `linux-debug` 1 of 2637 failed (the port 47800 test only).
 
 ## Addition 2026-11-24: ACR1581 reader and hung-firmware findings
 
