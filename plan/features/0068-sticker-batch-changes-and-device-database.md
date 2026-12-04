@@ -1,0 +1,342 @@
+# 0068 — STICKER: batch changes and the database of saved STICKERs
+
+- **Status:** Draft (2026-12-04; decisions D1–D20 answered by Matej Strnad 2026-12-04, D21–D25 proposed and open;
+  waiting for approval)
+- **Milestone:** release **2.1** (with plans 0041–0043 and 0058)
+- **Author:** Claude, for Matej Strnad, 2026-12-04
+- **Related ADRs:** proposed ADR-0463 … ADR-0468. Superseded or amended by them: ADR-0344 (key CSV — superseded),
+  ADR-0004 (Qt modules of the backend — amended), ADR-0346 (CLI `hwio sticker` — amended), ADR-0347 (MCP read-only —
+  amended), ADR-0350 (Manager-compatible files — kept), ADR-0457 (tools are pages — kept). Also ADR-0022, ADR-0024,
+  ADR-0027, ADR-0031, ADR-0127 (test overrides), ADR-0342 (OpenSSL), ADR-0359 (user modes), ADR-0386 / ADR-0387.
+- **Depends on:** plans 0041, 0042, 0043 as on branch `strnad/sticker-support-c12656`.
+
+## Context
+
+The user asked (2026-12-04): *"also do batch processing. When I have connected many stickers, I can update settings of
+multiple of it. I will select what to change, and then scan stickers in batch. Connected stickers should be stored
+into a database and imported/exported via CSV (you can look into Manager app)."*
+
+What exists (branch `strnad/sticker-support-c12656`):
+- The only key store is a **key CSV** the user picks in Settings (`KeyStore`, ADR-0344): `serial,name,secret_key,
+  vendor_key,tags,previous_secret_key`. Monitor only reads it and writes a new key back after a key change. There is no
+  add, rename, tag, delete, import or export. The CLI takes `--keys FILE` / `$HWIO_STICKER_KEYS`, MCP `--sticker-keys`.
+- **Scan many** (plan 0043) reads STICKERs one after another, lists them for the session (≤ 1000) and can apply a whole
+  template to each. It cannot write chosen settings, and an open error such as legacy firmware stops the scan.
+- The Configuration form writes only changed fields, but always starts from a device read.
+
+HARDWARIO Manager (`~/src/manager`, read 2026-12-04):
+- **Batch write** (`sticker_config_nfc_controller.dart:84-102, 385-455`): a blank form; only the fields the user edits
+  are staged; each tap writes exactly those with `save = true`; the loop continues on failure; no read before the write.
+- **Saved STICKERs** (`domain/inventory/managed_sticker.dart`, `data/sticker_inventory.dart`): record `{serial, name,
+  tags}`; secret key, vendor token and claim token in the phone's secure store per serial; a change log per serial
+  (config diffs without secrets, retention Off / 30 / 60 / 90 days). Devices are added by claim, import, manual entry or
+  a key change — not by scanning.
+- **CSV** (`domain/inventory/sticker_inventory_csv.dart`): header `serial,name,secret_key[,vendor_key][,tags]`, RFC 4180,
+  tags separated by `;`; import ignores unknown columns, first row of a serial wins, a malformed key imports the row
+  without a key; merge keeps an existing name / key when the file's is empty and unions tags.
+
+## Goals / Non-goals
+
+**Goals**
+1. **Batch change:** the user fills a blank configuration form (only filled settings are changed), then places
+   STICKERs one after another; each is read, compared and written only where it differs (ADR-0465).
+2. **A database of saved STICKERs** in SQLite (Qt SQL): serial, name, tags, keys, firmware, first / last seen, last
+   batch result, change log (ADR-0463, ADR-0466). Every STICKER read is saved.
+3. **Keys protected:** secret and vendor keys are stored encrypted with one master key kept in the OS keychain
+   (QtKeychain); where no keychain exists, in a key file readable only by the user (ADR-0464).
+4. **Saved STICKERs page** (global, like STICKER templates): list, search, add, rename, tags, delete, change log,
+   **CSV import and export** in the Manager's format (ADR-0467).
+5. **CLI** `hwio sticker db …` and `hwio sticker batch change …`; release builds have no key-file option (ADR-0468).
+6. The key CSV of ADR-0344 becomes an import / export format only; an existing key file is imported once.
+7. Texts in en, cs, de, pl, sk; docs in five languages.
+
+**Non-goals**
+- ATELOS claim / vault, QR import, tag colours, sharing the database between computers or users (export / import is the
+  way), sync with the Manager app.
+- Writing 1-Wire sensor addresses or slot types in a batch (per device; D8).
+- Any database or key access over MCP or remote support beyond the key lookup the existing read-only tools need.
+- Flashing in a batch (plan 0058 is one device at a time).
+
+## User experience
+
+### Batch tool (STICKER tab → Tools → **Batch**; replaces "Scan many")
+
+Two modes on one page:
+- **Read** — as today: every STICKER placed is read and listed; "Export all" (JSON / CSV, never keys).
+- **Change** — step 1 **What to change**: the Configuration form in a new *blank* mode (sections LoRaWAN, Measurement &
+  reporting, Sensors, History, Alarms; no Keys section, no 1-Wire). Nothing is selected at first; a setting the user
+  fills in gets a tick and can be unticked. **Fill from template…** and **Fill from file…** tick everything the source
+  contains. Alarms: one tick "Replace all alarms with these N", with the plan-0042 alarm wizard to edit them. A summary
+  line: "3 settings will be changed on every STICKER." Validation as on the Configuration page; nothing invalid can start.
+  Step 2 **Scan**: "Place the first STICKER on the reader." Each STICKER gets a row:
+
+  | Row state | Text |
+  |---|---|
+  | reading | "Reading…" |
+  | unchanged | "Already has these settings." |
+  | written | "Changed N settings. The STICKER restarts." |
+  | failed | the `hwio::Error` message and "what to do" (no key, wrong key, firmware 1.4, unsupported configuration version, rejected value) |
+
+  Counters "Changed 12 · Already set 3 · Failed 1", a clear visual and (optional, Settings) sound signal per result so the
+  user need not look at the screen. A STICKER placed again is read again and shows "Already has these settings."
+  **Stop** ends the run; **Export report…** writes a CSV (serial, name, result, changed settings, error id, time).
+  The run continues over a tab switch (ADR-0457). At most 1000 rows per run.
+- The old option "apply template to each" is gone (D15); a template is applied through **Fill from template…**.
+
+### Saved STICKERs (global page, rail entry next to "STICKER templates")
+
+- Table: name, serial, tags, firmware, last seen, key state ("Key saved" / "No key" / "Key change not finished").
+  Search by name / serial / tag; sort by column. Bounded to 100 000 rows (virtualised list).
+- **Add…** (serial, name, secret key, optional vendor key — inline fields; keys are write-only: never shown again,
+  only replaceable), **Rename**, **Tags**, **Delete…** (D16: confirmation "Delete 3 saved STICKERs? Their keys are
+  deleted too; without a key a STICKER cannot be configured over NFC. Export them first if you may need them."),
+  **Change log** of the selected STICKER.
+- **Import…** → review view: "42 new, 7 updated, 2 skipped (line 9: invalid serial …)"; rows whose secret key differs
+  from the saved one are listed with a choice for the whole import: **Use the file's keys** / **Keep the saved keys**
+  (D13). A replaced key is kept as the previous key.
+- **Export…** → view with the choice **With keys** ("The file contains the secret keys in plain text. Keep it
+  safe.") / **Without keys**, a tick "Vendor keys" (off) and "Tags" (on); selection or all (D11). File name
+  `saved-stickers-<date>.csv`.
+- A STICKER tab's Info page links to its row; the unknown-device view gets **Add its key…**.
+
+### Settings → STICKER
+
+- The key-file row is replaced by: "Saved STICKERs: 128 (117 with a key)", **Open**, where the keys are protected
+  ("System keychain" / "Key file in Monitor's data folder — less protected"), "Last export with keys: 2026-11-30 —
+  5 keys were added or changed since" with **Export…** (D12), change-log retention (Off / 30 / 60 / 90 days, default 90),
+  batch result sound (on / off).
+- First start after the update with a key file configured: a one-time notice "Your STICKER key file was imported into
+  Monitor's database (N STICKERs). The file was not changed." (import as D13 "use the file's keys" into an empty
+  database).
+
+### Errors (new stable ids, texts in five languages)
+
+| Code | Message | Cause | What to do |
+|---|---|---|---|
+| `stickerdb.unavailable` | The database of saved STICKERs cannot be opened. | File damaged, locked or not writable (detail). | Run checks (Doctor). Restore from your last export. |
+| `stickerdb.key_unavailable` | The saved STICKER keys cannot be unlocked. | The database was protected with the system keychain, which is not reachable here (or its entry is gone). | Start Monitor in your desktop session; or import your exported keys again. |
+| `stickerdb.import_invalid` | The file could not be imported. | Line N: reason. | Fix the file; the format is serial,name,secret_key,vendor_key,tags. |
+| `stickerdb.busy` | The database of saved STICKERs is busy. | Another HARDWARIO Monitor process holds it longer than 5 s. | Try again. |
+
+`sticker.unknown_device` suggestion becomes "Add the key of this STICKER in Saved STICKERs, or import it."
+`sticker.keys_file_invalid` / `sticker.keys_write_failed` stay as stable ids for the import / export paths and the
+key-change path ("The new key could not be saved, so nothing was sent to the STICKER.").
+
+## CLI
+
+ADR-0468. `hwio sticker` (ADR-0346) loses `--keys FILE` and `$HWIO_STICKER_KEYS`; every command uses the database.
+
+```
+hwio sticker db list [--tag T] [--json]            # never prints keys
+hwio sticker db show SERIAL [--log] [--json]       # facts, key state, change log
+hwio sticker db add SERIAL [--name N] [--tag T]... [--secret-key-file F] [--vendor-key-file F]
+hwio sticker db rename SERIAL NAME | tag SERIAL [+T|-T]... | delete SERIAL... [--yes]
+hwio sticker db import FILE [--keys file|keep] [--yes]     # prints the review; asks unless --yes
+hwio sticker db export FILE [--with-keys] [--vendor-keys] [--no-tags] [--tag T]
+hwio sticker batch change KEY=VALUE... [--from FILE] [--template NAME] [--count N] [--report FILE] [--yes]
+hwio sticker batch scan …                           # unchanged (read)
+```
+
+Keys are never taken from the command line (they would land in the shell history): `--secret-key-file` reads a
+file or `-` (stdin). `batch change` prints one line per STICKER and ends on Ctrl+C or `--count`; exit code = the
+category of the worst failure. `hwio mcp` loses `--sticker-keys`. Test builds only (`HWIO_TEST_OVERRIDES`):
+`$HWIO_STICKER_TEST_KEYS=FILE` and `$HWIO_STICKER_TEST_DB=DIR` (D18).
+
+## Design
+
+### Modules
+
+```
+libs/stickerdb   QtCore, QtSql (SQLite driver). StickerDatabase (one owned thread, bounded command queue),
+                 schema + migrations, KeyVault (master key, encrypt / decrypt), IKeychain + QtKeychain adapter +
+                 fallback key file, CSV import / export (reuses libs/sticker formats/csv), change log.
+libs/sticker     IKeyProvider (find keys by serial; stage / commit / rollback of a new secret) — KeyStore (CSV) stays
+                 as the import / export codec and the test-override provider.
+libs/device      StickerSession takes an IKeyProvider; batch engine `StickerBatchChange` (compare + write).
+app/gui          saved_stickers_view_model (+ list model), import / export views, batch view model (Read / Change),
+                 Settings section; app/cli: db_commands, batch change; libs/mcp_tools: lookup + recordRead only.
+```
+
+Dependency direction: `stickerdb` → `sticker`, `crypto`, `core`; `device` → `sticker` (the interface only); apps wire
+`stickerdb` into `device`. `libs/sticker` and `libs/device` never include Qt SQL.
+
+### Database (ADR-0463)
+
+- File `<AppData>/stickers/stickers.sqlite` (per user; the portable copy of plan 0065 uses the same per-user folder,
+  ADR-0445), created with user-only permissions (0600 / owner-only ACL), WAL mode, `busy_timeout` 5 s, foreign keys on.
+- Tables: `meta(key, value)` (schema version, database id, key source, key check value, last export with keys,
+  keys changed since); `sticker(serial PK, name, firmware, config_version, first_seen, last_seen, last_result,
+  last_result_at, secret_key, previous_secret_key, vendor_key)` (the three key columns are ciphertext blobs);
+  `tag(serial, tag)`; `log(id, serial, at, kind, base, changes_json, fw, config_version)`.
+- **One owned thread** (`std::jthread`) owns the `QSqlDatabase` connection and the keychain calls; requests travel
+  through a bounded queue (64; full → `internal.queue_full`), results as values through our own queue to the caller
+  (the pattern of `StickerSession` after the TSan fix of 2026-12-02). No Qt SQL object crosses threads.
+- GUI, CLI and `hwio mcp` may have the file open at once: every write is one transaction; readers retry within the busy
+  timeout; `stickerdb.busy` after it.
+- Migrations are forward-only by schema version; a newer schema than the binary knows → `stickerdb.unavailable`
+  ("Update HARDWARIO Monitor").
+- Bounds: 100 000 STICKERs, 32 tags per STICKER (32 characters each, Manager's normalisation), change log ≤ 200 entries
+  per STICKER and the retention setting, `changes_json` ≤ 16 KiB, import file ≤ 16 MiB.
+
+### Keys (ADR-0464)
+
+- `KeyVault`: a random 32-byte **master key**; each stored key is `nonce(12) ‖ AES-256-GCM(key bytes) ‖ tag(16)` with
+  AAD = database id ‖ serial ‖ column name, so a ciphertext cannot be moved to another row, column or database (D21).
+  AES-GCM through the runtime-loaded OpenSSL 3 of `libs/crypto` (new `aesGcmSeal` / `aesGcmOpen`, same loader).
+- Master key source, recorded in `meta.key_source` together with a check value (the encryption of a fixed block):
+  1. **keychain** — QtKeychain entry service `com.hardwario.monitor`, key `sticker-db/<database id>`;
+  2. **file** — `<AppData>/stickers/master.key`, user-only permissions, used only when a database is *created* where no
+     keychain is available (D5); Settings and Doctor say "less protected".
+- A database is never given a second master key: if `key_source` is keychain and the entry cannot be read (SSH
+  session, CLI on a server, deleted entry) or the check value does not match → `stickerdb.key_unavailable`; plain
+  functions (basic info, listing without keys, import of rows without keys) still work. Moving from the file to the
+  keychain is an explicit action in Settings ("Protect with the system keychain") that re-encrypts in one transaction.
+- QtKeychain is asynchronous and needs an event loop: the database thread runs a `QEventLoop` for the duration of a
+  keychain job (as the BLE host thread, ADR-0141), with a 30 s timeout (a system prompt may be showing).
+- Decrypted keys exist only as `crypto::SecretKey` (zeroised) on the way to `StickerSession`; never in QML, models,
+  logs, `--json`, MCP replies or the diagnostics report. The diagnostics report excludes `<AppData>/stickers/`.
+- **Key changes** keep ADR-0344's rule: the new secret is committed to the database (`previous_secret_key` = old)
+  *before* the command is sent; `commit` clears the previous key when the device answers with the new one; `rollback`
+  restores it when the device refused. Crash-between-stage-and-commit test as today.
+
+### Batch change (ADR-0465)
+
+- `ConfigForm` blank mode in `sticker_config_view_model`: no read values; a row is *selected* when it has a value; the
+  frame meter shows frames per STICKER. Shared by the batch tool and (later) nothing else.
+- `StickerBatchChange` (libs/device, no GUI): for each opened STICKER — `get_config` (paged) → compare the selected
+  settings → nothing differs: `Unchanged`; else `set_param` of the differing fields only, `save` on the last frame
+  (`alarms_replace` when alarms are selected and differ) → `Written` on the Ack. It does **not** wait for the restart
+  (D14): the session is closed with MB_EN cleared and the tool waits for the next tag (no field recovery, so no lift
+  prompt on ask-user readers). A lost reply after a restarting write is `sticker.outcome_unknown` → row "Not confirmed —
+  place it again to check".
+- Open failures become **rows**, never stop the run (fixes `onOpenFailed` of plan 0043): `sticker.unknown_device`,
+  `sticker.rejected` (wrong key), `sticker.legacy_firmware`, `sticker.firmware_not_answering`,
+  `sticker.unsupported_config_version`, `sticker.no_power`; only reader-level errors (`nfc.no_reader`,
+  `dependency.pcsc_not_found`, reader failed) stop it.
+- Every result is recorded in the database (`last_result`, change log entry with the changed settings).
+- The reader hold and the automatic re-read rules of the 2026-12-02 merge apply unchanged.
+
+### Recording reads (ADR-0466)
+
+- `recordRead(serial, basicInfo, config?)` after every successful bootstrap in GUI, CLI and MCP tools: creates the row
+  if missing (without a key), updates firmware / config version / last seen, and appends a change-log entry when the
+  configuration differs from the last logged one (diff of non-secret settings; the four LoRaWAN key fields and the
+  claim / vendor tokens are never logged).
+- MCP (amends ADR-0347): the `sticker_*` tools look keys up and call `recordRead`; there is no tool or resource that
+  lists, reads or changes the database, and no reply contains anything from it except the name already shown today.
+- A database that cannot be opened never blocks a read that needs no key; with keys needed the tool reports the
+  database error.
+
+### Import / export (ADR-0467)
+
+Codec = the existing `KeyStore::parse` rules (a superset of the Manager's import) and a writer for the Manager's
+export headers. Import is two steps (`plan` → review → `apply` in one transaction). Export with keys updates
+`meta.last_export_with_keys` and clears the "changed since" counter only when every row with a key was exported.
+`previous_secret_key` is exported only with keys and only for rows with an unfinished key change.
+
+### Packaging and build
+
+- Qt: `Qt6::Sql` + the `sqldrivers/qsqlite` plugin in the deploy allow-list of all three installers; `Qt6::DBus`
+  (Linux, through QtKeychain). ADR-0004's list of backend Qt modules gains QtSql and QtDBus (ADR-0463).
+- QtKeychain 0.18.0 through CPM, pinned tag + hash, static, `BUILD_TESTING=OFF`, `BUILD_TRANSLATIONS=OFF`,
+  `BUILD_TEST_APPLICATION=OFF`; its install rules excluded (`EXCLUDE_FROM_ALL`); licence (BSD 3-clause) in the
+  third-party notices. Linux: build needs `libsecret-1-dev`; deb `Depends: libsecret-1-0`; AppImage uses the system
+  library (QtKeychain loads it at run time). macOS: the `keychain-access-groups` entitlement in signing; without it
+  QtKeychain falls back to the file-based keychain. Windows: Credential Manager.
+- Doctor: `sticker-database` (opens, schema, writable), `sticker-key-protection` (keychain / file, reachable).
+
+## Decisions requiring user confirmation
+
+| # | Question | Decision (by user, 2026-12-04) | ADR |
+|---|---|---|---|
+| D1 | Where the database lives | SQLite holding the keys; CSV only for import / export | ADR-0463 |
+| D2 | SQLite library | Qt SQL module | ADR-0463 |
+| D3 | Key protection | OS keychain | ADR-0464 |
+| D4 | Keychain layout | one master key; keys encrypted in the database | ADR-0464 |
+| D5 | No keychain available | fall back to a key file readable only by the user | ADR-0464 |
+| D6 | Keychain code | QtKeychain; Qt D-Bus, libsecret and the macOS entitlement accepted | ADR-0464 |
+| D7 | Existing key CSV, `--keys`, `$HWIO_STICKER_KEYS`, `--sticker-keys` | database only; CSV is an import / export format | ADR-0463, ADR-0468 |
+| D8 | Alarms and 1-Wire in a batch | alarms yes (replace the table), 1-Wire no | ADR-0465 |
+| D9 | What to change | blank form, only edited fields; fill from template / file | ADR-0465 |
+| D10 | Read before write | read, write only differences, skip unchanged | ADR-0465 |
+| D11 | Keys in the export | chosen at each export; vendor keys a separate tick | ADR-0467 |
+| D12 | Guard against losing the keys | reminder to export (Settings, Doctor); no automatic key copies | ADR-0467 |
+| D13 | Import: key differs from the saved one | asked in the review, per import; replaced key kept as previous | ADR-0467 |
+| D14 | After a batch write | move on after the STICKER's answer; no wait for the restart | ADR-0465 |
+| D15 | "Apply template to each" | replaced by the Change mode with "Fill from template" | ADR-0465 |
+| D16 | Deleting saved STICKERs with keys | confirmation that names the loss | ADR-0467 |
+| D17 | Who records reads | GUI, CLI and MCP (MCP never lists or changes the database) | ADR-0466 |
+| D18 | Keys in tests | test builds only: key-CSV override, fake keychain, temporary database | ADR-0468 |
+| D19 | Per-device data | firmware, first / last seen, last result, change log with retention; batch report CSV | ADR-0466 |
+| D20 | CLI names | `hwio sticker db …`, `hwio sticker batch change …` | ADR-0468 |
+| D21 | Encryption of the stored keys (*proposed, open*) | proposed: AES-256-GCM, random nonce per value, bound to database id, serial and column | ADR-0464 |
+| D22 | Migration of a configured key file (*proposed, open*) | proposed: imported once at the first start, file untouched, notice shown | ADR-0463 |
+| D23 | A failed row in a batch, an unknown STICKER (*proposed, open*) | proposed: an unknown STICKER is still saved (without a key) so it can be found and given a key | ADR-0466 |
+| D24 | Key entry on the command line (*proposed, open*) | proposed: only from a file or stdin, never as an argument | ADR-0468 |
+| D25 | Order of delivery (*proposed, open*) | proposed: phase A (batch change on today's key CSV) first, then the database; both in 2.1 | — |
+
+## Implementation steps
+
+Phase A — batch change (no database needed; verified alone)
+- [ ] A1 `IKeyProvider` seam in `libs/sticker`; `KeyStore` implements it; `StickerSession`, CLI, MCP tools and GUI use
+      the interface (no behaviour change; all existing tests pass).
+- [ ] A2 `StickerBatchChange` in `libs/device` (compare, write differences, alarms replace, results, no restart wait);
+      open failures as results; tests on the fake ST25DV (unchanged, written, each failure kind, lost reply, placed again).
+- [ ] A3 Blank mode of the config form; batch view model with Read / Change modes; `BatchTool.qml`; report CSV; removal
+      of "apply template to each"; ViewModel and Qt Quick tests.
+- [ ] A4 CLI `hwio sticker batch change`; end-to-end tests on the fake scenarios.
+
+Phase B — database backend
+- [ ] B1 `libs/crypto`: `aesGcmSeal` / `aesGcmOpen` with NIST vectors, tamper and wrong-AAD tests.
+- [ ] B2 `libs/stickerdb`: schema, migrations, owned thread + queue, CRUD, tags, change log with bounds and retention;
+      tests incl. two processes on one file, busy timeout, damaged file, newer schema.
+- [ ] B3 `IKeychain`, fake keychain (tests), QtKeychain adapter (CPM), fallback key file, `KeyVault`; key-source and
+      check-value rules; tests: keychain unavailable for an existing database, no second key, move file → keychain.
+- [ ] B4 `IKeyProvider` on the database incl. stage / commit / rollback and the crash test; `recordRead`.
+- [ ] B5 Import (plan / review / apply) and export; port of the Manager's 22 CSV tests against the database.
+
+Phase C — switch-over
+- [ ] C1 GUI, CLI and MCP use the database; `--keys`, `$HWIO_STICKER_KEYS`, `--sticker-keys`, `sticker/keysFile`
+      removed; test-only overrides (D18); one-time import of a configured key file (D22).
+- [ ] C2 `recordRead` in GUI, CLI and MCP paths; batch results recorded; diagnostics report excludes the folder.
+- [ ] C3 All existing tests moved to the overrides; HIL test and plan 0041 step 17 notes updated.
+
+Phase D — GUI
+- [ ] D1 Saved STICKERs global page (table, search, add, rename, tags, delete, change log).
+- [ ] D2 Import review view, export view; Settings → STICKER section; export reminder; unknown-device "Add its key…".
+- [ ] D3 Qt Quick and ViewModel tests (no key ever in a model or QML property; 960 × 600 in Czech).
+
+Phase E — CLI, checks, packaging, docs
+- [ ] E1 `hwio sticker db …`; end-to-end tests (`--json` never contains a key).
+- [ ] E2 Doctor checks; error texts; translations cs / de / pl / sk (0 unfinished); glossary.
+- [ ] E3 Packaging: Qt SQL + SQLite plugin, QtKeychain, deb dependencies, macOS entitlement, third-party notices; CI Qt
+      modules and `libsecret-1-dev`.
+- [ ] E4 Docs in five languages (`sticker-nfc.md`: Batch, Saved STICKERs, import / export, key protection, backup;
+      `cli.md`, `mcp.md`, `troubleshooting.md`, `CLAUDE.md` Commands).
+
+## Tests and verification
+
+- Unit, CLI end-to-end, MCP and Qt Quick tests as listed per step; **no test ever uses the real keychain or the
+  user's database** (fake `IKeychain`, temporary database; a test asserts the real paths are not opened).
+- Security checks as tests: no key bytes in any log, `--json`, MCP reply, QML property, report CSV, change log or
+  diagnostics zip; export without keys contains none; ciphertext moved between rows fails to open.
+- `linux-debug`, ASan + UBSan, TSan (the database thread and the keychain wait), clang-tidy zero findings,
+  clang-format, qmllint, `check_translations`, `tools/check-lfs.sh`, `tools/check-includes.sh`.
+- Cannot be verified on this machine — CI or manual: Windows (Credential Manager, the SQLite plugin in the MSI and
+  the portable ZIP), macOS (keychain with the signed app, entitlement), Linux without a keyring (fallback file),
+  an AppImage on a system without libsecret.
+- Manual with hardware (user): batch change of 3 STICKERs incl. one already set and one without a key; key change
+  with the database; import of a Manager export and export back into the Manager.
+
+## Risks and open points
+
+1. **The database holds the only copy of the keys.** A lost keychain entry (new OS user profile, reinstall of the
+   system) makes them unreadable; only the export reminder guards against it (D12).
+2. **Keychain differences per OS** (prompts, locked keychain, headless sessions) cannot be tested here; the fallback
+   file is weaker protection and must be shown as such.
+3. Removing `--keys` changes every STICKER CLI example, the docs of plan 0041 and the HIL procedure.
+4. Two new backend Qt modules and one third-party library enlarge the installers and the update obligations.
+5. A batch that moves on after the Ack does not prove the STICKER restarted with the new settings; the report says
+   "written", and placing it again verifies.
+6. Concurrent GUI + CLI + MCP writers on one SQLite file: WAL and short transactions; `stickerdb.busy` is possible.
+7. MCP `recordRead` writes non-secret rows on behalf of an AI client; it never returns database content.
