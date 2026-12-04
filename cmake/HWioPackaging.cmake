@@ -107,7 +107,9 @@ set(HWIO_LINUX_QT_PLUGINS
     imageformats/libqico.so
     iconengines/libqsvgicon.so
     tls/libqopensslbackend.so
-    tls/libqcertonlybackend.so)
+    tls/libqcertonlybackend.so
+    # Plan 0068 (ADR-0463): the database of saved STICKERs (Qt SQL, SQLite driver only).
+    sqldrivers/libqsqlite.so)
 
 # QML modules deployed on Linux (directories below Qt's qml directory): the imports of app/gui/qml
 # and their dependencies (QtQuick.Controls with the Material style and its Basic fallback; the

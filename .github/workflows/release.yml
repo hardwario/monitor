@@ -84,10 +84,11 @@ jobs:
             exit 1
           fi
       - name: Install LLVM 21 and Qt build prerequisites
-        # lld: the Linux linker (ADR-0207); the same retrying install as ci.yml.
+        # lld: the Linux linker (ADR-0207); the same retrying install as ci.yml. libsecret-1-dev:
+        # QtKeychain (plan 0068, ADR-0464).
         env:
           LLVM_MAJOR: "21"
-        run: .github/install-llvm.sh clang-21 lld-21 ninja-build libgl1-mesa-dev libxkbcommon-dev
+        run: .github/install-llvm.sh clang-21 lld-21 ninja-build libgl1-mesa-dev libxkbcommon-dev libsecret-1-dev
       - uses: jurplel/install-qt-action@a9c63c7c123f3069cff414e7e482d95dfa9d8125 # v4.4.1
         with:
           version: ${{ env.QT_VERSION }}
