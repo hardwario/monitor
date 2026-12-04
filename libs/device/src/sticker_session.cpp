@@ -8,6 +8,7 @@
 #include "hwio/device/session_registry.h"
 #include "hwio/hw/pcsc/reader_worker.h"
 #include "hwio/sticker/clock.h"
+#include "hwio/sticker/key_provider.h"
 #include "hwio/sticker/mailbox_session.h"
 #include "hwio/sticker/proto/messages.h"
 #include "hwio/sticker/sticker_client.h"
@@ -212,6 +213,45 @@ std::future<Result<sticker::proto::BasicInfo>> StickerSession::open() {
         promise->set_value(std::unexpected(posted.error()));
     }
     return future;
+}
+
+std::future<Result<AppliedStickerKeys>> StickerSession::applyKeys(sticker::IKeyProvider& keys) {
+    const std::optional<sticker::proto::BasicInfo> basic = basicInfo();
+    if (!basic) {
+        std::promise<Result<AppliedStickerKeys>> promise;
+        promise.set_value(std::unexpected(notOpenError()));
+        return promise.get_future();
+    }
+    // The lookup stays on this thread; the worker gets clones (shared: std::function copies).
+    auto device =
+        std::make_shared<const std::optional<sticker::DeviceKeys>>(keys.find(basic->serialNumber));
+    return run<AppliedStickerKeys>(
+        "keys", [device](sticker::StickerClient& client) -> Result<AppliedStickerKeys> {
+            AppliedStickerKeys applied;
+            if (!*device) {
+                return applied;
+            }
+            const sticker::DeviceKeys& found = **device;
+            applied.name = found.name;
+            applied.vendorKey = found.vendorKey.has_value();
+            if (found.vendorKey) {
+                client.setVendorKey(found.vendorKey->clone());
+            }
+            if (!found.secretKey) {
+                return applied;
+            }
+            applied.secretKey = true;
+            client.setOwnerKey(found.secretKey->clone());
+            if (found.previousSecretKey) {
+                client.setPreviousOwnerKey(found.previousSecretKey->clone());
+            }
+            auto choice = client.selectOwnerKey();
+            if (!choice) {
+                return std::unexpected(std::move(choice).error());
+            }
+            applied.choice = *choice;
+            return applied;
+        });
 }
 
 void StickerSession::close() {

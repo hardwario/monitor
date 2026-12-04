@@ -16,6 +16,7 @@
 
 #include "hwio/core/result.h"
 #include "hwio/crypto/secret_key.h"
+#include "hwio/sticker/key_provider.h"
 #include "hwio/sticker/key_store.h"
 #include "settings_store.h"
 #include "viewmodels/error_info.h"
@@ -33,7 +34,8 @@
 
 namespace hwio::gui {
 
-class StickerKeyFile : public QObject {
+// The key file is the GUI's IKeyProvider (plan 0068 A1).
+class StickerKeyFile : public QObject, public sticker::IKeyProvider {
     Q_OBJECT
     QML_ELEMENT
     QML_UNCREATABLE("Owned by AppViewModel")
@@ -76,7 +78,7 @@ public:
 
     // The keys of `serial` (the file is loaded again first when it changed on disk); nullopt when
     // no file is chosen, it could not be loaded or has no row for that serial.
-    [[nodiscard]] std::optional<sticker::DeviceKeys> find(std::uint32_t serial);
+    [[nodiscard]] std::optional<sticker::DeviceKeys> find(std::uint32_t serial) override;
     // The name of `serial` in the file ("" = none) without reloading.
     [[nodiscard]] QString nameOf(std::uint32_t serial) const;
     // Plan 0043 step 8 (ADR-0344): a key change - staged before the command is sent (the current
@@ -84,9 +86,10 @@ public:
     // rolled back when it certainly did not apply it. The file is written by sticker::KeyStore
     // (FILE.bak, atomic rename); the file is loaded again afterwards. Errors as KeyStore
     // (sticker.keys_write_failed: nothing may be sent), sticker.unknown_device (no file loaded).
-    [[nodiscard]] Status stageNewSecret(std::uint32_t serial, const crypto::SecretKey& next);
-    [[nodiscard]] Status commitNewSecret(std::uint32_t serial);
-    [[nodiscard]] Status rollbackNewSecret(std::uint32_t serial);
+    [[nodiscard]] Status stageNewSecret(std::uint32_t serial,
+                                        const crypto::SecretKey& next) override;
+    [[nodiscard]] Status commitNewSecret(std::uint32_t serial) override;
+    [[nodiscard]] Status rollbackNewSecret(std::uint32_t serial) override;
 
     void retranslate();
 

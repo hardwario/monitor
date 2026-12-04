@@ -129,20 +129,21 @@ Result<std::string> chooseReader(const std::vector<hw::pcsc::ReaderInfo>& reader
                                  "(see `hwio nfc readers`)."));
 }
 
-Result<std::optional<sticker::KeyStore>> loadKeys(const NfcOptions& options) {
+Result<LoadedKeys> loadKeys(const NfcOptions& options) {
     std::filesystem::path path;
     if (!options.keys.empty()) {
         path = std::filesystem::path(options.keys);
     } else if (const QString env = qEnvironmentVariable("HWIO_STICKER_KEYS"); !env.isEmpty()) {
         path = std::filesystem::path(env.toStdU16String());
     } else {
-        return std::optional<sticker::KeyStore>{};
+        return LoadedKeys{};
     }
     auto store = sticker::KeyStore::load(path);
     if (!store) {
         return std::unexpected(std::move(store).error());
     }
-    return std::optional<sticker::KeyStore>(std::move(*store));
+    return LoadedKeys{.provider = std::make_unique<sticker::KeyStore>(std::move(*store)),
+                      .source = path.string()};
 }
 
 std::string firmwareText(const sticker::proto::BasicInfo& basic) {
@@ -222,7 +223,7 @@ Status checkKeyNeed(const StickerContext& sticker, KeyNeed need) {
     const bool haveVendor = sticker.device && sticker.device->vendorKey;
     if ((need == KeyNeed::Owner && !haveOwner) || (need == KeyNeed::Vendor && !haveVendor)) {
         // Owner and Vendor need a key file (checked before the STICKER is opened).
-        const std::string keyFile = sticker.keys ? sticker.keys->path().string() : std::string();
+        const std::string& keyFile = sticker.keysSource;
         Error error =
             makeError(ErrorCode::StickerUnknownDevice,
                       std::format("serial {} in {}", sticker.basic.serialNumber, keyFile));
@@ -271,7 +272,8 @@ Result<StickerContext> openSticker(const Context& context, const NfcOptions& opt
     if (!keys) {
         return std::unexpected(std::move(keys).error());
     }
-    sticker.keys = std::move(*keys);
+    sticker.keys = std::move(keys->provider);
+    sticker.keysSource = std::move(keys->source);
     if (!sticker.keys && (need == KeyNeed::Owner || need == KeyNeed::Vendor)) {
         return std::unexpected(
             usage("This command needs the key file of the STICKER. Give it with --keys FILE or "

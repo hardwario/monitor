@@ -34,6 +34,7 @@ target_sources(hwio_sticker PRIVATE
     include/hwio/sticker/formats/lrw_keys.h
     include/hwio/sticker/formats/saved_stickers.h
     include/hwio/sticker/formats/template.h
+    include/hwio/sticker/key_provider.h
     include/hwio/sticker/key_store.h
     src/formats/alarm_rules.cpp
     src/formats/config_file.cpp

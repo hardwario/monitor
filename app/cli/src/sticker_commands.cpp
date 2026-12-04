@@ -15,7 +15,7 @@
 #include "hwio/sticker/formats/history.h"
 #include "hwio/sticker/formats/lrw_keys.h"
 #include "hwio/sticker/formats/template.h"
-#include "hwio/sticker/key_store.h"
+#include "hwio/sticker/key_provider.h"
 #include "hwio/sticker/proto/messages.h"
 #include "hwio/sticker/sticker_client.h"
 #include "nfc_support.h"
@@ -1042,7 +1042,7 @@ Result<CommandResult> changeKey(const Context& context, const KeyOptions& option
     if (!sticker->keys) { // not reached: KeyNeed::Owner / Vendor need the key file
         return std::unexpected(makeError(ErrorCode::StickerUnknownDevice, "no key file"));
     }
-    sticker::KeyStore& keys = *sticker->keys;
+    sticker::IKeyProvider& keys = *sticker->keys;
     if (Status staged = keys.stageNewSecret(serial, next); !staged) {
         return std::unexpected(std::move(staged).error()); // sticker.keys_write_failed: not sent
     }

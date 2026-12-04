@@ -11,7 +11,7 @@
 #include "hwio/device/sticker_session.h"
 #include "hwio/hw/pcsc/pcsc_api.h"
 #include "hwio/hw/pcsc/types.h"
-#include "hwio/sticker/key_store.h"
+#include "hwio/sticker/key_provider.h"
 #include "hwio/sticker/proto/messages.h"
 #include "hwio/sticker/sticker_client.h"
 
@@ -48,8 +48,12 @@ void addNfcOptions(CLI::App& command, NfcOptions& options);
 [[nodiscard]] Result<std::string> chooseReader(const std::vector<hw::pcsc::ReaderInfo>& readers,
                                                const std::string& wanted);
 
-// The key file: --keys, else $HWIO_STICKER_KEYS; nullopt when neither is set.
-[[nodiscard]] Result<std::optional<sticker::KeyStore>> loadKeys(const NfcOptions& options);
+// The keys (plan 0068 A1: an IKeyProvider): the key file --keys, else $HWIO_STICKER_KEYS.
+struct LoadedKeys {
+    std::unique_ptr<sticker::IKeyProvider> provider; // null when neither is set
+    std::string source;                              // the file, for messages
+};
+[[nodiscard]] Result<LoadedKeys> loadKeys(const NfcOptions& options);
 
 // An open STICKER: backend, registry and session (owned for the command's run).
 struct StickerContext {
@@ -57,8 +61,9 @@ struct StickerContext {
     std::unique_ptr<device::SessionRegistry> registry;
     std::unique_ptr<device::StickerSession> session;
     sticker::proto::BasicInfo basic;
-    std::optional<sticker::KeyStore> keys;
-    std::optional<sticker::DeviceKeys> device; // this STICKER's row of the key file
+    std::unique_ptr<sticker::IKeyProvider> keys; // null: no key file
+    std::string keysSource;                      // the key file, for messages
+    std::optional<sticker::DeviceKeys> device;   // this STICKER's row of the key file
     std::string reader;
     std::stop_token stop; // Ctrl+C: runOnSticker() closes the session (e.g. a wait for the user)
 };

@@ -5,6 +5,7 @@
 #include "hwio/core/json.h"
 #include "hwio/core/result.h"
 #include "hwio/crypto/secret_key.h"
+#include "hwio/sticker/key_provider.h"
 #include "hwio/sticker/key_store.h"
 #include "hwio/sticker/sticker_client.h"
 #include "viewmodels/app_view_model.h"
@@ -69,7 +70,7 @@ void StickerKeyChangeWizard::start(const ErrorInfo& context, DeviceTabViewModel*
     (void)tab; // set by prepare()
     if (m_vendor && m_tab && m_keys) {
         if (const std::optional<std::uint32_t> serial = m_tab->sticker()->serial()) {
-            const std::optional<sticker::DeviceKeys> keys = m_keys->find(*serial);
+            const std::optional<sticker::DeviceKeys> keys = keyProvider()->find(*serial);
             m_missingVendorKey = !keys || !keys->vendorKey;
         }
     }
@@ -158,6 +159,8 @@ WizardStep StickerKeyChangeWizard::current() const {
     }
     return step;
 }
+
+sticker::IKeyProvider* StickerKeyChangeWizard::keyProvider() const { return m_keys.data(); }
 
 QString StickerKeyChangeWizard::keyFile() const { return m_keys ? m_keys->path() : QString(); }
 
@@ -271,7 +274,7 @@ void StickerKeyChangeWizard::run() {
     const std::uint32_t serial = *stickerSerial;
     // ADR-0344: the new key goes to the key file before anything is sent. It lives in C++ only.
     auto next = std::make_shared<const crypto::SecretKey>(crypto::SecretKey::random());
-    if (const Status staged = m_keys->stageNewSecret(serial, *next); !staged) {
+    if (const Status staged = keyProvider()->stageNewSecret(serial, *next); !staged) {
         qCInfo(lcGui) << "Key change: the key file was not written:"
                       << toQString(idOf(staged.error().code));
         finish(ValidKey::Old,
@@ -302,7 +305,7 @@ void StickerKeyChangeWizard::run() {
         });
     if (!submitted) {
         // Nothing sent: the staged key goes back.
-        [[maybe_unused]] const Status rolledBack = m_keys->rollbackNewSecret(serial);
+        [[maybe_unused]] const Status rolledBack = keyProvider()->rollbackNewSecret(serial);
         finish(ValidKey::Old, tr("Nothing was sent to the STICKER."),
                makeError(ErrorCode::NfcTagLost, "no STICKER session"));
         return;
@@ -321,7 +324,7 @@ void StickerKeyChangeWizard::onDone(std::uint32_t serial, Result<Outcome> outcom
         if (code == ErrorCode::StickerRejected || code == ErrorCode::StickerDeviceError) {
             // Certainly not applied (as the CLI): the key file goes back to the old key.
             const Status rolledBack =
-                m_keys ? m_keys->rollbackNewSecret(serial)
+                m_keys ? keyProvider()->rollbackNewSecret(serial)
                        : Status(std::unexpected(makeError(ErrorCode::StickerKeysWriteFailed, "")));
             finish(ValidKey::Old,
                    rolledBack ? tr("The STICKER refused the change. The old key is still valid; "
@@ -347,7 +350,7 @@ void StickerKeyChangeWizard::onDone(std::uint32_t serial, Result<Outcome> outcom
         return;
     }
     if (const Status committed =
-            m_keys ? m_keys->commitNewSecret(serial)
+            m_keys ? keyProvider()->commitNewSecret(serial)
                    : Status(std::unexpected(makeError(ErrorCode::StickerKeysWriteFailed, "")));
         !committed) {
         finish(ValidKey::New,

@@ -25,6 +25,7 @@
 #include "hwio/hw/pcsc/pcsc_api.h"
 #include "hwio/hw/pcsc/reader_worker.h"
 #include "hwio/sticker/clock.h"
+#include "hwio/sticker/key_provider.h"
 #include "hwio/sticker/mailbox_session.h"
 #include "hwio/sticker/proto/messages.h"
 #include "hwio/sticker/sticker_client.h"
@@ -50,6 +51,16 @@ class SessionRegistry;
 
 // The session timings of `profile` (MailboxSession).
 [[nodiscard]] sticker::SessionTimings nfcSessionTimings(const NfcProfile& profile);
+
+// Plan 0068 A1: what StickerSession::applyKeys() handed to the client.
+struct AppliedStickerKeys {
+    std::string name;       // from the key provider ("" = none)
+    bool secretKey = false; // a secret key was found (the owner channel can be used)
+    bool vendorKey = false;
+    // With a secret key: the key the STICKER accepted (the previous one while a key change is not
+    // confirmed, ADR-0344).
+    std::optional<sticker::OwnerKeyChoice> choice;
+};
 
 class StickerSession : public QObject {
     Q_OBJECT
@@ -114,6 +125,13 @@ public:
         }
         return future;
     }
+
+    // Plan 0068 A1: looks the opened STICKER up in `keys` on the calling thread (the owner of the
+    // provider, which is not thread-safe) and hands clones of its secret, previous and vendor key
+    // to the client on the worker; with a secret key the owner key is selected
+    // (StickerClient::selectOwnerKey). Without a secret key nothing is sent. Errors of the
+    // future: nfc.tag_lost (not open), sticker.rejected (neither key accepted), those of run().
+    std::future<Result<AppliedStickerKeys>> applyKeys(sticker::IKeyProvider& keys);
 
     // Finishes the mailbox session (MB_EN cleared), releases the reader and stops the worker.
     // Idempotent; the destructor calls it. Blocks: waits up to 5 s for a running operation, then

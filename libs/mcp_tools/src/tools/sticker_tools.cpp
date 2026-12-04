@@ -24,6 +24,7 @@
 #include "hwio/mcp/tool_call.h"
 #include "hwio/mcp/tools/tools_context.h"
 #include "hwio/sticker/config_schema.h"
+#include "hwio/sticker/key_provider.h"
 #include "hwio/sticker/key_store.h"
 #include "hwio/sticker/proto/messages.h"
 #include "hwio/sticker/sticker_client.h"
@@ -192,7 +193,7 @@ private:
                 fail(std::move(keys).error());
                 return;
             }
-            m_keys = std::move(*keys);
+            m_keys = std::make_unique<hwio::sticker::KeyStore>(std::move(*keys));
         }
         auto api = pcscApi(m_tools);
         if (!api) {
@@ -291,7 +292,7 @@ private:
     Operation m_operation;
     std::string m_reader;
     std::optional<std::uint32_t> m_serial;
-    std::optional<hwio::sticker::KeyStore> m_keys;
+    std::unique_ptr<hwio::sticker::IKeyProvider> m_keys; // plan 0068 A1; null: no key needed
     std::unique_ptr<hwio::device::StickerSession> m_session;
     std::future<hwio::Result<proto::BasicInfo>> m_opening;
     std::future<hwio::Result<QJsonObject>> m_running;

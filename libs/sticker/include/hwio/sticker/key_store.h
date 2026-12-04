@@ -26,6 +26,7 @@
 
 #include "hwio/core/result.h"
 #include "hwio/crypto/secret_key.h"
+#include "hwio/sticker/key_provider.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -37,19 +38,6 @@
 #include <vector>
 
 namespace hwio::sticker {
-
-struct DeviceKeys {
-    std::uint32_t serial = 0;
-    std::string name; // empty when the cell is blank
-    std::optional<crypto::SecretKey> secretKey;
-    std::optional<crypto::SecretKey> vendorKey;
-    // Set while a key change is staged and not yet confirmed by the device (ADR-0344).
-    std::optional<crypto::SecretKey> previousSecretKey;
-    // Normalised as the Manager does: ';' and control characters removed, trimmed, at most 32
-    // characters, de-duplicated case-insensitively (first spelling wins), sorted
-    // case-insensitively.
-    std::vector<std::string> tags;
-};
 
 enum class KeyStoreWarningKind : std::uint8_t {
     InvalidSerial,
@@ -66,7 +54,8 @@ struct KeyStoreWarning {
     KeyStoreWarningKind kind = KeyStoreWarningKind::InvalidSerial;
 };
 
-class KeyStore {
+// The key CSV as an IKeyProvider (plan 0068 A1).
+class KeyStore final : public IKeyProvider {
 public:
     static constexpr std::size_t maxFileSize = std::size_t{16} * 1024 * 1024;
     static constexpr std::size_t maxRows = 100'000;
@@ -75,7 +64,7 @@ public:
     KeyStore& operator=(KeyStore&&) noexcept;
     KeyStore(const KeyStore&) = delete;
     KeyStore& operator=(const KeyStore&) = delete;
-    ~KeyStore();
+    ~KeyStore() override;
 
     // Errors: io.file_not_found, io.read_failed, sticker.keys_file_invalid (larger than
     // maxFileSize, more than maxRows rows, no `serial` column, an empty file, an unclosed quote;
@@ -86,6 +75,8 @@ public:
 
     // The keys of `serial` (clones), nullopt when the file has no valid row for it.
     [[nodiscard]] std::optional<DeviceKeys> find(std::uint32_t serial) const;
+    // IKeyProvider: the same as the const find() (the file is not loaded again).
+    [[nodiscard]] std::optional<DeviceKeys> find(std::uint32_t serial) override;
     [[nodiscard]] std::span<const KeyStoreWarning> warnings() const;
     // Number of valid device rows.
     [[nodiscard]] std::size_t size() const;
@@ -97,14 +88,15 @@ public:
     // of this device is already staged: commit or roll it back first), sticker.keys_write_failed
     // (the file or FILE.bak could not be written; the file is unchanged), and the errors of
     // load() when the file can no longer be read.
-    [[nodiscard]] Status stageNewSecret(std::uint32_t serial, const crypto::SecretKey& next);
+    [[nodiscard]] Status stageNewSecret(std::uint32_t serial,
+                                        const crypto::SecretKey& next) override;
     // The device answered with the new key: clears previous_secret_key of that row (the column
     // stays). Nothing is written when no change is staged. Errors as stageNewSecret.
-    [[nodiscard]] Status commitNewSecret(std::uint32_t serial);
+    [[nodiscard]] Status commitNewSecret(std::uint32_t serial) override;
     // The device still answers with the previous key (the command was not carried out):
     // previous_secret_key goes back to secret_key and is cleared. Nothing is written when no
     // change is staged. Errors as stageNewSecret.
-    [[nodiscard]] Status rollbackNewSecret(std::uint32_t serial);
+    [[nodiscard]] Status rollbackNewSecret(std::uint32_t serial) override;
 
 private:
     struct Data;

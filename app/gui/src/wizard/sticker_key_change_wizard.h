@@ -37,6 +37,10 @@
 #include <optional>
 #include <vector>
 
+namespace hwio::sticker {
+class IKeyProvider;
+} // namespace hwio::sticker
+
 namespace hwio::gui {
 
 class AppViewModel;
@@ -110,6 +114,8 @@ private:
     void finish(ValidKey valid, const QString& text, std::optional<Error> error);
     void setTabBusy(bool busy);
     [[nodiscard]] static WizardStep stepOf(Step step);
+    // The key file as the key provider (plan 0068 A1); null when it is gone.
+    [[nodiscard]] sticker::IKeyProvider* keyProvider() const;
 
     bool m_vendor = false;
     QPointer<StickerKeyFile> m_keys;

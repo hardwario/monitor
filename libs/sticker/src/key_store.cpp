@@ -420,6 +420,10 @@ Result<KeyStore> KeyStore::parse(std::string_view text) {
     return KeyStore(std::move(data));
 }
 
+std::optional<DeviceKeys> KeyStore::find(std::uint32_t serial) {
+    return std::as_const(*this).find(serial);
+}
+
 std::optional<DeviceKeys> KeyStore::find(std::uint32_t serial) const {
     const auto it = m_data->index.find(serial);
     if (it == m_data->index.end()) {

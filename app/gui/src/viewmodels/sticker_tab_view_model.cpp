@@ -8,7 +8,7 @@
 #include "hwio/device/sticker_session.h"
 #include "hwio/hw/pcsc/pcsc_api.h"
 #include "hwio/hw/pcsc/types.h"
-#include "hwio/sticker/key_store.h"
+#include "hwio/sticker/key_provider.h"
 #include "hwio/sticker/mailbox_session.h"
 #include "hwio/sticker/proto/messages.h"
 #include "hwio/sticker/sticker_client.h"
@@ -326,7 +326,9 @@ void StickerTabViewModel::accept(const sticker::proto::BasicInfo& basic) {
     m_claim.clear();
     std::optional<sticker::DeviceKeys> keys;
     if (m_hooks.keys != nullptr) {
-        keys = m_hooks.keys->find(basic.serialNumber);
+        // Plan 0068 A1: the lookup goes through the key provider interface.
+        sticker::IKeyProvider& provider = *m_hooks.keys;
+        keys = provider.find(basic.serialNumber);
         m_name = m_hooks.keys->nameOf(basic.serialNumber);
     }
     m_unknown = !keys || !keys->secretKey;
