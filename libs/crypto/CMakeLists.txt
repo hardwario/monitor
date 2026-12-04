@@ -1,12 +1,18 @@
 # libs/crypto - AES-128-CCM over the runtime-loaded OpenSSL 3 libcrypto and the zeroised SecretKey
-# (plan/features/0041-sticker-nfc-backend-cli.md, ADR-0342, ADR-0344). Backend library: QtCore only
+# (plan/features/0041-sticker-nfc-backend-cli.md, ADR-0342, ADR-0344); AES-256-GCM and the zeroised
+# Aes256Key for the database of saved STICKERs (plan 0068, ADR-0464). Backend library: QtCore only
 # (ADR-0004), static (ADR-0022). The only module that calls libcrypto.
 
 hwio_add_backend_library(hwio_crypto
+    include/hwio/crypto/aes256_key.h
     include/hwio/crypto/aes_ccm.h
+    include/hwio/crypto/aes_gcm.h
     include/hwio/crypto/crypto_library.h
     include/hwio/crypto/secret_key.h
+    src/aes256_key.cpp
     src/aes_ccm.cpp
+    src/aes_gcm.cpp
+    src/cipher_context.h
     src/crypto_abi.h
     src/crypto_library.cpp
     src/secret_key.cpp)
