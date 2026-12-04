@@ -287,13 +287,13 @@ Phase A — batch change (no database needed; verified alone)
 - [ ] A4 CLI `hwio sticker batch change`; end-to-end tests on the fake scenarios.
 
 Phase B — database backend
-- [ ] B1 `libs/crypto`: `aesGcmSeal` / `aesGcmOpen` with NIST vectors, tamper and wrong-AAD tests.
-- [ ] B2 `libs/stickerdb`: schema, migrations, owned thread + queue, CRUD, tags, change log with bounds and retention;
+- [x] B1 `libs/crypto`: `aesGcmSeal` / `aesGcmOpen` with NIST vectors, tamper and wrong-AAD tests.
+- [x] B2 `libs/stickerdb`: schema, migrations, owned thread + queue, CRUD, tags, change log with bounds and retention;
       tests incl. two processes on one file, busy timeout, damaged file, newer schema.
-- [ ] B3 `IKeychain`, fake keychain (tests), QtKeychain adapter (CPM), fallback key file, `KeyVault`; key-source and
+- [x] B3 `IKeychain`, fake keychain (tests), QtKeychain adapter (CPM), fallback key file, `KeyVault`; key-source and
       check-value rules; tests: keychain unavailable for an existing database, no second key, move file → keychain.
 - [ ] B4 `IKeyProvider` on the database incl. stage / commit / rollback and the crash test; `recordRead`.
-- [ ] B5 Import (plan / review / apply) and export; port of the Manager's 22 CSV tests against the database.
+- [x] B5 Import (plan / review / apply) and export; port of the Manager's 22 CSV tests against the database.
 
 Phase C — switch-over
 - [ ] C1 GUI, CLI and MCP use the database; `--keys`, `$HWIO_STICKER_KEYS`, `--sticker-keys`, `sticker/keysFile`
@@ -340,3 +340,81 @@ Phase E — CLI, checks, packaging, docs
    "written", and placing it again verifies.
 6. Concurrent GUI + CLI + MCP writers on one SQLite file: WAL and short transactions; `stickerdb.busy` is possible.
 7. MCP `recordRead` writes non-secret rows on behalf of an AI client; it never returns database content.
+
+## Implementation notes (2026-12-04, phase B)
+
+Implementation agent, branch `strnad/impl-0068-stickerdb` (from `f6510adf`). Steps B1, B2, B3 and B5 are done; B4
+(the `IKeyProvider` adapter and wiring `recordRead`) is not: only its database side exists (see "Key API").
+
+- **B1** `libs/crypto`: `aes_gcm.h` (`aesGcmSeal` / `aesGcmOpen`, `gcmRandomNonce`), `aes256_key.h` (`Aes256Key`,
+  zeroised like `SecretKey`). `EVP_aes_256_gcm` and `EVP_DecryptFinal_ex` added to the own declarations; the RAII
+  context moved to `src/cipher_context.h`. Vectors: GCM test cases 13–16 (AES-256, 96-bit IV), cross-checked with
+  Python `cryptography` 46.
+- **Errors** `stickerdb.unavailable` (io), `stickerdb.busy` (timeout), `stickerdb.import_invalid` (io),
+  `stickerdb.key_unavailable` (dependency) with the plan's texts, rc.4 baseline rows (io.read_failed, timeout,
+  io.read_failed, dependency.jlink_not_found), English troubleshooting anchors only. Categories are a mechanical
+  choice (exit codes 3, 9, 3, 4).
+- **B2** `libs/stickerdb` (`hwio_stickerdb`, QtCore + QtSql): `StickerDatabase` with one owned `std::jthread` that
+  creates, uses and destroys the `Worker` (the only owner of the `QSqlDatabase` connection and the master key);
+  `BoundedQueue` of 64 jobs (Reject → `internal.queue_full`); results as `std::future<Result<T>>`; requests still
+  queued at close get `cancelled` (never a broken promise). Every write is `BEGIN IMMEDIATE`; `busy_timeout`,
+  `journal_mode=WAL`, `synchronous=FULL`, `foreign_keys`, `secure_delete`. The file is created 0600 (folder 0700)
+  before SQLite opens it. Schema v1 as the plan; `meta` keys `schema_version`, `database_id`, `key_source`,
+  `key_check`, `last_export_with_keys`, `keys_changed_since`.
+  Change log: `base` = 1 for a full snapshot, `changes_json` = a flat JSON object `"group.setting": "value"`
+  (`settingKey` / `formatSettingValue`), the Manager's base + diff folding and re-baselining on pruning; secret and
+  off-wire settings are filtered twice. Retention **Off = no age limit** (as the Manager's 0); 200 entries always.
+  An entry over 16 KiB is not stored (warning).
+- **B3** `IKeychain` (`keychain.h`), `FakeKeychain` + `FakeKeychainStore` (`hwio_stickerdb_fake`, built only with
+  tests or `HWIO_TEST_OVERRIDES`), `QtKeychainAdapter` (`hwio_stickerdb_keychain`, `system_keychain.h`). Master key
+  per database, `nonce ‖ GCM ‖ tag`, AAD `"HWSK" ‖ 1 ‖ u16 len ‖ database id ‖ u32 serial ‖ u16 len ‖ column`
+  (big-endian). The check value encrypts "hwio-stickerdb-1" at serial 0, column `key_check`. The master key is set
+  up in `open()` inside the write lock while `meta.key_source` is absent: keychain (written, read back, compared);
+  the key file only when there is no `IKeychain` or it reports `NoBackend` (QtKeychain `NoBackendAvailable` /
+  `NotImplemented`); any other keychain failure leaves the key source absent (keys locked, retried by
+  `unlockKeys()`). An existing `master.key` is reused, never replaced. The master key is read lazily on the first
+  key operation; a failure is remembered until `unlockKeys()`. `protectWithKeychain()` writes a new master key to the
+  keychain, re-encrypts every stored key in one transaction, then deletes `master.key`.
+- **Key API (for B4 / C)**: `findKeys(serial)` → `optional<sticker::DeviceKeys>` (the `KeyStore::find` shape),
+  `setKeys`, `stageNewSecret` / `commitNewSecret` / `rollbackNewSecret` with the `KeyStore` semantics and errors
+  (`sticker.unknown_device`, `usage.invalid_argument` when staged, a failed write → `sticker.keys_write_failed`;
+  `stickerdb.busy` / `stickerdb.key_unavailable` as they are). A crash test runs a child process that stages and
+  `_Exit`s.
+- **B5** `planImport(text)` → `shared_ptr<const ImportPlan>` (counts, rows with lines, issues, conflicts) →
+  `applyImport(plan, UseFileKeys | KeepSavedKeys)` in one transaction (re-checked against the rows as they are
+  then). Parsing is `KeyStore::parse` + `find`; the file order and lines come from `formats::decodeCsv`. Export
+  writes the Manager headers through `QSaveFile` with owner-only permissions.
+- **QtKeychain** 0.18.0, `https://github.com/frankosterfeld/qtkeychain/archive/refs/tags/0.18.0.tar.gz`, SHA-256
+  `837af59f2b950760a73eff81ccae817f7d3051183b447438dc610bb984a41691` (tag commit `e86bc3cb`). Static, no tests,
+  translations or test application, `EXCLUDE_FROM_ALL`, AUTOMOC off around it, hardening flags, no clang-tidy,
+  `-Wno-ignored-attributes` on Linux (libsecret.cpp). On Linux it needs `libsecret-1-dev` (pkg-config, REQUIRED)
+  and Qt DBus; it lists `secret-1;gio-2.0;gobject-2.0;glib-2.0` as private link libraries although `libsecret.cpp`
+  also loads `secret-1` through `QLibrary`.
+- **Packaging / CI**: licence row and `QtKeychain-BSD-3-Clause.txt`; `sqldrivers/libqsqlite.so` in the Linux
+  allow-list; macOS and Windows keep only the SQLite driver after macdeployqt / windeployqt (not verifiable here, and
+  nothing links Qt SQL into the apps before phase C). `libsecret-1-dev` in ci.yml (lint, linux, fuzz), the release
+  gate's install line and the Linux build Containerfile. The deb `Depends: libsecret-1-0` and the macOS entitlement
+  are left for E3.
+
+Decisions taken as the conservative reading (to confirm): a whole file that cannot be imported is
+`stickerdb.import_invalid` (cause = KeyStore's line and reason); an export without keys keeps the Manager header
+with empty `secret_key` cells; vendor keys follow the same per-import choice as secret keys; a row with an
+unfinished key change never gets its keys replaced by an import (listed as an issue); the file's
+`previous_secret_key` is imported only for new rows; "last export with keys" is set and the counter cleared only
+when every saved secret key (and every vendor key, if any) was exported; a planned import of a file with keys
+while the keys are locked is `stickerdb.key_unavailable`, a keyless file imports.
+
+Open points: QtKeychain's job queue (`JobExecutor`) belongs to the thread of the first job, so the adapter refuses
+calls from any other thread: phase C must keep one `StickerDatabase` (one database thread) per process for its
+lifetime. After a 30 s keychain timeout the job object is destroyed while QtKeychain may still hold the request.
+`PRAGMA journal_mode = WAL` on a new file opened by two connections at once returned SQLITE_BUSY without the busy
+handler (seen once in the TSan run); it is retried within the busy timeout.
+
+Verification (2026-12-04, Linux, clang 21, system Qt 6.10.2): `linux-debug` build without warnings; `ctest -LE hil`
+all passed except `I18n.ErrorTextsDifferFromEnglishInCzech`, `I18n.EveryLanguageTranslatesErrorTexts` and
+`DocsAnchors.EveryErrorIdHasAnAnchorInEveryLanguage` (the new error ids have no cs / de / pl / sk texts and anchors yet;
+`check_translations` is stale for the new strings too). `linux-tidy`: zero findings on hwio_core, hwio_crypto,
+hwio_remote, hwio_stickerdb, hwio_stickerdb_fake, hwio_stickerdb_keychain and the stickerdb / crypto test targets
+(and their dependencies). `linux-asan` and `linux-tsan`: the 86 tests of hwio_stickerdb_tests and hwio_crypto_tests
+passed. clang-format-21, `tools/check-includes.sh`, `tools/check-lfs.sh --untracked` clean. Not verified: Windows,
+macOS, the real OS keychain (no program here ever constructs the adapter), the installers.
