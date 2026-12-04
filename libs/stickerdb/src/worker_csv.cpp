@@ -23,6 +23,7 @@
 #include <QtTranslation>
 #include <QtTypes>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -31,6 +32,7 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -153,10 +155,176 @@ Result<std::vector<SerialLine>> serialsInOrder(std::string_view text) {
     return out;
 }
 
-// What importing one file row into an existing saved row would change.
-enum class KeyAction : std::uint8_t { None, Add, Same, Conflict };
+ImportIssue issue(std::size_t line, const QString& reason) {
+    return ImportIssue{.line = line, .reason = reason.toStdString(), .skipped = false};
+}
+
+void addWarnings(ImportPlan& plan, std::span<const sticker::KeyStoreWarning> warnings) {
+    for (const sticker::KeyStoreWarning& warning : warnings) {
+        const bool skipped = warning.kind == sticker::KeyStoreWarningKind::InvalidSerial ||
+                             warning.kind == sticker::KeyStoreWarningKind::DuplicateSerial;
+        ImportAccess::issues(plan).push_back(
+            ImportIssue{.line = warning.line, .reason = warning.reason, .skipped = skipped});
+        if (skipped) {
+            ++ImportAccess::counts(plan).skipped;
+        }
+    }
+}
+
+bool hasKeys(const sticker::DeviceKeys& keys) {
+    return keys.secretKey || keys.vendorKey || keys.previousSecretKey;
+}
+
+// The name and tags the file may set: an invalid name or too many tags are dropped with an issue.
+void boundImportedText(ImportPlan& plan, std::size_t line, sticker::DeviceKeys& keys) {
+    if (auto name = text::normalizeName(keys.name)) {
+        keys.name = std::move(*name);
+    } else {
+        ImportAccess::issues(plan).push_back(
+            issue(line, QCoreApplication::translate("hwio::stickerdb",
+                                                    "The name of serial %1 is too long or contains "
+                                                    "control characters; it is not imported.")
+                            .arg(keys.serial)));
+        keys.name.clear();
+    }
+    if (keys.tags.size() > maxTagsPerSticker) {
+        ImportAccess::issues(plan).push_back(
+            issue(line, QCoreApplication::translate(
+                            "hwio::stickerdb",
+                            "Serial %1 has more than %2 tags; its tags are not imported.")
+                            .arg(keys.serial)
+                            .arg(maxTagsPerSticker)));
+        keys.tags.clear();
+    }
+}
+
+// The Manager's headers (buildSavedStickersCsv / ...WithVendorKey): serial,name,secret_key
+// [,vendor_key][,tags]; Monitor's previous_secret_key last, only with keys and only when an
+// exported row has an unfinished key change. Without keys the secret_key cells stay empty.
+std::vector<std::string> exportHeader(const ExportOptions& options, bool previousColumn) {
+    std::vector<std::string> header{"serial", "name", "secret_key"};
+    if (options.withKeys && options.vendorKeys) {
+        header.emplace_back("vendor_key");
+    }
+    if (options.tags) {
+        header.emplace_back("tags");
+    }
+    if (previousColumn) {
+        header.emplace_back("previous_secret_key");
+    }
+    return header;
+}
+
+void wipeTable(std::vector<std::vector<std::string>>& table) {
+    for (auto& cells : table) {
+        for (std::string& cell : cells) {
+            util::wipe(cell);
+        }
+    }
+}
 
 } // namespace
+
+// ---- import ---------------------------------------------------------------------------------
+
+Result<ImportKeyAction>
+Worker::compareImportedKey(std::uint32_t serial, std::string_view column,
+                           const std::optional<crypto::SecretKey>& file,
+                           const std::optional<std::vector<std::byte>>& stored) {
+    if (!file) {
+        return ImportKeyAction::None;
+    }
+    if (!stored) {
+        return ImportKeyAction::Add;
+    }
+    auto current = loadKey(serial, column, stored);
+    if (!current) {
+        return std::unexpected(std::move(current).error());
+    }
+    const std::optional<crypto::SecretKey>& saved = *current;
+    if (!saved) {
+        return ImportKeyAction::Add;
+    }
+    return saved->equals(*file) ? ImportKeyAction::Same : ImportKeyAction::Conflict;
+}
+
+Result<bool> Worker::reviewExistingRow(ImportPlan& plan, ImportRow& row,
+                                       const sticker::DeviceKeys& keys, const util::KeyRow& saved) {
+    bool changes = !keys.name.empty() && keys.name != saved.name;
+    auto savedTags = tagsOf(row.serial);
+    if (!savedTags) {
+        return std::unexpected(std::move(savedTags).error());
+    }
+    const auto united = text::uniteTags(*savedTags, keys.tags);
+    if (united.size() > maxTagsPerSticker) {
+        ImportAccess::issues(plan).push_back(issue(
+            row.line, QCoreApplication::translate("hwio::stickerdb",
+                                                  "Serial %1 would have more than %2 tags; the "
+                                                  "file's tags are not added.")
+                          .arg(row.serial)
+                          .arg(maxTagsPerSticker)));
+    } else {
+        changes = changes || united != *savedTags;
+    }
+    auto secret = compareImportedKey(row.serial, colSecret, keys.secretKey, saved.secretKey);
+    if (!secret) {
+        return std::unexpected(std::move(secret).error());
+    }
+    auto vendor = compareImportedKey(row.serial, colVendor, keys.vendorKey, saved.vendorKey);
+    if (!vendor) {
+        return std::unexpected(std::move(vendor).error());
+    }
+    const bool keyChanges = *secret == ImportKeyAction::Add || *vendor == ImportKeyAction::Add ||
+                            *secret == ImportKeyAction::Conflict ||
+                            *vendor == ImportKeyAction::Conflict;
+    row.keyChangeNotFinished = saved.previousSecretKey.has_value();
+    if (row.keyChangeNotFinished) {
+        if (keyChanges) {
+            ImportAccess::issues(plan).push_back(
+                issue(row.line, QCoreApplication::translate("hwio::stickerdb",
+                                                            "A key change of serial %1 is not "
+                                                            "finished; its saved keys are kept.")
+                                    .arg(row.serial)));
+        }
+        return changes;
+    }
+    row.secretKeyConflict = *secret == ImportKeyAction::Conflict;
+    row.vendorKeyConflict = *vendor == ImportKeyAction::Conflict;
+    if (row.secretKeyConflict || row.vendorKeyConflict) {
+        ++ImportAccess::counts(plan).keyConflicts;
+    }
+    return changes || keyChanges;
+}
+
+Status Worker::planImportRow(ImportPlan& plan, std::uint32_t serial, std::size_t line,
+                             sticker::DeviceKeys keys) {
+    boundImportedText(plan, line, keys);
+    ImportRow row;
+    row.serial = serial;
+    row.line = line;
+    row.name = keys.name;
+    row.hasSecretKey = keys.secretKey.has_value();
+    row.hasVendorKey = keys.vendorKey.has_value();
+    auto saved = util::readKeyRow(db(), serial);
+    if (!saved) {
+        return std::unexpected(std::move(saved).error());
+    }
+    ImportCounts& counts = ImportAccess::counts(plan);
+    if (!saved->exists) {
+        row.kind = ImportRowKind::New;
+        ++counts.newRows;
+    } else {
+        auto changes = reviewExistingRow(plan, row, keys, *saved);
+        if (!changes) {
+            return std::unexpected(std::move(changes).error());
+        }
+        row.kind = *changes ? ImportRowKind::Updated : ImportRowKind::Unchanged;
+        ++(*changes ? counts.updated : counts.unchanged);
+    }
+    ImportAccess::rows(plan).push_back(std::move(row));
+    ImportAccess::keys(plan).push_back(std::move(keys));
+    return {};
+}
 
 Result<std::shared_ptr<const ImportPlan>> Worker::planImport(const std::string& text) {
     if (text.size() > maxImportFileSize) {
@@ -173,26 +341,14 @@ Result<std::shared_ptr<const ImportPlan>> Worker::planImport(const std::string& 
         return std::unexpected(std::move(order).error());
     }
     ImportPlan plan;
-    auto& issues = ImportAccess::issues(plan);
-    auto& counts = ImportAccess::counts(plan);
-    for (const sticker::KeyStoreWarning& warning : store->warnings()) {
-        const bool skipped = warning.kind == sticker::KeyStoreWarningKind::InvalidSerial ||
-                             warning.kind == sticker::KeyStoreWarningKind::DuplicateSerial;
-        issues.push_back(
-            ImportIssue{.line = warning.line, .reason = warning.reason, .skipped = skipped});
-        if (skipped) {
-            ++counts.skipped;
-        }
-    }
-    bool fileHasKeys = false;
+    addWarnings(plan, store->warnings());
     std::vector<std::pair<SerialLine, sticker::DeviceKeys>> entries;
+    bool fileHasKeys = false;
     for (const SerialLine& at : *order) {
-        auto keys = store->find(at.serial);
-        if (!keys) {
-            continue;
+        if (auto keys = store->find(at.serial)) {
+            fileHasKeys = fileHasKeys || hasKeys(*keys);
+            entries.emplace_back(at, std::move(*keys));
         }
-        fileHasKeys = fileHasKeys || keys->secretKey || keys->vendorKey || keys->previousSecretKey;
-        entries.emplace_back(at, std::move(*keys));
     }
     if (fileHasKeys) {
         if (auto master = masterKey(); !master) {
@@ -200,144 +356,127 @@ Result<std::shared_ptr<const ImportPlan>> Worker::planImport(const std::string& 
         }
     }
     for (auto& [at, keys] : entries) {
-        ImportRow row;
-        row.serial = at.serial;
-        row.line = at.line;
-        if (auto name = text::normalizeName(keys.name)) {
-            keys.name = std::move(*name);
-        } else {
-            issues.push_back(ImportIssue{
-                .line = at.line,
-                .reason = QCoreApplication::translate(
-                              "hwio::stickerdb",
-                              "The name of serial %1 is too long or contains control characters; "
-                              "it is not imported.")
-                              .arg(at.serial)
-                              .toStdString(),
-                .skipped = false});
-            keys.name.clear();
+        if (auto done = planImportRow(plan, at.serial, at.line, std::move(keys)); !done) {
+            return std::unexpected(std::move(done).error());
         }
-        row.name = keys.name;
-        row.hasSecretKey = keys.secretKey.has_value();
-        row.hasVendorKey = keys.vendorKey.has_value();
-        auto saved = util::readKeyRow(db(), at.serial);
-        if (!saved) {
-            return std::unexpected(std::move(saved).error());
-        }
-        if (keys.tags.size() > maxTagsPerSticker) {
-            issues.push_back(ImportIssue{
-                .line = at.line,
-                .reason = QCoreApplication::translate(
-                              "hwio::stickerdb",
-                              "Serial %1 has more than %2 tags; its tags are not imported.")
-                              .arg(at.serial)
-                              .arg(maxTagsPerSticker)
-                              .toStdString(),
-                .skipped = false});
-            keys.tags.clear();
-        }
-        if (!saved->exists) {
-            row.kind = ImportRowKind::New;
-            ++counts.newRows;
-        } else {
-            bool changes = !keys.name.empty() && keys.name != saved->name;
-            auto savedTags = tagsOf(at.serial);
-            if (!savedTags) {
-                return std::unexpected(std::move(savedTags).error());
-            }
-            const auto united = text::uniteTags(*savedTags, keys.tags);
-            if (united.size() > maxTagsPerSticker) {
-                issues.push_back(ImportIssue{
-                    .line = at.line,
-                    .reason = QCoreApplication::translate(
-                                  "hwio::stickerdb",
-                                  "Serial %1 would have more than %2 tags; the file's tags are "
-                                  "not added.")
-                                  .arg(at.serial)
-                                  .arg(maxTagsPerSticker)
-                                  .toStdString(),
-                    .skipped = false});
-            } else if (united != *savedTags) {
-                changes = true;
-            }
-            row.keyChangeNotFinished = saved->previousSecretKey.has_value();
-            const auto compare =
-                [&](std::string_view column, const std::optional<crypto::SecretKey>& file,
-                    const std::optional<std::vector<std::byte>>& stored) -> Result<KeyAction> {
-                if (!file) {
-                    return KeyAction::None;
-                }
-                if (!stored) {
-                    return KeyAction::Add;
-                }
-                auto current = loadKey(at.serial, column, stored);
-                if (!current) {
-                    return std::unexpected(std::move(current).error());
-                }
-                return (*current)->equals(*file) ? KeyAction::Same : KeyAction::Conflict;
-            };
-            auto secret = compare(colSecret, keys.secretKey, saved->secretKey);
-            if (!secret) {
-                return std::unexpected(std::move(secret).error());
-            }
-            auto vendor = compare(colVendor, keys.vendorKey, saved->vendorKey);
-            if (!vendor) {
-                return std::unexpected(std::move(vendor).error());
-            }
-            if (row.keyChangeNotFinished) {
-                if (*secret == KeyAction::Add || *secret == KeyAction::Conflict ||
-                    *vendor == KeyAction::Add || *vendor == KeyAction::Conflict) {
-                    issues.push_back(ImportIssue{
-                        .line = at.line,
-                        .reason = QCoreApplication::translate(
-                                      "hwio::stickerdb",
-                                      "A key change of serial %1 is not finished; its saved keys "
-                                      "are kept.")
-                                      .arg(at.serial)
-                                      .toStdString(),
-                        .skipped = false});
-                }
-            } else {
-                row.secretKeyConflict = *secret == KeyAction::Conflict;
-                row.vendorKeyConflict = *vendor == KeyAction::Conflict;
-                changes = changes || *secret == KeyAction::Add || *vendor == KeyAction::Add ||
-                          row.secretKeyConflict || row.vendorKeyConflict;
-                if (row.secretKeyConflict || row.vendorKeyConflict) {
-                    ++counts.keyConflicts;
-                }
-            }
-            row.kind = changes ? ImportRowKind::Updated : ImportRowKind::Unchanged;
-            ++(changes ? counts.updated : counts.unchanged);
-        }
-        ImportAccess::rows(plan).push_back(std::move(row));
-        ImportAccess::keys(plan).push_back(std::move(keys));
     }
     return std::make_shared<const ImportPlan>(std::move(plan));
 }
 
-Result<ImportResult> Worker::applyImport(const ImportPlan& plan, KeyConflictChoice choice) {
-    const auto& rows = plan.rows();
-    const auto& keys = ImportAccess::keys(plan);
-    bool needKeys = false;
-    for (const sticker::DeviceKeys& k : keys) {
-        needKeys = needKeys || k.secretKey || k.vendorKey || k.previousSecretKey;
+Result<bool> Worker::insertImported(const sticker::DeviceKeys& file) {
+    if (auto done = insertRow(file.serial, file.name); !done) {
+        return std::unexpected(std::move(done).error());
     }
-    if (needKeys) {
-        if (auto master = masterKey(); !master) {
-            return std::unexpected(std::move(master).error());
+    if (auto done = replaceTags(file.serial, file.tags); !done) {
+        return std::unexpected(std::move(done).error());
+    }
+    bool keysChanged = false;
+    // The previous key only comes with a secret key (an unfinished key change of an export).
+    for (const auto& [column, key] :
+         {std::pair{colSecret, &file.secretKey}, std::pair{colVendor, &file.vendorKey},
+          std::pair{colPrevious, file.secretKey ? &file.previousSecretKey : nullptr}}) {
+        if (key == nullptr || !*key) {
+            continue;
+        }
+        if (auto done = storeKey(file.serial, column, &**key); !done) {
+            return std::unexpected(std::move(done).error());
+        }
+        keysChanged = true;
+    }
+    return keysChanged;
+}
+
+Result<bool> Worker::mergeImportedSecret(const sticker::DeviceKeys& file, const util::KeyRow& saved,
+                                         KeyConflictChoice choice) {
+    if (!file.secretKey) {
+        return false;
+    }
+    auto current = loadKey(file.serial, colSecret, saved.secretKey);
+    if (!current) {
+        return std::unexpected(std::move(current).error());
+    }
+    if (*current &&
+        ((*current)->equals(*file.secretKey) || choice == KeyConflictChoice::KeepSavedKeys)) {
+        return false;
+    }
+    if (*current) {
+        // D13: the replaced key is kept as the previous key.
+        if (auto done = storeKey(file.serial, colPrevious, &**current); !done) {
+            return std::unexpected(std::move(done).error());
         }
     }
-    auto tx = sql::Transaction::begin(db());
-    if (!tx) {
-        return std::unexpected(std::move(tx).error());
+    if (auto done = storeKey(file.serial, colSecret, &*file.secretKey); !done) {
+        return std::unexpected(std::move(done).error());
     }
+    return true;
+}
+
+Result<bool> Worker::mergeImportedVendor(const sticker::DeviceKeys& file, const util::KeyRow& saved,
+                                         KeyConflictChoice choice) {
+    if (!file.vendorKey) {
+        return false;
+    }
+    auto current = loadKey(file.serial, colVendor, saved.vendorKey);
+    if (!current) {
+        return std::unexpected(std::move(current).error());
+    }
+    if (*current &&
+        ((*current)->equals(*file.vendorKey) || choice == KeyConflictChoice::KeepSavedKeys)) {
+        return false;
+    }
+    if (auto done = storeKey(file.serial, colVendor, &*file.vendorKey); !done) {
+        return std::unexpected(std::move(done).error());
+    }
+    return true;
+}
+
+Result<Worker::ImportOutcome> Worker::updateImported(const sticker::DeviceKeys& file,
+                                                     const util::KeyRow& saved,
+                                                     KeyConflictChoice choice) {
+    ImportOutcome outcome;
+    if (!file.name.empty() && file.name != saved.name) {
+        auto renamed =
+            sql::run(db(), QStringLiteral("UPDATE sticker SET name = ? WHERE serial = ?"),
+                     {util::text(file.name), static_cast<qlonglong>(file.serial)});
+        if (!renamed) {
+            return std::unexpected(std::move(renamed).error());
+        }
+        outcome.changed = true;
+    }
+    auto savedTags = tagsOf(file.serial);
+    if (!savedTags) {
+        return std::unexpected(std::move(savedTags).error());
+    }
+    const auto united = text::uniteTags(*savedTags, file.tags);
+    if (united.size() <= maxTagsPerSticker && united != *savedTags) {
+        if (auto done = replaceTags(file.serial, united); !done) {
+            return std::unexpected(std::move(done).error());
+        }
+        outcome.changed = true;
+    }
+    if (saved.previousSecretKey) {
+        return outcome; // an unfinished key change keeps its keys (ADR-0344 ordering)
+    }
+    auto secret = mergeImportedSecret(file, saved, choice);
+    if (!secret) {
+        return std::unexpected(std::move(secret).error());
+    }
+    auto vendor = mergeImportedVendor(file, saved, choice);
+    if (!vendor) {
+        return std::unexpected(std::move(vendor).error());
+    }
+    outcome.keysChanged = *secret || *vendor;
+    return outcome;
+}
+
+Status Worker::checkImportBound(const std::vector<sticker::DeviceKeys>& keys) {
     auto count = stickerCount();
     if (!count) {
         return std::unexpected(std::move(count).error());
     }
     std::size_t newRows = 0;
-    for (const ImportRow& row : rows) {
-        auto present = exists(row.serial);
+    for (const sticker::DeviceKeys& file : keys) {
+        auto present = exists(file.serial);
         if (!present) {
             return std::unexpected(std::move(present).error());
         }
@@ -350,99 +489,51 @@ Result<ImportResult> Worker::applyImport(const ImportPlan& plan, KeyConflictChoi
                               .arg(maxStickers)
                               .toStdString()));
     }
+    return {};
+}
+
+Status Worker::applyImportRow(const sticker::DeviceKeys& file, KeyConflictChoice choice,
+                              ImportResult& result) {
+    auto saved = util::readKeyRow(db(), file.serial);
+    if (!saved) {
+        return std::unexpected(std::move(saved).error());
+    }
+    if (!saved->exists) {
+        auto keysChanged = insertImported(file);
+        if (!keysChanged) {
+            return std::unexpected(std::move(keysChanged).error());
+        }
+        ++result.added;
+        result.keysChanged += *keysChanged ? 1 : 0;
+        return {};
+    }
+    auto updated = updateImported(file, *saved, choice);
+    if (!updated) {
+        return std::unexpected(std::move(updated).error());
+    }
+    result.updated += (updated->changed || updated->keysChanged) ? 1 : 0;
+    result.keysChanged += updated->keysChanged ? 1 : 0;
+    return {};
+}
+
+Result<ImportResult> Worker::applyImport(const ImportPlan& plan, KeyConflictChoice choice) {
+    const auto& keys = ImportAccess::keys(plan);
+    if (std::ranges::any_of(keys, hasKeys)) {
+        if (auto master = masterKey(); !master) {
+            return std::unexpected(std::move(master).error());
+        }
+    }
+    auto tx = sql::Transaction::begin(db());
+    if (!tx) {
+        return std::unexpected(std::move(tx).error());
+    }
+    if (auto bounded = checkImportBound(keys); !bounded) {
+        return std::unexpected(std::move(bounded).error());
+    }
     ImportResult result;
-    for (std::size_t i = 0; i < rows.size(); ++i) {
-        const std::uint32_t serial = rows[i].serial;
-        const sticker::DeviceKeys& file = keys[i];
-        auto saved = util::readKeyRow(db(), serial);
-        if (!saved) {
-            return std::unexpected(std::move(saved).error());
-        }
-        bool changed = false;
-        bool keysChanged = false;
-        if (!saved->exists) {
-            if (auto done = insertRow(serial, file.name); !done) {
-                return std::unexpected(std::move(done).error());
-            }
-            if (auto done = replaceTags(serial, file.tags); !done) {
-                return std::unexpected(std::move(done).error());
-            }
-            for (const auto& [column, key] :
-                 {std::pair{colSecret, &file.secretKey}, std::pair{colVendor, &file.vendorKey},
-                  std::pair{colPrevious, &file.previousSecretKey}}) {
-                if (*key && (column != colPrevious || file.secretKey)) {
-                    if (auto done = storeKey(serial, column, &**key); !done) {
-                        return std::unexpected(std::move(done).error());
-                    }
-                    keysChanged = true;
-                }
-            }
-            ++result.added;
-        } else {
-            if (!file.name.empty() && file.name != saved->name) {
-                auto renamed =
-                    sql::run(db(), QStringLiteral("UPDATE sticker SET name = ? WHERE serial = ?"),
-                             {util::text(file.name), static_cast<qlonglong>(serial)});
-                if (!renamed) {
-                    return std::unexpected(std::move(renamed).error());
-                }
-                changed = true;
-            }
-            auto savedTags = tagsOf(serial);
-            if (!savedTags) {
-                return std::unexpected(std::move(savedTags).error());
-            }
-            const auto united = text::uniteTags(*savedTags, file.tags);
-            if (united.size() <= maxTagsPerSticker && united != *savedTags) {
-                if (auto done = replaceTags(serial, united); !done) {
-                    return std::unexpected(std::move(done).error());
-                }
-                changed = true;
-            }
-            // A row with an unfinished key change keeps its keys (ADR-0344 ordering).
-            if (!saved->previousSecretKey) {
-                if (file.secretKey) {
-                    auto current = loadKey(serial, colSecret, saved->secretKey);
-                    if (!current) {
-                        return std::unexpected(std::move(current).error());
-                    }
-                    if (!*current) {
-                        if (auto done = storeKey(serial, colSecret, &*file.secretKey); !done) {
-                            return std::unexpected(std::move(done).error());
-                        }
-                        keysChanged = true;
-                    } else if (!(*current)->equals(*file.secretKey) &&
-                               choice == KeyConflictChoice::UseFileKeys) {
-                        // D13: the replaced key is kept as the previous key.
-                        if (auto done = storeKey(serial, colPrevious, &**current); !done) {
-                            return std::unexpected(std::move(done).error());
-                        }
-                        if (auto done = storeKey(serial, colSecret, &*file.secretKey); !done) {
-                            return std::unexpected(std::move(done).error());
-                        }
-                        keysChanged = true;
-                    }
-                }
-                if (file.vendorKey) {
-                    auto current = loadKey(serial, colVendor, saved->vendorKey);
-                    if (!current) {
-                        return std::unexpected(std::move(current).error());
-                    }
-                    if (!*current || (!(*current)->equals(*file.vendorKey) &&
-                                      choice == KeyConflictChoice::UseFileKeys)) {
-                        if (auto done = storeKey(serial, colVendor, &*file.vendorKey); !done) {
-                            return std::unexpected(std::move(done).error());
-                        }
-                        keysChanged = true;
-                    }
-                }
-            }
-            if (changed || keysChanged) {
-                ++result.updated;
-            }
-        }
-        if (keysChanged) {
-            ++result.keysChanged;
+    for (const sticker::DeviceKeys& file : keys) {
+        if (auto applied = applyImportRow(file, choice, result); !applied) {
+            return std::unexpected(std::move(applied).error());
         }
     }
     if (auto done = addKeysChanged(result.keysChanged); !done) {
@@ -454,9 +545,32 @@ Result<ImportResult> Worker::applyImport(const ImportPlan& plan, KeyConflictChoi
     return result;
 }
 
-Result<ExportResult> Worker::exportCsv(const std::filesystem::path& path,
-                                       const ExportOptions& options) {
-    const bool withVendor = options.withKeys && options.vendorKeys;
+// ---- export ---------------------------------------------------------------------------------
+
+Result<std::string> Worker::exportedKey(std::uint32_t serial, std::string_view column,
+                                        const std::optional<std::vector<std::byte>>& stored) {
+    auto key = loadKey(serial, column, stored);
+    if (!key) {
+        return std::unexpected(std::move(key).error());
+    }
+    return *key ? (*key)->toHexForStorage() : std::string();
+}
+
+Status Worker::markCompleteKeyBackup() {
+    auto tx = sql::Transaction::begin(db());
+    if (!tx) {
+        return std::unexpected(std::move(tx).error());
+    }
+    if (auto done = setMeta("last_export_with_keys", std::to_string(util::toMs(now()))); !done) {
+        return done;
+    }
+    if (auto done = setMeta("keys_changed_since", "0"); !done) {
+        return done;
+    }
+    return tx->commit();
+}
+
+Result<Worker::ExportRows> Worker::loadExportRows(const ExportOptions& options) {
     std::optional<std::set<std::uint32_t>> selection;
     if (options.serials) {
         selection.emplace(options.serials->begin(), options.serials->end());
@@ -467,123 +581,126 @@ Result<ExportResult> Worker::exportCsv(const std::filesystem::path& path,
     if (!query) {
         return std::unexpected(std::move(query).error());
     }
-    struct Row {
-        std::uint32_t serial = 0;
-        std::string name;
-        std::optional<std::vector<std::byte>> secret;
-        std::optional<std::vector<std::byte>> previous;
-        std::optional<std::vector<std::byte>> vendor;
-    };
-    std::vector<Row> rows;
-    std::size_t savedSecrets = 0;
-    std::size_t savedVendors = 0;
+    ExportRows out;
     while (query->next()) {
-        Row row;
-        row.serial = static_cast<std::uint32_t>(query->value(0).toLongLong());
-        row.secret = util::fromBlob(query->value(2));
-        row.vendor = util::fromBlob(query->value(4));
-        savedSecrets += row.secret ? 1 : 0;
-        savedVendors += row.vendor ? 1 : 0;
+        ExportRow row{.serial = static_cast<std::uint32_t>(query->value(0).toLongLong()),
+                      .name = query->value(1).toString().toStdString(),
+                      .secret = util::fromBlob(query->value(2)),
+                      .previous = util::fromBlob(query->value(3)),
+                      .vendor = util::fromBlob(query->value(4))};
+        out.savedSecrets += row.secret ? 1 : 0;
+        out.savedVendors += row.vendor ? 1 : 0;
         if (selection && !selection->contains(row.serial)) {
             continue;
         }
-        row.name = query->value(1).toString().toStdString();
-        row.previous = util::fromBlob(query->value(3));
-        rows.push_back(std::move(row));
+        out.anyPrevious = out.anyPrevious || row.previous.has_value();
+        out.anyKey = out.anyKey || row.secret || row.previous || row.vendor;
+        out.rows.push_back(std::move(row));
     }
-    bool anyPrevious = false;
-    bool needKeys = false;
-    for (const Row& row : rows) {
-        anyPrevious = anyPrevious || (options.withKeys && row.previous.has_value());
-        needKeys = needKeys || (options.withKeys && (row.secret || row.previous)) ||
-                   (withVendor && row.vendor);
+    return out;
+}
+
+Result<std::vector<std::string>> Worker::exportCells(const ExportRow& row,
+                                                     const ExportOptions& options,
+                                                     bool previousColumn,
+                                                     const std::vector<std::string>& tags) {
+    std::vector<std::string> cells{std::to_string(row.serial), row.name};
+    const auto add = [&](std::string_view column,
+                         const std::optional<std::vector<std::byte>>& stored) -> Status {
+        auto hex = exportedKey(row.serial, column, stored);
+        if (!hex) {
+            return std::unexpected(std::move(hex).error());
+        }
+        cells.push_back(std::move(*hex));
+        return {};
+    };
+    Status done = options.withKeys ? add(colSecret, row.secret) : Status{};
+    if (!options.withKeys) {
+        cells.emplace_back();
     }
-    if (needKeys) {
+    if (done && options.withKeys && options.vendorKeys) {
+        done = add(colVendor, row.vendor);
+    }
+    if (done && options.tags) {
+        cells.push_back(text::joinTags(text::normalizeTags(tags)));
+    }
+    if (done && previousColumn) {
+        done = add(colPrevious, row.previous);
+    }
+    if (!done) {
+        for (std::string& cell : cells) {
+            util::wipe(cell);
+        }
+        return std::unexpected(std::move(done).error());
+    }
+    return cells;
+}
+
+Result<ExportResult> Worker::exportCsv(const std::filesystem::path& path,
+                                       const ExportOptions& options) {
+    auto loaded = loadExportRows(options);
+    if (!loaded) {
+        return std::unexpected(std::move(loaded).error());
+    }
+    const bool withVendor = options.withKeys && options.vendorKeys;
+    const bool previousColumn = options.withKeys && loaded->anyPrevious;
+    if (options.withKeys && loaded->anyKey) {
         if (auto master = masterKey(); !master) {
             return std::unexpected(std::move(master).error());
         }
     }
-    std::map<std::uint32_t, std::vector<std::string>> tags;
-    if (options.tags) {
-        auto tagRows = sql::run(db(), QStringLiteral("SELECT serial, tag FROM tag"));
-        if (!tagRows) {
-            return std::unexpected(std::move(tagRows).error());
-        }
-        while (tagRows->next()) {
-            tags[static_cast<std::uint32_t>(tagRows->value(0).toLongLong())].push_back(
-                tagRows->value(1).toString().toStdString());
-        }
+    auto tags =
+        options.tags ? tagsBySerial() : Result<std::map<std::uint32_t, std::vector<std::string>>>();
+    if (!tags) {
+        return std::unexpected(std::move(tags).error());
     }
-    // The Manager's headers (buildSavedStickersCsv / ...WithVendorKey): serial,name,secret_key
-    // [,vendor_key][,tags]; Monitor's previous_secret_key last, only with keys and only when an
-    // exported row has an unfinished key change. Without keys the secret_key cells stay empty.
-    std::vector<std::vector<std::string>> table;
-    std::vector<std::string> header{"serial", "name", "secret_key"};
-    if (withVendor) {
-        header.emplace_back("vendor_key");
-    }
-    if (options.tags) {
-        header.emplace_back("tags");
-    }
-    if (anyPrevious) {
-        header.emplace_back("previous_secret_key");
-    }
-    table.push_back(std::move(header));
+    std::vector<std::vector<std::string>> table{exportHeader(options, previousColumn)};
     ExportResult result;
     std::size_t exportedVendors = 0;
-    const auto hexOf =
-        [&](std::uint32_t serial, std::string_view column,
-            const std::optional<std::vector<std::byte>>& stored) -> Result<std::string> {
-        auto key = loadKey(serial, column, stored);
-        if (!key) {
-            return std::unexpected(std::move(key).error());
+    for (const ExportRow& row : loaded->rows) {
+        auto cells = exportCells(row, options, previousColumn, (*tags)[row.serial]);
+        if (!cells) {
+            wipeTable(table);
+            return std::unexpected(std::move(cells).error());
         }
-        return *key ? (*key)->toHexForStorage() : std::string();
-    };
-    const auto wipeTable = [&table]() {
-        for (auto& cells : table) {
-            for (std::string& cell : cells) {
-                util::wipe(cell);
-            }
-        }
-    };
-    for (const Row& row : rows) {
-        std::vector<std::string> cells{std::to_string(row.serial), row.name, {}};
-        if (options.withKeys) {
-            auto secret = hexOf(row.serial, colSecret, row.secret);
-            if (!secret) {
-                wipeTable();
-                return std::unexpected(std::move(secret).error());
-            }
-            cells[2] = std::move(*secret);
-            result.withSecretKey += row.secret ? 1 : 0;
-        }
-        if (withVendor) {
-            auto vendor = hexOf(row.serial, colVendor, row.vendor);
-            if (!vendor) {
-                wipeTable();
-                return std::unexpected(std::move(vendor).error());
-            }
-            cells.push_back(std::move(*vendor));
-            exportedVendors += row.vendor ? 1 : 0;
-        }
-        if (options.tags) {
-            cells.push_back(text::joinTags(text::normalizeTags(tags[row.serial])));
-        }
-        if (anyPrevious) {
-            auto previous = hexOf(row.serial, colPrevious, row.previous);
-            if (!previous) {
-                wipeTable();
-                return std::unexpected(std::move(previous).error());
-            }
-            cells.push_back(std::move(*previous));
-        }
-        table.push_back(std::move(cells));
+        table.push_back(std::move(*cells));
+        result.withSecretKey += (options.withKeys && row.secret) ? 1 : 0;
+        exportedVendors += (withVendor && row.vendor) ? 1 : 0;
     }
-    result.rows = rows.size();
+    result.rows = loaded->rows.size();
     std::string text = sticker::formats::encodeCsv(table);
-    wipeTable();
+    wipeTable(table);
+    const Status written = writeExportFile(path, text);
+    util::wipe(text);
+    if (!written) {
+        return std::unexpected(written.error());
+    }
+    // ADR-0467: the reminder counts from the last export that holds every saved key.
+    result.completeKeyBackup =
+        options.withKeys && result.withSecretKey == loaded->savedSecrets &&
+        (loaded->savedVendors == 0 || exportedVendors == loaded->savedVendors);
+    if (result.completeKeyBackup) {
+        if (auto done = markCompleteKeyBackup(); !done) {
+            return std::unexpected(std::move(done).error());
+        }
+    }
+    return result;
+}
 
+Result<std::map<std::uint32_t, std::vector<std::string>>> Worker::tagsBySerial() {
+    auto rows = sql::run(db(), QStringLiteral("SELECT serial, tag FROM tag"));
+    if (!rows) {
+        return std::unexpected(std::move(rows).error());
+    }
+    std::map<std::uint32_t, std::vector<std::string>> out;
+    while (rows->next()) {
+        out[static_cast<std::uint32_t>(rows->value(0).toLongLong())].push_back(
+            rows->value(1).toString().toStdString());
+    }
+    return out;
+}
+
+Status Worker::writeExportFile(const std::filesystem::path& path, std::string_view text) {
     QSaveFile file(QString::fromStdU16String(path.u16string()));
     file.setDirectWriteFallback(false);
     bool written = file.open(QIODevice::WriteOnly);
@@ -593,32 +710,12 @@ Result<ExportResult> Worker::exportCsv(const std::filesystem::path& path,
                       static_cast<qint64>(text.size()) &&
                   file.commit();
     }
-    util::wipe(text);
     if (!written) {
         return std::unexpected(
             makeError(ErrorCode::IoWriteFailed,
                       path.filename().string() + ": " + file.errorString().toStdString()));
     }
-    // ADR-0467: the reminder counts from the last export that holds every saved key.
-    result.completeKeyBackup = options.withKeys && result.withSecretKey == savedSecrets &&
-                               (savedVendors == 0 || exportedVendors == savedVendors);
-    if (result.completeKeyBackup) {
-        auto tx = sql::Transaction::begin(db());
-        if (!tx) {
-            return std::unexpected(std::move(tx).error());
-        }
-        if (auto done = setMeta("last_export_with_keys", std::to_string(util::toMs(now())));
-            !done) {
-            return std::unexpected(std::move(done).error());
-        }
-        if (auto done = setMeta("keys_changed_since", "0"); !done) {
-            return std::unexpected(std::move(done).error());
-        }
-        if (auto committed = tx->commit(); !committed) {
-            return std::unexpected(std::move(committed).error());
-        }
-    }
-    return result;
+    return {};
 }
 
 } // namespace hwio::stickerdb

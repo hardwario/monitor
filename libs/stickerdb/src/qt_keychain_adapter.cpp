@@ -38,7 +38,10 @@ namespace hwio::stickerdb {
 namespace {
 
 // The thread QtKeychain's process-wide job queue belongs to (the first thread that ran a job).
-std::atomic<std::thread::id> keychainThread{};
+std::atomic<std::thread::id>& keychainThread() {
+    static std::atomic<std::thread::id> thread{};
+    return thread;
+}
 
 KeychainFailure failureOf(QKeychain::Error error) {
     switch (error) {
@@ -70,7 +73,8 @@ public:
         if (data.size() != static_cast<qsizetype>(crypto::Aes256Key::size)) {
             data.fill('\0');
             return std::unexpected(
-                KeychainError{KeychainFailure::Other, std::format("entry of {} B", data.size())});
+                KeychainError{.failure = KeychainFailure::Other,
+                              .detail = std::format("entry of {} B", data.size())});
         }
         std::array<std::byte, crypto::Aes256Key::size> bytes{};
         std::ranges::transform(data, bytes.begin(),
@@ -113,9 +117,10 @@ private:
     static std::expected<void, KeychainError> run(QKeychain::Job& job, std::string_view key) {
         std::thread::id expected{};
         const std::thread::id self = std::this_thread::get_id();
-        if (!keychainThread.compare_exchange_strong(expected, self) && expected != self) {
-            return std::unexpected(KeychainError{
-                KeychainFailure::Other, "QtKeychain is in use by another thread of this process"});
+        if (!keychainThread().compare_exchange_strong(expected, self) && expected != self) {
+            return std::unexpected(
+                KeychainError{.failure = KeychainFailure::Other,
+                              .detail = "QtKeychain is in use by another thread of this process"});
         }
         job.setAutoDelete(false);
         job.setInsecureFallback(false);
@@ -134,11 +139,12 @@ private:
         loop.exec();
         if (!finished) {
             qCWarning(log::lcSticker) << "Saved STICKERs: no answer from the system keychain";
-            return std::unexpected(KeychainError{KeychainFailure::Timeout, "no answer in 30 s"});
+            return std::unexpected(
+                KeychainError{.failure = KeychainFailure::Timeout, .detail = "no answer in 30 s"});
         }
         if (job.error() != QKeychain::NoError) {
-            return std::unexpected(
-                KeychainError{failureOf(job.error()), job.errorString().toStdString()});
+            return std::unexpected(KeychainError{.failure = failureOf(job.error()),
+                                                 .detail = job.errorString().toStdString()});
         }
         return {};
     }

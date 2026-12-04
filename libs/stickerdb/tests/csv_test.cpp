@@ -6,7 +6,9 @@
 // changes, the export choices and the last-export bookkeeping.
 
 #include "hwio/core/error.h"
+#include "hwio/crypto/secret_key.h"
 #include "hwio/sticker/formats/csv.h"
+#include "hwio/sticker/key_store.h"
 #include "hwio/stickerdb/csv_transfer.h"
 #include "hwio/stickerdb/sticker_database.h"
 #include "hwio/stickerdb/types.h"
@@ -22,6 +24,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace hwio::stickerdb::test {
@@ -51,7 +54,7 @@ protected:
                 std::optional<std::string_view> secret = std::nullopt,
                 std::optional<std::string_view> vendor = std::nullopt,
                 std::vector<std::string> tags = {}) {
-        HWIO_ASSERT_OK(get(db().add(newSticker(serial, std::move(name), std::move(tags)))));
+        ASSERT_TRUE(isOk(get(db().add(newSticker(serial, std::move(name), std::move(tags))))));
         if (secret || vendor) {
             std::optional<crypto::SecretKey> s;
             std::optional<crypto::SecretKey> v;
@@ -61,7 +64,7 @@ protected:
             if (vendor) {
                 v = keyOf(*vendor);
             }
-            HWIO_ASSERT_OK(get(db().setKeys(serial, std::move(s), std::move(v))));
+            ASSERT_TRUE(isOk(get(db().setKeys(serial, std::move(s), std::move(v)))));
         }
     }
 
@@ -285,7 +288,7 @@ TEST_F(CsvTest, ManagerParseRoundTripsAnExport) {
     addRow(123, "Wing A, room 3", key);
     addRow(7);
     const std::string text = exportText(withKeysNoTags());
-    HWIO_ASSERT_OK(get(db().remove({7, 123})));
+    ASSERT_TRUE(isOk(get(db().remove({7, 123}))));
     const auto p = import(text);
     ASSERT_TRUE(p);
     EXPECT_TRUE(p->issues().empty());
@@ -299,7 +302,7 @@ TEST_F(CsvTest, ManagerParseRoundTripsAnExport) {
 TEST_F(CsvTest, ManagerParseRoundTripsTagsOrderStable) {
     addRow(123, "Front door", key, std::nullopt, {"warehouse-A", "installed", "q3"});
     const std::string text = exportText(exportOptions(true, false, true));
-    HWIO_ASSERT_OK(get(db().remove({123})));
+    ASSERT_TRUE(isOk(get(db().remove({123}))));
     const auto p = import(text);
     ASSERT_TRUE(p);
     EXPECT_TRUE(p->issues().empty());
@@ -375,7 +378,7 @@ TEST_F(CsvTest, EmptyCellsNeverEraseAndMissingKeysAreAdded) {
 
 TEST_F(CsvTest, UnfinishedKeyChangeKeepsTheSavedKeys) {
     addRow(1, {}, keyA);
-    HWIO_ASSERT_OK(get(db().stageNewSecret(1, keyOf(keyB))));
+    ASSERT_TRUE(isOk(get(db().stageNewSecret(1, keyOf(keyB)))));
     const auto p = import("serial,secret_key\n1," + std::string(keyC) + "\n");
     ASSERT_TRUE(p);
     EXPECT_TRUE(p->rows().front().keyChangeNotFinished);
@@ -387,6 +390,7 @@ TEST_F(CsvTest, UnfinishedKeyChangeKeepsTheSavedKeys) {
 
 TEST_F(CsvTest, TagsBeyondTheBoundAreNotAdded) {
     std::vector<std::string> tags;
+    tags.reserve(30);
     for (int i = 0; i < 30; ++i) {
         tags.push_back("s" + std::to_string(i));
     }
@@ -400,7 +404,7 @@ TEST_F(CsvTest, TagsBeyondTheBoundAreNotAdded) {
 TEST_F(CsvTest, ImportOfAFileWithKeysNeedsTheMasterKeyButKeylessFilesDoNot) {
     addRow(1, {}, keyA);
     closeDb();
-    store->setAvailable(false);
+    store().setAvailable(false);
     auto locked = openOk();
     ASSERT_TRUE(locked);
     auto withKeys = get(locked->planImport("serial,secret_key\n2," + std::string(keyB) + "\n"));
@@ -408,7 +412,7 @@ TEST_F(CsvTest, ImportOfAFileWithKeysNeedsTheMasterKeyButKeylessFilesDoNot) {
     EXPECT_EQ(withKeys.error().code, ErrorCode::StickerDbKeyUnavailable);
     auto keyless = get(locked->planImport("serial,name\n2,Two\n"));
     ASSERT_TRUE(keyless);
-    HWIO_ASSERT_OK(get(locked->applyImport(*keyless, KeyConflictChoice::KeepSavedKeys)));
+    ASSERT_TRUE(isOk(get(locked->applyImport(*keyless, KeyConflictChoice::KeepSavedKeys))));
     EXPECT_EQ(get(locked->list())->size(), 2U);
 }
 
@@ -416,7 +420,7 @@ TEST_F(CsvTest, ImportOfAFileWithKeysNeedsTheMasterKeyButKeylessFilesDoNot) {
 
 TEST_F(CsvTest, ExportWithoutKeysContainsNoKey) {
     addRow(1, "A", keyA, keyB);
-    HWIO_ASSERT_OK(get(db().stageNewSecret(1, keyOf(keyC))));
+    ASSERT_TRUE(isOk(get(db().stageNewSecret(1, keyOf(keyC)))));
     const std::string text = exportText(exportOptions(false, true, true));
     for (const std::string_view k : {keyA, keyB, keyC}) {
         EXPECT_EQ(text.find(k), std::string::npos);
@@ -432,18 +436,18 @@ TEST_F(CsvTest, ExportWithoutKeysContainsNoKey) {
 TEST_F(CsvTest, PreviousKeyIsExportedOnlyWithKeysAndOnlyForUnfinishedChanges) {
     addRow(1, {}, keyA);
     addRow(2, {}, keyB);
-    HWIO_ASSERT_OK(get(db().stageNewSecret(1, keyOf(keyC))));
+    ASSERT_TRUE(isOk(get(db().stageNewSecret(1, keyOf(keyC)))));
     EXPECT_EQ(decode(exportText(withKeysNoTags())),
               (Table{{"serial", "name", "secret_key", "previous_secret_key"},
                      {"1", "", std::string(keyC), std::string(keyA)},
                      {"2", "", std::string(keyB), ""}}));
-    HWIO_ASSERT_OK(get(db().commitNewSecret(1)));
+    ASSERT_TRUE(isOk(get(db().commitNewSecret(1))));
     EXPECT_EQ(decode(exportText(withKeysNoTags())).front(),
               (std::vector<std::string>{"serial", "name", "secret_key"}));
     // Import of an export with an unfinished change restores it into an empty database.
-    HWIO_ASSERT_OK(get(db().stageNewSecret(2, keyOf(keyA))));
+    ASSERT_TRUE(isOk(get(db().stageNewSecret(2, keyOf(keyA)))));
     const std::string text = exportText(withKeysNoTags());
-    HWIO_ASSERT_OK(get(db().remove({1, 2})));
+    ASSERT_TRUE(isOk(get(db().remove({1, 2}))));
     import(text);
     EXPECT_EQ(hexOf(keys(2).previousSecretKey), keyB);
     EXPECT_EQ(hexOf(keys(2).secretKey), keyA);
@@ -474,7 +478,7 @@ TEST_F(CsvTest, ExportSelectionAndLastExportBookkeeping) {
     EXPECT_EQ(info.keysChangedSinceExport, 0U);
     ASSERT_TRUE(info.lastExportWithKeys);
     // A vendor key left out keeps the reminder.
-    HWIO_ASSERT_OK(get(db().setKeys(3, std::nullopt, keyOf(keyC))));
+    ASSERT_TRUE(isOk(get(db().setKeys(3, std::nullopt, keyOf(keyC)))));
     EXPECT_FALSE(get(db().exportCsv(path, exportOptions(true, false, true)))->completeKeyBackup);
     EXPECT_TRUE(get(db().exportCsv(path, exportOptions(true, true, true)))->completeKeyBackup);
 }

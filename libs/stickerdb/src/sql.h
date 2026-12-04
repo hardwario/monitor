@@ -14,7 +14,6 @@
 
 #include <initializer_list>
 #include <string_view>
-#include <utility>
 
 namespace hwio::stickerdb::sql {
 
@@ -42,7 +41,7 @@ public:
     [[nodiscard]] Status commit();
 
 private:
-    explicit Transaction(QSqlDatabase db) : m_db(std::move(db)) {}
+    explicit Transaction(const QSqlDatabase& db) : m_db(db) {}
     QSqlDatabase m_db;
     bool m_open = true;
 };

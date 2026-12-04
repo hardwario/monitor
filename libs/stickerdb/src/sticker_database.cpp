@@ -28,6 +28,7 @@
 #include <optional>
 #include <stop_token>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -105,7 +106,8 @@ Result<std::unique_ptr<StickerDatabase>> StickerDatabase::open(Options options) 
     // The thread owns the Worker (and with it the QSqlDatabase connection and the keychain): it is
     // created, used and destroyed there only (ADR-0463). No exception leaves the thread (ADR-0007).
     shared->thread = std::jthread([raw = shared.get(), config = std::move(config),
-                                   opened = std::move(opened)](std::stop_token stop) mutable {
+                                   opened =
+                                       std::move(opened)](const std::stop_token& stop) mutable {
         std::optional<Worker> worker;
         bool reported = false;
         const auto report = [&](Status status) {

@@ -8,6 +8,7 @@
 #include "hwio/core/result.h"
 #include "hwio/crypto/crypto_library.h"
 #include "hwio/crypto/secret_key.h"
+#include "hwio/sticker/key_store.h"
 #include "hwio/stickerdb/csv_transfer.h"
 #include "hwio/stickerdb/sticker_database.h"
 #include "hwio/stickerdb/types.h"
@@ -47,9 +48,6 @@ template <class T>::testing::AssertionResult isOk(const Result<T>& result) {
            << idOf(result.error().code) << ": " << result.error().detail;
 }
 
-#define HWIO_ASSERT_OK(expr) ASSERT_TRUE(::hwio::stickerdb::test::isOk(expr))
-#define HWIO_EXPECT_OK(expr) EXPECT_TRUE(::hwio::stickerdb::test::isOk(expr))
-
 inline NewSticker newSticker(std::uint32_t serial, std::string name = {},
                              std::vector<std::string> tags = {}) {
     NewSticker out;
@@ -79,6 +77,26 @@ inline ExportOptions exportOptions(bool withKeys, bool vendorKeys = false, bool 
     out.tags = tags;
     out.serials = std::move(serials);
     return out;
+}
+
+// The saved row (a default one with a test failure when it is missing).
+inline StickerSummary rowOf(StickerDatabase& db, std::uint32_t serial) {
+    auto found = db.find(serial).get();
+    if (!found || !found->has_value()) {
+        ADD_FAILURE() << "STICKER " << serial << " is not saved";
+        return {};
+    }
+    return **found;
+}
+
+// The keys of a saved row (empty ones with a test failure when they cannot be read).
+inline sticker::DeviceKeys keysOf(StickerDatabase& db, std::uint32_t serial) {
+    auto found = db.findKeys(serial).get();
+    if (!found || !found->has_value()) {
+        ADD_FAILURE() << "no keys of " << serial << (found ? "" : ": " + found.error().detail);
+        return {};
+    }
+    return std::move(**found);
 }
 
 inline crypto::SecretKey keyOf(std::string_view hex) { return *crypto::SecretKey::fromHex(hex); }
@@ -163,7 +181,7 @@ protected:
         StickerDatabase::Options options;
         options.directory = directory.empty() ? dir() : std::move(directory);
         if (keychain == Keychain::Fake) {
-            options.keychain = std::make_unique<FakeKeychain>(store);
+            options.keychain = std::make_unique<FakeKeychain>(m_store);
         }
         options.busyTimeout = busyTimeout;
         options.retention = retention;
@@ -179,9 +197,11 @@ protected:
 
     void advance(std::chrono::milliseconds by) { m_nowMs += by.count(); }
 
-    std::shared_ptr<FakeKeychainStore> store = std::make_shared<FakeKeychainStore>();
+    // The fake OS keychain of this test (shared by every database it opens).
+    [[nodiscard]] FakeKeychainStore& store() { return *m_store; }
 
 private:
+    std::shared_ptr<FakeKeychainStore> m_store = std::make_shared<FakeKeychainStore>();
     QTemporaryDir m_tmp;
     // 2026-12-04 00:00 UTC.
     std::atomic<long long> m_nowMs{1'796'342'400'000};

@@ -15,8 +15,8 @@
 #include <expected>
 #include <format>
 #include <initializer_list>
+#include <string>
 #include <string_view>
-#include <utility>
 
 namespace hwio::stickerdb::sql {
 
@@ -48,14 +48,16 @@ Result<QSqlQuery> run(const QSqlDatabase& db, const QString& statement,
                       std::initializer_list<QVariant> values) {
     QSqlQuery query(db);
     query.setForwardOnly(true);
+    // The statement (values are bound, never part of it) names the failing step in `detail`.
+    const std::string step = statement.left(48).toStdString();
     if (!query.prepare(statement)) {
-        return std::unexpected(toError(query.lastError(), "prepare"));
+        return std::unexpected(toError(query.lastError(), "prepare " + step));
     }
     for (const QVariant& value : values) {
         query.addBindValue(value);
     }
     if (!query.exec()) {
-        return std::unexpected(toError(query.lastError(), "query"));
+        return std::unexpected(toError(query.lastError(), step));
     }
     return query;
 }
@@ -68,8 +70,7 @@ Result<Transaction> Transaction::begin(const QSqlDatabase& db) {
     return Transaction(db);
 }
 
-Transaction::Transaction(Transaction&& other) noexcept
-    : m_db(std::move(other.m_db)), m_open(other.m_open) {
+Transaction::Transaction(Transaction&& other) noexcept : m_db(other.m_db), m_open(other.m_open) {
     other.m_open = false;
 }
 

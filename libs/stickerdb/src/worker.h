@@ -14,6 +14,8 @@
 #include "hwio/stickerdb/csv_transfer.h"
 #include "hwio/stickerdb/keychain.h"
 #include "hwio/stickerdb/types.h"
+#include "sql.h"
+#include "worker_util.h"
 
 #include <QSqlDatabase>
 #include <QString>
@@ -23,6 +25,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -32,6 +35,18 @@
 namespace hwio::stickerdb {
 
 inline constexpr int currentSchemaVersion = 1;
+
+// What importing a key of the file into an existing row would do.
+enum class ImportKeyAction : std::uint8_t { None, Add, Same, Conflict };
+
+// One saved STICKER as an export reads it (ciphertexts).
+struct ExportRow {
+    std::uint32_t serial = 0;
+    std::string name;
+    std::optional<std::vector<std::byte>> secret;
+    std::optional<std::vector<std::byte>> previous;
+    std::optional<std::vector<std::byte>> vendor;
+};
 
 class Worker {
 public:
@@ -124,10 +139,77 @@ private:
                                    const std::string& firmware,
                                    std::optional<std::uint32_t> configVersion);
     [[nodiscard]] Status pruneLog(std::uint32_t serial);
+    // Every entry aged out: one base entry with the accumulated configuration stays.
+    [[nodiscard]] Status rebaseWholeLog(std::uint32_t serial, const std::vector<LogEntry>& entries,
+                                        const std::vector<std::string>& jsons);
     [[nodiscard]] Status pruneAllLogs();
 
     // Errors of the key-change path: a failed write is sticker.keys_write_failed (ADR-0344).
     [[nodiscard]] static Error keyWriteError(Error error);
+
+    // ---- master key set-up and move (ADR-0464) ----
+    enum class Placed : std::uint8_t { Keychain, NoKeychain, Failed };
+    // Writes `key` to the keychain entry and reads it back. Failed: the reason is remembered
+    // (lock()).
+    [[nodiscard]] Placed placeInKeychain(const crypto::Aes256Key& key);
+    // The key of the key file: an existing file is reused, else `fresh` is written. nullopt:
+    // locked.
+    [[nodiscard]] std::optional<crypto::Aes256Key> keyForFile(crypto::Aes256Key fresh);
+    // Records source and check value and commits `tx`.
+    [[nodiscard]] Status recordMasterKey(sql::Transaction& tx, crypto::Aes256Key key,
+                                         const std::string& source);
+    // A new key in the keychain for protectWithKeychain(). Error: stickerdb.key_unavailable.
+    [[nodiscard]] Status writeNewKeychainKey(const crypto::Aes256Key& key);
+    [[nodiscard]] Status reencryptAll(const crypto::Aes256Key& from, const crypto::Aes256Key& to);
+    // Best effort; a failure is logged.
+    void forgetKeychainEntry();
+
+    // ---- CSV (worker_csv.cpp) ----
+    [[nodiscard]] Result<ImportKeyAction>
+    compareImportedKey(std::uint32_t serial, std::string_view column,
+                       const std::optional<crypto::SecretKey>& file,
+                       const std::optional<std::vector<std::byte>>& stored);
+    [[nodiscard]] Result<bool> reviewExistingRow(ImportPlan& plan, ImportRow& row,
+                                                 const sticker::DeviceKeys& keys,
+                                                 const util::KeyRow& saved);
+    [[nodiscard]] Status planImportRow(ImportPlan& plan, std::uint32_t serial, std::size_t line,
+                                       sticker::DeviceKeys keys);
+    struct ImportOutcome {
+        bool changed = false;
+        bool keysChanged = false;
+    };
+    // Error: stickerdb.import_invalid when the new rows would exceed maxStickers.
+    [[nodiscard]] Status checkImportBound(const std::vector<sticker::DeviceKeys>& keys);
+    [[nodiscard]] Status applyImportRow(const sticker::DeviceKeys& file, KeyConflictChoice choice,
+                                        ImportResult& result);
+    [[nodiscard]] Result<bool> insertImported(const sticker::DeviceKeys& file);
+    [[nodiscard]] Result<bool> mergeImportedSecret(const sticker::DeviceKeys& file,
+                                                   const util::KeyRow& saved,
+                                                   KeyConflictChoice choice);
+    [[nodiscard]] Result<bool> mergeImportedVendor(const sticker::DeviceKeys& file,
+                                                   const util::KeyRow& saved,
+                                                   KeyConflictChoice choice);
+    [[nodiscard]] Result<ImportOutcome> updateImported(const sticker::DeviceKeys& file,
+                                                       const util::KeyRow& saved,
+                                                       KeyConflictChoice choice);
+    struct ExportRows {
+        std::vector<ExportRow> rows;
+        std::size_t savedSecrets = 0; // in the whole database
+        std::size_t savedVendors = 0;
+        bool anyPrevious = false; // among the exported rows
+        bool anyKey = false;
+    };
+    [[nodiscard]] Result<ExportRows> loadExportRows(const ExportOptions& options);
+    [[nodiscard]] Result<std::vector<std::string>>
+    exportCells(const ExportRow& row, const ExportOptions& options, bool previousColumn,
+                const std::vector<std::string>& tags);
+    [[nodiscard]] Result<std::string>
+    exportedKey(std::uint32_t serial, std::string_view column,
+                const std::optional<std::vector<std::byte>>& stored);
+    [[nodiscard]] Result<std::map<std::uint32_t, std::vector<std::string>>> tagsBySerial();
+    [[nodiscard]] static Status writeExportFile(const std::filesystem::path& path,
+                                                std::string_view text);
+    [[nodiscard]] Status markCompleteKeyBackup();
 
     Config m_config;
     QString m_connection;

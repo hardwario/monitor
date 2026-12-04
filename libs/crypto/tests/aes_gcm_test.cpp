@@ -4,6 +4,7 @@
 // and wrong-AAD cases; Aes256Key zeroising.
 
 #include "hwio/core/error.h"
+#include "hwio/core/result.h"
 #include "hwio/crypto/aes256_key.h"
 #include "hwio/crypto/aes_gcm.h"
 #include "hwio/crypto/crypto_library.h"

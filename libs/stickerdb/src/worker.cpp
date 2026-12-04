@@ -50,6 +50,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -67,7 +68,10 @@ constexpr std::string_view colSecret = "secret_key";
 constexpr std::string_view colPrevious = "previous_secret_key";
 constexpr std::string_view colVendor = "vendor_key";
 
-std::atomic<std::uint64_t> connectionCounter{0};
+std::uint64_t nextConnectionNumber() {
+    static std::atomic<std::uint64_t> counter{0};
+    return counter.fetch_add(1);
+}
 
 Error unknownDevice(std::uint32_t serial) {
     Error error = makeError(ErrorCode::StickerUnknownDevice, std::to_string(serial));
@@ -118,6 +122,13 @@ QVariant toVariant(std::optional<std::uint32_t> value) {
     return value ? QVariant(static_cast<qlonglong>(*value)) : QVariant();
 }
 
+KeyState keyStateOf(bool secret, bool previous) {
+    if (previous) {
+        return KeyState::KeyChangeNotFinished;
+    }
+    return secret ? KeyState::KeySaved : KeyState::NoKey;
+}
+
 int retentionDays(Retention retention) {
     switch (retention) {
     case Retention::Off:
@@ -138,7 +149,7 @@ int retentionDays(Retention retention) {
 
 Worker::Worker(Config config)
     : m_config(std::move(config)),
-      m_connection(QStringLiteral("hwio-stickerdb-%1").arg(connectionCounter.fetch_add(1))) {
+      m_connection(QStringLiteral("hwio-stickerdb-%1").arg(nextConnectionNumber())) {
     if (!m_config.clock) {
         m_config.clock = [] { return Clock::now(); };
     }
@@ -245,8 +256,16 @@ Status Worker::openConnection() {
             return std::unexpected(std::move(done).error());
         }
     }
-    // A damaged file fails here (SQLITE_NOTADB); it is never recreated.
+    // A damaged file fails here (SQLITE_NOTADB); it is never recreated. Switching a new file to
+    // WAL while another connection opens it is refused as busy without SQLite's busy handler
+    // (seen in the TSan run): retried within the busy timeout.
+    const auto deadline = std::chrono::steady_clock::now() + m_config.busyTimeout;
     auto mode = sql::run(database, QStringLiteral("PRAGMA journal_mode = WAL"));
+    while (!mode && mode.error().code == ErrorCode::StickerDbBusy &&
+           std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        mode = sql::run(database, QStringLiteral("PRAGMA journal_mode = WAL"));
+    }
     if (!mode) {
         return std::unexpected(std::move(mode).error());
     }
@@ -390,6 +409,87 @@ Error Worker::lock(std::string detail) {
     return error;
 }
 
+void Worker::forgetKeychainEntry() {
+    if (m_config.keychain == nullptr) {
+        return;
+    }
+    if (auto removed = m_config.keychain->remove(keychainEntry()); !removed) {
+        qCWarning(log::lcSticker).noquote()
+            << "Saved STICKERs: the keychain entry could not be removed:"
+            << util::text(keychainFailureName(removed.error().failure));
+    }
+}
+
+Worker::Placed Worker::placeInKeychain(const crypto::Aes256Key& key) {
+    auto written = m_config.keychain->write(keychainEntry(), key);
+    if (!written) {
+        if (written.error().failure == KeychainFailure::NoBackend) {
+            return Placed::NoKeychain;
+        }
+        const Error error =
+            lock(std::format("the keychain refused the new master key ({}: {})",
+                             keychainFailureName(written.error().failure), written.error().detail));
+        qCWarning(log::lcSticker).noquote()
+            << "Saved STICKERs: no master key:" << util::text(error.detail);
+        return Placed::Failed;
+    }
+    auto readBack = m_config.keychain->read(keychainEntry());
+    if (!readBack || !readBack->equals(key)) {
+        forgetKeychainEntry();
+        const Error error = lock(std::format(
+            "the keychain entry could not be read back ({})",
+            readBack ? "different value" : keychainFailureName(readBack.error().failure)));
+        qCWarning(log::lcSticker).noquote()
+            << "Saved STICKERs: no master key:" << util::text(error.detail);
+        return Placed::Failed;
+    }
+    return Placed::Keychain;
+}
+
+std::optional<crypto::Aes256Key> Worker::keyForFile(crypto::Aes256Key fresh) {
+    // An existing key file is reused, never replaced (it may protect a database restored from a
+    // copy); an unreadable one stops the set-up.
+    if (QFile::exists(util::text(keyFile()))) {
+        auto existing = readKeyFile(keyFile());
+        if (!existing) {
+            m_lockError =
+                makeError(ErrorCode::StickerDbKeyUnavailable,
+                          "master.key exists but cannot be read: " + existing.error().detail);
+            return std::nullopt;
+        }
+        return std::move(*existing);
+    }
+    if (auto written = writeKeyFile(keyFile(), fresh); !written) {
+        m_lockError = makeError(ErrorCode::StickerDbKeyUnavailable,
+                                "master.key cannot be written: " + written.error().detail);
+        return std::nullopt;
+    }
+    return fresh;
+}
+
+Status Worker::recordMasterKey(sql::Transaction& tx, crypto::Aes256Key key,
+                               const std::string& source) {
+    auto check = makeCheckValue(key, m_databaseId);
+    Status done = check ? setMeta("key_source", source) : Status(std::unexpected(check.error()));
+    if (done) {
+        done = setMeta("key_check", *check);
+    }
+    if (done) {
+        done = tx.commit();
+    }
+    if (!done) {
+        if (source == "keychain") {
+            forgetKeychainEntry();
+        }
+        return done;
+    }
+    qCInfo(log::lcSticker).noquote()
+        << "Saved STICKERs: master key created in the" << util::text(source);
+    m_master = std::move(key);
+    m_lockError.reset();
+    return {};
+}
+
 Status Worker::setUpMasterKey() {
     auto tx = sql::Transaction::begin(db());
     if (!tx) {
@@ -409,71 +509,18 @@ Status Worker::setUpMasterKey() {
         return tx->commit();
     }
     crypto::Aes256Key key = crypto::Aes256Key::random();
-    std::string sourceName;
-    bool useFile = m_config.keychain == nullptr;
-    if (!useFile) {
-        auto written = m_config.keychain->write(keychainEntry(), key);
-        if (written) {
-            auto readBack = m_config.keychain->read(keychainEntry());
-            if (!readBack || !readBack->equals(key)) {
-                (void)m_config.keychain->remove(keychainEntry());
-                const Error error = lock(std::format(
-                    "the keychain entry could not be read back ({})",
-                    readBack ? "different value" : keychainFailureName(readBack.error().failure)));
-                qCWarning(log::lcSticker).noquote()
-                    << "Saved STICKERs: no master key:" << util::text(error.detail);
-                return tx->commit();
-            }
-            sourceName = "keychain";
-        } else if (written.error().failure == KeychainFailure::NoBackend) {
-            useFile = true;
-        } else {
-            const Error error = lock(std::format("the keychain refused the new master key ({}: {})",
-                                                 keychainFailureName(written.error().failure),
-                                                 written.error().detail));
-            qCWarning(log::lcSticker).noquote()
-                << "Saved STICKERs: no master key:" << util::text(error.detail);
-            return tx->commit();
-        }
+    const Placed placed = m_config.keychain == nullptr ? Placed::NoKeychain : placeInKeychain(key);
+    if (placed == Placed::Failed) {
+        return tx->commit();
     }
-    if (useFile) {
-        // An existing key file is reused, never replaced (it may protect a database restored from
-        // a copy); an unreadable one stops the set-up.
-        if (QFile::exists(util::text(keyFile()))) {
-            auto existing = readKeyFile(keyFile());
-            if (!existing) {
-                const Error error =
-                    lock("master.key exists but cannot be read: " + existing.error().detail);
-                return tx->commit();
-            }
-            key = std::move(*existing);
-        } else if (auto written = writeKeyFile(keyFile(), key); !written) {
-            const Error error = lock("master.key cannot be written: " + written.error().detail);
-            return tx->commit();
-        }
-        sourceName = "file";
+    if (placed == Placed::Keychain) {
+        return recordMasterKey(*tx, std::move(key), "keychain");
     }
-    auto check = makeCheckValue(key, m_databaseId);
-    if (!check) {
-        return std::unexpected(std::move(check).error());
+    auto fileKey = keyForFile(std::move(key));
+    if (!fileKey) {
+        return tx->commit();
     }
-    if (auto done = setMeta("key_source", sourceName); !done) {
-        return done;
-    }
-    if (auto done = setMeta("key_check", *check); !done) {
-        return done;
-    }
-    if (auto committed = tx->commit(); !committed) {
-        if (sourceName == "keychain") {
-            (void)m_config.keychain->remove(keychainEntry());
-        }
-        return committed;
-    }
-    qCInfo(log::lcSticker).noquote()
-        << "Saved STICKERs: master key created in the" << util::text(sourceName);
-    m_master = std::move(key);
-    m_lockError.reset();
-    return {};
+    return recordMasterKey(*tx, std::move(*fileKey), "file");
 }
 
 Result<const crypto::Aes256Key*> Worker::masterKey() {
@@ -552,6 +599,71 @@ Status Worker::unlockKeys() {
     return {};
 }
 
+Status Worker::writeNewKeychainKey(const crypto::Aes256Key& key) {
+    const auto failed = [this](std::string_view what, const KeychainError& error) {
+        forgetKeychainEntry();
+        return std::unexpected(makeError(
+            ErrorCode::StickerDbKeyUnavailable,
+            std::format("{} ({}: {})", what, keychainFailureName(error.failure), error.detail)));
+    };
+    if (auto written = m_config.keychain->write(keychainEntry(), key); !written) {
+        return failed("keychain write", written.error());
+    }
+    auto readBack = m_config.keychain->read(keychainEntry());
+    if (!readBack) {
+        return failed("keychain read back", readBack.error());
+    }
+    if (!readBack->equals(key)) {
+        return failed("keychain read back", KeychainError{.failure = KeychainFailure::Other,
+                                                          .detail = "different value"});
+    }
+    return {};
+}
+
+Status Worker::reencryptAll(const crypto::Aes256Key& from, const crypto::Aes256Key& to) {
+    auto rows = sql::run(db(), QStringLiteral("SELECT serial, secret_key, previous_secret_key, "
+                                              "vendor_key FROM sticker WHERE secret_key IS NOT "
+                                              "NULL OR previous_secret_key IS NOT NULL OR "
+                                              "vendor_key IS NOT NULL"));
+    if (!rows) {
+        return std::unexpected(std::move(rows).error());
+    }
+    struct Stored {
+        std::uint32_t serial = 0;
+        std::string_view column;
+        std::vector<std::byte> value;
+    };
+    constexpr std::array<std::string_view, 3> columns{colSecret, colPrevious, colVendor};
+    std::vector<Stored> stored;
+    while (rows->next()) {
+        const auto serial = static_cast<std::uint32_t>(rows->value(0).toLongLong());
+        for (std::size_t i = 0; i < columns.size(); ++i) {
+            if (auto value = fromBlob(rows->value(static_cast<int>(i + 1)))) {
+                stored.push_back(
+                    Stored{.serial = serial, .column = columns.at(i), .value = std::move(*value)});
+            }
+        }
+    }
+    for (const Stored& item : stored) {
+        auto plain = openKey(from, m_databaseId, item.serial, item.column, item.value);
+        if (!plain) {
+            return std::unexpected(std::move(plain).error());
+        }
+        auto sealed = sealKey(to, m_databaseId, item.serial, item.column, *plain);
+        if (!sealed) {
+            return std::unexpected(std::move(sealed).error());
+        }
+        auto updated = sql::run(db(),
+                                QStringLiteral("UPDATE sticker SET %1 = ? WHERE serial = ?")
+                                    .arg(util::text(item.column)),
+                                {toBlob(*sealed), static_cast<qlonglong>(item.serial)});
+        if (!updated) {
+            return std::unexpected(std::move(updated).error());
+        }
+    }
+    return {};
+}
+
 Status Worker::protectWithKeychain() {
     auto source = meta("key_source");
     if (!source) {
@@ -576,80 +688,15 @@ Status Worker::protectWithKeychain() {
         return std::unexpected(std::move(tx).error());
     }
     crypto::Aes256Key newKey = crypto::Aes256Key::random();
-    const auto keychainFailed = [this](const std::string& what, const KeychainError& error) {
-        (void)m_config.keychain->remove(keychainEntry());
-        return makeError(
-            ErrorCode::StickerDbKeyUnavailable,
-            std::format("{} ({}: {})", what, keychainFailureName(error.failure), error.detail));
-    };
-    if (auto written = m_config.keychain->write(keychainEntry(), newKey); !written) {
-        return std::unexpected(keychainFailed("keychain write", written.error()));
+    if (auto done = writeNewKeychainKey(newKey); !done) {
+        return done;
     }
-    auto readBack = m_config.keychain->read(keychainEntry());
-    if (!readBack) {
-        return std::unexpected(keychainFailed("keychain read back", readBack.error()));
-    }
-    if (!readBack->equals(newKey)) {
-        return std::unexpected(
-            keychainFailed("keychain read back", {KeychainFailure::Other, "different value"}));
-    }
-    // Re-encrypt every stored key in this transaction.
-    auto rows = sql::run(db(), QStringLiteral("SELECT serial, secret_key, previous_secret_key, "
-                                              "vendor_key FROM sticker WHERE secret_key IS NOT "
-                                              "NULL OR previous_secret_key IS NOT NULL OR "
-                                              "vendor_key IS NOT NULL"));
-    if (!rows) {
-        (void)m_config.keychain->remove(keychainEntry());
-        return std::unexpected(std::move(rows).error());
-    }
-    struct Stored {
-        std::uint32_t serial = 0;
-        std::array<std::optional<std::vector<std::byte>>, 3> values;
-    };
-    std::vector<Stored> stored;
-    while (rows->next()) {
-        Stored row;
-        row.serial = static_cast<std::uint32_t>(rows->value(0).toLongLong());
-        for (std::size_t i = 0; i < row.values.size(); ++i) {
-            row.values.at(i) = fromBlob(rows->value(static_cast<int>(i + 1)));
-        }
-        stored.push_back(std::move(row));
-    }
-    constexpr std::array<std::string_view, 3> columns{colSecret, colPrevious, colVendor};
-    for (const Stored& row : stored) {
-        for (std::size_t i = 0; i < columns.size(); ++i) {
-            if (!row.values.at(i)) {
-                continue;
-            }
-            auto plain =
-                openKey(**oldKey, m_databaseId, row.serial, columns.at(i), *row.values.at(i));
-            if (!plain) {
-                (void)m_config.keychain->remove(keychainEntry());
-                return std::unexpected(std::move(plain).error());
-            }
-            auto sealed = sealKey(newKey, m_databaseId, row.serial, columns.at(i), *plain);
-            if (!sealed) {
-                (void)m_config.keychain->remove(keychainEntry());
-                return std::unexpected(std::move(sealed).error());
-            }
-            auto updated =
-                sql::run(db(),
-                         QStringLiteral("UPDATE sticker SET %1 = ? WHERE serial = ?")
-                             .arg(QString::fromUtf8(columns.at(i).data(),
-                                                    static_cast<qsizetype>(columns.at(i).size()))),
-                         {toBlob(*sealed), static_cast<qlonglong>(row.serial)});
-            if (!updated) {
-                (void)m_config.keychain->remove(keychainEntry());
-                return std::unexpected(std::move(updated).error());
-            }
-        }
-    }
+    // Every stored key is re-encrypted in this transaction.
     auto check = makeCheckValue(newKey, m_databaseId);
-    if (!check) {
-        (void)m_config.keychain->remove(keychainEntry());
-        return std::unexpected(std::move(check).error());
+    Status done = check ? reencryptAll(**oldKey, newKey) : Status(std::unexpected(check.error()));
+    if (done) {
+        done = setMeta("key_source", "keychain");
     }
-    Status done = setMeta("key_source", "keychain");
     if (done) {
         done = setMeta("key_check", *check);
     }
@@ -657,7 +704,7 @@ Status Worker::protectWithKeychain() {
         done = tx->commit();
     }
     if (!done) {
-        (void)m_config.keychain->remove(keychainEntry());
+        forgetKeychainEntry();
         return done;
     }
     m_master = std::move(newKey);
@@ -751,14 +798,16 @@ Result<DatabaseInfo> Worker::info() {
     if (!source) {
         return std::unexpected(std::move(source).error());
     }
-    if (source->has_value()) {
-        out.keySource = **source == "keychain" ? KeySource::Keychain
-                        : **source == "file"   ? KeySource::File
-                                               : KeySource::None;
+    if (source->has_value() && **source == "keychain") {
+        out.keySource = KeySource::Keychain;
+    } else if (source->has_value() && **source == "file") {
+        out.keySource = KeySource::File;
     }
-    out.keyAccess = m_master      ? KeyAccess::Unlocked
-                    : m_lockError ? KeyAccess::Locked
-                                  : KeyAccess::NotTried;
+    if (m_master) {
+        out.keyAccess = KeyAccess::Unlocked;
+    } else if (m_lockError) {
+        out.keyAccess = KeyAccess::Locked;
+    }
     auto exported = meta("last_export_with_keys");
     if (!exported) {
         return std::unexpected(std::move(exported).error());
@@ -840,11 +889,7 @@ Result<std::vector<StickerSummary>> Worker::select(const ListQuery& query,
         if (!rows.value(7).isNull()) {
             s.lastResultAt = fromMs(rows.value(7).toLongLong());
         }
-        const bool secret = rows.value(8).toBool();
-        const bool previous = rows.value(9).toBool();
-        s.keyState = previous ? KeyState::KeyChangeNotFinished
-                     : secret ? KeyState::KeySaved
-                              : KeyState::NoKey;
+        s.keyState = keyStateOf(rows.value(8).toBool(), rows.value(9).toBool());
         s.hasVendorKey = rows.value(10).toBool();
         index.emplace(s.serial, out.size());
         out.push_back(std::move(s));
@@ -1075,46 +1120,17 @@ Status Worker::pruneLog(std::uint32_t serial) {
     for (const LogEntry& entry : *entries) {
         jsons.push_back(entry.changesJson);
     }
-    const auto deleteUpTo = [&](std::int64_t lastId) -> Status {
-        auto done = sql::run(db(), QStringLiteral("DELETE FROM log WHERE serial = ? AND id <= ?"),
-                             {static_cast<qlonglong>(serial), static_cast<qlonglong>(lastId)});
-        if (!done) {
-            return std::unexpected(std::move(done).error());
-        }
-        return {};
-    };
     if (keepFrom == count) {
-        // Everything aged out: the configuration is kept as one base entry at the time of the
-        // last entry (the Manager's pruneLog).
-        const LogEntry last = entries->back();
-        const changelog::Settings all = changelog::accumulate(jsons);
-        if (auto done = deleteUpTo(last.id); !done) {
-            return done;
-        }
-        if (all.empty()) {
-            return {};
-        }
-        const std::string json = changelog::toJson(all);
-        if (json.size() > maxChangesJsonSize) {
-            return {};
-        }
-        auto inserted =
-            sql::run(db(),
-                     QStringLiteral("INSERT INTO log (serial, at, kind, base, "
-                                    "changes_json, fw, config_version) VALUES "
-                                    "(?, ?, ?, 1, ?, ?, ?)"),
-                     {static_cast<qlonglong>(serial), toMs(last.at), util::text(last.kind),
-                      util::text(json), util::text(last.firmware), toVariant(last.configVersion)});
-        if (!inserted) {
-            return std::unexpected(std::move(inserted).error());
-        }
-        return {};
+        return rebaseWholeLog(serial, *entries, jsons);
     }
     // The oldest surviving entry becomes the base: the settings accumulated up to it.
     const LogEntry& first = (*entries)[keepFrom];
     const changelog::Settings upTo = changelog::accumulate(std::span(jsons).first(keepFrom + 1));
-    if (auto done = deleteUpTo((*entries)[keepFrom - 1].id); !done) {
-        return done;
+    auto deleted = sql::run(
+        db(), QStringLiteral("DELETE FROM log WHERE serial = ? AND id <= ?"),
+        {static_cast<qlonglong>(serial), static_cast<qlonglong>((*entries)[keepFrom - 1].id)});
+    if (!deleted) {
+        return std::unexpected(std::move(deleted).error());
     }
     if (!upTo.empty()) {
         const std::string json = changelog::toJson(upTo);
@@ -1126,6 +1142,33 @@ Status Worker::pruneLog(std::uint32_t serial) {
                 return std::unexpected(std::move(updated).error());
             }
         }
+    }
+    return {};
+}
+
+Status Worker::rebaseWholeLog(std::uint32_t serial, const std::vector<LogEntry>& entries,
+                              const std::vector<std::string>& jsons) {
+    // The configuration is kept as one base entry at the time of the last entry (the Manager's
+    // pruneLog).
+    const LogEntry& last = entries.back();
+    const changelog::Settings all = changelog::accumulate(jsons);
+    auto deleted = sql::run(db(), QStringLiteral("DELETE FROM log WHERE serial = ? AND id <= ?"),
+                            {static_cast<qlonglong>(serial), static_cast<qlonglong>(last.id)});
+    if (!deleted) {
+        return std::unexpected(std::move(deleted).error());
+    }
+    const std::string json = changelog::toJson(all);
+    if (all.empty() || json.size() > maxChangesJsonSize) {
+        return {};
+    }
+    auto inserted =
+        sql::run(db(),
+                 QStringLiteral("INSERT INTO log (serial, at, kind, base, changes_json, "
+                                "fw, config_version) VALUES (?, ?, ?, 1, ?, ?, ?)"),
+                 {static_cast<qlonglong>(serial), toMs(last.at), util::text(last.kind),
+                  util::text(json), util::text(last.firmware), toVariant(last.configVersion)});
+    if (!inserted) {
+        return std::unexpected(std::move(inserted).error());
     }
     return {};
 }

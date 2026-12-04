@@ -65,14 +65,17 @@ std::expected<crypto::Aes256Key, KeychainError> FakeKeychainStore::read(std::str
     const std::scoped_lock lock(m_mutex);
     ++m_reads;
     if (!m_available) {
-        return std::unexpected(KeychainError{KeychainFailure::NoBackend, "fake: unavailable"});
+        return std::unexpected(
+            KeychainError{.failure = KeychainFailure::NoBackend, .detail = "fake: unavailable"});
     }
     if (m_readFailure) {
-        return std::unexpected(KeychainError{*m_readFailure, "fake: read failure"});
+        return std::unexpected(
+            KeychainError{.failure = *m_readFailure, .detail = "fake: read failure"});
     }
     const auto it = m_entries.find(key);
     if (it == m_entries.end()) {
-        return std::unexpected(KeychainError{KeychainFailure::NotFound, "fake: no entry"});
+        return std::unexpected(
+            KeychainError{.failure = KeychainFailure::NotFound, .detail = "fake: no entry"});
     }
     return it->second.clone();
 }
@@ -82,12 +85,13 @@ std::expected<void, KeychainError> FakeKeychainStore::write(std::string_view key
     const std::scoped_lock lock(m_mutex);
     ++m_writes;
     if (!m_available) {
-        return std::unexpected(KeychainError{KeychainFailure::NoBackend, "fake: unavailable"});
+        return std::unexpected(
+            KeychainError{.failure = KeychainFailure::NoBackend, .detail = "fake: unavailable"});
     }
     if (m_nextWriteFailure) {
         const KeychainFailure failure = *m_nextWriteFailure;
         m_nextWriteFailure.reset();
-        return std::unexpected(KeychainError{failure, "fake: write failure"});
+        return std::unexpected(KeychainError{.failure = failure, .detail = "fake: write failure"});
     }
     m_entries.insert_or_assign(std::string(key), value.clone());
     return {};
@@ -96,7 +100,8 @@ std::expected<void, KeychainError> FakeKeychainStore::write(std::string_view key
 std::expected<void, KeychainError> FakeKeychainStore::remove(std::string_view key) {
     const std::scoped_lock lock(m_mutex);
     if (!m_available) {
-        return std::unexpected(KeychainError{KeychainFailure::NoBackend, "fake: unavailable"});
+        return std::unexpected(
+            KeychainError{.failure = KeychainFailure::NoBackend, .detail = "fake: unavailable"});
     }
     if (const auto it = m_entries.find(key); it != m_entries.end()) {
         m_entries.erase(it);

@@ -6,24 +6,31 @@
 
 #include "hwio/core/error.h"
 #include "hwio/crypto/secret_key.h"
+#include "hwio/sticker/key_store.h"
+#include "hwio/stickerdb/keychain.h"
 #include "hwio/stickerdb/sticker_database.h"
 #include "hwio/stickerdb/types.h"
 #include "test_support.h"
 
+#include <QByteArray>
 #include <QProcess>
 #include <QString>
 #include <QStringList>
 #include <QVariant>
+#include <QtTypes>
 
 #include <gtest/gtest.h>
 
+#include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <future>
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #ifndef HWIO_STICKERDB_CHILD
@@ -37,7 +44,9 @@ namespace fs = std::filesystem;
 
 class KeysTest : public DatabaseTest {
 protected:
-    std::string entry(StickerDatabase& db) { return "sticker-db/" + get(db.info())->databaseId; }
+    static std::string entry(StickerDatabase& db) {
+        return "sticker-db/" + get(db.info())->databaseId;
+    }
 
     static void saveKeys(StickerDatabase& db, std::uint32_t serial, std::string_view secret,
                          std::optional<std::string_view> vendor = std::nullopt) {
@@ -48,12 +57,6 @@ protected:
         auto saved = get(db.setKeys(serial, keyOf(secret), std::move(vendorKey)));
         ASSERT_TRUE(saved) << saved.error().detail;
     }
-
-    static std::optional<sticker::DeviceKeys> keysOf(StickerDatabase& db, std::uint32_t serial) {
-        auto keys = get(db.findKeys(serial));
-        EXPECT_TRUE(keys) << (keys ? "" : keys.error().detail);
-        return keys ? std::move(*keys) : std::nullopt;
-    }
 };
 
 TEST_F(KeysTest, NewDatabaseKeepsTheMasterKeyInTheKeychain) {
@@ -61,42 +64,43 @@ TEST_F(KeysTest, NewDatabaseKeepsTheMasterKeyInTheKeychain) {
     const auto info = get(db->info()).value();
     EXPECT_EQ(info.keySource, KeySource::Keychain);
     EXPECT_EQ(info.keyAccess, KeyAccess::Unlocked);
-    EXPECT_TRUE(store->contains(entry(*db)));
-    EXPECT_EQ(store->size(), 1U);
+    EXPECT_TRUE(store().contains(entry(*db)));
+    EXPECT_EQ(store().size(), 1U);
     EXPECT_FALSE(fs::exists(StickerDatabase::keyFile(dir())));
     saveKeys(*db, 1, keyA, keyB);
     const auto keys = keysOf(*db, 1);
-    ASSERT_TRUE(keys);
-    EXPECT_EQ(hexOf(keys->secretKey), keyA);
-    EXPECT_EQ(hexOf(keys->vendorKey), keyB);
-    EXPECT_FALSE(keys->previousSecretKey);
+    EXPECT_EQ(hexOf(keys.secretKey), keyA);
+    EXPECT_EQ(hexOf(keys.vendorKey), keyB);
+    EXPECT_FALSE(keys.previousSecretKey);
     // The key never lands in the file as text.
-    EXPECT_EQ(readFile(file()).indexOf(QByteArray::fromHex(QByteArray(keyA.data()))), -1);
+    EXPECT_EQ(readFile(file()).indexOf(QByteArray::fromHex(
+                  QByteArray(keyA.data(), static_cast<qsizetype>(keyA.size())))),
+              -1);
 }
 
 TEST_F(KeysTest, ReopenReadsTheKeychainOnlyWhenAKeyIsNeeded) {
     {
         auto db = openOk();
         saveKeys(*db, 1, keyA);
-        HWIO_ASSERT_OK(get(db->add(newSticker(2))));
+        ASSERT_TRUE(isOk(get(db->add(newSticker(2)))));
     }
-    const std::size_t readsBefore = store->reads();
+    const std::size_t readsBefore = store().reads();
     auto db = openOk();
-    HWIO_ASSERT_OK(get(db->list()));
+    ASSERT_TRUE(isOk(get(db->list())));
     EXPECT_EQ(get(db->info())->keyAccess, KeyAccess::NotTried);
-    EXPECT_EQ(store->reads(), readsBefore);
+    EXPECT_EQ(store().reads(), readsBefore);
     // A row without keys needs no master key.
-    EXPECT_TRUE(keysOf(*db, 2));
-    EXPECT_EQ(store->reads(), readsBefore);
-    EXPECT_EQ(hexOf(keysOf(*db, 1)->secretKey), keyA);
-    EXPECT_EQ(store->reads(), readsBefore + 1);
+    EXPECT_EQ(keysOf(*db, 2).serial, 2U);
+    EXPECT_EQ(store().reads(), readsBefore);
+    EXPECT_EQ(hexOf(keysOf(*db, 1).secretKey), keyA);
+    EXPECT_EQ(store().reads(), readsBefore + 1);
 }
 
 TEST_F(KeysTest, NoKeychainAtCreationUsesAnOwnerOnlyKeyFile) {
     for (const bool noBackend : {false, true}) {
         SCOPED_TRACE(noBackend ? "keychain without backend" : "no keychain object");
         fs::remove_all(dir());
-        store->setAvailable(!noBackend);
+        store().setAvailable(!noBackend);
         auto db = openOk(noBackend ? Keychain::Fake : Keychain::None);
         ASSERT_TRUE(db);
         EXPECT_EQ(get(db->info())->keySource, KeySource::File);
@@ -106,11 +110,11 @@ TEST_F(KeysTest, NoKeychainAtCreationUsesAnOwnerOnlyKeyFile) {
         EXPECT_EQ(fs::status(keyFile).permissions() & fs::perms::all,
                   fs::perms::owner_read | fs::perms::owner_write);
 #endif
-        EXPECT_EQ(store->size(), 0U);
+        EXPECT_EQ(store().size(), 0U);
         saveKeys(*db, 1, keyA);
         db.reset();
         auto reopened = openOk(Keychain::None);
-        EXPECT_EQ(hexOf(keysOf(*reopened, 1)->secretKey), keyA);
+        EXPECT_EQ(hexOf(keysOf(*reopened, 1).secretKey), keyA);
     }
 }
 
@@ -118,16 +122,16 @@ TEST_F(KeysTest, KeychainUnavailableForAnExistingDatabaseNeverCreatesASecondKey)
     {
         auto db = openOk();
         saveKeys(*db, 1, keyA);
-        HWIO_ASSERT_OK(get(db->add(newSticker(2, "plain"))));
+        ASSERT_TRUE(isOk(get(db->add(newSticker(2, "plain")))));
     }
-    const std::size_t writesBefore = store->writes();
-    store->setAvailable(false); // e.g. an SSH session
+    const std::size_t writesBefore = store().writes();
+    store().setAvailable(false); // e.g. an SSH session
     auto db = openOk();
     // Keyless functions work.
     EXPECT_EQ(get(db->list())->size(), 2U);
-    HWIO_EXPECT_OK(get(db->add(newSticker(3))));
-    HWIO_EXPECT_OK(get(db->rename(2, "renamed")));
-    EXPECT_TRUE(keysOf(*db, 2));
+    EXPECT_TRUE(isOk(get(db->add(newSticker(3)))));
+    EXPECT_TRUE(isOk(get(db->rename(2, "renamed"))));
+    EXPECT_EQ(keysOf(*db, 2).serial, 2U);
     // Keys do not.
     auto keys = get(db->findKeys(1));
     ASSERT_FALSE(keys);
@@ -136,12 +140,12 @@ TEST_F(KeysTest, KeychainUnavailableForAnExistingDatabaseNeverCreatesASecondKey)
               ErrorCode::StickerDbKeyUnavailable);
     EXPECT_EQ(get(db->info())->keyAccess, KeyAccess::Locked);
     EXPECT_EQ(get(db->info())->keySource, KeySource::Keychain);
-    EXPECT_EQ(store->writes(), writesBefore);
+    EXPECT_EQ(store().writes(), writesBefore);
     EXPECT_FALSE(fs::exists(StickerDatabase::keyFile(dir())));
     // The keychain comes back: unlockKeys() reads the same key.
-    store->setAvailable(true);
-    HWIO_ASSERT_OK(get(db->unlockKeys()));
-    EXPECT_EQ(hexOf(keysOf(*db, 1)->secretKey), keyA);
+    store().setAvailable(true);
+    ASSERT_TRUE(isOk(get(db->unlockKeys())));
+    EXPECT_EQ(hexOf(keysOf(*db, 1).secretKey), keyA);
 }
 
 TEST_F(KeysTest, DeletedOrWrongKeychainEntryLocksTheKeys) {
@@ -151,16 +155,16 @@ TEST_F(KeysTest, DeletedOrWrongKeychainEntryLocksTheKeys) {
         saveKeys(*db, 1, keyA);
         name = entry(*db);
     }
-    store->replaceWithRandom(name);
+    store().replaceWithRandom(name);
     {
         auto db = openOk();
         EXPECT_EQ(get(db->findKeys(1)).error().code, ErrorCode::StickerDbKeyUnavailable);
         EXPECT_NE(get(db->findKeys(1)).error().detail.find("check value"), std::string::npos);
     }
-    store->erase(name);
+    store().erase(name);
     auto db = openOk();
     EXPECT_EQ(get(db->findKeys(1)).error().code, ErrorCode::StickerDbKeyUnavailable);
-    EXPECT_EQ(store->size(), 0U); // no second key was created
+    EXPECT_EQ(store().size(), 0U); // no second key was created
     RawConnection raw(file());
     EXPECT_EQ(
         raw.value(QStringLiteral("SELECT value FROM meta WHERE key = 'key_source'")).toString(),
@@ -186,21 +190,21 @@ TEST_F(KeysTest, MissingKeyFileLocksTheKeysAndIsNotRecreated) {
     auto db = openOk(Keychain::None);
     EXPECT_EQ(get(db->findKeys(1)).error().code, ErrorCode::StickerDbKeyUnavailable);
     EXPECT_FALSE(fs::exists(StickerDatabase::keyFile(dir())));
-    EXPECT_EQ(store->size(), 0U);
+    EXPECT_EQ(store().size(), 0U);
 }
 
 TEST_F(KeysTest, KeychainRefusalAtCreationLeavesNoKeyUntilItWorks) {
-    store->failNextWrite(KeychainFailure::AccessDenied);
+    store().failNextWrite(KeychainFailure::AccessDenied);
     auto db = openOk();
     EXPECT_EQ(get(db->info())->keySource, KeySource::None);
     EXPECT_FALSE(fs::exists(StickerDatabase::keyFile(dir()))); // not a reason for the key file
-    HWIO_ASSERT_OK(get(db->add(newSticker(1))));
+    ASSERT_TRUE(isOk(get(db->add(newSticker(1)))));
     EXPECT_EQ(get(db->setKeys(1, keyOf(keyA), std::nullopt)).error().code,
               ErrorCode::StickerDbKeyUnavailable);
-    HWIO_ASSERT_OK(get(db->unlockKeys()));
+    ASSERT_TRUE(isOk(get(db->unlockKeys())));
     EXPECT_EQ(get(db->info())->keySource, KeySource::Keychain);
     saveKeys(*db, 1, keyA);
-    EXPECT_EQ(hexOf(keysOf(*db, 1)->secretKey), keyA);
+    EXPECT_EQ(hexOf(keysOf(*db, 1).secretKey), keyA);
 }
 
 TEST_F(KeysTest, TwoDatabasesCreatedAtOnceShareOneMasterKey) {
@@ -210,11 +214,11 @@ TEST_F(KeysTest, TwoDatabasesCreatedAtOnceShareOneMasterKey) {
     b = openOk();
     other.join();
     ASSERT_TRUE(a && b);
-    EXPECT_EQ(store->size(), 1U);
+    EXPECT_EQ(store().size(), 1U);
     saveKeys(*a, 1, keyA);
     saveKeys(*b, 2, keyB);
-    EXPECT_EQ(hexOf(keysOf(*a, 2)->secretKey), keyB);
-    EXPECT_EQ(hexOf(keysOf(*b, 1)->secretKey), keyA);
+    EXPECT_EQ(hexOf(keysOf(*a, 2).secretKey), keyB);
+    EXPECT_EQ(hexOf(keysOf(*b, 1).secretKey), keyA);
 }
 
 TEST_F(KeysTest, MoveFromKeyFileToKeychainReencryptsEverything) {
@@ -222,7 +226,7 @@ TEST_F(KeysTest, MoveFromKeyFileToKeychainReencryptsEverything) {
         auto db = openOk(Keychain::None);
         saveKeys(*db, 1, keyA, keyB);
         saveKeys(*db, 2, keyC);
-        HWIO_ASSERT_OK(get(db->stageNewSecret(2, keyOf(keyA))));
+        ASSERT_TRUE(isOk(get(db->stageNewSecret(2, keyOf(keyA)))));
     }
     QByteArray before;
     {
@@ -232,12 +236,12 @@ TEST_F(KeysTest, MoveFromKeyFileToKeychainReencryptsEverything) {
     }
     auto db = openOk();
     EXPECT_EQ(get(db->info())->keySource, KeySource::File);
-    HWIO_ASSERT_OK(get(db->protectWithKeychain()));
+    ASSERT_TRUE(isOk(get(db->protectWithKeychain())));
     EXPECT_EQ(get(db->info())->keySource, KeySource::Keychain);
     EXPECT_FALSE(fs::exists(StickerDatabase::keyFile(dir())));
-    EXPECT_TRUE(store->contains(entry(*db)));
-    EXPECT_EQ(hexOf(keysOf(*db, 1)->vendorKey), keyB);
-    EXPECT_EQ(hexOf(keysOf(*db, 2)->previousSecretKey), keyC);
+    EXPECT_TRUE(store().contains(entry(*db)));
+    EXPECT_EQ(hexOf(keysOf(*db, 1).vendorKey), keyB);
+    EXPECT_EQ(hexOf(keysOf(*db, 2).previousSecretKey), keyC);
     {
         RawConnection raw(file());
         EXPECT_NE(raw.value(QStringLiteral("SELECT secret_key FROM sticker WHERE serial = 1"))
@@ -246,7 +250,7 @@ TEST_F(KeysTest, MoveFromKeyFileToKeychainReencryptsEverything) {
     }
     db.reset();
     auto reopened = openOk();
-    EXPECT_EQ(hexOf(keysOf(*reopened, 1)->secretKey), keyA);
+    EXPECT_EQ(hexOf(keysOf(*reopened, 1).secretKey), keyA);
     EXPECT_EQ(get(reopened->protectWithKeychain()).error().code, ErrorCode::UsageInvalidArgument);
     reopened.reset();
     auto withoutKeychain = openOk(Keychain::None);
@@ -259,12 +263,12 @@ TEST_F(KeysTest, FailedMoveToKeychainChangesNothing) {
         saveKeys(*db, 1, keyA);
     }
     auto db = openOk();
-    store->failNextWrite(KeychainFailure::Timeout);
+    store().failNextWrite(KeychainFailure::Timeout);
     EXPECT_EQ(get(db->protectWithKeychain()).error().code, ErrorCode::StickerDbKeyUnavailable);
     EXPECT_EQ(get(db->info())->keySource, KeySource::File);
     EXPECT_TRUE(fs::exists(StickerDatabase::keyFile(dir())));
-    EXPECT_EQ(store->size(), 0U);
-    EXPECT_EQ(hexOf(keysOf(*db, 1)->secretKey), keyA);
+    EXPECT_EQ(store().size(), 0U);
+    EXPECT_EQ(hexOf(keysOf(*db, 1).secretKey), keyA);
 }
 
 TEST_F(KeysTest, CiphertextMovedToAnotherRowOrColumnDoesNotOpen) {
@@ -300,7 +304,7 @@ TEST_F(KeysTest, CiphertextMovedToAnotherDatabaseDoesNotOpen) {
     {
         auto other = open(Keychain::None, otherDir);
         ASSERT_TRUE(other);
-        HWIO_ASSERT_OK(get((*other)->add(newSticker(1))));
+        ASSERT_TRUE(isOk(get((*other)->add(newSticker(1)))));
     }
     QByteArray blob;
     {
@@ -324,25 +328,25 @@ TEST_F(KeysTest, StageCommitAndRollbackFollowAdr0344) {
     saveKeys(*db, 1, keyA);
     EXPECT_EQ(get(db->stageNewSecret(9, keyOf(keyB))).error().code,
               ErrorCode::StickerUnknownDevice);
-    HWIO_ASSERT_OK(get(db->stageNewSecret(1, keyOf(keyB))));
+    ASSERT_TRUE(isOk(get(db->stageNewSecret(1, keyOf(keyB)))));
     auto keys = keysOf(*db, 1);
-    EXPECT_EQ(hexOf(keys->secretKey), keyB);
-    EXPECT_EQ(hexOf(keys->previousSecretKey), keyA);
-    EXPECT_EQ(get(db->find(1))->value().keyState, KeyState::KeyChangeNotFinished);
+    EXPECT_EQ(hexOf(keys.secretKey), keyB);
+    EXPECT_EQ(hexOf(keys.previousSecretKey), keyA);
+    EXPECT_EQ(rowOf(*db, 1).keyState, KeyState::KeyChangeNotFinished);
     EXPECT_EQ(get(db->stageNewSecret(1, keyOf(keyC))).error().code,
               ErrorCode::UsageInvalidArgument);
-    HWIO_ASSERT_OK(get(db->rollbackNewSecret(1)));
+    ASSERT_TRUE(isOk(get(db->rollbackNewSecret(1))));
     keys = keysOf(*db, 1);
-    EXPECT_EQ(hexOf(keys->secretKey), keyA);
-    EXPECT_FALSE(keys->previousSecretKey);
-    HWIO_ASSERT_OK(get(db->rollbackNewSecret(1))); // nothing staged: no-op
-    HWIO_ASSERT_OK(get(db->stageNewSecret(1, keyOf(keyC))));
-    HWIO_ASSERT_OK(get(db->commitNewSecret(1)));
+    EXPECT_EQ(hexOf(keys.secretKey), keyA);
+    EXPECT_FALSE(keys.previousSecretKey);
+    ASSERT_TRUE(isOk(get(db->rollbackNewSecret(1)))); // nothing staged: no-op
+    ASSERT_TRUE(isOk(get(db->stageNewSecret(1, keyOf(keyC)))));
+    ASSERT_TRUE(isOk(get(db->commitNewSecret(1))));
     keys = keysOf(*db, 1);
-    EXPECT_EQ(hexOf(keys->secretKey), keyC);
-    EXPECT_FALSE(keys->previousSecretKey);
-    EXPECT_EQ(get(db->find(1))->value().keyState, KeyState::KeySaved);
-    HWIO_ASSERT_OK(get(db->commitNewSecret(1))); // no-op
+    EXPECT_EQ(hexOf(keys.secretKey), keyC);
+    EXPECT_FALSE(keys.previousSecretKey);
+    EXPECT_EQ(rowOf(*db, 1).keyState, KeyState::KeySaved);
+    ASSERT_TRUE(isOk(get(db->commitNewSecret(1)))); // no-op
     EXPECT_EQ(get(db->commitNewSecret(9)).error().code, ErrorCode::StickerUnknownDevice);
 }
 
@@ -351,21 +355,21 @@ TEST_F(KeysTest, StageWhileLockedOrBusySendsNothing) {
         auto db = openOk();
         saveKeys(*db, 1, keyA);
     }
-    store->setAvailable(false);
+    store().setAvailable(false);
     {
         auto db = openOk();
         EXPECT_EQ(get(db->stageNewSecret(1, keyOf(keyB))).error().code,
                   ErrorCode::StickerDbKeyUnavailable);
     }
-    store->setAvailable(true);
+    store().setAvailable(true);
     auto db = open(Keychain::Fake, {}, std::chrono::milliseconds(200));
     ASSERT_TRUE(db);
-    HWIO_ASSERT_OK(get((*db)->unlockKeys()));
+    ASSERT_TRUE(isOk(get((*db)->unlockKeys())));
     RawConnection raw(file());
     ASSERT_TRUE(raw.exec(QStringLiteral("BEGIN IMMEDIATE")));
     EXPECT_EQ(get((*db)->stageNewSecret(1, keyOf(keyB))).error().code, ErrorCode::StickerDbBusy);
     ASSERT_TRUE(raw.exec(QStringLiteral("ROLLBACK")));
-    EXPECT_EQ(hexOf(keysOf(**db, 1)->secretKey), keyA);
+    EXPECT_EQ(hexOf(keysOf(**db, 1).secretKey), keyA);
 }
 
 TEST_F(KeysTest, CrashBetweenStageAndCommitKeepsBothKeys) {
@@ -381,9 +385,8 @@ TEST_F(KeysTest, CrashBetweenStageAndCommitKeepsBothKeys) {
     ASSERT_EQ(child.exitCode(), 3) << child.readAllStandardError().toStdString();
     auto db = openOk(Keychain::None);
     const auto keys = keysOf(*db, 10);
-    ASSERT_TRUE(keys);
-    EXPECT_EQ(hexOf(keys->secretKey), keyB);
-    EXPECT_EQ(hexOf(keys->previousSecretKey), keyA);
+    EXPECT_EQ(hexOf(keys.secretKey), keyB);
+    EXPECT_EQ(hexOf(keys.previousSecretKey), keyA);
 }
 
 TEST_F(KeysTest, SetKeysRefusesAllZeroAndCountsChanges) {

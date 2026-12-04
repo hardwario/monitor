@@ -8,11 +8,13 @@
 
 #include "hwio/crypto/secret_key.h"
 #include "hwio/stickerdb/sticker_database.h"
+#include "hwio/stickerdb/types.h"
 
 #include <QCoreApplication>
 #include <QStandardPaths>
 #include <QString>
 #include <QStringList>
+#include <QtContainerFwd>
 
 #include <cstdint>
 #include <cstdio>

@@ -3,6 +3,7 @@
 // timeout, CRUD, tags, bounds, recordRead / recordResult, the change log and its retention.
 
 #include "hwio/core/error.h"
+#include "hwio/core/result.h"
 #include "hwio/sticker/config_schema.h"
 #include "hwio/sticker/proto/messages.h"
 #include "hwio/stickerdb/sticker_database.h"
@@ -24,8 +25,9 @@
 #include <cstdint>
 #include <filesystem>
 #include <future>
+#include <initializer_list>
 #include <string>
-#include <thread>
+#include <utility>
 #include <vector>
 
 #ifndef HWIO_STICKERDB_CHILD
@@ -44,7 +46,7 @@ configWith(std::initializer_list<std::pair<const char*, const char*>> values) {
     for (const auto& [key, text] : values) {
         const sticker::Setting* setting = sticker::findSetting(key);
         EXPECT_NE(setting, nullptr) << key;
-        if (setting == nullptr) {
+        if (setting == nullptr || !setting->group) {
             continue;
         }
         auto value = sticker::parseSettingValue(*setting, text);
@@ -68,7 +70,7 @@ sticker::proto::BasicInfo basic(std::uint32_t serial, std::uint32_t patch = 0) {
 TEST_F(DatabaseTest, CreatesFilesWithOwnerOnlyPermissionsAndWal) {
     auto db = openOk();
     ASSERT_TRUE(db);
-    HWIO_ASSERT_OK(get(db->add(newSticker(1, "A"))));
+    ASSERT_TRUE(isOk(get(db->add(newSticker(1, "A")))));
     EXPECT_TRUE(fs::exists(file()));
 #ifndef _WIN32
     const auto mode = [](const fs::path& p) {
@@ -97,15 +99,14 @@ TEST_F(DatabaseTest, ReopenKeepsDatabaseIdAndRows) {
     std::string id;
     {
         auto db = openOk();
-        HWIO_ASSERT_OK(get(db->add(newSticker(7, "Kitchen", {"b", "A"}))));
+        ASSERT_TRUE(isOk(get(db->add(newSticker(7, "Kitchen", {"b", "A"})))));
         id = get(db->info())->databaseId;
     }
     auto db = openOk();
     EXPECT_EQ(get(db->info())->databaseId, id);
-    auto found = get(db->find(7));
-    ASSERT_TRUE(found && *found);
-    EXPECT_EQ((*found)->name, "Kitchen");
-    EXPECT_EQ((*found)->tags, (std::vector<std::string>{"A", "b"}));
+    const StickerSummary found = rowOf(*db, 7);
+    EXPECT_EQ(found.name, "Kitchen");
+    EXPECT_EQ(found.tags, (std::vector<std::string>{"A", "b"}));
 }
 
 TEST_F(DatabaseTest, DamagedFileIsReportedAndNeverOverwritten) {
@@ -121,7 +122,7 @@ TEST_F(DatabaseTest, DamagedFileIsReportedAndNeverOverwritten) {
     ASSERT_FALSE(db);
     EXPECT_EQ(db.error().code, ErrorCode::StickerDbUnavailable);
     EXPECT_EQ(readFile(file()), garbage);
-    EXPECT_EQ(store->size(), 0U);
+    EXPECT_EQ(store().size(), 0U);
 }
 
 TEST_F(DatabaseTest, NewerSchemaIsRefusedWithUpdateAdvice) {
@@ -171,7 +172,7 @@ TEST_F(DatabaseTest, TwoProcessesWriteTheSameFile) {
     ASSERT_TRUE(child.waitForStarted(10000));
     auto db = openOk(Keychain::None);
     for (std::uint32_t i = 1; i <= 200; ++i) {
-        HWIO_ASSERT_OK(get(db->add(newSticker(i)))) << i;
+        ASSERT_TRUE(isOk(get(db->add(newSticker(i)))) << i);
     }
     ASSERT_TRUE(child.waitForFinished(60000));
     EXPECT_EQ(child.exitCode(), 0) << child.readAllStandardError().toStdString();
@@ -190,21 +191,21 @@ TEST_F(DatabaseTest, WriteWaitsForTheBusyTimeoutThenReportsBusy) {
     EXPECT_EQ(added.error().code, ErrorCode::StickerDbBusy);
     EXPECT_GE(waited, milliseconds(250));
     // Reading still works while another process writes (WAL).
-    HWIO_EXPECT_OK(get((*db)->list()));
+    EXPECT_TRUE(isOk(get((*db)->list())));
     ASSERT_TRUE(raw.exec(QStringLiteral("ROLLBACK")));
-    HWIO_EXPECT_OK(get((*db)->add(newSticker(5))));
+    EXPECT_TRUE(isOk(get((*db)->add(newSticker(5)))));
 }
 
 TEST_F(DatabaseTest, CrudAndErrors) {
     auto db = openOk();
-    HWIO_EXPECT_OK(get(db->add(newSticker(10, "  Front door  "))));
-    EXPECT_EQ(get(db->find(10))->value().name, "Front door");
+    EXPECT_TRUE(isOk(get(db->add(newSticker(10, "  Front door  ")))));
+    EXPECT_EQ(rowOf(*db, 10).name, "Front door");
     auto dup = get(db->add(newSticker(10)));
     ASSERT_FALSE(dup);
     EXPECT_EQ(dup.error().code, ErrorCode::UsageInvalidArgument);
     EXPECT_EQ(get(db->add(newSticker(0))).error().code, ErrorCode::UsageInvalidArgument);
-    HWIO_EXPECT_OK(get(db->rename(10, "Back door")));
-    EXPECT_EQ(get(db->find(10))->value().name, "Back door");
+    EXPECT_TRUE(isOk(get(db->rename(10, "Back door"))));
+    EXPECT_EQ(rowOf(*db, 10).name, "Back door");
     EXPECT_EQ(get(db->rename(11, "x")).error().code, ErrorCode::StickerUnknownDevice);
     EXPECT_EQ(get(db->rename(10, std::string(300, 'n'))).error().code,
               ErrorCode::UsageInvalidArgument);
@@ -215,25 +216,26 @@ TEST_F(DatabaseTest, CrudAndErrors) {
 
 TEST_F(DatabaseTest, TagsAreNormalisedAndBounded) {
     auto db = openOk();
-    HWIO_ASSERT_OK(get(db->add(newSticker(1))));
-    HWIO_ASSERT_OK(get(db->setTags(1, {"b;A;a; ;c", std::string(40, 'z'), "\x01x"})));
-    EXPECT_EQ(get(db->find(1))->value().tags,
+    ASSERT_TRUE(isOk(get(db->add(newSticker(1)))));
+    ASSERT_TRUE(isOk(get(db->setTags(1, {"b;A;a; ;c", std::string(40, 'z'), "\x01x"}))));
+    EXPECT_EQ(rowOf(*db, 1).tags,
               (std::vector<std::string>{"A", "b", "c", "x", std::string(32, 'z')}));
     std::vector<std::string> many;
+    many.reserve(33);
     for (int i = 0; i < 33; ++i) {
         many.push_back("t" + std::to_string(i));
     }
     EXPECT_EQ(get(db->setTags(1, many)).error().code, ErrorCode::UsageInvalidArgument);
     many.pop_back();
-    HWIO_EXPECT_OK(get(db->setTags(1, many)));
+    EXPECT_TRUE(isOk(get(db->setTags(1, many))));
     EXPECT_EQ(get(db->setTags(2, {"x"})).error().code, ErrorCode::StickerUnknownDevice);
 }
 
 TEST_F(DatabaseTest, ListSearchesNameSerialAndTag) {
     auto db = openOk();
-    HWIO_ASSERT_OK(get(db->add(newSticker(123, "Kitchen", {"floor1"}))));
-    HWIO_ASSERT_OK(get(db->add(newSticker(456, "Garage", {"Outside"}))));
-    HWIO_ASSERT_OK(get(db->add(newSticker(789, "100%_done"))));
+    ASSERT_TRUE(isOk(get(db->add(newSticker(123, "Kitchen", {"floor1"})))));
+    ASSERT_TRUE(isOk(get(db->add(newSticker(456, "Garage", {"Outside"})))));
+    ASSERT_TRUE(isOk(get(db->add(newSticker(789, "100%_done")))));
     EXPECT_EQ(get(db->list(textQuery("kitch")))->size(), 1U);
     EXPECT_EQ(get(db->list(textQuery("45")))->front().serial, 456U);
     EXPECT_EQ(get(db->list(textQuery("outs")))->front().serial, 456U);
@@ -261,37 +263,37 @@ TEST_F(DatabaseTest, DatabaseIsBoundedTo100000Stickers) {
     EXPECT_EQ(get(db->recordRead(200001, basic(200001), {})).error().code,
               ErrorCode::UsageInvalidArgument);
     // An existing row is still updated.
-    HWIO_EXPECT_OK(get(db->recordRead(5, basic(5), {})));
+    EXPECT_TRUE(isOk(get(db->recordRead(5, basic(5), {}))));
 }
 
 TEST_F(DatabaseTest, RecordReadCreatesRowAndSetsFacts) {
     auto db = openOk();
-    HWIO_ASSERT_OK(get(db->recordRead(42, basic(42, 3), {})));
-    auto row = get(db->find(42))->value();
+    ASSERT_TRUE(isOk(get(db->recordRead(42, basic(42, 3), {}))));
+    auto row = rowOf(*db, 42);
     EXPECT_EQ(row.firmware, "2.0.3");
     EXPECT_EQ(row.configVersion, 2U);
     ASSERT_TRUE(row.firstSeen && row.lastSeen);
-    const TimePoint first = *row.firstSeen;
+    const TimePoint first = row.firstSeen.value_or(TimePoint{});
     EXPECT_EQ(row.keyState, KeyState::NoKey);
     advance(milliseconds(5000));
-    HWIO_ASSERT_OK(get(db->recordRead(42, basic(42, 3), {})));
-    row = get(db->find(42))->value();
-    EXPECT_EQ(*row.firstSeen, first);
-    EXPECT_EQ(*row.lastSeen - first, milliseconds(5000));
-    HWIO_ASSERT_OK(get(db->recordResult(42, "written", {})));
-    EXPECT_EQ(get(db->find(42))->value().lastResult, "written");
+    ASSERT_TRUE(isOk(get(db->recordRead(42, basic(42, 3), {}))));
+    row = rowOf(*db, 42);
+    EXPECT_EQ(row.firstSeen, first);
+    EXPECT_EQ(row.lastSeen.value_or(TimePoint{}) - first, milliseconds(5000));
+    ASSERT_TRUE(isOk(get(db->recordResult(42, "written", {}))));
+    EXPECT_EQ(rowOf(*db, 42).lastResult, "written");
     EXPECT_EQ(get(db->recordResult(42, "Bad Id", {})).error().code,
               ErrorCode::UsageInvalidArgument);
     // D23: a result of an unknown STICKER saves it (without a key).
-    HWIO_ASSERT_OK(get(db->recordResult(43, "sticker.unknown_device", {})));
+    ASSERT_TRUE(isOk(get(db->recordResult(43, "sticker.unknown_device", {}))));
     EXPECT_TRUE(get(db->find(43))->has_value());
 }
 
 TEST_F(DatabaseTest, ChangeLogBaseThenDiffsAndNothingForUnchangedReads) {
     auto db = openOk();
     const auto config = configWith({{"lrw_region", "EU868"}, {"interval_report", "900"}});
-    HWIO_ASSERT_OK(get(db->recordRead(1, basic(1), config)));
-    HWIO_ASSERT_OK(get(db->recordRead(1, basic(1), config))); // unchanged: no entry
+    ASSERT_TRUE(isOk(get(db->recordRead(1, basic(1), config))));
+    ASSERT_TRUE(isOk(get(db->recordRead(1, basic(1), config)))); // unchanged: no entry
     auto log = get(db->changeLog(1)).value();
     ASSERT_EQ(log.size(), 1U);
     EXPECT_TRUE(log[0].base);
@@ -300,21 +302,21 @@ TEST_F(DatabaseTest, ChangeLogBaseThenDiffsAndNothingForUnchangedReads) {
     EXPECT_NE(log[0].changesJson.find("\"lorawan.lrw_region\":\"EU868\""), std::string::npos);
     EXPECT_NE(log[0].changesJson.find("interval_report"), std::string::npos);
 
-    HWIO_ASSERT_OK(get(db->recordRead(1, basic(1), configWith({{"interval_report", "600"}}))));
+    ASSERT_TRUE(isOk(get(db->recordRead(1, basic(1), configWith({{"interval_report", "600"}})))));
     log = get(db->changeLog(1)).value();
     ASSERT_EQ(log.size(), 2U);
     EXPECT_FALSE(log[1].base);
     EXPECT_EQ(log[1].changesJson, "{\"application.interval_report\":\"600\"}");
 
     // A firmware change alone is an identity entry.
-    HWIO_ASSERT_OK(get(db->recordRead(1, basic(1, 1), {})));
+    ASSERT_TRUE(isOk(get(db->recordRead(1, basic(1, 1), {}))));
     log = get(db->changeLog(1)).value();
     ASSERT_EQ(log.size(), 3U);
     EXPECT_EQ(log[2].changesJson, "{}");
     EXPECT_EQ(log[2].firmware, "2.0.1");
 
     // A batch write is logged as "write".
-    HWIO_ASSERT_OK(get(db->recordResult(1, "written", configWith({{"lrw_region", "US915"}}))));
+    ASSERT_TRUE(isOk(get(db->recordResult(1, "written", configWith({{"lrw_region", "US915"}})))));
     log = get(db->changeLog(1)).value();
     ASSERT_EQ(log.size(), 4U);
     EXPECT_EQ(log[3].kind, "write");
@@ -333,8 +335,8 @@ TEST_F(DatabaseTest, ChangeLogNeverHoldsSecretSettings) {
         }
     }
     ASSERT_EQ(secrets, 4U);
-    HWIO_ASSERT_OK(get(db->recordRead(1, basic(1), config)));
-    HWIO_ASSERT_OK(get(db->recordResult(1, "written", config)));
+    ASSERT_TRUE(isOk(get(db->recordRead(1, basic(1), config))));
+    ASSERT_TRUE(isOk(get(db->recordResult(1, "written", config))));
     for (const LogEntry& entry : get(db->changeLog(1)).value()) {
         EXPECT_EQ(entry.changesJson.find("abab"), std::string::npos) << entry.changesJson;
         EXPECT_EQ(entry.changesJson.find("ABAB"), std::string::npos) << entry.changesJson;
@@ -354,9 +356,9 @@ TEST_F(DatabaseTest, ChangeLogKeepsAtMost200EntriesAndRebases) {
     auto db = openOk();
     for (int i = 0; i < 205; ++i) {
         const std::string interval = std::to_string(60 + i);
-        HWIO_ASSERT_OK(get(db->recordRead(
+        ASSERT_TRUE(isOk(get(db->recordRead(
             1, basic(1),
-            configWith({{"lrw_region", "EU868"}, {"interval_report", interval.c_str()}}))));
+            configWith({{"lrw_region", "EU868"}, {"interval_report", interval.c_str()}})))));
     }
     const auto log = get(db->changeLog(1)).value();
     ASSERT_EQ(log.size(), maxLogEntriesPerSticker);
@@ -370,11 +372,12 @@ TEST_F(DatabaseTest, ChangeLogKeepsAtMost200EntriesAndRebases) {
 TEST_F(DatabaseTest, RetentionPrunesOldEntriesAndOffKeepsThem) {
     auto db = open(Keychain::Fake, {}, StickerDatabase::defaultBusyTimeout, Retention::Days30);
     ASSERT_TRUE(db);
-    HWIO_ASSERT_OK(get((*db)->recordRead(1, basic(1), configWith({{"interval_report", "60"}}))));
+    ASSERT_TRUE(isOk(get((*db)->recordRead(1, basic(1), configWith({{"interval_report", "60"}})))));
     advance(std::chrono::days(20));
-    HWIO_ASSERT_OK(get((*db)->recordRead(1, basic(1), configWith({{"interval_report", "120"}}))));
+    ASSERT_TRUE(
+        isOk(get((*db)->recordRead(1, basic(1), configWith({{"interval_report", "120"}})))));
     advance(std::chrono::days(20)); // the first entry is now 40 days old
-    HWIO_ASSERT_OK(get((*db)->recordRead(1, basic(1), configWith({{"lrw_region", "US915"}}))));
+    ASSERT_TRUE(isOk(get((*db)->recordRead(1, basic(1), configWith({{"lrw_region", "US915"}})))));
     auto log = get((*db)->changeLog(1)).value();
     ASSERT_EQ(log.size(), 2U);
     EXPECT_TRUE(log[0].base);
@@ -382,24 +385,26 @@ TEST_F(DatabaseTest, RetentionPrunesOldEntriesAndOffKeepsThem) {
 
     // Everything aged out: one base with the configuration stays.
     advance(std::chrono::days(100));
-    HWIO_ASSERT_OK(get((*db)->setRetention(Retention::Days30)));
+    ASSERT_TRUE(isOk(get((*db)->setRetention(Retention::Days30))));
     log = get((*db)->changeLog(1)).value();
     ASSERT_EQ(log.size(), 1U);
     EXPECT_TRUE(log[0].base);
     EXPECT_NE(log[0].changesJson.find("US915"), std::string::npos);
     EXPECT_NE(log[0].changesJson.find("\"120\""), std::string::npos);
 
-    HWIO_ASSERT_OK(get((*db)->setRetention(Retention::Off)));
-    HWIO_ASSERT_OK(get((*db)->recordRead(1, basic(1), configWith({{"interval_report", "300"}}))));
+    ASSERT_TRUE(isOk(get((*db)->setRetention(Retention::Off))));
+    ASSERT_TRUE(
+        isOk(get((*db)->recordRead(1, basic(1), configWith({{"interval_report", "300"}})))));
     advance(std::chrono::days(400));
-    HWIO_ASSERT_OK(get((*db)->recordRead(1, basic(1), configWith({{"interval_report", "600"}}))));
+    ASSERT_TRUE(
+        isOk(get((*db)->recordRead(1, basic(1), configWith({{"interval_report", "600"}})))));
     EXPECT_EQ(get((*db)->changeLog(1))->size(), 3U);
 }
 
 TEST_F(DatabaseTest, DeleteRemovesTagsAndLog) {
     auto db = openOk();
-    HWIO_ASSERT_OK(get(db->add(newSticker(1, {}, {"x"}))));
-    HWIO_ASSERT_OK(get(db->recordRead(1, basic(1), configWith({{"interval_report", "60"}}))));
+    ASSERT_TRUE(isOk(get(db->add(newSticker(1, {}, {"x"})))));
+    ASSERT_TRUE(isOk(get(db->recordRead(1, basic(1), configWith({{"interval_report", "60"}})))));
     EXPECT_EQ(get(db->remove({1})).value(), 1U);
     RawConnection raw(file());
     EXPECT_EQ(raw.value(QStringLiteral("SELECT COUNT(*) FROM tag")).toInt(), 0);

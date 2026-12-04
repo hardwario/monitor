@@ -144,8 +144,8 @@ bool verifyCheckValue(const crypto::Aes256Key& master, std::string_view database
         return false;
     }
     const QByteArray& raw = *decoded;
-    if (raw.size() !=
-        static_cast<qsizetype>(crypto::gcmNonceSize + checkBlock.size() + crypto::gcmTagSize)) {
+    if (static_cast<std::size_t>(raw.size()) !=
+        crypto::gcmNonceSize + checkBlock.size() + crypto::gcmTagSize) {
         return false;
     }
     std::vector<std::byte> bytes;
@@ -170,7 +170,7 @@ Result<crypto::Aes256Key> readKeyFile(const std::string& path) {
             makeError(ErrorCode::IoReadFailed, "master.key: " + file.errorString().toStdString()));
     }
     // Bounded: the header, 64 digits and a line break.
-    QByteArray text = file.read(static_cast<qsizetype>(keyFileHeader.size() + 66));
+    QByteArray text = file.read(static_cast<qsizetype>(keyFileHeader.size()) + 66);
     const auto invalid = [&text]() {
         text.fill('\0');
         return std::unexpected(makeError(ErrorCode::IoReadFailed, "master.key: not a key file"));
@@ -180,13 +180,14 @@ Result<crypto::Aes256Key> readKeyFile(const std::string& path) {
         return invalid();
     }
     const QByteArray digits = text.mid(static_cast<qsizetype>(keyFileHeader.size())).trimmed();
-    if (digits.size() != static_cast<qsizetype>(2 * crypto::Aes256Key::size)) {
+    if (static_cast<std::size_t>(digits.size()) != 2 * crypto::Aes256Key::size) {
         return invalid();
     }
     std::array<std::byte, crypto::Aes256Key::size> bytes{};
     for (std::size_t i = 0; i < bytes.size(); ++i) {
-        const int high = hexValue(digits.at(static_cast<qsizetype>(2 * i)));
-        const int low = hexValue(digits.at(static_cast<qsizetype>((2 * i) + 1)));
+        const qsizetype at = static_cast<qsizetype>(i) * 2;
+        const int high = hexValue(digits.at(at));
+        const int low = hexValue(digits.at(at + 1));
         if (high < 0 || low < 0) {
             std::ranges::fill(bytes, std::byte{0});
             return invalid();
