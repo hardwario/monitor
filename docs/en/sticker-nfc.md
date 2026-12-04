@@ -11,8 +11,8 @@ updated over NFC (STICKER has no bootloader for it); flash it over J-Link: see
 
 - The **desktop app** shows the device info, runs commands and edits the configuration, including the alarms
   ([In the desktop app](#desktop-app)). Its **Tools** page reads the history, handles the 1-Wire slots, the LoRaWAN
-  keys and key changes, applies configuration templates and scans many STICKERs one after another ([Tools](#tools),
-  [STICKER templates](#templates)).
+  keys and key changes, applies configuration templates and reads or changes many STICKERs one after another
+  ([Tools](#tools), [STICKER templates](#templates)).
 - The **command line** (`hwio sticker`, `hwio nfc`) does the same from a terminal or a script
   ([Command line](#command-line)).
 - **AI assistants** get read-only MCP tools ([MCP server](mcp.md)).
@@ -151,18 +151,41 @@ Settings keeps the changes and does not ask.
 <a id="tools"></a>
 ### Tools
 
-The **Tools** page lists the tools of the STICKER tab. **Scan many**, **History**, **1-Wire slots**, **LoRaWAN keys**
-and **Debug tools** open as pages of their own with **Back**; **Apply template**, **Change secret key** and **Vendor
-reset** open a guide in the tab. A scan or a history download that is running continues when you switch to another
-page or tab.
+The **Tools** page lists the tools of the STICKER tab. **Batch**, **History**, **1-Wire slots**, **LoRaWAN keys** and
+**Debug tools** open as pages of their own with **Back**; **Apply template**, **Change secret key** and **Vendor
+reset** open a guide in the tab. A batch run or a history download that is running continues when you switch to
+another page or tab.
 
-- **Scan many** reads every STICKER you place on the reader: press **Start scanning**, then place the STICKERs on
-  the reader one after another. Each STICKER is listed once by its serial number (placed again, its row is
-  refreshed), with **Name**, **Firmware** and **Result**; a STICKER that is not in the key file is listed but its
-  configuration cannot be read. With **Apply a template to each STICKER** and a **Template**, each STICKER saves the
-  template and restarts after it was read. **Stop** ends the scan. **Export all…** saves the configurations of the
-  list to a JSON or CSV file; **Clear list** empties it (the list holds at most 1000 STICKERs). While the scan runs,
-  STICKERs placed on the reader do not open tabs.
+- **Batch** works on many STICKERs placed on the reader one after another, in two modes, **Read** and **Change**. Each
+  STICKER is listed once by its serial number (placed again, its row is refreshed), with **Name**, **Firmware** and
+  **Result**. **Stop** ends the run; **Clear list** empties the list (it holds at most 1000 STICKERs). While the run
+  goes on, STICKERs placed on the reader do not open tabs.
+  - **Read** reads every STICKER: press **Start scanning**, then place the STICKERs on the reader. A STICKER that is not
+    in the key file is listed but its configuration cannot be read. **Export all…** saves the configurations of the list
+    to a JSON or CSV file.
+  - **Change** changes selected settings on each STICKER. It starts with a blank configuration form: fill in only what
+    should change. A filled-in setting is ticked (a switch or a choice is selected by ticking it); untick a setting to
+    leave it out. **Fill from template** (with the template chosen next to it) and **Fill from file…** (a JSON or CSV
+    configuration file) fill the form; settings that cannot be changed in a batch are listed as left out. The alarm
+    table is one setting: **Replace all alarms with the ones below (N)** replaces all alarms of each STICKER with the
+    listed ones, which are added and edited with the same guide as on the **Configuration** page. 1-Wire sensor
+    addresses and slot types cannot be selected; set them one STICKER at a time with **1-Wire slots**. The form shows
+    **Settings to change on every STICKER: N**; **Start** begins the run; after **Stop**, **Change the selection** goes
+    back to the form.
+
+    Then place the STICKERs one after another, lifting each one before the next. Each STICKER is read first and only the
+    settings that differ are written; the STICKER saves them and restarts (the tool does not wait for the restart). The
+    row and a coloured signal show the result:
+    - **Settings changed: N. The STICKER restarts.**
+    - **Already has these settings.** (nothing written). Place a STICKER again to check that it has the settings.
+    - **Not confirmed — place it again to check.**
+    - A failed row says what went wrong and **What to do: …**, for example when the STICKER is not in the key file or
+      the key is wrong, it has firmware 1.4 or an unsupported configuration version, or it refuses a value. The run
+      continues with the next STICKER; only an error of the reader stops it.
+
+    The counters show **Changed N · Already set N · Failed N** (a STICKER that is not confirmed counts as failed).
+    **Export report…** saves a CSV file with the serial number, name, result, names of the changed settings, error id
+    and time of each STICKER; it never contains keys or setting values.
 - **Apply template** writes a [template](#templates) to the STICKER on the reader in five steps: **Template**
   (choose it), **Read** (the configuration of the STICKER), **Review** (every setting of the template, **On the
   STICKER** and in the **Template**, the changed ones first), **Write** and **Result**. **Write to the STICKER**
@@ -220,7 +243,8 @@ templates** is in the rail (also without a STICKER) and opens like Settings.
   changes; **Back** with unsaved changes asks **Discard** or **Stay**.
 - A template from older firmware is converted; the page lists what was converted.
 
-To write a template to STICKERs, use **Apply template** or **Scan many** on the [Tools](#tools) page.
+To write a template to a STICKER, use **Apply template** on the [Tools](#tools) page; for many STICKERs, use
+**Batch** in the **Change** mode with **Fill from template**.
 
 <a id="unknown-sticker"></a>
 ### A STICKER that is not in the key file

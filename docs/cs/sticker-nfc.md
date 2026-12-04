@@ -11,7 +11,7 @@ NFC aktualizovat (STICKER pro to nemá bootloader); nahrajte ho přes J-Link: vi
 
 - **Desktopová aplikace** zobrazuje informace o zařízení, spouští příkazy a upravuje konfiguraci včetně alarmů
   ([V desktopové aplikaci](#desktop-app)). Její stránka **Nástroje** čte historii, pracuje se sloty 1-Wire, klíči
-  LoRaWAN a změnami klíčů, používá šablony konfigurace a načítá mnoho zařízení STICKER jedno po druhém
+  LoRaWAN a změnami klíčů, používá šablony konfigurace a načítá nebo mění mnoho zařízení STICKER jedno po druhém
   ([Nástroje](#tools), [Šablony STICKER](#templates)).
 - **Příkazová řádka** (`hwio sticker`, `hwio nfc`) dělá totéž z terminálu nebo ze skriptu
   ([Příkazová řádka](#command-line)).
@@ -152,19 +152,41 @@ do Nastavení změny ponechá a nezeptá se.
 <a id="tools"></a>
 ### Nástroje
 
-Stránka **Nástroje** vypisuje nástroje karty STICKER. **Hromadné načtení**, **Historie**, **Sloty 1-Wire**, **Klíče
-LoRaWAN** a **Ladicí nástroje** se otevřou jako samostatné stránky s tlačítkem **Zpět**; **Použít šablonu**, **Změnit
-tajný klíč** a **Reset výrobcem** otevřou v kartě průvodce. Běžící načítání nebo stahování historie pokračuje, i když
-přepnete na jinou stránku nebo kartu.
+Stránka **Nástroje** vypisuje nástroje karty STICKER. **Dávka**, **Historie**, **Sloty 1-Wire**, **Klíče LoRaWAN**
+a **Ladicí nástroje** se otevřou jako samostatné stránky s tlačítkem **Zpět**; **Použít šablonu**, **Změnit tajný
+klíč** a **Reset výrobcem** otevřou v kartě průvodce. Běžící dávka nebo stahování historie pokračuje, i když přepnete
+na jinou stránku nebo kartu.
 
-- **Hromadné načtení** načte každý STICKER, který položíte na čtečku: stiskněte **Spustit načítání** a potom pokládejte
-  zařízení STICKER na čtečku jedno po druhém. Každý STICKER je v seznamu jednou podle sériového čísla (po opětovném
-  položení se jeho řádek obnoví), se sloupci **Název**, **Firmware** a **Výsledek**; STICKER, který není v souboru
-  s klíči, se do seznamu zapíše, ale jeho konfiguraci nelze načíst. S volbou **Použít šablonu na každý STICKER**
-  a šablonou vybranou v poli **Šablona** každý STICKER po načtení uloží šablonu a restartuje se. **Zastavit**
-  načítání ukončí. **Exportovat vše…** uloží konfigurace ze seznamu do souboru JSON nebo CSV; **Vymazat seznam** ho
-  vyprázdní (seznam pojme nejvýše 1000 zařízení STICKER). Během načítání se zařízení STICKER položená na čtečku
-  neotevírají v kartách.
+- **Dávka** pracuje s více zařízeními STICKER, která pokládáte na čtečku jedno po druhém, ve dvou režimech: **Načíst** a
+  **Změnit**. Každý STICKER je v seznamu jednou podle sériového čísla (po opětovném položení se jeho řádek obnoví), se
+  sloupci **Název**, **Firmware** a **Výsledek**. **Zastavit** dávku ukončí; **Vymazat seznam** seznam vyprázdní (seznam
+  pojme nejvýše 1000 zařízení STICKER). Během dávky se zařízení STICKER položená na čtečku neotevírají v kartách.
+  - **Načíst** načte každý STICKER: stiskněte **Spustit načítání** a potom pokládejte zařízení STICKER na čtečku.
+    STICKER, který není v souboru s klíči, se do seznamu zapíše, ale jeho konfiguraci nelze načíst. **Exportovat vše…**
+    uloží konfigurace ze seznamu do souboru JSON nebo CSV.
+  - **Změnit** změní vybraná nastavení v každém zařízení STICKER. Začíná prázdným konfiguračním formulářem: vyplňte jen
+    to, co se má změnit. Vyplněné nastavení je zaškrtnuté (přepínač nebo volbu vyberete zaškrtnutím); zrušením
+    zaškrtnutí nastavení vynecháte. **Vyplnit ze šablony** (se šablonou vybranou vedle) a **Vyplnit ze souboru…**
+    (konfigurační soubor JSON nebo CSV) vyplní formulář; nastavení, která nelze měnit v dávce, se vypíšou jako
+    vynechaná. Tabulka alarmů je jedno nastavení: **Nahradit všechny alarmy těmi níže (N)** nahradí všechny alarmy
+    každého zařízení STICKER uvedenými alarmy, které se přidávají a upravují stejným průvodcem jako na stránce
+    **Konfigurace**. Adresy senzorů 1-Wire a typy slotů vybrat nelze; nastavte je pro každý STICKER zvlášť nástrojem
+    **Sloty 1-Wire**. Formulář ukazuje **Nastavení ke změně v každém zařízení STICKER: N**; **Spustit** zahájí dávku; po
+    **Zastavit** se **Změnit výběr** vrátí k formuláři.
+
+    Potom pokládejte zařízení STICKER na čtečku jedno po druhém a před dalším každé zvedněte. Každý STICKER se nejprve
+    načte a zapíší se jen nastavení, která se liší; STICKER je uloží a restartuje se (nástroj na restart nečeká).
+    Výsledek ukazuje řádek a barevný signál:
+    - **Změněná nastavení: N. STICKER se restartuje.**
+    - **Už má tato nastavení.** (nic se nezapsalo). Položením zařízení STICKER znovu zkontrolujete, že nastavení má.
+    - **Nepotvrzeno — pro kontrolu ho položte znovu.**
+    - Neúspěšný řádek uvede, co se nepovedlo, a **Co dělat: …**, například když STICKER není v souboru s klíči nebo má
+      špatný klíč, má firmware 1.4 nebo nepodporovanou verzi konfigurace, nebo odmítne hodnotu. Dávka pokračuje dalším
+      zařízením STICKER; zastaví ji jen chyba čtečky.
+
+    Počítadla ukazují **Změněno N · Již nastaveno N · Selhalo N** (nepotvrzený STICKER se počítá jako neúspěšný).
+    **Exportovat zprávu…** uloží soubor CSV se sériovým číslem, názvem, výsledkem, názvy změněných nastavení,
+    identifikátorem chyby a časem každého zařízení STICKER; nikdy neobsahuje klíče ani hodnoty nastavení.
 - **Použít šablonu** zapíše [šablonu](#templates) do zařízení STICKER na čtečce v pěti krocích: **Šablona** (její
   výběr), **Načtení** (konfigurace zařízení STICKER), **Kontrola** (každé nastavení šablony ve sloupcích **V zařízení
   STICKER** a **Šablona**, změněná nastavení jako první), **Zápis** a **Výsledek**. **Zapsat do zařízení STICKER** uloží
@@ -224,8 +246,8 @@ STICKER** je v liště vlevo (i bez zařízení STICKER) a otevírá se stejně 
   **Zpět** s neuloženými změnami se zeptá: **Zahodit** nebo **Zůstat**.
 - Šablona ze staršího firmwaru se převede; stránka vypíše, co se převedlo.
 
-Šablonu do zařízení STICKER zapíšete pomocí **Použít šablonu** nebo **Hromadné načtení** na stránce
-[Nástroje](#tools).
+Šablonu do zařízení STICKER zapíšete pomocí **Použít šablonu** na stránce [Nástroje](#tools); do více zařízení
+STICKER pomocí **Dávka** v režimu **Změnit** s **Vyplnit ze šablony**.
 
 <a id="unknown-sticker"></a>
 ### STICKER, který není v souboru s klíči

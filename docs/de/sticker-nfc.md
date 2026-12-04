@@ -11,8 +11,8 @@ J-Link: siehe [STICKER-Firmware aktualisieren](sticker-firmware.md).
 
 - Die **Desktop-App** zeigt die Geräteinformationen, führt Befehle aus und bearbeitet die Konfiguration, einschließlich
   der Alarme ([In der Desktop-App](#desktop-app)). Ihre Seite **Tools** (Werkzeuge) liest den Verlauf, verwaltet die
-  1-Wire-Slots, die LoRaWAN-Schlüssel und Schlüsseländerungen, wendet Konfigurationsvorlagen an und scannt viele
-  STICKER nacheinander ([Werkzeuge](#tools), [STICKER-Vorlagen](#templates)).
+  1-Wire-Slots, die LoRaWAN-Schlüssel und Schlüsseländerungen, wendet Konfigurationsvorlagen an und liest oder
+  ändert viele STICKER nacheinander ([Werkzeuge](#tools), [STICKER-Vorlagen](#templates)).
 - Die **Kommandozeile** (`hwio sticker`, `hwio nfc`) tut dasselbe aus einem Terminal oder einem Skript
   ([Kommandozeile](#command-line)).
 - **KI-Assistenten** erhalten schreibgeschützte MCP-Tools ([MCP-Server](../en/mcp.md)).
@@ -167,22 +167,49 @@ fragt nicht.
 <a id="tools"></a>
 ### Werkzeuge
 
-Die Seite **Tools** (Werkzeuge) listet die Werkzeuge des STICKER-Tabs. **Scan many** (Mehrere scannen), **History**
-(Verlauf), **1-Wire slots** (1-Wire-Slots), **LoRaWAN keys** (LoRaWAN-Schlüssel) und **Debug tools**
-(Debug-Werkzeuge) öffnen sich als eigene Seiten mit **Back** (Zurück); **Apply template** (Vorlage anwenden), **Change
-secret key** (Geheimen Schlüssel ändern) und **Vendor reset** (Hersteller-Reset) öffnen einen Assistenten im Tab. Ein
-laufender Scan oder ein laufendes Herunterladen des Verlaufs läuft weiter, wenn Sie auf eine andere Seite oder in einen
-anderen Tab wechseln.
+Die Seite **Tools** (Werkzeuge) listet die Werkzeuge des STICKER-Tabs. **Batch**, **History** (Verlauf), **1-Wire
+slots** (1-Wire-Slots), **LoRaWAN keys** (LoRaWAN-Schlüssel) und **Debug tools** (Debug-Werkzeuge) öffnen sich als
+eigene Seiten mit **Back** (Zurück); **Apply template** (Vorlage anwenden), **Change secret key** (Geheimen Schlüssel
+ändern) und **Vendor reset** (Hersteller-Reset) öffnen einen Assistenten im Tab. Ein laufender Batch oder ein
+laufendes Herunterladen des Verlaufs läuft weiter, wenn Sie auf eine andere Seite oder in einen anderen Tab wechseln.
 
-- **Scan many** liest jeden STICKER, den Sie auf das Lesegerät legen: Drücken Sie **Start scanning** (Scan starten)
-  und legen Sie die STICKER dann nacheinander auf das Lesegerät. Jeder STICKER wird einmal nach seiner Seriennummer
-  aufgeführt (wird er erneut aufgelegt, wird seine Zeile aktualisiert), mit **Name**, **Firmware** und **Result**
-  (Ergebnis); ein STICKER, der nicht in der Schlüsseldatei steht, wird aufgeführt, aber seine Konfiguration lässt sich
-  nicht lesen. Mit **Apply a template to each STICKER** (Auf jeden STICKER eine Vorlage anwenden) und einer
-  **Template** (Vorlage) speichert jeder STICKER nach dem Lesen die Vorlage und startet neu. **Stop** (Stopp) beendet
-  den Scan. **Export all…** (Alle exportieren…) speichert die Konfigurationen der Liste in eine JSON- oder CSV-Datei;
-  **Clear list** (Liste leeren) leert sie (die Liste fasst höchstens 1000 STICKER). Während der Scan läuft, öffnen
+- **Batch** bearbeitet viele STICKER, die nacheinander auf das Lesegerät gelegt werden, in zwei Modi: **Read** (Lesen)
+  und **Change** (Ändern). Jeder STICKER wird einmal nach seiner Seriennummer aufgeführt (wird er erneut aufgelegt, wird
+  seine Zeile aktualisiert), mit **Name**, **Firmware** und **Result** (Ergebnis). **Stop** (Stopp) beendet den Batch;
+  **Clear list** (Liste leeren) leert die Liste (sie fasst höchstens 1000 STICKER). Während der Batch läuft, öffnen
   STICKER, die auf das Lesegerät gelegt werden, keine Tabs.
+  - **Read** liest jeden STICKER: Drücken Sie **Start scanning** (Scan starten) und legen Sie die STICKER dann auf das
+    Lesegerät. Ein STICKER, der nicht in der Schlüsseldatei steht, wird aufgeführt, aber seine Konfiguration lässt sich
+    nicht lesen. **Export all…** (Alle exportieren…) speichert die Konfigurationen der Liste in eine JSON- oder
+    CSV-Datei.
+  - **Change** ändert ausgewählte Einstellungen auf jedem STICKER. Es beginnt mit einem leeren Konfigurationsformular:
+    Füllen Sie nur aus, was sich ändern soll. Eine ausgefüllte Einstellung ist angehakt (einen Schalter oder eine
+    Auswahl wählen Sie durch Anhaken aus); entfernen Sie den Haken, um eine Einstellung wegzulassen. **Fill from
+    template** (Aus Vorlage füllen; mit der daneben gewählten Vorlage) und **Fill from file…** (Aus Datei füllen…; eine
+    JSON- oder CSV-Konfigurationsdatei) füllen das Formular; Einstellungen, die im Batch nicht geändert werden können,
+    werden als ausgelassen aufgeführt. Die Alarmtabelle ist eine Einstellung: **Replace all alarms with the ones below
+    (N)** (Alle Alarme durch die folgenden ersetzen) ersetzt alle Alarme jedes STICKER durch die aufgeführten, die mit
+    demselben Assistenten hinzugefügt und bearbeitet werden wie auf der Seite **Configuration**. 1-Wire-Sensoradressen
+    und Slot-Typen lassen sich nicht auswählen; stellen Sie sie mit **1-Wire slots** für jeden STICKER einzeln ein. Das
+    Formular zeigt **Settings to change on every STICKER: N** (Zu ändernde Einstellungen auf jedem STICKER); **Start**
+    (Starten) beginnt den Batch; nach **Stop** kehrt **Change the selection** (Auswahl ändern) zum Formular zurück.
+
+    Legen Sie dann die STICKER nacheinander auf das Lesegerät und heben Sie jeden vor dem nächsten ab. Jeder STICKER
+    wird zuerst gelesen, und nur die abweichenden Einstellungen werden geschrieben; der STICKER speichert sie und
+    startet neu (das Werkzeug wartet nicht auf den Neustart). Die Zeile und ein farbiges Signal zeigen das Ergebnis:
+    - **Settings changed: N. The STICKER restarts.** (Geänderte Einstellungen: N. Der STICKER startet neu.)
+    - **Already has these settings.** (Hat diese Einstellungen bereits; nichts geschrieben). Legen Sie einen STICKER
+      erneut auf, um zu prüfen, ob er die Einstellungen hat.
+    - **Not confirmed — place it again to check.** (Nicht bestätigt — legen Sie ihn zur Prüfung erneut auf.)
+    - Eine fehlgeschlagene Zeile nennt, was schiefging, und **What to do: …** (Was zu tun ist: …), zum Beispiel wenn der
+      STICKER nicht in der Schlüsseldatei steht oder der Schlüssel falsch ist, er Firmware 1.4 oder eine nicht
+      unterstützte Konfigurationsversion hat oder einen Wert ablehnt. Der Batch läuft mit dem nächsten STICKER weiter;
+      nur ein Fehler des Lesegeräts hält ihn an.
+
+    Die Zähler zeigen **Changed N · Already set N · Failed N** (Geändert · Bereits gesetzt · Fehlgeschlagen; ein nicht
+    bestätigter STICKER zählt als fehlgeschlagen). **Export report…** (Bericht exportieren…) speichert eine CSV-Datei
+    mit Seriennummer, Name, Ergebnis, den Namen der geänderten Einstellungen, Fehler-ID und Zeit jedes STICKER; sie
+    enthält nie Schlüssel oder Einstellungswerte.
 - **Apply template** schreibt eine [Vorlage](#templates) in fünf Schritten auf den STICKER auf dem Lesegerät:
   **Template** (Vorlage; wählen Sie sie), **Read** (Lesen; die Konfiguration des STICKER), **Review** (Prüfen; jede
   Einstellung der Vorlage, **On the STICKER**, Auf dem STICKER, und in der **Template**, die geänderten zuerst),
@@ -252,8 +279,8 @@ STICKER) und öffnet sich wie die Einstellungen.
   (Zurück) mit ungespeicherten Änderungen fragt **Discard** (Verwerfen) oder **Stay** (Bleiben).
 - Eine Vorlage aus älterer Firmware wird umgewandelt; die Seite listet auf, was umgewandelt wurde.
 
-Um eine Vorlage auf STICKER zu schreiben, verwenden Sie **Apply template** oder **Scan many** auf der Seite
-[Werkzeuge](#tools).
+Um eine Vorlage auf einen STICKER zu schreiben, verwenden Sie **Apply template** auf der Seite [Werkzeuge](#tools);
+für viele STICKER verwenden Sie **Batch** im Modus **Change** mit **Fill from template**.
 
 <a id="unknown-sticker"></a>
 ### Ein STICKER, der nicht in der Schlüsseldatei steht

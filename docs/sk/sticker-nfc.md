@@ -11,7 +11,8 @@ nedá aktualizovať (STICKER na to nemá bootloader); nahrajte ho cez J-Link: po
 
 - **Desktopová aplikácia** zobrazuje informácie o zariadení, spúšťa príkazy a upravuje konfiguráciu vrátane alarmov
   ([V desktopovej aplikácii](#desktop-app)). Jej stránka **Tools** (Nástroje) číta históriu, spravuje sloty 1-Wire,
-  kľúče LoRaWAN a zmeny kľúčov, používa šablóny konfigurácie a skenuje viacero zariadení STICKER jedno po druhom
+  kľúče LoRaWAN a zmeny kľúčov, používa šablóny konfigurácie a číta alebo mení viacero zariadení STICKER jedno po
+  druhom
   ([Nástroje](#tools), [Šablóny STICKER](#templates)).
 - **Príkazový riadok** (`hwio sticker`, `hwio nfc`) robí to isté z terminálu alebo zo skriptu
   ([Príkazový riadok](#command-line)).
@@ -161,21 +162,46 @@ Prepnutie na inú kartu alebo do nastavení (Settings) zmeny ponechá a nepýta 
 <a id="tools"></a>
 ### Nástroje
 
-Stránka **Tools** (Nástroje) zobrazuje nástroje karty STICKER. **Scan many** (Hromadné skenovanie), **History**
-(História), **1-Wire slots** (Sloty 1-Wire), **LoRaWAN keys** (Kľúče LoRaWAN) a **Debug tools** (Ladiace nástroje) sa
-otvoria ako samostatné stránky s tlačidlom **Back** (Späť); **Apply template** (Použiť šablónu), **Change secret
-key** (Zmeniť tajný kľúč) a **Vendor reset** (Reset výrobcu) otvoria v karte sprievodcu. Bežiace skenovanie alebo
-sťahovanie histórie pokračuje, aj keď prepnete na inú stránku alebo kartu.
+Stránka **Tools** (Nástroje) zobrazuje nástroje karty STICKER. **Batch** (Dávka), **History** (História), **1-Wire
+slots** (Sloty 1-Wire), **LoRaWAN keys** (Kľúče LoRaWAN) a **Debug tools** (Ladiace nástroje) sa otvoria ako
+samostatné stránky s tlačidlom **Back** (Späť); **Apply template** (Použiť šablónu), **Change secret key** (Zmeniť
+tajný kľúč) a **Vendor reset** (Reset výrobcu) otvoria v karte sprievodcu. Bežiaca dávka alebo sťahovanie histórie
+pokračuje, aj keď prepnete na inú stránku alebo kartu.
 
-- **Scan many** prečíta každý STICKER, ktorý položíte na čítačku: stlačte **Start scanning** (Spustiť skenovanie) a
-  potom pokladajte zariadenia STICKER na čítačku jedno po druhom. Každý STICKER je v zozname raz podľa sériového
-  čísla (keď ho položíte znova, jeho riadok sa obnoví), so stĺpcami **Name** (Názov), **Firmware** (Firmvér) a
-  **Result** (Výsledok); STICKER, ktorý nie je v súbore s kľúčmi, sa v zozname zobrazí, ale jeho konfigurácia sa
-  nedá prečítať. S voľbou **Apply a template to each STICKER** (Použiť šablónu na každý STICKER) a vybranou
-  **Template** (Šablóna) každý STICKER po prečítaní uloží šablónu a reštartuje sa. **Stop** (Zastaviť) skenovanie
-  ukončí. **Export all…** (Exportovať všetko…) uloží konfigurácie zo zoznamu do súboru JSON alebo CSV; **Clear list**
-  (Vymazať zoznam) zoznam vyprázdni (zoznam obsahuje najviac 1000 zariadení STICKER). Kým skenovanie beží,
-  zariadenia STICKER položené na čítačku neotvárajú karty.
+- **Batch** pracuje s viacerými zariadeniami STICKER, ktoré pokladáte na čítačku jedno po druhom, v dvoch režimoch:
+  **Read** (Prečítať) a **Change** (Zmeniť). Každý STICKER je v zozname raz podľa sériového čísla (keď ho položíte
+  znova, jeho riadok sa obnoví), so stĺpcami **Name** (Názov), **Firmware** (Firmvér) a **Result** (Výsledok). **Stop**
+  (Zastaviť) dávku ukončí; **Clear list** (Vymazať zoznam) zoznam vyprázdni (zoznam obsahuje najviac 1000 zariadení
+  STICKER). Kým dávka beží, zariadenia STICKER položené na čítačku neotvárajú karty.
+  - **Read** prečíta každý STICKER: stlačte **Start scanning** (Spustiť skenovanie) a potom pokladajte zariadenia
+    STICKER na čítačku. STICKER, ktorý nie je v súbore s kľúčmi, sa v zozname zobrazí, ale jeho konfigurácia sa nedá
+    prečítať. **Export all…** (Exportovať všetko…) uloží konfigurácie zo zoznamu do súboru JSON alebo CSV.
+  - **Change** zmení vybrané nastavenia v každom zariadení STICKER. Začína prázdnym konfiguračným formulárom: vyplňte
+    len to, čo sa má zmeniť. Vyplnené nastavenie je začiarknuté (prepínač alebo voľbu vyberiete začiarknutím); zrušením
+    začiarknutia nastavenie vynecháte. **Fill from template** (Vyplniť zo šablóny; so šablónou vybranou vedľa) a **Fill
+    from file…** (Vyplniť zo súboru…; konfiguračný súbor JSON alebo CSV) vyplnia formulár; nastavenia, ktoré nie je
+    možné meniť v dávke, sa uvedú ako vynechané. Tabuľka alarmov je jedno nastavenie: **Replace all alarms with the ones
+    below (N)** (Nahradiť všetky alarmy tými nižšie) nahradí všetky alarmy každého zariadenia STICKER uvedenými
+    alarmami, ktoré sa pridávajú a upravujú rovnakým sprievodcom ako na stránke **Configuration**. Adresy senzorov
+    1-Wire a typy slotov sa vybrať nedajú; nastavte ich pre každý STICKER zvlášť nástrojom **1-Wire slots**. Formulár
+    zobrazuje **Settings to change on every STICKER: N** (Nastavenia na zmenu v každom zariadení STICKER); **Start**
+    (Spustiť) dávku spustí; po **Stop** sa **Change the selection** (Zmeniť výber) vráti k formuláru.
+
+    Potom pokladajte zariadenia STICKER na čítačku jedno po druhom a každé pred ďalším zdvihnite. Každý STICKER sa
+    najprv prečíta a zapíšu sa len nastavenia, ktoré sa líšia; STICKER ich uloží a reštartuje sa (nástroj na reštart
+    nečaká). Výsledok zobrazí riadok a farebný signál:
+    - **Settings changed: N. The STICKER restarts.** (Zmenené nastavenia: N. STICKER sa reštartuje.)
+    - **Already has these settings.** (Už má tieto nastavenia; nič sa nezapísalo). Opätovným položením zariadenia
+      STICKER skontrolujete, že nastavenia má.
+    - **Not confirmed — place it again to check.** (Nepotvrdené — na kontrolu ho položte znova.)
+    - Neúspešný riadok uvedie, čo zlyhalo, a **What to do: …** (Čo robiť: …), napríklad keď STICKER nie je v súbore s
+      kľúčmi alebo má zlý kľúč, má firmvér 1.4 alebo nepodporovanú verziu konfigurácie, alebo odmietne hodnotu. Dávka
+      pokračuje ďalším zariadením STICKER; zastaví ju len chyba čítačky.
+
+    Počítadlá zobrazujú **Changed N · Already set N · Failed N** (Zmenené · Už nastavené · Zlyhalo; nepotvrdený STICKER
+    sa počíta ako neúspešný). **Export report…** (Exportovať správu…) uloží súbor CSV so sériovým číslom, názvom,
+    výsledkom, názvami zmenených nastavení, identifikátorom chyby a časom každého zariadenia STICKER; nikdy neobsahuje
+    kľúče ani hodnoty nastavení.
 - **Apply template** zapíše [šablónu](#templates) do zariadenia STICKER na čítačke v piatich krokoch: **Template**
   (Šablóna; jej výber), **Read** (Čítanie; konfigurácie zariadenia STICKER), **Review** (Kontrola; každé nastavenie
   šablóny **On the STICKER** (V zariadení STICKER) a v **Template** (Šablóna), zmenené ako prvé), **Write** (Zápis) a
@@ -241,7 +267,8 @@ kľúče), ktorú použijete na ďalšie zariadenia STICKER. Súbory sú kompati
   (Vrátiť) zmeny zahodí; **Back** (Späť) s neuloženými zmenami sa opýta **Discard** alebo **Stay**.
 - Šablóna zo staršieho firmvéru sa prevedie; stránka uvedie, čo sa previedlo.
 
-Na zápis šablóny do zariadení STICKER použite **Apply template** alebo **Scan many** na stránke [Nástroje](#tools).
+Na zápis šablóny do zariadenia STICKER použite **Apply template** na stránke [Nástroje](#tools); pre viacero
+zariadení STICKER použite **Batch** v režime **Change** s **Fill from template**.
 
 <a id="unknown-sticker"></a>
 ### STICKER, ktorý nie je v súbore s kľúčmi

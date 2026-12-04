@@ -279,94 +279,242 @@
 <context>
     <name>BatchTool</name>
     <message>
-        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="39"/>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="403"/>
         <source>Start scanning</source>
         <translation>Scan starten</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="46"/>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="410"/>
         <source>Stop</source>
         <translation>Stopp</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="75"/>
-        <source>Apply a template to each STICKER</source>
-        <translation>Auf jeden STICKER eine Vorlage anwenden</translation>
-    </message>
-    <message>
-        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="87"/>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="126"/>
         <source>Template</source>
         <translation>Vorlage</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="95"/>
-        <source>No templates yet: create them on the STICKER templates page.</source>
-        <translation>Noch keine Vorlagen: Erstellen Sie sie auf der Seite STICKER-Vorlagen.</translation>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="64"/>
+        <source>Read</source>
+        <translation>Lesen</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="106"/>
-        <source>Each STICKER saves the template and restarts after it was read.</source>
-        <translation>Jeder STICKER speichert die Vorlage und startet neu, nachdem er gelesen wurde.</translation>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="65"/>
+        <source>Read the configuration of each STICKER</source>
+        <translation>Die Konfiguration jedes STICKER lesen</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="149"/>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="73"/>
+        <source>Change</source>
+        <translation>Ändern</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="74"/>
+        <source>Change selected settings on each STICKER</source>
+        <translation>Ausgewählte Einstellungen auf jedem STICKER ändern</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="132"/>
+        <source>Fill from template</source>
+        <translation>Aus Vorlage füllen</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="139"/>
+        <source>Fill from file…</source>
+        <translation>Aus Datei füllen…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="170"/>
+        <source>Fill in only what should change. Each STICKER is read first; only the settings that differ are written, and a STICKER that already has them is left alone.</source>
+        <translation>Füllen Sie nur aus, was sich ändern soll. Jeder STICKER wird zuerst gelesen; nur die abweichenden Einstellungen werden geschrieben, und ein STICKER, der sie bereits hat, bleibt unverändert.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="201"/>
+        <source>1-Wire sensor addresses and slot types are set one STICKER at a time (Tools → 1-Wire slots).</source>
+        <translation>1-Wire-Sensoradressen und Slot-Typen werden für jeden STICKER einzeln eingestellt (Werkzeuge → 1-Wire-Slots).</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="222"/>
+        <source>Recorded values</source>
+        <translation>Aufgezeichnete Werte</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="296"/>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="306"/>
+        <source>%1 active</source>
+        <translation>%1 aktiv</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="313"/>
+        <source>Edit</source>
+        <translation>Bearbeiten</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="321"/>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="698"/>
+        <source>Delete</source>
+        <translation>Löschen</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="324"/>
+        <source>Delete %1?</source>
+        <translation>%1 löschen?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="333"/>
+        <source>Add alarm</source>
+        <translation>Alarm hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="374"/>
+        <source>Results</source>
+        <translation>Ergebnisse</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="382"/>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="403"/>
+        <source>Start</source>
+        <translation>Starten</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="383"/>
+        <source>Changes the selected settings on each STICKER placed on the reader</source>
+        <translation>Ändert die ausgewählten Einstellungen auf jedem STICKER, der auf das Lesegerät gelegt wird</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="418"/>
+        <source>Change the selection</source>
+        <translation>Auswahl ändern</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="452"/>
+        <source>Changed</source>
+        <translation>Geändert</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="453"/>
+        <source>Already set</source>
+        <translation>Bereits gesetzt</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="454"/>
+        <source>Not confirmed</source>
+        <translation>Nicht bestätigt</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="455"/>
+        <source>Failed</source>
+        <translation>Fehlgeschlagen</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="508"/>
         <source>Serial number</source>
         <translation>Seriennummer</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="157"/>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="516"/>
         <source>Name</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="165"/>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="524"/>
         <source>Firmware</source>
         <translation>Firmware</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="173"/>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="532"/>
         <source>Result</source>
         <translation>Ergebnis</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="234"/>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="559"/>
+        <source>Unknown</source>
+        <translation>Unbekannt</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="602"/>
+        <source>What to do: %1</source>
+        <translation>Was zu tun ist: %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="614"/>
         <source>No STICKERs read yet</source>
         <translation>Noch keine STICKER gelesen</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="235"/>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="614"/>
+        <source>No STICKERs changed yet</source>
+        <translation>Noch keine STICKER geändert</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="615"/>
+        <source>Place the first STICKER on the reader.</source>
+        <translation>Legen Sie den ersten STICKER auf das Lesegerät.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="616"/>
         <source>Start scanning, then place the STICKERs on the reader one after another.</source>
         <translation>Starten Sie den Scan und legen Sie dann die STICKER nacheinander auf das Lesegerät.</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="248"/>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="630"/>
         <source>STICKERs listed: %1 (at most 1000)</source>
         <translation>STICKER in der Liste: %1 (höchstens 1000)</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="256"/>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="638"/>
         <source>Clear list</source>
         <translation>Liste leeren</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="263"/>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="646"/>
         <source>Export all…</source>
         <translation>Alle exportieren…</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="275"/>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="657"/>
+        <source>Export report…</source>
+        <translation>Bericht exportieren…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="669"/>
         <source>Export the configurations</source>
         <translation>Konfigurationen exportieren</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="277"/>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="671"/>
         <source>JSON files (*.json)</source>
         <translation>JSON-Dateien (*.json)</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="277"/>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="671"/>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="680"/>
         <source>CSV files (*.csv)</source>
         <translation>CSV-Dateien (*.csv)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="678"/>
+        <source>Export the report</source>
+        <translation>Bericht exportieren</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="687"/>
+        <source>Fill from a configuration file</source>
+        <translation>Aus einer Konfigurationsdatei füllen</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="689"/>
+        <source>Configuration files (*.json *.csv)</source>
+        <translation>Konfigurationsdateien (*.json *.csv)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/tools/BatchTool.qml" line="697"/>
+        <source>The alarm is removed from the alarms the batch writes.</source>
+        <translation>Der Alarm wird aus den Alarmen entfernt, die der Batch schreibt.</translation>
     </message>
 </context>
 <context>
@@ -786,22 +934,27 @@
 <context>
     <name>ConfigSection</name>
     <message>
-        <location filename="../app/gui/qml/sticker/config/ConfigSection.qml" line="92"/>
+        <location filename="../app/gui/qml/sticker/config/ConfigSection.qml" line="76"/>
+        <source>Change %1</source>
+        <translation>%1 ändern</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/sticker/config/ConfigSection.qml" line="107"/>
         <source>On the device: %1</source>
         <translation>Auf dem Gerät: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/sticker/config/ConfigSection.qml" line="157"/>
+        <location filename="../app/gui/qml/sticker/config/ConfigSection.qml" line="172"/>
         <source>Hide</source>
         <translation>Verbergen</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/sticker/config/ConfigSection.qml" line="157"/>
+        <location filename="../app/gui/qml/sticker/config/ConfigSection.qml" line="172"/>
         <source>Show</source>
         <translation>Anzeigen</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/sticker/config/ConfigSection.qml" line="158"/>
+        <location filename="../app/gui/qml/sticker/config/ConfigSection.qml" line="173"/>
         <source>Shows the key on this page</source>
         <translation>Zeigt den Schlüssel auf dieser Seite an</translation>
     </message>
@@ -2773,7 +2926,7 @@
     <name>Pages</name>
     <message>
         <location filename="../app/gui/src/pages/console_page.cpp" line="110"/>
-        <location filename="../app/gui/src/pages/console_page.cpp" line="125"/>
+        <location filename="../app/gui/src/pages/console_page.cpp" line="126"/>
         <source>Console</source>
         <translation>Konsole</translation>
     </message>
@@ -2783,33 +2936,33 @@
         <translation>Flashen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/pages/flash_settings_pages.cpp" line="96"/>
-        <location filename="../app/gui/src/viewmodels/device_tab_list_model.cpp" line="80"/>
+        <location filename="../app/gui/src/pages/flash_settings_pages.cpp" line="97"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_list_model.cpp" line="83"/>
         <source>Settings</source>
         <translation>Einstellungen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/pages/flash_settings_pages.cpp" line="111"/>
+        <location filename="../app/gui/src/pages/flash_settings_pages.cpp" line="113"/>
         <source>General</source>
         <translation>Allgemein</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/pages/flash_settings_pages.cpp" line="116"/>
+        <location filename="../app/gui/src/pages/flash_settings_pages.cpp" line="118"/>
         <source>J-Link</source>
         <translation>J-Link</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/pages/flash_settings_pages.cpp" line="123"/>
+        <location filename="../app/gui/src/pages/flash_settings_pages.cpp" line="125"/>
         <source>nRF Util</source>
         <translation>nRF Util</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/pages/flash_settings_pages.cpp" line="131"/>
+        <location filename="../app/gui/src/pages/flash_settings_pages.cpp" line="133"/>
         <source>Expert</source>
         <translation>Experte</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/pages/flash_settings_pages.cpp" line="137"/>
+        <location filename="../app/gui/src/pages/flash_settings_pages.cpp" line="139"/>
         <source>About</source>
         <translation>Über</translation>
     </message>
@@ -2819,32 +2972,32 @@
         <translation>KI-Assistenten (MCP)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="42"/>
+        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="44"/>
         <source>Tools</source>
         <translation>Werkzeuge</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="66"/>
+        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="73"/>
         <source>STICKER templates</source>
         <translation>STICKER-Vorlagen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="96"/>
+        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="110"/>
         <source>Info</source>
         <translation>Info</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="112"/>
+        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="126"/>
         <source>Commands</source>
         <translation>Befehle</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="128"/>
+        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="142"/>
         <source>Configuration</source>
         <translation>Konfiguration</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="149"/>
+        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="163"/>
         <source>STICKER</source>
         <translation>STICKER</translation>
     </message>
@@ -3504,60 +3657,60 @@
         <translation>Schriftgröße der Konsole</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/pages/flash_settings_pages.cpp" line="146"/>
+        <location filename="../app/gui/src/pages/flash_settings_pages.cpp" line="148"/>
         <source>Flash</source>
         <translation>Firmware flashen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/pages/flash_settings_pages.cpp" line="150"/>
+        <location filename="../app/gui/src/pages/flash_settings_pages.cpp" line="152"/>
         <source>Choose a firmware file</source>
         <translation>Firmware-Datei wählen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="228"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="236"/>
         <source>Show the page at this position in the rail</source>
         <translation>Seite an dieser Position der Seitenleiste anzeigen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="480"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="488"/>
         <source>New device tab</source>
         <translation>Neuer Geräte-Tab</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="483"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="491"/>
         <source>Close the device tab</source>
         <translation>Geräte-Tab schließen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="486"/>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="489"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="494"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="497"/>
         <source>Next tab</source>
         <translation>Nächster Tab</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="492"/>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="495"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="500"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="503"/>
         <source>Previous tab</source>
         <translation>Vorheriger Tab</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="498"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="506"/>
         <source>Settings</source>
         <translation>Einstellungen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="501"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="509"/>
         <source>Connect or disconnect</source>
         <translation>Verbinden oder trennen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="504"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="512"/>
         <source>Reconnect</source>
         <translation>Neu verbinden</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="507"/>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="510"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="515"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="518"/>
         <source>Keyboard shortcuts</source>
         <translation>Tastenkürzel</translation>
     </message>
@@ -7429,7 +7582,7 @@
     </message>
     <message>
         <location filename="../libs/device/src/ble_session.cpp" line="378"/>
-        <location filename="../libs/device/src/device_session.cpp" line="84"/>
+        <location filename="../libs/device/src/device_session.cpp" line="85"/>
         <source>No device profile was given.</source>
         <translation>Es wurde kein Geräteprofil angegeben.</translation>
     </message>
@@ -7440,8 +7593,8 @@
     </message>
     <message>
         <location filename="../libs/device/src/ble_session.cpp" line="395"/>
-        <location filename="../libs/device/src/device_session.cpp" line="91"/>
-        <location filename="../libs/device/src/device_session.cpp" line="507"/>
+        <location filename="../libs/device/src/device_session.cpp" line="92"/>
+        <location filename="../libs/device/src/device_session.cpp" line="508"/>
         <source>The device %1 has no target &quot;%2&quot;.</source>
         <translation>Das Gerät %1 hat kein Ziel „%2“.</translation>
     </message>
@@ -7461,89 +7614,89 @@
         <translation>Das Gerät hat sich nicht rechtzeitig verbunden.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="98"/>
-        <location filename="../libs/device/src/device_session.cpp" line="800"/>
+        <location filename="../libs/device/src/device_session.cpp" line="99"/>
+        <location filename="../libs/device/src/device_session.cpp" line="801"/>
         <source>The %1 target of %2 has no console.</source>
         <translation>Das Ziel %1 von %2 hat keine Konsole.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="105"/>
+        <location filename="../libs/device/src/device_session.cpp" line="106"/>
         <source>The J-Link speed must be between %1 and %2 kHz.</source>
         <translation>Die J-Link-Geschwindigkeit muss zwischen %1 und %2 kHz liegen.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="114"/>
+        <location filename="../libs/device/src/device_session.cpp" line="115"/>
         <source>The latency must be between %1 and %2 ms.</source>
         <translation>Die Latenz muss zwischen %1 und %2 ms liegen.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="123"/>
+        <location filename="../libs/device/src/device_session.cpp" line="124"/>
         <source>The wake window must be between 0 and %1 seconds.</source>
         <translation>Das Aufweck-Zeitfenster muss zwischen 0 und %1 Sekunden liegen.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="137"/>
+        <location filename="../libs/device/src/device_session.cpp" line="138"/>
         <source>At this J-Link speed the console may not be found within %1 s. Use auto or %2 kHz or more.</source>
         <translation>Bei dieser J-Link-Geschwindigkeit wird die Konsole möglicherweise nicht innerhalb von %1 s gefunden. Verwenden Sie „auto“ oder mindestens %2 kHz.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="545"/>
+        <location filename="../libs/device/src/device_session.cpp" line="546"/>
         <location filename="../libs/device/src/flash_workflows.cpp" line="206"/>
         <source>The firmware image is empty.</source>
         <translation>Das Firmware-Image ist leer.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="561"/>
+        <location filename="../libs/device/src/device_session.cpp" line="562"/>
         <source>The LTE bundle is incomplete.</source>
         <translation>Das LTE-Paket ist unvollständig.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="598"/>
+        <location filename="../libs/device/src/device_session.cpp" line="599"/>
         <source>No modem firmware file was given.</source>
         <translation>Es wurde keine Modem-Firmware-Datei angegeben.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="627"/>
+        <location filename="../libs/device/src/device_session.cpp" line="628"/>
         <source>A %1 must be between 1 and %2 bytes.</source>
         <translation>Ein %1 muss 1 bis %2 Bytes umfassen.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="635"/>
+        <location filename="../libs/device/src/device_session.cpp" line="636"/>
         <source>With %1-bit units the address and the length must be multiples of %2.</source>
         <translation>Bei %1-Bit-Einheiten müssen Adresse und Länge Vielfache von %2 sein.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="652"/>
+        <location filename="../libs/device/src/device_session.cpp" line="653"/>
         <source>A memory read must be between 1 and %1 bytes.</source>
         <translation>Ein Speicher-Lesevorgang muss 1 bis %1 Bytes umfassen.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="658"/>
+        <location filename="../libs/device/src/device_session.cpp" line="659"/>
         <source>memory read</source>
         <translation>Speicher-Lesevorgang</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="702"/>
+        <location filename="../libs/device/src/device_session.cpp" line="703"/>
         <source>memory write</source>
         <translation>Speicher-Schreibvorgang</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="739"/>
+        <location filename="../libs/device/src/device_session.cpp" line="740"/>
         <source>A flash write must be between 1 and %1 bytes.</source>
         <translation>Ein Flash-Schreibvorgang muss 1 bis %1 Bytes umfassen.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="772"/>
+        <location filename="../libs/device/src/device_session.cpp" line="773"/>
         <source>Unknown last check &quot;%1&quot;.</source>
         <translation>Unbekannte letzte Prüfung „%1“.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="792"/>
+        <location filename="../libs/device/src/device_session.cpp" line="793"/>
         <source>Only a session with an open probe can be connected.</source>
         <translation>Nur eine Sitzung mit geöffnetem Programmieradapter kann verbunden werden.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="821"/>
+        <location filename="../libs/device/src/device_session.cpp" line="822"/>
         <source>Operation %1 is not running.</source>
         <translation>Die Operation %1 läuft nicht.</translation>
     </message>
@@ -7633,22 +7786,22 @@
         <translation>Beim Flashen des %1 wird nie zuerst der ganze Chip gelöscht: Das würde seine Identität löschen.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="641"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="574"/>
         <source>The Product Information Block of the %1 MCU could not be checked after the erase.</source>
         <translation>Der Produktinformationsblock (PIB) der MCU %1 konnte nach dem Löschen nicht geprüft werden.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="647"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="580"/>
         <source>Do not erase again. Run `hwio %1 %2 pib read` and compare it with the bytes in the log (see Details); if they differ, contact HARDWARIO support.</source>
         <translation>Löschen Sie nicht erneut. Führen Sie `hwio %1 %2 pib read` aus und vergleichen Sie das Ergebnis mit den Bytes im Protokoll (siehe Details); wenn sie abweichen, wenden Sie sich an den HARDWARIO-Support.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="662"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="595"/>
         <source>Erasing the code flash of the %1 MCU also changed its Product Information Block.</source>
         <translation>Das Löschen des Programmspeichers der MCU %1 hat auch ihren Produktinformationsblock (PIB) verändert.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="668"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="599"/>
         <source>Do not erase again; report this with the log file to HARDWARIO support.</source>
         <translation>Löschen Sie nicht erneut; melden Sie dies mit der Protokolldatei dem HARDWARIO-Support.</translation>
     </message>
@@ -7987,7 +8140,7 @@
         <translation>Prüfen Sie, ob das Kabel am richtigen Anschluss steckt.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="692"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="718"/>
         <source>An STM32 chip is not recovered but unlocked.</source>
         <translation>Ein STM32-Chip wird nicht wiederhergestellt (Recover), sondern entsperrt.</translation>
     </message>
@@ -8042,102 +8195,102 @@
         <translation>Versorgen Sie die Platine des Chips mit Strom; der J-Link misst ihre Spannung an VTref.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="211"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="212"/>
         <source>STM32L0 cat. 1, 8 KiB</source>
         <translation>STM32L0 Kat. 1, 8 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="213"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="214"/>
         <source>STM32L011 / L021 with 8 KiB flash. Not for STM32L010.</source>
         <translation>STM32L011 / L021 mit 8 KiB Flash. Nicht für STM32L010.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="214"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="215"/>
         <source>STM32L0 cat. 1, 16 KiB</source>
         <translation>STM32L0 Kat. 1, 16 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="216"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="217"/>
         <source>STM32L011 / L021 with 16 KiB flash. Not for STM32L010.</source>
         <translation>STM32L011 / L021 mit 16 KiB Flash. Nicht für STM32L010.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="218"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="219"/>
         <source>STM32L0 cat. 2, 16 KiB</source>
         <translation>STM32L0 Kat. 2, 16 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="220"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="221"/>
         <source>STM32L031 / L041 with 16 KiB flash. Not for STM32L010.</source>
         <translation>STM32L031 / L041 mit 16 KiB Flash. Nicht für STM32L010.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="222"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="223"/>
         <source>STM32L0 cat. 2, 32 KiB</source>
         <translation>STM32L0 Kat. 2, 32 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="224"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="225"/>
         <source>STM32L031 / L041 with 32 KiB flash. Not for STM32L010.</source>
         <translation>STM32L031 / L041 mit 32 KiB Flash. Nicht für STM32L010.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="226"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="227"/>
         <source>STM32L0 cat. 3, 32 KiB</source>
         <translation>STM32L0 Kat. 3, 32 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="228"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="229"/>
         <source>STM32L051 / L052 / L053 with 32 KiB flash. Not for STM32L010.</source>
         <translation>STM32L051 / L052 / L053 mit 32 KiB Flash. Nicht für STM32L010.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="230"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="231"/>
         <source>STM32L0 cat. 3, 64 KiB</source>
         <translation>STM32L0 Kat. 3, 64 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="232"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="233"/>
         <source>STM32L051 / L052 / L053 / L062 / L063 with 64 KiB flash, e.g. CHESTER-S1 (Clime IAQ). Not for STM32L010.</source>
         <translation>STM32L051 / L052 / L053 / L062 / L063 mit 64 KiB Flash, z. B. CHESTER-S1 (Clime IAQ). Nicht für STM32L010.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="235"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="236"/>
         <source>STM32L0 cat. 5, 64 KiB</source>
         <translation>STM32L0 Kat. 5, 64 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="237"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="238"/>
         <source>STM32L071 / L072 / L073 / L083 with 64 KiB flash (data EEPROM not supported). Not for STM32L010.</source>
         <translation>STM32L071 / L072 / L073 / L083 mit 64 KiB Flash (Daten-EEPROM nicht unterstützt). Nicht für STM32L010.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="241"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="242"/>
         <source>STM32L0 cat. 5, 128 KiB</source>
         <translation>STM32L0 Kat. 5, 128 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="243"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="244"/>
         <source>STM32L071 / L072 / L073 / L081 / L082 / L083 with 128 KiB flash. Not for STM32L010.</source>
         <translation>STM32L071 / L072 / L073 / L081 / L082 / L083 mit 128 KiB Flash. Nicht für STM32L010.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="246"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="247"/>
         <source>STM32L0 cat. 5, 192 KiB</source>
         <translation>STM32L0 Kat. 5, 192 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="248"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="249"/>
         <source>STM32L071 / L072 / L073 / L081 / L082 / L083 with 192 KiB flash, e.g. Murata Type ABZ (CHESTER LoRaWAN).</source>
         <translation>STM32L071 / L072 / L073 / L081 / L082 / L083 mit 192 KiB Flash, z. B. Murata Type ABZ (CHESTER LoRaWAN).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="254"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="255"/>
         <source>STM32WLE5 / WLE4, 256 KiB</source>
         <translation>STM32WLE5 / WLE4, 256 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="256"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="257"/>
         <source>STM32WLE5 / WLE4 (single core) with 256 KiB flash, e.g. HARDWARIO STICKER - connect it as STICKER to keep its identity.</source>
         <translation>STM32WLE5 / WLE4 (Single-Core) mit 256 KiB Flash, z. B. HARDWARIO STICKER - verbinden Sie ihn als STICKER, damit seine Identität erhalten bleibt.</translation>
     </message>
@@ -8609,27 +8762,27 @@
 <context>
     <name>hwio::gui::AppViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="702"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="710"/>
         <source>Wait until the J-Link firmware update has finished.</source>
         <translation>Warten Sie, bis die Aktualisierung der J-Link-Firmware abgeschlossen ist.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="948"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="956"/>
         <source>Close a tab first: at most %1 device tabs can be open.</source>
         <translation>Schließen Sie zuerst einen Tab: Es können höchstens %1 Geräte-Tabs geöffnet sein.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="978"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="986"/>
         <source>Close a tab first: no more tabs can be opened.</source>
         <translation>Schließen Sie zuerst einen Tab: Es können keine weiteren Tabs geöffnet werden.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="1473"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="1481"/>
         <source>Several STICKER tabs have configuration changes that are not saved. Discard them?</source>
         <translation>Mehrere STICKER-Tabs haben Konfigurationsänderungen, die nicht gespeichert sind. Verwerfen?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="1554"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="1562"/>
         <source>Copied to clipboard.</source>
         <translation>In die Zwischenablage kopiert.</translation>
     </message>
@@ -9430,69 +9583,69 @@
 <context>
     <name>hwio::gui::DeviceTabViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="447"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="460"/>
         <source>New device</source>
         <translation>Neues Gerät</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="487"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="500"/>
         <source>Flashing needs a J-Link. Open a J-Link tab to flash this device.</source>
         <translation>Zum Flashen wird ein J-Link benötigt. Öffnen Sie einen J-Link-Tab, um dieses Gerät zu flashen.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1110"/>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1234"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1123"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1247"/>
         <source>— disconnected: %1 —</source>
         <translation>— getrennt: %1 —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1130"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1143"/>
         <source>— you left the session —</source>
         <translation>— Sie haben die Sitzung verlassen —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1133"/>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1237"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1146"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1250"/>
         <source>— disconnected —</source>
         <translation>— getrennt —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1175"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1188"/>
         <source>Close the wizard first: it works on this tab&apos;s device.</source>
         <translation>Schließen Sie zuerst den Assistenten: Er arbeitet mit dem Gerät dieses Tabs.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1225"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1238"/>
         <source>— connected (remote) —</source>
         <translation>— verbunden (remote) —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1228"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1241"/>
         <source>— connected —</source>
         <translation>— verbunden —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1222"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1235"/>
         <source>— connected (Bluetooth) —</source>
         <translation>— verbunden (Bluetooth) —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="279"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="292"/>
         <source>Another STICKER is on the reader. Close a tab to open it.</source>
         <translation>Ein anderer STICKER liegt auf dem Lesegerät. Schließen Sie einen Tab, um ihn zu öffnen.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="433"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="446"/>
         <source>Session %1</source>
         <translation>Sitzung %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1366"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1379"/>
         <source>— paused: %1 —</source>
         <translation>— pausiert: %1 —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1380"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1393"/>
         <source>— resumed —</source>
         <translation>— fortgesetzt —</translation>
     </message>
@@ -9537,152 +9690,152 @@
 <context>
     <name>hwio::gui::FirmwareSourceViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="407"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="410"/>
         <source>%1 · LTE bundle (application + modem firmware)</source>
         <translation>%1 · LTE-Paket (Anwendung + Modem-Firmware)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="410"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="413"/>
         <source>Loading %1…</source>
         <translation>%1 wird geladen…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="413"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="416"/>
         <source>Downloading %1…</source>
         <translation>%1 wird heruntergeladen…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="429"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="432"/>
         <source>%1 · LTE application · %2 · %3</source>
         <translation>%1 · LTE-Anwendung · %2 · %3</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="432"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="435"/>
         <source>%1 · Intel HEX · %2 · %3</source>
         <translation>%1 · Intel HEX · %2 · %3</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="435"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="438"/>
         <source>%1 · LTE bundle (application + modem firmware) · %2</source>
         <translation>%1 · LTE-Paket (Anwendung + Modem-Firmware) · %2</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="446"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="449"/>
         <source>%1 · Modem firmware (modem only) · %2</source>
         <translation>%1 · Modem-Firmware (nur Modem) · %2</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="448"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="451"/>
         <source>%1 · Modem firmware %2 (modem only) · %3</source>
         <translation>%1 · Modem-Firmware %2 (nur Modem) · %3</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="517"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="520"/>
         <source>This is LTE firmware — switch to LTE firmware?</source>
         <translation>Dies ist LTE-Firmware — zu LTE-Firmware wechseln?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="572"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="575"/>
         <source>Intel HEX files (*.hex)</source>
         <translation>Intel-HEX-Dateien (*.hex)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="569"/>
         <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="572"/>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="574"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="575"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="577"/>
         <source>All files (*)</source>
         <translation>Alle Dateien (*)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="324"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="327"/>
         <source>%1 (recommended)</source>
         <translation>%1 (empfohlen)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="403"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="406"/>
         <source>%1 · prepared firmware</source>
         <translation>%1 · vorbereitete Firmware</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="574"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="577"/>
         <source>LTE firmware (*.hex *.zip)</source>
         <translation>LTE-Firmware (*.hex *.zip)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="582"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="585"/>
         <source>Drop a .hex file here</source>
         <translation>Legen Sie hier eine .hex-Datei ab</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="584"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="587"/>
         <source>Drop a .hex file, an LTE bundle .zip or a modem firmware .zip here</source>
         <translation>Legen Sie hier eine .hex-Datei, ein LTE-Paket (.zip) oder eine Modem-Firmware (.zip) ab</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="663"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="666"/>
         <source>%1 %2 (recommended)</source>
         <translation>%1 %2 (empfohlen)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="672"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="675"/>
         <source>Downloading… %1 / %2 MB</source>
         <translation>Herunterladen… %1 / %2 MB</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="674"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="677"/>
         <source>Downloading…</source>
         <translation>Herunterladen…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="676"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="679"/>
         <source>Ready</source>
         <translation>Bereit</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="795"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="798"/>
         <source>The downloaded file is damaged. Try again.</source>
         <translation>Die heruntergeladene Datei ist beschädigt. Versuchen Sie es erneut.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="798"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="801"/>
         <source>You can also choose your own file.</source>
         <translation>Sie können auch eine eigene Datei wählen.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="850"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="853"/>
         <source>Looking up the firmware…</source>
         <translation>Firmware wird gesucht…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="853"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="856"/>
         <source>Unknown firmware — it can still be flashed.</source>
         <translation>Unbekannte Firmware — sie kann trotzdem geflasht werden.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="860"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="863"/>
         <source>%1 · uploaded %2</source>
         <translation>%1 · hochgeladen %2</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="956"/>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="975"/>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="1331"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="959"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="978"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="1334"/>
         <source>The ID has 32 characters 0–9 a–f.</source>
         <translation>Die ID hat 32 Zeichen 0–9 a–f.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="991"/>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="1322"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="994"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="1325"/>
         <source>Catalog ID %1</source>
         <translation>Katalog-ID %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="1136"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="1139"/>
         <source>Application copy of %1 from %2</source>
         <translation>Anwendungskopie von %1 vom %2</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="1137"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="1140"/>
         <source>Application copy from %1</source>
         <translation>Anwendungskopie vom %1</translation>
     </message>
@@ -9692,42 +9845,42 @@
         <translation>Geben Sie eine Adresse wie 0x08000000 ein (ein Vielfaches von 4).</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="406"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="409"/>
         <source>%1 · LoRaWAN module firmware</source>
         <translation>%1 · LoRaWAN-Modul-Firmware</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="440"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="443"/>
         <source>%1 · binary · %2 · from %3</source>
         <translation>%1 · binär · %2 · ab %3</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="442"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="445"/>
         <source>%1 · binary · %2</source>
         <translation>%1 · binär · %2</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="499"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="502"/>
         <source>A .bin file can only be flashed to an STM32 chip.</source>
         <translation>Eine .bin-Datei kann nur auf einen STM32-Chip geflasht werden.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="510"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="513"/>
         <source>This is LoRaWAN module firmware — switch?</source>
         <translation>Dies ist Firmware für das LoRaWAN-Modul — wechseln?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="512"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="515"/>
         <source>This is not LoRaWAN module firmware — switch to Application firmware?</source>
         <translation>Dies ist keine Firmware für das LoRaWAN-Modul — zu Anwendungs-Firmware wechseln?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="569"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="572"/>
         <source>STM32 firmware (*.hex *.bin)</source>
         <translation>STM32-Firmware (*.hex *.bin)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="579"/>
+        <location filename="../app/gui/src/viewmodels/firmware_source_view_model.cpp" line="582"/>
         <source>Drop a .hex or .bin file here</source>
         <translation>Legen Sie hier eine .hex- oder .bin-Datei ab</translation>
     </message>
@@ -9735,723 +9888,723 @@
 <context>
     <name>hwio::gui::FlashViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="271"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="274"/>
         <source>Application firmware</source>
         <translation>Anwendungs-Firmware</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="272"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="275"/>
         <source>Application MCU</source>
         <translation>Anwendungs-MCU</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="273"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="276"/>
         <source>.hex file or catalog ID</source>
         <translation>.hex-Datei oder Katalog-ID</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="277"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="280"/>
         <source>LTE firmware</source>
         <translation>LTE-Firmware</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="278"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="281"/>
         <source>%1 + modem</source>
         <translation>%1 + Modem</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="278"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="281"/>
         <source>LTE MCU</source>
         <translation>LTE-MCU</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="279"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="282"/>
         <source>The HARDWARIO LTE firmware or your own .hex / .zip</source>
         <translation>Die HARDWARIO-LTE-Firmware oder Ihre eigene .hex / .zip</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="349"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="352"/>
         <source>nRF Util was not found. It is needed for LTE firmware.</source>
         <translation>nRF Util wurde nicht gefunden. Es wird für LTE-Firmware benötigt.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="371"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="374"/>
         <source>Choose a device first</source>
         <translation>Wählen Sie zuerst ein Gerät</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="375"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="378"/>
         <source>Use Update LTE firmware… above: the J-Link has to be moved between the connectors.</source>
         <translation>Verwenden Sie oben „LTE-Firmware aktualisieren…“: Der J-Link muss zwischen den Anschlüssen umgesteckt werden.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="379"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="382"/>
         <source>Another operation is running</source>
         <translation>Ein anderer Vorgang läuft</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="415"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="418"/>
         <source>The LTE firmware is not downloaded yet</source>
         <translation>Die LTE-Firmware ist noch nicht heruntergeladen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="418"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="421"/>
         <source>Choose a firmware file</source>
         <translation>Wählen Sie eine Firmware-Datei</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="417"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="420"/>
         <source>Choose a firmware file or enter a catalog ID</source>
         <translation>Wählen Sie eine Firmware-Datei oder geben Sie eine Katalog-ID ein</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="420"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="423"/>
         <source>Loading the firmware file…</source>
         <translation>Firmware-Datei wird geladen…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="422"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="425"/>
         <source>Downloading the firmware…</source>
         <translation>Firmware wird heruntergeladen…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="429"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="432"/>
         <source>The LTE firmware could not be downloaded</source>
         <translation>Die LTE-Firmware konnte nicht heruntergeladen werden</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="431"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="434"/>
         <source>The file does not match the chosen kind</source>
         <translation>Die Datei passt nicht zur gewählten Firmware-Art</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="432"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="435"/>
         <source>The firmware cannot be used</source>
         <translation>Die Firmware kann nicht verwendet werden</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="387"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="390"/>
         <source>nRF Util was not found</source>
         <translation>nRF Util wurde nicht gefunden</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="248"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="251"/>
         <source>%1 firmware</source>
         <translation>%1-Firmware</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="251"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="254"/>
         <source>The prepared firmware or your own .hex / .bin file</source>
         <translation>Die vorbereitete Firmware oder Ihre eigene .hex- / .bin-Datei</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="392"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="395"/>
         <source>The firmware writes the UICR: allow it in Options</source>
         <translation>Die Firmware schreibt das UICR: Erlauben Sie dies unter Optionen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="412"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="415"/>
         <source>The prepared firmware is not downloaded yet</source>
         <translation>Die vorbereitete Firmware ist noch nicht heruntergeladen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="426"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="429"/>
         <source>The prepared firmware could not be downloaded</source>
         <translation>Die vorbereitete Firmware konnte nicht heruntergeladen werden</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="693"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="696"/>
         <source>Erase everything (factory-blank)…</source>
         <translation>Alles löschen (Werkszustand)…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="700"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="703"/>
         <source>Unlock (erases everything)…</source>
         <translation>Entsperren (löscht alles)…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="707"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="710"/>
         <source>Erase firmware (keeps identity)</source>
         <translation>Firmware löschen (Identität bleibt)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="712"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="715"/>
         <source>Erases the firmware and the stored history; the serial number, keys and configuration are kept.</source>
         <translation>Löscht die Firmware und den gespeicherten Verlauf; Seriennummer, Schlüssel und Konfiguration bleiben erhalten.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="852"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="855"/>
         <source>%1 MCU</source>
         <translation>MCU %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="959"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="962"/>
         <source>Flashing is in progress. Cancel it and close the tab?</source>
         <translation>Das Flashen läuft. Abbrechen und den Tab schließen?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="960"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="963"/>
         <source>An operation is running on this device. Cancel it and close the tab?</source>
         <translation>Auf diesem Gerät läuft ein Vorgang. Abbrechen und den Tab schließen?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1108"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1111"/>
         <source>In the device: %1</source>
         <translation>Im Gerät: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1113"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1116"/>
         <source>Now in the device: %1</source>
         <translation>Jetzt im Gerät: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1193"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1196"/>
         <source>Flashing…</source>
         <translation>Flashen…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1195"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1198"/>
         <source>Updating the modem…</source>
         <translation>Modem wird aktualisiert…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1198"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1201"/>
         <source>Erasing…</source>
         <translation>Löschen…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1200"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1203"/>
         <source>Recovering…</source>
         <translation>Wiederherstellen…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1204"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1207"/>
         <source>Resetting…</source>
         <translation>Zurücksetzen…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1217"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1220"/>
         <source>Working…</source>
         <translation>Wird ausgeführt…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1228"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1231"/>
         <source>Flashing %1 to the %2 MCU</source>
         <translation>%1 wird auf die MCU %2 geflasht</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1230"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1233"/>
         <source>Flashing the LTE bundle %1</source>
         <translation>LTE-Paket %1 wird geflasht</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1232"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1235"/>
         <source>Updating the modem firmware with %1</source>
         <translation>Modem-Firmware wird mit %1 aktualisiert</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1235"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1238"/>
         <source>Erasing the firmware of the %1</source>
         <translation>Firmware des %1 wird gelöscht</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1237"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1240"/>
         <source>Erasing the application firmware of the %1 MCU</source>
         <translation>Anwendungs-Firmware der MCU %1 wird gelöscht</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1242"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1245"/>
         <source>Erasing everything on the %1 MCU</source>
         <translation>Alles auf der MCU %1 wird gelöscht</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1244"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1247"/>
         <source>Recovering the %1 MCU</source>
         <translation>MCU %1 wird wiederhergestellt</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1251"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1254"/>
         <source>Resetting the %1 MCU</source>
         <translation>MCU %1 wird zurückgesetzt</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1270"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1273"/>
         <source>Connecting</source>
         <translation>Verbinden</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1272"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1275"/>
         <source>Switching MCU</source>
         <translation>MCU wechseln</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1274"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1277"/>
         <source>Erasing</source>
         <translation>Löschen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1276"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1279"/>
         <source>Programming</source>
         <translation>Programmieren</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1278"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1281"/>
         <source>Verifying</source>
         <translation>Verifizieren</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1280"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1283"/>
         <source>Updating the modem</source>
         <translation>Modem aktualisieren</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1282"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1285"/>
         <source>Recovering</source>
         <translation>Wiederherstellen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1284"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1287"/>
         <source>Resetting</source>
         <translation>Zurücksetzen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1286"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1289"/>
         <source>Restoring console</source>
         <translation>Konsole wiederherstellen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1290"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1293"/>
         <source>Waiting for the device to wake</source>
         <translation>Warten, bis das Gerät aufwacht</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1312"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1315"/>
         <source>Step %1 of %2</source>
         <translation>Schritt %1 von %2</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1355"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1358"/>
         <source>The %1 is asleep. Remove the battery and insert it again — Monitor keeps trying for %2 seconds.</source>
         <translation>Der %1 schläft. Nehmen Sie die Batterie heraus und setzen Sie sie wieder ein — Monitor versucht es %2 Sekunden lang weiter.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1366"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1369"/>
         <source>Still trying for %1 s</source>
         <translation>Weitere Versuche noch %1 s</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1380"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1383"/>
         <source>The console is disconnected during the modem update and resumes automatically afterwards.</source>
         <translation>Die Konsole ist während des Modem-Updates getrennt und wird danach automatisch fortgesetzt.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1384"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1387"/>
         <source>The console is paused. The erased MCU stays halted: reconnect after flashing.</source>
         <translation>Die Konsole ist pausiert. Die gelöschte MCU bleibt angehalten: Verbinden Sie nach dem Flashen erneut.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1386"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1389"/>
         <source>The console is paused. The CPU stays halted after flashing.</source>
         <translation>Die Konsole ist pausiert. Die CPU bleibt nach dem Flashen angehalten.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1387"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1390"/>
         <source>The console is paused and resumes automatically after flashing.</source>
         <translation>Die Konsole ist pausiert und wird nach dem Flashen automatisch fortgesetzt.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1403"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1406"/>
         <source>The console is paused and resumes automatically afterwards.</source>
         <translation>Die Konsole ist pausiert und wird danach automatisch fortgesetzt.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1415"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1414"/>
         <source>%1 flashed with %2.</source>
         <translation>%1 mit %2 geflasht.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1417"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1416"/>
         <source>Firmware flashed and verified in %1 s.</source>
         <translation>Firmware in %1 s geflasht und verifiziert.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1419"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1418"/>
         <source>LTE modem firmware and LTE firmware flashed in %1 s.</source>
         <translation>LTE-Modem-Firmware und LTE-Firmware in %1 s geflasht.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1422"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1421"/>
         <source>Modem firmware updated in %1 s.</source>
         <translation>Modem-Firmware in %1 s aktualisiert.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1425"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1424"/>
         <source>The firmware of the %1 was erased; its serial number, keys and configuration were kept.</source>
         <translation>Die Firmware des %1 wurde gelöscht; Seriennummer, Schlüssel und Konfiguration sind erhalten geblieben.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1429"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1428"/>
         <source>The application firmware of the %1 MCU was erased.</source>
         <translation>Die Anwendungs-Firmware der MCU %1 wurde gelöscht.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1432"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1431"/>
         <source>Everything on the %1 was erased; it is factory-blank now.</source>
         <translation>Alles auf dem %1 wurde gelöscht; er ist jetzt im leeren Werkszustand.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1437"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1436"/>
         <source>Everything on the %1 MCU was erased.</source>
         <translation>Alles auf der MCU %1 wurde gelöscht.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1439"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1438"/>
         <source>The %1 MCU was recovered.</source>
         <translation>Die MCU %1 wurde wiederhergestellt.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1443"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1442"/>
         <source>The %1 MCU was reset and halted.</source>
         <translation>Die MCU %1 wurde zurückgesetzt und angehalten.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1444"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1443"/>
         <source>The %1 MCU was reset.</source>
         <translation>Die MCU %1 wurde zurückgesetzt.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1460"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1467"/>
         <source>The modem update was cancelled. Flash the modem firmware again before you use LTE.</source>
         <translation>Das Modem-Update wurde abgebrochen. Flashen Sie die Modem-Firmware erneut, bevor Sie LTE verwenden.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1464"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1471"/>
         <source>Flashing was cancelled. The device may not start until you flash it again.</source>
         <translation>Das Flashen wurde abgebrochen. Das Gerät startet möglicherweise erst wieder, wenn Sie es erneut flashen.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1466"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1473"/>
         <source>The operation was cancelled.</source>
         <translation>Der Vorgang wurde abgebrochen.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1470"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1477"/>
         <source>Flashing was interrupted. The firmware may be partly written: flash it again.</source>
         <translation>Das Flashen wurde unterbrochen. Die Firmware ist möglicherweise nur teilweise geschrieben: Flashen Sie sie erneut.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1497"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1504"/>
         <source>Flashing keeps the serial number, keys and configuration of the %1.</source>
         <translation>Das Flashen behält die Seriennummer, die Schlüssel und die Konfiguration des %1.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1520"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1527"/>
         <source>Updating from firmware 1.4?</source>
         <translation>Update von Firmware 1.4?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1550"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1557"/>
         <source>Chip: %1</source>
         <translation>Chip: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1572"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1579"/>
         <source>Maintenance — %1 MCU</source>
         <translation>Wartung — MCU %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1573"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1580"/>
         <source>Maintenance</source>
         <translation>Wartung</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1582"/>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1609"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1608"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1634"/>
         <source>Firmware (flash)</source>
         <translation>Firmware (Flash)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1582"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1634"/>
         <source>UICR configuration</source>
         <translation>UICR-Konfiguration</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1583"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1635"/>
         <source>Product Information Block (serial number, hardware version, …)</source>
         <translation>Produktinformationsblock (Seriennummer, Hardwareversion, …)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1588"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1586"/>
         <source>Serial number</source>
         <translation>Seriennummer</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1588"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1586"/>
         <source>Secret key</source>
         <translation>Geheimer Schlüssel</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1588"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1586"/>
         <source>Claim token</source>
         <translation>Claim-Token</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1589"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1587"/>
         <source>LoRaWAN keys</source>
         <translation>LoRaWAN-Schlüssel</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1589"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1587"/>
         <source>Configuration</source>
         <translation>Konfiguration</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1589"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1587"/>
         <source>Firmware</source>
         <translation>Firmware</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1592"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1590"/>
         <source>Erase everything on the %1?</source>
         <translation>Alles auf dem %1 löschen?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1594"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1592"/>
         <source>Unlocking removes the read-out protection and erases the whole chip: the %1 becomes factory-blank. This erases:</source>
         <translation>Das Entsperren entfernt den Ausleseschutz und löscht den ganzen Chip: Der %1 kommt in den leeren Werkszustand. Gelöscht werden:</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1597"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1595"/>
         <source>The %1 becomes factory-blank. This erases:</source>
         <translation>Der %1 kommt in den leeren Werkszustand. Gelöscht werden:</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1600"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1598"/>
         <source>Only HARDWARIO can provision the %1 again. This cannot be undone.</source>
         <translation>Nur HARDWARIO kann den %1 erneut provisionieren. Das lässt sich nicht rückgängig machen.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1602"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1600"/>
         <source>Unlock and erase everything</source>
         <translation>Entsperren und alles löschen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1604"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1602"/>
         <source>Type “%1” to confirm.</source>
         <translation>Geben Sie zur Bestätigung „%1“ ein.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1622"/>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1628"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1621"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1642"/>
         <source>This erases:</source>
         <translation>Dabei wird gelöscht:</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1631"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1645"/>
         <source>Recover removes the read-out protection by erasing the %1 MCU completely, then programs a small image that keeps it debuggable. This erases:</source>
         <translation>Recover entfernt den Ausleseschutz, indem die MCU %1 vollständig gelöscht wird, und programmiert dann ein kleines Image, damit sie debugfähig bleibt. Dabei wird gelöscht:</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1634"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1648"/>
         <source>Recover removes the read-out protection by erasing the %1 MCU completely. This erases:</source>
         <translation>Recover entfernt den Ausleseschutz, indem die MCU %1 vollständig gelöscht wird. Dabei wird gelöscht:</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1639"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1653"/>
         <source>Recover the %1 MCU?</source>
         <translation>MCU %1 wiederherstellen (Recover)?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1640"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1654"/>
         <source>Erase everything on the %1 MCU?</source>
         <translation>Alles auf der MCU %1 löschen?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1660"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1674"/>
         <source>erase</source>
         <translation>löschen</translation>
     </message>
     <message>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1612"/>
         <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1613"/>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1614"/>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1643"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1657"/>
         <source>This cannot be undone.</source>
         <translation>Dies kann nicht rückgängig gemacht werden.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1644"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1658"/>
         <source>Recover</source>
         <translation>Wiederherstellen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1602"/>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1644"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1600"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1658"/>
         <source>Erase everything</source>
         <translation>Alles löschen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="255"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="258"/>
         <source>Firmware for %1</source>
         <translation>Firmware für %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="259"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="262"/>
         <source>.hex or .bin file</source>
         <translation>.hex- oder .bin-Datei</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="290"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="293"/>
         <source>LoRaWAN module</source>
         <translation>LoRaWAN-Modul</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="292"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="295"/>
         <source>Murata Type ABZ</source>
         <translation>Murata Type ABZ</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="292"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="295"/>
         <source>Murata Type ABZ (%1)</source>
         <translation>Murata Type ABZ (%1)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="293"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="296"/>
         <source>lora-modem for CHESTER or your own .hex / .bin</source>
         <translation>lora-modem für CHESTER oder Ihre eigene .hex / .bin</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="309"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="312"/>
         <source>Flash first asks for the APP connector to stop the application MCU, then for the LoRaWAN module&apos;s connector.</source>
         <translation>„Flashen“ fragt zuerst nach dem APP-Anschluss, um die Anwendungs-MCU zu stoppen, dann nach dem Anschluss des LoRaWAN-Moduls.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="397"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="400"/>
         <source>Enter a valid start address for the .bin file</source>
         <translation>Geben Sie eine gültige Startadresse für die .bin-Datei ein</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="400"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="403"/>
         <source>The firmware writes the data EEPROM: turn off Keep data EEPROM in Options</source>
         <translation>Die Firmware schreibt das Daten-EEPROM: Schalten Sie „Daten-EEPROM beibehalten“ unter Optionen aus</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="414"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="417"/>
         <source>The LoRaWAN module firmware is not downloaded yet</source>
         <translation>Die Firmware des LoRaWAN-Moduls ist noch nicht heruntergeladen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="428"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="431"/>
         <source>The LoRaWAN module firmware could not be downloaded</source>
         <translation>Die Firmware des LoRaWAN-Moduls konnte nicht heruntergeladen werden</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="695"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="698"/>
         <source>Erase chip…</source>
         <translation>Chip löschen…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="695"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="698"/>
         <source>Erase everything…</source>
         <translation>Alles löschen…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="702"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="705"/>
         <source>Unlock (erase)…</source>
         <translation>Entsperren (löschen)…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="702"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="705"/>
         <source>Recover…</source>
         <translation>Wiederherstellen (Recover)…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="745"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="748"/>
         <source>Unlock…</source>
         <translation>Entsperren…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="748"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="751"/>
         <source>Use %1</source>
         <translation>%1 verwenden</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1202"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1205"/>
         <source>Unlocking…</source>
         <translation>Entsperren…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1226"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1229"/>
         <source>Flashing %1 to the %2</source>
         <translation>%1 wird auf den Chip %2 geflasht</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1240"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1243"/>
         <source>Erasing the %1</source>
         <translation>Chip %1 wird gelöscht</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1246"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1249"/>
         <source>Unlocking the %1</source>
         <translation>Chip %1 wird entsperrt</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1249"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1252"/>
         <source>Resetting the %1</source>
         <translation>Chip %1 wird zurückgesetzt</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1288"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1291"/>
         <source>Unlocking</source>
         <translation>Entsperren</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1435"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1434"/>
         <source>The %1 was erased (flash and data EEPROM).</source>
         <translation>Der Chip %1 wurde gelöscht (Flash und Daten-EEPROM).</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1441"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1440"/>
         <source>The %1 was unlocked; it is now erased.</source>
         <translation>Der Chip %1 wurde entsperrt; er ist jetzt gelöscht.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1570"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1577"/>
         <source>Maintenance — %1</source>
         <translation>Wartung — %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1609"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1608"/>
         <source>Data EEPROM</source>
         <translation>Daten-EEPROM</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1612"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1611"/>
         <source>The module&apos;s original Murata firmware is removed.</source>
         <translation>Die ursprüngliche Murata-Firmware des Moduls wird entfernt.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1592"/>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1617"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1590"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1616"/>
         <source>Unlock the %1?</source>
         <translation>Chip %1 entsperren?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1617"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1616"/>
         <source>Erase the %1?</source>
         <translation>Chip %1 löschen?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1619"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1618"/>
         <source>Unlocking removes the read-out protection. The chip then erases itself completely; the firmware on it cannot be read or kept. This erases:</source>
         <translation>Das Entsperren entfernt den Ausleseschutz. Der Chip löscht sich dann vollständig; die Firmware darauf kann weder ausgelesen noch erhalten werden. Dabei wird gelöscht:</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1625"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1624"/>
         <source>Unlock and erase</source>
         <translation>Entsperren und löschen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1625"/>
+        <location filename="../app/gui/src/viewmodels/flash_view_model.cpp" line="1624"/>
         <source>Erase chip</source>
         <translation>Chip löschen</translation>
     </message>
@@ -11837,185 +11990,185 @@ Die Freigabe endet nach 30 Minuten ohne Aktivität oder nach 8 Stunden.</transla
 <context>
     <name>hwio::gui::StickerAlarmWizard</name>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="82"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="90"/>
         <source>Edit alarm %1</source>
         <translation>Alarm %1 bearbeiten</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="82"/>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="240"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="90"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="250"/>
         <source>Add alarm</source>
         <translation>Alarm hinzufügen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="219"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="229"/>
         <source>Sensor</source>
         <translation>Sensor</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="220"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="230"/>
         <source>Which sensor should the alarm watch?</source>
         <translation>Welchen Sensor soll der Alarm überwachen?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="221"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="231"/>
         <source>The built-in sensors of the STICKER, or a 1-Wire slot with a sensor type.</source>
         <translation>Die eingebauten Sensoren des STICKER oder ein 1-Wire-Slot mit einem Sensortyp.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="223"/>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="231"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="233"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="241"/>
         <source>Next</source>
         <translation>Weiter</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="227"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="237"/>
         <source>Value</source>
         <translation>Wert</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="228"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="238"/>
         <source>Which value?</source>
         <translation>Welcher Wert?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="229"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="239"/>
         <source>Only the values an alarm can watch are listed.</source>
         <translation>Nur die Werte, die ein Alarm überwachen kann, werden aufgelistet.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="235"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="245"/>
         <source>Condition</source>
         <translation>Bedingung</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="236"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="246"/>
         <source>When should the alarm fire?</source>
         <translation>Wann soll der Alarm auslösen?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="237"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="247"/>
         <source>The alarm is added to the configuration. It is written to the STICKER with “Save to device”.</source>
         <translation>Der Alarm wird der Konfiguration hinzugefügt. Er wird mit „Auf Gerät speichern“ auf den STICKER geschrieben.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="240"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="250"/>
         <source>Apply changes</source>
         <translation>Änderungen übernehmen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="315"/>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="359"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="326"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="370"/>
         <source>This sensor has no value an alarm can watch.</source>
         <translation>Dieser Sensor hat keinen Wert, den ein Alarm überwachen kann.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="320"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="331"/>
         <source>Enter a hold time between 0 and 3600 s.</source>
         <translation>Geben Sie eine Haltezeit zwischen 0 und 3600 s ein.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="337"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="348"/>
         <source>Enter the lower and upper limit (a number).</source>
         <translation>Geben Sie die untere und die obere Grenze ein (eine Zahl).</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="340"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="351"/>
         <source>The upper limit must be above the lower one.</source>
         <translation>Die obere Grenze muss über der unteren liegen.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="353"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="364"/>
         <source>Enter the count (a number).</source>
         <translation>Geben Sie die Anzahl ein (eine Zahl).</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="362"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="373"/>
         <source>The STICKER would refuse this alarm. Check the values.</source>
         <translation>Der STICKER würde diesen Alarm ablehnen. Prüfen Sie die Werte.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="367"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="378"/>
         <source>An identical alarm exists already. Change it or cancel.</source>
         <translation>Ein identischer Alarm existiert bereits. Ändern Sie ihn oder brechen Sie ab.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="428"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="439"/>
         <source>This alarm was set up for %1. Choose the value again for the sensor the slot expects now.</source>
         <translation>Dieser Alarm wurde für %1 eingerichtet. Wählen Sie den Wert erneut für den Sensor, den der Slot jetzt erwartet.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="448"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="459"/>
         <source>Alarm type: %1</source>
         <translation>Alarmtyp: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="500"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="511"/>
         <source>The upper limit must be above the lower limit.</source>
         <translation>Die obere Grenze muss über der unteren Grenze liegen.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="501"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="512"/>
         <source>The alarm fires when the value leaves the band between the limits.</source>
         <translation>Der Alarm löst aus, wenn der Wert den Bereich zwischen den Grenzen verlässt.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="504"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="515"/>
         <source>The alarm fires when the count grows by at least this value within the window.</source>
         <translation>Der Alarm löst aus, wenn die Anzahl innerhalb des Fensters um mindestens diesen Wert steigt.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="520"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="531"/>
         <source>Delay before the alarm</source>
         <translation>Verzögerung vor dem Alarm</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="522"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="533"/>
         <source>Counting window</source>
         <translation>Zählfenster</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="525"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="536"/>
         <source>Confirm time</source>
         <translation>Bestätigungszeit</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="527"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="538"/>
         <source>Re-arm hold</source>
         <translation>Sperrzeit</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="527"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="538"/>
         <source>Quiet time</source>
         <translation>Ruhezeit</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="541"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="552"/>
         <source>The value must stay outside the band this long before the alarm fires (0 = at once).</source>
         <translation>So lange muss der Wert außerhalb des Bereichs bleiben, bevor der Alarm auslöst (0 = sofort).</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="544"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="555"/>
         <source>0 = one report interval.</source>
         <translation>0 = ein Berichtsintervall.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="547"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="558"/>
         <source>The input must hold the triggering state this long before the alarm fires; it then stays active as long before it can fire again (0 = at once).</source>
         <translation>So lange muss der Eingang den auslösenden Zustand halten, bevor der Alarm auslöst; danach bleibt er ebenso lange aktiv, bevor er erneut auslösen kann (0 = sofort).</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="551"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="562"/>
         <source>The alarm fires on the first event and ends when no event came for this long.</source>
         <translation>Der Alarm löst beim ersten Ereignis aus und endet, wenn so lange kein Ereignis kam.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="555"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="566"/>
         <source>The alarm fires when no event came for this long; the next event ends it.</source>
         <translation>Der Alarm löst aus, wenn so lange kein Ereignis kam; das nächste Ereignis beendet ihn.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="557"/>
+        <location filename="../app/gui/src/wizard/sticker_alarm_wizard.cpp" line="568"/>
         <source>After it fired, the alarm waits this long before it can fire again.</source>
         <translation>Nach dem Auslösen wartet der Alarm so lange, bevor er erneut auslösen kann.</translation>
     </message>
@@ -12023,185 +12176,185 @@ Die Freigabe endet nach 30 Minuten ohne Aktivität oder nach 8 Stunden.</transla
 <context>
     <name>hwio::gui::StickerApplyTemplateWizard</name>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="71"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="74"/>
         <source>Alarm %1</source>
         <translation>Alarm %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="83"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="86"/>
         <source>Apply template</source>
         <translation>Vorlage anwenden</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="137"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="140"/>
         <source>Template</source>
         <translation>Vorlage</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="143"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="146"/>
         <source>Read</source>
         <translation>Lesen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="147"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="150"/>
         <source>Review</source>
         <translation>Prüfen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="151"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="154"/>
         <source>Write</source>
         <translation>Schreiben</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="155"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="158"/>
         <source>Result</source>
         <translation>Ergebnis</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="167"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="170"/>
         <source>No templates yet</source>
         <translation>Noch keine Vorlagen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="168"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="171"/>
         <source>Create a template on the STICKER templates page first (from a STICKER, from its configuration or from a hex string).</source>
         <translation>Erstellen Sie zuerst eine Vorlage auf der Seite STICKER-Vorlagen (von einem STICKER, aus seiner Konfiguration oder aus einem Hex-String).</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="170"/>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="185"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="173"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="188"/>
         <source>Next</source>
         <translation>Weiter</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="173"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="176"/>
         <source>Choose the template to apply</source>
         <translation>Wählen Sie die anzuwendende Vorlage</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="174"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="177"/>
         <source>Its settings are compared with the STICKER&apos;s configuration before anything is written.</source>
         <translation>Ihre Einstellungen werden mit der Konfiguration des STICKER verglichen, bevor etwas geschrieben wird.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="182"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="185"/>
         <source>Settings: %1</source>
         <translation>Einstellungen: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="188"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="191"/>
         <source>Reading the configuration of the STICKER</source>
         <translation>Konfiguration des STICKER wird gelesen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="189"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="192"/>
         <source>The configuration could not be read</source>
         <translation>Die Konfiguration konnte nicht gelesen werden</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="190"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="193"/>
         <source>Try again</source>
         <translation>Erneut versuchen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="193"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="196"/>
         <source>Review the changes</source>
         <translation>Änderungen prüfen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="194"/>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="198"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="197"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="201"/>
         <source>Write to the STICKER</source>
         <translation>Auf den STICKER schreiben</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="194"/>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="203"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="197"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="206"/>
         <source>Close</source>
         <translation>Schließen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="197"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="200"/>
         <source>Writing the template to the STICKER</source>
         <translation>Vorlage wird auf den STICKER geschrieben</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="202"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="205"/>
         <source>The template is applied</source>
         <translation>Die Vorlage ist angewendet</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="202"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="205"/>
         <source>The template was not applied</source>
         <translation>Die Vorlage wurde nicht angewendet</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="216"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="219"/>
         <source>Reading the configuration…</source>
         <translation>Konfiguration wird gelesen…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="218"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="221"/>
         <source>Settings that change: %1</source>
         <translation>Einstellungen, die sich ändern: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="219"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="222"/>
         <source>The STICKER has these settings already: nothing to write.</source>
         <translation>Der STICKER hat diese Einstellungen bereits: Es gibt nichts zu schreiben.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="222"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="225"/>
         <source>Writing the settings…</source>
         <translation>Einstellungen werden geschrieben…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="331"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="334"/>
         <source>A template is being applied to the STICKER. Cancel it and close the tab?</source>
         <translation>Eine Vorlage wird auf den STICKER angewendet. Abbrechen und den Tab schließen?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="361"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="364"/>
         <source>Reading the configuration for a template</source>
         <translation>Konfiguration für eine Vorlage wird gelesen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="403"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="409"/>
         <source>Writing a template to the STICKER</source>
         <translation>Vorlage wird auf den STICKER geschrieben</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="408"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="414"/>
         <source>Nothing was written.</source>
         <translation>Es wurde nichts geschrieben.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="426"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="432"/>
         <source>The STICKER refused “%1”, so the template was not saved. Check that the STICKER has the sensors the template&apos;s alarms and history name.</source>
         <translation>Der STICKER hat „%1“ abgelehnt, daher wurde die Vorlage nicht gespeichert. Prüfen Sie, ob der STICKER die Sensoren hat, die die Alarme und der Verlauf der Vorlage nennen.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="433"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="439"/>
         <source>Cancelled. The STICKER may have kept a part of the template; read it again on the Info page.</source>
         <translation>Abgebrochen. Der STICKER hat möglicherweise einen Teil der Vorlage übernommen; lesen Sie ihn auf der Seite Info erneut.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="435"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="441"/>
         <source>The STICKER may have kept a part of the template; read its configuration again.</source>
         <translation>Der STICKER hat möglicherweise einen Teil der Vorlage übernommen; lesen Sie seine Konfiguration erneut.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="442"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="448"/>
         <source>The template is saved; the STICKER restarted with it.</source>
         <translation>Die Vorlage ist gespeichert; der STICKER wurde mit ihr neu gestartet.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="443"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="449"/>
         <source>The template is saved; the STICKER has not answered after its restart yet. Read it again later.</source>
         <translation>Die Vorlage ist gespeichert; der STICKER hat nach seinem Neustart noch nicht geantwortet. Lesen Sie ihn später erneut.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="453"/>
+        <location filename="../app/gui/src/wizard/sticker_apply_template_wizard.cpp" line="459"/>
         <source>The template is being written to the STICKER. Cancel it? The STICKER may keep a part of it.</source>
         <translation>Die Vorlage wird auf den STICKER geschrieben. Abbrechen? Der STICKER behält möglicherweise einen Teil davon.</translation>
     </message>
@@ -12209,73 +12362,108 @@ Die Freigabe endet nach 30 Minuten ohne Aktivität oder nach 8 Stunden.</transla
 <context>
     <name>hwio::gui::StickerBatchViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="174"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="246"/>
+        <source>Lift the STICKER, then place the next one on the reader.</source>
+        <translation>Heben Sie den STICKER an und legen Sie dann den nächsten auf das Lesegerät.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="249"/>
+        <source>Place the first STICKER on the reader.</source>
+        <translation>Legen Sie den ersten STICKER auf das Lesegerät.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="252"/>
         <source>Place the STICKERs on the reader one after another.</source>
         <translation>Legen Sie die STICKER nacheinander auf das Lesegerät.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="232"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="294"/>
         <source>Scanning STICKERs</source>
         <translation>STICKER werden gescannt</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="233"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="294"/>
+        <source>Changing STICKERs</source>
+        <translation>STICKER werden geändert</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="295"/>
+        <source>STICKERs are being changed. Stop and close the tab?</source>
+        <translation>STICKER werden geändert. Stoppen und den Tab schließen?</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="296"/>
         <source>STICKERs are being scanned. Stop the scan and close the tab?</source>
         <translation>STICKER werden gescannt. Scan stoppen und den Tab schließen?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="263"/>
-        <source>The list is full (%1 STICKERs). Export it and clear it to scan more.</source>
-        <translation>Die Liste ist voll (%1 STICKER). Exportieren und leeren Sie sie, um weitere zu scannen.</translation>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="335"/>
+        <source>The list is full (%1 STICKERs). Export it and clear it to go on.</source>
+        <translation>Die Liste ist voll (%1 STICKER). Exportieren und leeren Sie sie, um fortzufahren.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="273"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="528"/>
+        <source>Already has these settings.</source>
+        <translation>Hat diese Einstellungen bereits.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="530"/>
+        <source>Settings changed: %1. The STICKER restarts.</source>
+        <translation>Geänderte Einstellungen: %1. Der STICKER startet neu.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="532"/>
+        <source>Not confirmed — place it again to check.</source>
+        <translation>Nicht bestätigt — legen Sie ihn zur Prüfung erneut auf.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="536"/>
+        <source>Failed</source>
+        <translation>Fehlgeschlagen</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="352"/>
         <source>Not in the key file: the configuration cannot be read.</source>
         <translation>Nicht in der Schlüsseldatei: Die Konfiguration kann nicht gelesen werden.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="276"/>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="318"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="355"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="433"/>
         <source>Reading…</source>
         <translation>Wird gelesen…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="358"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="479"/>
         <source>Read</source>
         <translation>Gelesen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="361"/>
-        <source>Applying the template…</source>
-        <translation>Vorlage wird angewendet…</translation>
-    </message>
-    <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="373"/>
-        <source>Read; the template was not applied.</source>
-        <translation>Gelesen; die Vorlage wurde nicht angewendet.</translation>
-    </message>
-    <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="387"/>
-        <source>Template not applied: %1</source>
-        <translation>Vorlage nicht angewendet: %1</translation>
-    </message>
-    <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="396"/>
-        <source>Template applied; the STICKER restarted.</source>
-        <translation>Vorlage angewendet; der STICKER wurde neu gestartet.</translation>
-    </message>
-    <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="397"/>
-        <source>Template applied; the STICKER has not answered after its restart yet.</source>
-        <translation>Vorlage angewendet; der STICKER hat nach seinem Neustart noch nicht geantwortet.</translation>
-    </message>
-    <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="449"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="688"/>
         <source>Stopped</source>
         <translation>Gestoppt</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="517"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="740"/>
+        <source>Changed %1 · Already set %2 · Failed %3</source>
+        <translation>Geändert %1 · Bereits gesetzt %2 · Fehlgeschlagen %3</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="773"/>
+        <source>Report of %1 STICKERs written to %2.</source>
+        <translation>Bericht über %1 STICKER nach %2 geschrieben.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="793"/>
+        <source>Filled from the template %1: %2 settings.</source>
+        <translation>Aus der Vorlage %1 gefüllt: %2 Einstellungen.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="823"/>
+        <source>Filled from %1: %2 settings.</source>
+        <translation>Aus %1 gefüllt: %2 Einstellungen.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="863"/>
         <source>%1 configurations exported to %2.</source>
         <translation>Konfigurationen exportiert nach %2 (Anzahl: %1).</translation>
     </message>
@@ -12283,227 +12471,227 @@ Die Freigabe endet nach 30 Minuten ohne Aktivität oder nach 8 Stunden.</transla
 <context>
     <name>hwio::gui::StickerCommandsViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="51"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="52"/>
         <source>Sync time</source>
         <translation>Zeit synchronisieren</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="52"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="53"/>
         <source>Sets the clock of the STICKER to the time of this computer (UTC).</source>
         <translation>Stellt die Uhr des STICKER auf die Zeit dieses Computers (UTC).</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="59"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="60"/>
         <source>Sample data</source>
         <translation>Daten erfassen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="60"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="61"/>
         <source>Reads every sensor now, shows the values and transmits them over LoRaWAN.</source>
         <translation>Liest jetzt jeden Sensor, zeigt die Werte an und sendet sie über LoRaWAN.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="67"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="68"/>
         <source>LoRaWAN join</source>
         <translation>LoRaWAN-Join</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="68"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="69"/>
         <source>Asks the STICKER to join the network now. Nothing is erased and it does not restart.</source>
         <translation>Fordert den STICKER auf, jetzt dem Netzwerk beizutreten. Nichts wird gelöscht, und er startet nicht neu.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="75"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="76"/>
         <source>Buzzer</source>
         <translation>Summer</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="76"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="77"/>
         <source>Plays the buzzer once (a STICKER with a buzzer).</source>
         <translation>Lässt den Summer einmal ertönen (bei einem STICKER mit Summer).</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="82"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="83"/>
         <source>Save settings</source>
         <translation>Einstellungen speichern</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="83"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="84"/>
         <source>Saves the configuration to the flash memory and restarts.</source>
         <translation>Speichert die Konfiguration im Flash-Speicher und startet neu.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="86"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="87"/>
         <source>The STICKER saves its settings and restarts.</source>
         <translation>Der STICKER speichert seine Einstellungen und startet neu.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="91"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="92"/>
         <source>Reboot</source>
         <translation>Neustart</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="92"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="93"/>
         <source>Restarts the STICKER. Settings, keys and stored data are kept.</source>
         <translation>Startet den STICKER neu. Einstellungen, Schlüssel und gespeicherte Daten bleiben erhalten.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="96"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="97"/>
         <source>The STICKER restarts.</source>
         <translation>Der STICKER startet neu.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="100"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="101"/>
         <source>Reset counters</source>
         <translation>Zähler zurücksetzen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="101"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="102"/>
         <source>Resets the hall left and right and the input A and B counters.</source>
         <translation>Setzt die Zähler Hall links und rechts sowie Eingang A und B zurück.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="104"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="105"/>
         <source>The STICKER resets its hall and input counters.</source>
         <translation>Der STICKER setzt seine Hall- und Eingangszähler zurück.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="109"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="110"/>
         <source>Calibration mode</source>
         <translation>Kalibriermodus</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="110"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="111"/>
         <source>Restarts into the sensor calibration mode: live readings over LoRaWAN for up to about 2 hours.</source>
         <translation>Startet in den Kalibriermodus der Sensoren neu: Live-Messwerte über LoRaWAN für bis zu etwa 2 Stunden.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="113"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="114"/>
         <source>The STICKER restarts into calibration mode.</source>
         <translation>Der STICKER startet in den Kalibriermodus neu.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="118"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="119"/>
         <source>Device reset</source>
         <translation>Gerät zurücksetzen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="119"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="120"/>
         <source>Resets the settings to their defaults; the identity and LoRaWAN are kept.</source>
         <translation>Setzt die Einstellungen auf ihre Standardwerte zurück; Identität und LoRaWAN bleiben erhalten.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="122"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="123"/>
         <source>The STICKER resets sensors, alarms, intervals and history settings (it keeps its identity and LoRaWAN) and restarts.</source>
         <translation>Der STICKER setzt Sensoren, Alarme, Intervalle und Verlaufseinstellungen zurück (Identität und LoRaWAN bleiben erhalten) und startet neu.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="129"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="130"/>
         <source>LoRaWAN reset</source>
         <translation>LoRaWAN zurücksetzen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="130"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="131"/>
         <source>Clears the LoRaWAN session so that the STICKER joins again; keys and configuration are kept.</source>
         <translation>Löscht die LoRaWAN-Sitzung, sodass der STICKER erneut beitritt; Schlüssel und Konfiguration bleiben erhalten.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="133"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="134"/>
         <source>The STICKER restarts and loses its LoRaWAN session.</source>
         <translation>Der STICKER startet neu und verliert seine LoRaWAN-Sitzung.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="138"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="139"/>
         <source>Factory reset</source>
         <translation>Werkseinstellungen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="139"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="140"/>
         <source>Resets everything except the identity of the STICKER.</source>
         <translation>Setzt alles außer der Identität des STICKER zurück.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="141"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="142"/>
         <source>The STICKER keeps only its identity, drops the LoRaWAN session and keys and restarts; it must join again. This cannot be undone.</source>
         <translation>Der STICKER behält nur seine Identität, verwirft die LoRaWAN-Sitzung und die Schlüssel und startet neu; er muss erneut beitreten. Das lässt sich nicht rückgängig machen.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="154"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="155"/>
         <source>Tools</source>
         <translation>Werkzeuge</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="156"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="157"/>
         <source>Maintenance</source>
         <translation>Wartung</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="157"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="158"/>
         <source>Reset</source>
         <translation>Reset</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="244"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="245"/>
         <source>%1: send the command?</source>
         <translation>%1: Befehl senden?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="286"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="287"/>
         <source>Sending “%1”…</source>
         <translation>„%1“ wird gesendet…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="305"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="306"/>
         <source>Running “%1” on the STICKER</source>
         <translation>„%1“ läuft auf dem STICKER</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="306"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="307"/>
         <source>A command is running on the STICKER. Cancel it and close the tab?</source>
         <translation>Auf dem STICKER läuft ein Befehl. Abbrechen und den Tab schließen?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="322"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="340"/>
         <source>The STICKER restarted and answers again.</source>
         <translation>Der STICKER wurde neu gestartet und antwortet wieder.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="326"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="344"/>
         <source>The command was sent, but the STICKER did not answer after the restart: %1</source>
         <translation>Der Befehl wurde gesendet, aber der STICKER hat nach dem Neustart nicht geantwortet: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="329"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="347"/>
         <source>The command was sent, but the STICKER did not answer after the restart.</source>
         <translation>Der Befehl wurde gesendet, aber der STICKER hat nach dem Neustart nicht geantwortet.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="349"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="371"/>
         <source>Clock set to %1.</source>
         <translation>Uhr auf %1 gestellt.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="363"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="387"/>
         <source>Measured and transmitted.</source>
         <translation>Gemessen und gesendet.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="377"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="408"/>
         <source>The STICKER tries to join the network now.</source>
         <translation>Der STICKER versucht jetzt, dem Netzwerk beizutreten.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="378"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="411"/>
         <source>The counters were reset.</source>
         <translation>Die Zähler wurden zurückgesetzt.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="379"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="413"/>
         <source>Done.</source>
         <translation>Fertig.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="383"/>
+        <location filename="../app/gui/src/viewmodels/sticker_commands_view_model.cpp" line="321"/>
         <source>The STICKER is not on the reader.</source>
         <translation>Der STICKER liegt nicht auf dem Lesegerät.</translation>
     </message>
@@ -12511,612 +12699,612 @@ Die Freigabe endet nach 30 Minuten ohne Aktivität oder nach 8 Stunden.</transla
 <context>
     <name>hwio::gui::StickerConfigTexts</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="39"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="40"/>
         <source>Calibration mode</source>
         <translation>Kalibriermodus</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="40"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="41"/>
         <source>Sample interval</source>
         <translation>Messintervall</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="41"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="42"/>
         <source>Report interval</source>
         <translation>Berichtsintervall</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="42"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="43"/>
         <source>Record history</source>
         <translation>Verlauf aufzeichnen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="43"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="44"/>
         <source>Recorded values</source>
         <translation>Aufgezeichnete Werte</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="44"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="45"/>
         <source>Low-battery alarm threshold</source>
         <translation>Alarmschwelle für schwache Batterie</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="45"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="46"/>
         <source>Allow vendor reset</source>
         <translation>Hersteller-Reset erlauben</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="46"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="47"/>
         <source>Announce interval</source>
         <translation>Ankündigungsintervall</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="47"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="48"/>
         <source>Minimum time between alarm messages</source>
         <translation>Mindestabstand zwischen Alarmnachrichten</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="48"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="49"/>
         <source>Region</source>
         <translation>Region</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="49"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="50"/>
         <source>Radio mode</source>
         <translation>Funkmodus</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="50"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="51"/>
         <source>Sub-band</source>
         <translation>Subband</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="51"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="52"/>
         <source>Network</source>
         <translation>Netzwerk</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="52"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="53"/>
         <source>Adaptive data rate (ADR)</source>
         <translation>Adaptive Datenrate (ADR)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="53"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="54"/>
         <source>Activation</source>
         <translation>Aktivierung</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="54"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="55"/>
         <source>DevEUI</source>
         <translation>DevEUI</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="55"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="56"/>
         <source>JoinEUI</source>
         <translation>JoinEUI</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="56"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="57"/>
         <source>NwkKey</source>
         <translation>NwkKey</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="57"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="58"/>
         <source>AppKey</source>
         <translation>AppKey</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="58"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="59"/>
         <source>DevAddr</source>
         <translation>DevAddr</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="59"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="60"/>
         <source>NwkSKey</source>
         <translation>NwkSKey</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="60"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="61"/>
         <source>AppSKey</source>
         <translation>AppSKey</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="61"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="62"/>
         <source>Data rate</source>
         <translation>Datenrate</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="62"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="63"/>
         <source>Link check every N reports</source>
         <translation>Link-Check alle N Berichte</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="63"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="64"/>
         <source>Failed link checks before rejoin</source>
         <translation>Fehlgeschlagene Link-Checks vor erneutem Join</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="64"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="65"/>
         <source>Hall sensor left</source>
         <translation>Hall-Sensor links</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="65"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="66"/>
         <source>Hall sensor right</source>
         <translation>Hall-Sensor rechts</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="66"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="67"/>
         <source>Light sensor</source>
         <translation>Lichtsensor</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="67"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="68"/>
         <source>Barometer</source>
         <translation>Barometer</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="68"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="69"/>
         <source>Temperature and humidity sensor</source>
         <translation>Temperatur- und Feuchtesensor</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="69"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="70"/>
         <source>1-Wire sensors</source>
         <translation>1-Wire-Sensoren</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="70"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="71"/>
         <source>Accelerometer</source>
         <translation>Beschleunigungssensor</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="71"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="72"/>
         <source>GPIO pins</source>
         <translation>GPIO-Pins</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="72"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="73"/>
         <source>Input A</source>
         <translation>Eingang A</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="73"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="74"/>
         <source>Input B</source>
         <translation>Eingang B</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="74"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="75"/>
         <source>Buzzer on alarm</source>
         <translation>Summer bei Alarm</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="75"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="76"/>
         <source>Confirmed alarm messages</source>
         <translation>Bestätigte Alarmnachrichten</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="76"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="77"/>
         <source>Motion sensitivity</source>
         <translation>Bewegungsempfindlichkeit</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="77"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="78"/>
         <source>1-Wire slot 1 ROM</source>
         <translation>1-Wire-Slot 1 ROM</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="78"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="79"/>
         <source>1-Wire slot 1 sensor</source>
         <translation>1-Wire-Slot 1 Sensor</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="79"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="80"/>
         <source>1-Wire slot 2 ROM</source>
         <translation>1-Wire-Slot 2 ROM</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="80"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="81"/>
         <source>1-Wire slot 2 sensor</source>
         <translation>1-Wire-Slot 2 Sensor</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="81"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="82"/>
         <source>1-Wire slot 3 ROM</source>
         <translation>1-Wire-Slot 3 ROM</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="82"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="83"/>
         <source>1-Wire slot 3 sensor</source>
         <translation>1-Wire-Slot 3 Sensor</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="83"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="84"/>
         <source>1-Wire slot 4 ROM</source>
         <translation>1-Wire-Slot 4 ROM</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="84"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="85"/>
         <source>1-Wire slot 4 sensor</source>
         <translation>1-Wire-Slot 4 Sensor</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="85"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="86"/>
         <source>Count hall left pulses</source>
         <translation>Impulse Hall links zählen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="86"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="87"/>
         <source>Count hall right pulses</source>
         <translation>Impulse Hall rechts zählen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="87"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="88"/>
         <source>Count input A pulses</source>
         <translation>Impulse Eingang A zählen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="88"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="89"/>
         <source>Count input B pulses</source>
         <translation>Impulse Eingang B zählen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="92"/>
         <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="93"/>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="96"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="94"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="97"/>
         <source>s</source>
         <translation>s</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="94"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="95"/>
         <source>mV</source>
         <translation>mV</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="95"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="96"/>
         <source>h</source>
         <translation>h</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="100"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="101"/>
         <source>Off</source>
         <translation>Aus</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="101"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="102"/>
         <source>LoRaWAN</source>
         <translation>LoRaWAN</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="102"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="103"/>
         <source>P2P</source>
         <translation>P2P</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="103"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="104"/>
         <source>Public</source>
         <translation>Öffentlich</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="104"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="105"/>
         <source>Private</source>
         <translation>Privat</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="105"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="106"/>
         <source>Automatic</source>
         <translation>Automatisch</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="106"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="107"/>
         <source>LoRa</source>
         <translation>LoRa</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="107"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="108"/>
         <source>Low</source>
         <translation>Niedrig</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="108"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="109"/>
         <source>Medium</source>
         <translation>Mittel</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="109"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="110"/>
         <source>High</source>
         <translation>Hoch</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="110"/>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="114"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="111"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="115"/>
         <source>Not used</source>
         <translation>Nicht verwendet</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="111"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="112"/>
         <source>Inputs A and B</source>
         <translation>Eingänge A und B</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="112"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="113"/>
         <source>PIR motion sensor</source>
         <translation>PIR-Bewegungsmelder</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="113"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="114"/>
         <source>Buzzer</source>
         <translation>Summer</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="115"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="116"/>
         <source>Digital</source>
         <translation>Digital</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="116"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="117"/>
         <source>Analog (0–24 V)</source>
         <translation>Analog (0–24 V)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="117"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="118"/>
         <source>Pulse counter</source>
         <translation>Impulszähler</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="118"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="119"/>
         <source>Once</source>
         <translation>Einmal</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="119"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="120"/>
         <source>Repeat every 120 s</source>
         <translation>Alle 120 s wiederholen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="120"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="121"/>
         <source>Repeat every 30 s</source>
         <translation>Alle 30 s wiederholen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="121"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="122"/>
         <source>Repeat every 10 s</source>
         <translation>Alle 10 s wiederholen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="122"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="123"/>
         <source>Continuous</source>
         <translation>Dauerhaft</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="123"/>
         <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="124"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="125"/>
         <source>Reserved (as every 30 s)</source>
         <translation>Reserviert (wie alle 30 s)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="129"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="130"/>
         <source>Temperature (SHT4x)</source>
         <translation>Temperatur (SHT4x)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="130"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="131"/>
         <source>Relative humidity (SHT4x)</source>
         <translation>Relative Feuchte (SHT4x)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="131"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="132"/>
         <source>Pressure (MPL3115A2)</source>
         <translation>Luftdruck (MPL3115A2)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="132"/>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="155"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="133"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="156"/>
         <source>Illuminance (OPT3001)</source>
         <translation>Beleuchtungsstärke (OPT3001)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="133"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="134"/>
         <source>Temperature (MPL3115A2)</source>
         <translation>Temperatur (MPL3115A2)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="134"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="135"/>
         <source>Hall left — state</source>
         <translation>Hall links — Zustand</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="135"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="136"/>
         <source>Hall left — pulse count</source>
         <translation>Hall links — Impulszahl</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="136"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="137"/>
         <source>Hall right — state</source>
         <translation>Hall rechts — Zustand</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="137"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="138"/>
         <source>Hall right — pulse count</source>
         <translation>Hall rechts — Impulszahl</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="138"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="139"/>
         <source>Input A — state</source>
         <translation>Eingang A — Zustand</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="139"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="140"/>
         <source>Input A — pulse count</source>
         <translation>Eingang A — Impulszahl</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="140"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="141"/>
         <source>Input A — voltage</source>
         <translation>Eingang A — Spannung</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="141"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="142"/>
         <source>Input B — state</source>
         <translation>Eingang B — Zustand</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="142"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="143"/>
         <source>Input B — pulse count</source>
         <translation>Eingang B — Impulszahl</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="143"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="144"/>
         <source>Input B — voltage</source>
         <translation>Eingang B — Spannung</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="144"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="145"/>
         <source>PIR — motion</source>
         <translation>PIR — Bewegung</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="145"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="146"/>
         <source>PIR — motion count</source>
         <translation>PIR — Anzahl Bewegungen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="146"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="147"/>
         <source>Accelerometer — motion</source>
         <translation>Beschleunigungssensor — Bewegung</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="147"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="148"/>
         <source>Accelerometer — motion count</source>
         <translation>Beschleunigungssensor — Anzahl Bewegungen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="148"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="149"/>
         <source>Accelerometer — orientation</source>
         <translation>Beschleunigungssensor — Lage</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="149"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="150"/>
         <source>Battery voltage</source>
         <translation>Batteriespannung</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="150"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="151"/>
         <source>Altitude (MPL3115A2)</source>
         <translation>Höhe (MPL3115A2)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="151"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="152"/>
         <source>Temperature</source>
         <translation>Temperatur</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="152"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="153"/>
         <source>Temperature (SHT)</source>
         <translation>Temperatur (SHT)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="153"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="154"/>
         <source>Relative humidity (SHT)</source>
         <translation>Relative Feuchte (SHT)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="154"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="155"/>
         <source>Temperature (TMP112)</source>
         <translation>Temperatur (TMP112)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="156"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="157"/>
         <source>Magnetic field (Si7210)</source>
         <translation>Magnetfeld (Si7210)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="157"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="158"/>
         <source>Tilt alert (LIS2DH12)</source>
         <translation>Neigungsalarm (LIS2DH12)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="158"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="159"/>
         <source>Acceleration X (LIS2DH12)</source>
         <translation>Beschleunigung X (LIS2DH12)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="159"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="160"/>
         <source>Acceleration Y (LIS2DH12)</source>
         <translation>Beschleunigung Y (LIS2DH12)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="160"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="161"/>
         <source>Acceleration Z (LIS2DH12)</source>
         <translation>Beschleunigung Z (LIS2DH12)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="189"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="190"/>
         <source>None</source>
         <translation>Keiner</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="191"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="192"/>
         <source>Built-in sensors</source>
         <translation>Eingebaute Sensoren</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="194"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="195"/>
         <source>DS18B20 thermometer</source>
         <translation>DS18B20-Thermometer</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="196"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="197"/>
         <source>Machine probe</source>
         <translation>Maschinensonde</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="227"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="228"/>
         <source>Threshold (a value band)</source>
         <translation>Schwellwert (Wertebereich)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="229"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="230"/>
         <source>State (0 or 1)</source>
         <translation>Zustand (0 oder 1)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="232"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="233"/>
         <source>Rate (a count increase)</source>
         <translation>Rate (Anstieg eines Zählers)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="243"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="244"/>
         <source>Motion started / ended</source>
         <translation>Bewegung begonnen / beendet</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="247"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="248"/>
         <source>No motion (stillness)</source>
         <translation>Keine Bewegung (Stillstand)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="249"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="250"/>
         <source>On each event</source>
         <translation>Bei jedem Ereignis</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="252"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="253"/>
         <source>Active on 0</source>
         <translation>Aktiv bei 0</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="255"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="256"/>
         <source>Active on 1</source>
         <translation>Aktiv bei 1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="259"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="260"/>
         <source>Rising edge (0 → 1)</source>
         <translation>Steigende Flanke (0 → 1)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="263"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_texts.cpp" line="264"/>
         <source>Falling edge (1 → 0)</source>
         <translation>Fallende Flanke (1 → 0)</translation>
     </message>
@@ -13124,260 +13312,280 @@ Die Freigabe endet nach 30 Minuten ohne Aktivität oder nach 8 Stunden.</transla
 <context>
     <name>hwio::gui::StickerConfigViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="226"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="347"/>
         <source>LoRaWAN</source>
         <translation>LoRaWAN</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="228"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="349"/>
         <source>Measurement &amp; reporting</source>
         <translation>Messung und Berichte</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="230"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="351"/>
         <source>Sensors</source>
         <translation>Sensoren</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="232"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="353"/>
         <source>History</source>
         <translation>Verlauf</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="234"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="355"/>
         <source>Alarms</source>
         <translation>Alarme</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="236"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="357"/>
         <source>Keys</source>
         <translation>Schlüssel</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="302"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="429"/>
         <source>Alarm %1</source>
         <translation>Alarm %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="472"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="611"/>
         <source>Not set</source>
         <translation>Nicht gesetzt</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="482"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="621"/>
         <source>On</source>
         <translation>Ein</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="483"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="622"/>
         <source>Off</source>
         <translation>Aus</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="502"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="641"/>
         <source>%1 hexadecimal digits</source>
         <translation>%1 Hexadezimalziffern</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="505"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="644"/>
         <source>0 or %1–%2</source>
         <translation>0 oder %1–%2</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="519"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="658"/>
         <source>Enter exactly %1 hexadecimal digits.</source>
         <translation>Geben Sie genau %1 Hexadezimalziffern ein.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="523"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="662"/>
         <source>Enter 0 or a whole number from %1 to %2.</source>
         <translation>Geben Sie 0 oder eine ganze Zahl von %1 bis %2 ein.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="526"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="665"/>
         <source>Enter a whole number from %1 to %2.</source>
         <translation>Geben Sie eine ganze Zahl von %1 bis %2 ein.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="528"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="667"/>
         <source>Enter a whole number.</source>
         <translation>Geben Sie eine ganze Zahl ein.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="712"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="862"/>
         <source>NFC messages to write: %1</source>
         <translation>Zu schreibende NFC-Nachrichten: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="717"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="870"/>
         <source>No changes</source>
         <translation>Keine Änderungen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="717"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="870"/>
         <source>Changed settings: %1</source>
         <translation>Geänderte Einstellungen: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="753"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="909"/>
         <source>The configuration has changes that are not saved to the STICKER, and an alarm is being edited. Discard them?</source>
         <translation>Die Konfiguration hat Änderungen, die nicht auf dem STICKER gespeichert sind, und ein Alarm wird bearbeitet. Verwerfen?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="757"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="913"/>
         <source>The configuration has changes that are not saved to the STICKER. Discard them?</source>
         <translation>Die Konfiguration hat Änderungen, die nicht auf dem STICKER gespeichert sind. Verwerfen?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="761"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="917"/>
         <source>An alarm is being edited and is not in the configuration yet. Discard it?</source>
         <translation>Ein Alarm wird bearbeitet und ist noch nicht in der Konfiguration. Verwerfen?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="902"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1003"/>
         <source>%1 h</source>
         <translation>%1 h</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="905"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1006"/>
         <source>%1 d</source>
         <translation>%1 Tg.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="908"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1009"/>
         <source>%1 wk</source>
         <translation>%1 Wo.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="911"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1012"/>
         <source>%1 mo</source>
         <translation>%1 Mon.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="914"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1015"/>
         <source>%1 yr</source>
         <translation>%1 J.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="917"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1018"/>
         <source>The STICKER keeps about %1 of history.</source>
         <translation>Der STICKER bewahrt etwa %1 Verlauf auf.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="932"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1033"/>
         <source>%1 B per record · %2 records · %3 s report interval</source>
         <translation>%1 B pro Datensatz · %2 Datensätze · %3 s Berichtsintervall</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1149"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1253"/>
         <source>Saving the configuration to the STICKER</source>
         <translation>Konfiguration wird auf dem STICKER gespeichert</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1150"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1254"/>
         <source>The configuration is being saved to the STICKER. Cancel it and close the tab?</source>
         <translation>Die Konfiguration wird auf dem STICKER gespeichert. Abbrechen und den Tab schließen?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1181"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1285"/>
         <source>Saved. The STICKER restarted with the new configuration.</source>
         <translation>Gespeichert. Der STICKER wurde mit der neuen Konfiguration neu gestartet.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1182"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1286"/>
         <source>Saved. The STICKER has not answered after its restart yet; read it again later.</source>
         <translation>Gespeichert. Der STICKER hat nach seinem Neustart noch nicht geantwortet; lesen Sie ihn später erneut.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1257"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1367"/>
         <source>Configuration exported to %1.</source>
         <translation>Konfiguration exportiert nach %1.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1315"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1429"/>
         <source>Imported from %1. Check the changes, then save them to the STICKER.</source>
         <translation>Importiert aus %1. Prüfen Sie die Änderungen und speichern Sie sie dann auf dem STICKER.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1483"/>
+        <source>Replace all alarms with the ones below (%1)</source>
+        <translation>Alle Alarme durch die folgenden ersetzen (%1)</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1546"/>
+        <source>Nothing is selected yet. Fill in the settings to change, or fill the form from a template or a file.</source>
+        <translation>Noch ist nichts ausgewählt. Füllen Sie die zu ändernden Einstellungen aus oder füllen Sie das Formular aus einer Vorlage oder einer Datei.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1548"/>
+        <source>Settings to change on every STICKER: %1</source>
+        <translation>Zu ändernde Einstellungen auf jedem STICKER: %1</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1591"/>
+        <source>Left out (1-Wire slots and settings that cannot be changed in a batch): %1</source>
+        <translation>Ausgelassen (1-Wire-Slots und Einstellungen, die im Batch nicht geändert werden können): %1</translation>
     </message>
 </context>
 <context>
     <name>hwio::gui::StickerDebugToolsViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="130"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="136"/>
         <source>Lock commands are blocked: they make the tag read-only for ever.</source>
         <translation>Sperrbefehle sind blockiert: Sie machen den Tag dauerhaft schreibgeschützt.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="143"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="149"/>
         <source>&quot;cycle&quot; switches the RF field off and on.</source>
         <translation>&quot;cycle&quot; schaltet das RF-Feld aus und wieder ein.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="144"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="150"/>
         <source>&quot;cycle&quot; asks you to lift the STICKER and place it back (this reader has no RF off/on).</source>
         <translation>&quot;cycle&quot; fordert Sie auf, den STICKER anzuheben und zurückzulegen (dieses Lesegerät kann das RF-Feld nicht aus- und einschalten).</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="156"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="162"/>
         <source>The raw NFC console is open. Close it and the tab?</source>
         <translation>Die NFC-Rohkonsole ist geöffnet. Konsole und Tab schließen?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="171"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="177"/>
         <source>Raw NFC console open</source>
         <translation>NFC-Rohkonsole geöffnet</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="200"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="206"/>
         <source>Console open on %1.</source>
         <translation>Konsole auf %1 geöffnet.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="217"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="223"/>
         <source>Console closed.</source>
         <translation>Konsole geschlossen.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="248"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="264"/>
         <source>Not a frame: hexadecimal bytes expected (1 to 260).</source>
         <translation>Kein Frame: Hexadezimale Bytes erwartet (1 bis 260).</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="254"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="271"/>
         <source>Refused (0x%1): %2</source>
         <translation>Abgelehnt (0x%1): %2</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="278"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="290"/>
         <source>&lt; field cycled (RF off/on)</source>
         <translation>&lt; Feld neu gestartet (RF aus/ein)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="279"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="292"/>
         <source>&lt; STICKER placed back</source>
         <translation>&lt; STICKER zurückgelegt</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="309"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="344"/>
         <source>Enter the claim code: 32 hexadecimal digits.</source>
         <translation>Geben Sie den Claim-Code ein: 32 Hexadezimalziffern.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="314"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="349"/>
         <source>The claim code is 32 hexadecimal digits.</source>
         <translation>Der Claim-Code besteht aus 32 Hexadezimalziffern.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="351"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="386"/>
         <source>The claim window is open; claim token %1.</source>
         <translation>Das Claim-Zeitfenster ist offen; Claim-Token %1.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="362"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="397"/>
         <source>Opening the claim window</source>
         <translation>Claim-Zeitfenster wird geöffnet</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="363"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_debug_tools_view_model.cpp" line="398"/>
         <source>The claim window of the STICKER is being opened. Cancel it and close the tab?</source>
         <translation>Das Claim-Zeitfenster des STICKER wird geöffnet. Abbrechen und den Tab schließen?</translation>
     </message>
@@ -13385,107 +13593,107 @@ Die Freigabe endet nach 30 Minuten ohne Aktivität oder nach 8 Stunden.</transla
 <context>
     <name>hwio::gui::StickerHistoryViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="236"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="253"/>
         <source>Reading page %1 of %2…</source>
         <translation>Seite %1 von %2 wird gelesen…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="237"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="254"/>
         <source>Reading page %1…</source>
         <translation>Seite %1 wird gelesen…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="238"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="255"/>
         <source>%1 Records so far: %2</source>
         <translation>%1 Bisher gelesene Datensätze: %2</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="246"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="263"/>
         <source>+%1 s</source>
         <translation>+%1 s</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="285"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="302"/>
         <source>Records</source>
         <translation>Datensätze</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="286"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="303"/>
         <source>Pages</source>
         <translation>Seiten</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="287"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="304"/>
         <source>Values per record</source>
         <translation>Werte pro Datensatz</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="289"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="306"/>
         <source>Interval</source>
         <translation>Intervall</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="289"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="306"/>
         <source>%1 s</source>
         <translation>%1 s</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="291"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="308"/>
         <source>Oldest</source>
         <translation>Ältester</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="292"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="309"/>
         <source>Newest</source>
         <translation>Neuester</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="293"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="310"/>
         <source>Clock</source>
         <translation>Uhr</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="294"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="311"/>
         <source>Synchronised (local time)</source>
         <translation>Synchronisiert (Ortszeit)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="295"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="312"/>
         <source>Not synchronised (seconds from the start of the buffer)</source>
         <translation>Nicht synchronisiert (Sekunden ab Beginn des Puffers)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="324"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="341"/>
         <source>Reading the history of the STICKER</source>
         <translation>Verlauf des STICKER wird gelesen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="325"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="342"/>
         <source>The history of the STICKER is being read. Stop it and close the tab?</source>
         <translation>Der Verlauf des STICKER wird gelesen. Stoppen und den Tab schließen?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="376"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="393"/>
         <source>Only the first %1 records are read.</source>
         <translation>Nur die ersten %1 Datensätze werden gelesen.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="434"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="451"/>
         <source>Stopped. The pages read so far are shown.</source>
         <translation>Gestoppt. Die bisher gelesenen Seiten werden angezeigt.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="443"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="460"/>
         <source>The STICKER has no history.</source>
         <translation>Der STICKER hat keinen Verlauf.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="443"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="460"/>
         <source>The whole history was read.</source>
         <translation>Der ganze Verlauf wurde gelesen.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="467"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_history_view_model.cpp" line="484"/>
         <source>History exported to %1.</source>
         <translation>Verlauf exportiert nach %1.</translation>
     </message>
@@ -13493,62 +13701,62 @@ Die Freigabe endet nach 30 Minuten ohne Aktivität oder nach 8 Stunden.</transla
 <context>
     <name>hwio::gui::StickerInfoViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="79"/>
+        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="81"/>
         <source>Name</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="81"/>
+        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="83"/>
         <source>Serial number</source>
         <translation>Seriennummer</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="82"/>
+        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="84"/>
         <source>Firmware</source>
         <translation>Firmware</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="83"/>
+        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="85"/>
         <source>Configuration version</source>
         <translation>Konfigurationsversion</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="88"/>
+        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="90"/>
         <source>Claim</source>
         <translation>Claim</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="88"/>
+        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="90"/>
         <source>Open for claiming</source>
         <translation>Offen für Claim</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="89"/>
+        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="91"/>
         <source>Not open for claiming</source>
         <translation>Nicht offen für Claim</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="91"/>
+        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="93"/>
         <source>Battery</source>
         <translation>Batterie</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="94"/>
+        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="96"/>
         <source>Last fault</source>
         <translation>Letzter Fehler</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="94"/>
+        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="96"/>
         <source>None</source>
         <translation>Keiner</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="94"/>
+        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="96"/>
         <source>Code %1</source>
         <translation>Code %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="114"/>
+        <location filename="../app/gui/src/viewmodels/sticker_info_view_model.cpp" line="116"/>
         <source>Measured at %1</source>
         <translation>Gemessen um %1</translation>
     </message>
@@ -13556,181 +13764,181 @@ Die Freigabe endet nach 30 Minuten ohne Aktivität oder nach 8 Stunden.</transla
 <context>
     <name>hwio::gui::StickerKeyChangeWizard</name>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="52"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="56"/>
         <source>Vendor reset</source>
         <translation>Hersteller-Reset</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="52"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="56"/>
         <source>Change secret key</source>
         <translation>Geheimen Schlüssel ändern</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="89"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="95"/>
         <source>About</source>
         <translation>Info</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="95"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="101"/>
         <source>Confirm</source>
         <translation>Bestätigen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="99"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="105"/>
         <source>Progress</source>
         <translation>Fortschritt</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="103"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="109"/>
         <source>Result</source>
         <translation>Ergebnis</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="114"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="120"/>
         <source>Reset the STICKER with the vendor token</source>
         <translation>STICKER mit dem Hersteller-Token zurücksetzen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="116"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="122"/>
         <source>The key file has no vendor token for this STICKER, so a vendor reset is not possible.</source>
         <translation>Die Schlüsseldatei enthält kein Hersteller-Token für diesen STICKER, daher ist ein Hersteller-Reset nicht möglich.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="118"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="124"/>
         <source>A vendor reset wipes everything but the serial number and the vendor token, installs a new secret key and restarts the STICKER. Use it when the secret key is lost or the STICKER goes to a new owner.</source>
         <translation>Ein Hersteller-Reset löscht alles außer der Seriennummer und dem Hersteller-Token, installiert einen neuen geheimen Schlüssel und startet den STICKER neu. Verwenden Sie ihn, wenn der geheime Schlüssel verloren ist oder der STICKER an einen neuen Eigentümer geht.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="123"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="129"/>
         <source>Change the secret key</source>
         <translation>Geheimen Schlüssel ändern</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="125"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="131"/>
         <source>The STICKER gets a new secret key and restarts. Use it when the current key may be known to others.</source>
         <translation>Der STICKER erhält einen neuen geheimen Schlüssel und startet neu. Verwenden Sie dies, wenn der aktuelle Schlüssel anderen bekannt sein könnte.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="128"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="134"/>
         <source>Next</source>
         <translation>Weiter</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="131"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="137"/>
         <source>Reset the STICKER?</source>
         <translation>STICKER zurücksetzen?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="131"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="137"/>
         <source>Change the secret key?</source>
         <translation>Geheimen Schlüssel ändern?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="132"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="138"/>
         <source>Reset the STICKER</source>
         <translation>STICKER zurücksetzen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="132"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="138"/>
         <source>Change the key</source>
         <translation>Schlüssel ändern</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="135"/>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="245"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="141"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="257"/>
         <source>Resetting the STICKER</source>
         <translation>STICKER wird zurückgesetzt</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="135"/>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="245"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="141"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="257"/>
         <source>Changing the secret key</source>
         <translation>Geheimer Schlüssel wird geändert</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="136"/>
         <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="142"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="152"/>
         <source>Close</source>
         <translation>Schließen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="139"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="146"/>
         <source>The new key is in use</source>
         <translation>Der neue Schlüssel ist in Gebrauch</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="140"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="148"/>
         <source>The outcome is not known yet</source>
         <translation>Das Ergebnis ist noch nicht bekannt</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="141"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="150"/>
         <source>The key was not changed</source>
         <translation>Der Schlüssel wurde nicht geändert</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="146"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="156"/>
         <source>Read device info</source>
         <translation>Geräteinformationen lesen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="159"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="171"/>
         <source>A new secret key is created and saved to %1 before it is sent. The old key stops working. Keep the key file safe — without it the STICKER cannot be configured over NFC. Everything but the serial number and the vendor token is wiped.</source>
         <translation>Ein neuer geheimer Schlüssel wird erzeugt und in %1 gespeichert, bevor er gesendet wird. Der alte Schlüssel funktioniert dann nicht mehr. Bewahren Sie die Schlüsseldatei sicher auf — ohne sie lässt sich der STICKER nicht über NFC konfigurieren. Alles außer der Seriennummer und dem Hersteller-Token wird gelöscht.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="165"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="177"/>
         <source>A new secret key is created and saved to %1 before it is sent. The old key stops working. Keep the key file safe — without it the STICKER cannot be configured over NFC.</source>
         <translation>Ein neuer geheimer Schlüssel wird erzeugt und in %1 gespeichert, bevor er gesendet wird. Der alte Schlüssel funktioniert dann nicht mehr. Bewahren Sie die Schlüsseldatei sicher auf — ohne sie lässt sich der STICKER nicht über NFC konfigurieren.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="181"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="193"/>
         <source>Sending the new key…</source>
         <translation>Neuer Schlüssel wird gesendet…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="246"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="258"/>
         <source>The secret key of the STICKER is being changed; stopping now could leave it unknown which key is valid. Close the tab anyway?</source>
         <translation>Der geheime Schlüssel des STICKER wird geändert; ein Abbruch jetzt könnte offenlassen, welcher Schlüssel gültig ist. Den Tab trotzdem schließen?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="257"/>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="295"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="271"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="309"/>
         <source>Nothing was sent to the STICKER.</source>
         <translation>Es wurde nichts an den STICKER gesendet.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="267"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="281"/>
         <source>The new key could not be saved to the key file, so nothing was sent to the STICKER.</source>
         <translation>Der neue Schlüssel konnte nicht in der Schlüsseldatei gespeichert werden, daher wurde nichts an den STICKER gesendet.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="316"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="330"/>
         <source>The STICKER refused the change. The old key is still valid; the key file is back to it.</source>
         <translation>Der STICKER hat die Änderung abgelehnt. Der alte Schlüssel ist weiterhin gültig; die Schlüsseldatei enthält ihn wieder.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="318"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="332"/>
         <source>The STICKER refused the change. The old key is still valid; the key file keeps it as the previous key.</source>
         <translation>Der STICKER hat die Änderung abgelehnt. Der alte Schlüssel ist weiterhin gültig; die Schlüsseldatei behält ihn als vorherigen Schlüssel.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="325"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="339"/>
         <source>It is not known whether the STICKER took the new key. The key file keeps both keys, so the STICKER can be read either way: place it on the reader and read its device info.</source>
         <translation>Es ist nicht bekannt, ob der STICKER den neuen Schlüssel übernommen hat. Die Schlüsseldatei behält beide Schlüssel, sodass sich der STICKER in jedem Fall lesen lässt: Legen Sie ihn auf das Lesegerät und lesen Sie seine Geräteinformationen.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="333"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="347"/>
         <source>The STICKER accepted the new key but has not confirmed it yet. The key file keeps both keys: read its device info to confirm.</source>
         <translation>Der STICKER hat den neuen Schlüssel angenommen, ihn aber noch nicht bestätigt. Die Schlüsseldatei behält beide Schlüssel: Lesen Sie seine Geräteinformationen, um ihn zu bestätigen.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="343"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="357"/>
         <source>The STICKER uses the new key. The key file still lists the previous key too; it is used only as a fallback.</source>
         <translation>Der STICKER verwendet den neuen Schlüssel. Die Schlüsseldatei enthält auch noch den vorherigen Schlüssel; er wird nur als Ausweichlösung verwendet.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="348"/>
+        <location filename="../app/gui/src/wizard/sticker_key_change_wizard.cpp" line="362"/>
         <source>The STICKER uses the new secret key; the key file is updated.</source>
         <translation>Der STICKER verwendet den neuen geheimen Schlüssel; die Schlüsseldatei ist aktualisiert.</translation>
     </message>
@@ -13738,17 +13946,17 @@ Die Freigabe endet nach 30 Minuten ohne Aktivität oder nach 8 Stunden.</transla
 <context>
     <name>hwio::gui::StickerKeyFile</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_key_file.cpp" line="56"/>
+        <location filename="../app/gui/src/viewmodels/sticker_key_file.cpp" line="59"/>
         <source>No key file chosen.</source>
         <translation>Keine Schlüsseldatei gewählt.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_key_file.cpp" line="61"/>
+        <location filename="../app/gui/src/viewmodels/sticker_key_file.cpp" line="64"/>
         <source>Devices in the key file: %1</source>
         <translation>Geräte in der Schlüsseldatei: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_key_file.cpp" line="73"/>
+        <location filename="../app/gui/src/viewmodels/sticker_key_file.cpp" line="76"/>
         <source>Line %1: %2</source>
         <translation>Zeile %1: %2</translation>
     </message>
@@ -13756,27 +13964,27 @@ Die Freigabe endet nach 30 Minuten ohne Aktivität oder nach 8 Stunden.</transla
 <context>
     <name>hwio::gui::StickerLrwKeysViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_lrw_keys_view_model.cpp" line="149"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_lrw_keys_view_model.cpp" line="154"/>
         <source>The list is full (%1 STICKERs). Export it and clear it to read more.</source>
         <translation>Die Liste ist voll (%1 STICKER). Exportieren und leeren Sie sie, um weitere zu lesen.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_lrw_keys_view_model.cpp" line="161"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_lrw_keys_view_model.cpp" line="166"/>
         <source>Keys read. STICKERs in the list: %1</source>
         <translation>Schlüssel gelesen. STICKER in der Liste: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_lrw_keys_view_model.cpp" line="166"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_lrw_keys_view_model.cpp" line="171"/>
         <source>Reading the LoRaWAN keys…</source>
         <translation>LoRaWAN-Schlüssel werden gelesen…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_lrw_keys_view_model.cpp" line="219"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_lrw_keys_view_model.cpp" line="224"/>
         <source>The keys are written to %1. Keep the file safe.</source>
         <translation>Die Schlüssel werden in %1 geschrieben. Bewahren Sie die Datei sicher auf.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_lrw_keys_view_model.cpp" line="229"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_lrw_keys_view_model.cpp" line="234"/>
         <source>The LoRaWAN keys are copied.</source>
         <translation>Die LoRaWAN-Schlüssel sind kopiert.</translation>
     </message>
@@ -13828,37 +14036,37 @@ Die Freigabe endet nach 30 Minuten ohne Aktivität oder nach 8 Stunden.</transla
 <context>
     <name>hwio::gui::StickerTemplateApply</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_template_apply.cpp" line="59"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_template_apply.cpp" line="60"/>
         <source>None</source>
         <translation>Keiner</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_template_apply.cpp" line="67"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_template_apply.cpp" line="68"/>
         <source>%1 (off)</source>
         <translation>%1 (aus)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_template_apply.cpp" line="80"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_template_apply.cpp" line="81"/>
         <source>Not set</source>
         <translation>Nicht gesetzt</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_template_apply.cpp" line="88"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_template_apply.cpp" line="89"/>
         <source>On</source>
         <translation>Ein</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_template_apply.cpp" line="89"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_template_apply.cpp" line="90"/>
         <source>Off</source>
         <translation>Aus</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_template_apply.cpp" line="142"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_template_apply.cpp" line="143"/>
         <source>Alarm %1</source>
         <translation>Alarm %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_template_apply.cpp" line="146"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_template_apply.cpp" line="147"/>
         <source>Removed</source>
         <translation>Entfernt</translation>
     </message>
@@ -13866,103 +14074,103 @@ Die Freigabe endet nach 30 Minuten ohne Aktivität oder nach 8 Stunden.</transla
 <context>
     <name>hwio::gui::StickerTemplatesViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="185"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="187"/>
         <source>LoRaWAN</source>
         <translation>LoRaWAN</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="188"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="190"/>
         <source>Intervals</source>
         <translation>Intervalle</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="191"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="193"/>
         <source>Sensors</source>
         <translation>Sensoren</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="194"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="196"/>
         <source>History</source>
         <translation>Verlauf</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="197"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="199"/>
         <source>Alarms</source>
         <translation>Alarme</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="277"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="279"/>
         <source>Enter a name.</source>
         <translation>Geben Sie einen Namen ein.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="280"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="282"/>
         <source>The name is too long (at most %1 characters).</source>
         <translation>Der Name ist zu lang (höchstens %1 Zeichen).</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="284"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="286"/>
         <source>A template of this name exists already.</source>
         <translation>Eine Vorlage mit diesem Namen existiert bereits.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="291"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="294"/>
         <source>Paste the template&apos;s hex string.</source>
         <translation>Fügen Sie den Hex-String der Vorlage ein.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="294"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="297"/>
         <source>The text is too long for a template.</source>
         <translation>Der Text ist zu lang für eine Vorlage.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="298"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="301"/>
         <source>This is not a STICKER configuration template.</source>
         <translation>Dies ist keine STICKER-Konfigurationsvorlage.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="311"/>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="569"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="314"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="573"/>
         <source>Template “%1” saved.</source>
         <translation>Vorlage „%1“ gespeichert.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="346"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="349"/>
         <source>Reading the configuration of the STICKER…</source>
         <translation>Konfiguration des STICKER wird gelesen…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="418"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="421"/>
         <source>Template “%1” imported.</source>
         <translation>Vorlage „%1“ importiert.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="444"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="447"/>
         <source>Renamed to “%1”.</source>
         <translation>Umbenannt in „%1“.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="458"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="461"/>
         <source>Template “%1” deleted.</source>
         <translation>Vorlage „%1“ gelöscht.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="470"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="473"/>
         <source>Template exported to %1.</source>
         <translation>Vorlage exportiert nach %1.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="481"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="484"/>
         <source>The template&apos;s hex string is copied.</source>
         <translation>Der Hex-String der Vorlage ist kopiert.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="527"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="531"/>
         <source>Set at least one value: an empty template cannot be saved.</source>
         <translation>Setzen Sie mindestens einen Wert: Eine leere Vorlage kann nicht gespeichert werden.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="530"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_templates_view_model.cpp" line="534"/>
         <source>Correct the invalid values first.</source>
         <translation>Korrigieren Sie zuerst die ungültigen Werte.</translation>
     </message>
@@ -13970,327 +14178,327 @@ Die Freigabe endet nach 30 Minuten ohne Aktivität oder nach 8 Stunden.</transla
 <context>
     <name>hwio::gui::StickerTexts</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="46"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="48"/>
         <source>Alarm</source>
         <translation>Alarm</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="50"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="52"/>
         <source>Threshold alarm</source>
         <translation>Schwellwertalarm</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="54"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="56"/>
         <source>State alarm</source>
         <translation>Zustandsalarm</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="58"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="60"/>
         <source>Rate alarm</source>
         <translation>Ratenalarm</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="62"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="64"/>
         <source>No-data alarm</source>
         <translation>Alarm bei fehlenden Daten</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="66"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="68"/>
         <source>Low battery</source>
         <translation>Batterie schwach</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="70"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="72"/>
         <source>Radio off</source>
         <translation>Funk aus</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="74"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="76"/>
         <source>LoRaWAN disabled</source>
         <translation>LoRaWAN deaktiviert</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="78"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="80"/>
         <source>Radio link down</source>
         <translation>Funkverbindung unterbrochen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="82"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="84"/>
         <source>NFC fault</source>
         <translation>NFC-Fehler</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="86"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="88"/>
         <source>Mailbox fault</source>
         <translation>Mailbox-Fehler</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="90"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="92"/>
         <source>Sensor bus fault</source>
         <translation>Sensorbus-Fehler</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="94"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="96"/>
         <source>History fault</source>
         <translation>Verlaufsfehler</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="98"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="100"/>
         <source>Time not set</source>
         <translation>Zeit nicht eingestellt</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="102"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="104"/>
         <source>Open for claiming</source>
         <translation>Offen für Claim</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="135"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="137"/>
         <source>Supply voltage</source>
         <translation>Versorgungsspannung</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="138"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="140"/>
         <source>System flags</source>
         <translation>Systemflags</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="141"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="143"/>
         <source>Temperature</source>
         <translation>Temperatur</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="144"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="146"/>
         <source>Humidity</source>
         <translation>Relative Feuchte</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="147"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="149"/>
         <source>Pressure</source>
         <translation>Luftdruck</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="150"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="152"/>
         <source>Altitude</source>
         <translation>Höhe</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="153"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="155"/>
         <source>Illuminance</source>
         <translation>Beleuchtungsstärke</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="156"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="158"/>
         <source>Orientation</source>
         <translation>Lage</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="159"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="161"/>
         <source>Motion count</source>
         <translation>Anzahl Bewegungen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="162"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="164"/>
         <source>Hall left count</source>
         <translation>Zähler Hall links</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="165"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="167"/>
         <source>Hall left flags</source>
         <translation>Flags Hall links</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="168"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="170"/>
         <source>Hall right count</source>
         <translation>Zähler Hall rechts</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="171"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="173"/>
         <source>Hall right flags</source>
         <translation>Flags Hall rechts</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="174"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="176"/>
         <source>Input A count</source>
         <translation>Zähler Eingang A</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="177"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="179"/>
         <source>Input A flags</source>
         <translation>Flags Eingang A</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="180"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="182"/>
         <source>Input B count</source>
         <translation>Zähler Eingang B</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="183"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="185"/>
         <source>Input B flags</source>
         <translation>Flags Eingang B</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="186"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="188"/>
         <source>Accelerometer motion count</source>
         <translation>Bewegungen (Beschleunigungssensor)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="189"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="191"/>
         <source>Input A voltage</source>
         <translation>Spannung Eingang A</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="192"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="194"/>
         <source>Input B voltage</source>
         <translation>Spannung Eingang B</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="199"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="201"/>
         <source>Join state</source>
         <translation>Join-Status</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="202"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="204"/>
         <source>Spreading factor</source>
         <translation>Spreading-Faktor</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="205"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="207"/>
         <source>Data rate</source>
         <translation>Datenrate</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="208"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="210"/>
         <source>Transmit power</source>
         <translation>Sendeleistung</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="211"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="213"/>
         <source>Downlink RSSI</source>
         <translation>Downlink-RSSI</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="214"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="216"/>
         <source>Downlink SNR</source>
         <translation>Downlink-SNR</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="217"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="219"/>
         <source>Last downlink</source>
         <translation>Letzter Downlink</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="220"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="222"/>
         <source>Last downlink time</source>
         <translation>Zeit des letzten Downlinks</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="223"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="225"/>
         <source>Link check RSSI</source>
         <translation>Link-Check-RSSI</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="226"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="228"/>
         <source>Link check SNR</source>
         <translation>Link-Check-SNR</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="229"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="231"/>
         <source>Link check margin</source>
         <translation>Link-Check-Marge</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="232"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="234"/>
         <source>Gateways</source>
         <translation>Gateways</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="235"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="237"/>
         <source>Device address</source>
         <translation>Geräteadresse</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="238"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="240"/>
         <source>Uplink frame counter</source>
         <translation>Uplink-Framezähler</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="241"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="243"/>
         <source>Failures in a row</source>
         <translation>Fehler in Folge</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="244"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="246"/>
         <source>Join attempts</source>
         <translation>Join-Versuche</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="247"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="249"/>
         <source>Blocked by duty cycle</source>
         <translation>Durch Duty-Cycle blockiert</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="250"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="252"/>
         <source>Airtime in the last hour</source>
         <translation>Sendezeit in der letzten Stunde</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="253"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="255"/>
         <source>Radio uptime</source>
         <translation>Funk-Betriebszeit</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="256"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="258"/>
         <source>Transmissions</source>
         <translation>Übertragungen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="259"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="261"/>
         <source>Receptions</source>
         <translation>Empfänge</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="262"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="264"/>
         <source>Retries</source>
         <translation>Wiederholungen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="265"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="267"/>
         <source>Failed transmissions</source>
         <translation>Fehlgeschlagene Übertragungen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="268"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="270"/>
         <source>Transmit errors</source>
         <translation>Sendefehler</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="271"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="273"/>
         <source>Joins</source>
         <translation>Joins</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="348"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="350"/>
         <source>1-Wire sensor %1</source>
         <translation>1-Wire-Sensor %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="382"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="384"/>
         <source>%1 d %2 h</source>
         <translation>%1 Tg. %2 h</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="387"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="389"/>
         <source>%1 h %2 min</source>
         <translation>%1 h %2 min</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="392"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="394"/>
         <source>%1 min %2 s</source>
         <translation>%1 min %2 s</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="396"/>
+        <location filename="../app/gui/src/viewmodels/sticker_texts.cpp" line="398"/>
         <source>%1 s</source>
         <translation>%1 s</translation>
     </message>
@@ -14298,92 +14506,92 @@ Die Freigabe endet nach 30 Minuten ohne Aktivität oder nach 8 Stunden.</transla
 <context>
     <name>hwio::gui::StickerToolsViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="67"/>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="98"/>
-        <source>Scan many</source>
-        <translation>Mehrere scannen</translation>
-    </message>
-    <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="68"/>
-        <source>Read every STICKER placed on the reader, optionally apply a template to each, and export all configurations.</source>
-        <translation>Jeden STICKER lesen, der auf das Lesegerät gelegt wird, optional auf jeden eine Vorlage anwenden und alle Konfigurationen exportieren.</translation>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="70"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="101"/>
+        <source>Batch</source>
+        <translation>Batch</translation>
     </message>
     <message>
         <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="71"/>
+        <source>Read every STICKER placed on the reader and export all configurations, or change selected settings on each one.</source>
+        <translation>Jeden auf das Lesegerät gelegten STICKER lesen und alle Konfigurationen exportieren oder auf jedem ausgewählte Einstellungen ändern.</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="74"/>
         <source>Apply template</source>
         <translation>Vorlage anwenden</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="72"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="75"/>
         <source>Write a configuration template to this STICKER after reviewing the differences.</source>
         <translation>Eine Konfigurationsvorlage nach Prüfung der Unterschiede auf diesen STICKER schreiben.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="74"/>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="101"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="77"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="104"/>
         <source>History</source>
         <translation>Verlauf</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="75"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="78"/>
         <source>Download the measurement history, see it as charts and a table, export CSV.</source>
         <translation>Den Messverlauf herunterladen, als Diagramme und Tabelle ansehen, als CSV exportieren.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="77"/>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="107"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="80"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="110"/>
         <source>1-Wire slots</source>
         <translation>1-Wire-Slots</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="78"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="81"/>
         <source>Read the four slot ROMs, scan the 1-Wire bus, assign, clear or swap slots.</source>
         <translation>Die ROMs der vier Slots lesen, den 1-Wire-Bus scannen, Slots zuweisen, leeren oder tauschen.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="80"/>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="110"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="83"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="113"/>
         <source>LoRaWAN keys</source>
         <translation>LoRaWAN-Schlüssel</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="81"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="84"/>
         <source>Read the LoRaWAN keys of several STICKERs, export or copy them.</source>
         <translation>Die LoRaWAN-Schlüssel mehrerer STICKER lesen, exportieren oder kopieren.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="82"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="85"/>
         <source>Change secret key</source>
         <translation>Geheimen Schlüssel ändern</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="83"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="86"/>
         <source>Give the STICKER a new secret key; the key file is updated first.</source>
         <translation>Dem STICKER einen neuen geheimen Schlüssel geben; die Schlüsseldatei wird zuerst aktualisiert.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="85"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="88"/>
         <source>Vendor reset</source>
         <translation>Hersteller-Reset</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="86"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="89"/>
         <source>Wipe the STICKER with the vendor token and give it a new secret key.</source>
         <translation>Den STICKER mit dem Hersteller-Token löschen und ihm einen neuen geheimen Schlüssel geben.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="90"/>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="104"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="93"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="107"/>
         <source>Debug tools</source>
         <translation>Debug-Werkzeuge</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="91"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="94"/>
         <source>Raw NFC console and claim tools (Expert mode).</source>
         <translation>NFC-Rohkonsole und Claim-Werkzeuge (Modus Experte).</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="112"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="115"/>
         <source>Tools</source>
         <translation>Werkzeuge</translation>
     </message>
@@ -14634,12 +14842,12 @@ Die Freigabe endet nach 30 Minuten ohne Aktivität oder nach 8 Stunden.</transla
 <context>
     <name>hwio::gui::WizardLauncher</name>
     <message>
-        <location filename="../app/gui/src/wizard/wizard_launcher.cpp" line="28"/>
+        <location filename="../app/gui/src/wizard/wizard_launcher.cpp" line="30"/>
         <source>This wizard works only with a device connected to this computer, not in a support session.</source>
         <translation>Dieser Assistent funktioniert nur mit einem Gerät, das an diesen Computer angeschlossen ist, nicht in einer Support-Sitzung.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/wizard_launcher.cpp" line="32"/>
+        <location filename="../app/gui/src/wizard/wizard_launcher.cpp" line="34"/>
         <source>Finish or close the setup wizard first.</source>
         <translation>Beenden oder schließen Sie zuerst den Einrichtungsassistenten.</translation>
     </message>
@@ -15390,132 +15598,132 @@ Die Freigabe endet nach 30 Minuten ohne Aktivität oder nach 8 Stunden.</transla
         <translation>erwartet: eine gerade Anzahl von Hexadezimalziffern</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/mailbox_session.cpp" line="52"/>
+        <location filename="../libs/sticker/src/mailbox_session.cpp" line="53"/>
         <source>If the STICKER is still on the reader, unplug the reader and plug it in again, then try again.</source>
         <translation>Liegt der STICKER noch auf dem Lesegerät, ziehen Sie das Lesegerät ab, stecken Sie es wieder an und versuchen Sie es erneut.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/mailbox_session.cpp" line="236"/>
+        <location filename="../libs/sticker/src/mailbox_session.cpp" line="237"/>
         <source>The STICKER uses configuration version %1; HARDWARIO Monitor supports %2.</source>
         <translation>Der STICKER verwendet die Konfigurationsversion %1; HARDWARIO Monitor unterstützt %2.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/mailbox_session.cpp" line="314"/>
+        <location filename="../libs/sticker/src/mailbox_session.cpp" line="315"/>
         <source>The STICKER was not lifted and placed back.</source>
         <translation>Der STICKER wurde nicht angehoben und wieder aufgelegt.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/mailbox_session.cpp" line="316"/>
+        <location filename="../libs/sticker/src/mailbox_session.cpp" line="317"/>
         <source>This reader does not switch the NFC field off and on, so the STICKER has to be lifted for a moment.</source>
         <translation>Dieses Lesegerät schaltet das NFC-Feld nicht aus und wieder ein, daher muss der STICKER kurz angehoben werden.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/mailbox_session.cpp" line="320"/>
+        <location filename="../libs/sticker/src/mailbox_session.cpp" line="321"/>
         <source>Lift the STICKER, place it back on the reader and try again.</source>
         <translation>Heben Sie den STICKER an, legen Sie ihn wieder auf das Lesegerät und versuchen Sie es erneut.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/sticker_client.cpp" line="65"/>
+        <location filename="../libs/sticker/src/sticker_client.cpp" line="66"/>
         <source>The STICKER reported an error: %1</source>
         <translation>Der STICKER hat einen Fehler gemeldet: %1</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/sticker_client.cpp" line="71"/>
+        <location filename="../libs/sticker/src/sticker_client.cpp" line="72"/>
         <source>The device cannot do this now. Read the device info, then try again.</source>
         <translation>Das Gerät kann dies gerade nicht ausführen. Lesen Sie die Geräteinformationen und versuchen Sie es dann erneut.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/sticker_client.cpp" line="79"/>
+        <location filename="../libs/sticker/src/sticker_client.cpp" line="80"/>
         <source>Check the value of the named setting and try again.</source>
         <translation>Prüfen Sie den Wert der genannten Einstellung und versuchen Sie es erneut.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/sticker_client.cpp" line="85"/>
+        <location filename="../libs/sticker/src/sticker_client.cpp" line="86"/>
         <source>This setting cannot be changed over NFC.</source>
         <translation>Diese Einstellung kann nicht über NFC geändert werden.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/sticker_client.cpp" line="90"/>
+        <location filename="../libs/sticker/src/sticker_client.cpp" line="91"/>
         <source>The firmware of this STICKER does not support it.</source>
         <translation>Die Firmware dieses STICKER unterstützt das nicht.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/sticker_client.cpp" line="138"/>
+        <location filename="../libs/sticker/src/sticker_client.cpp" line="139"/>
         <source>There is no vendor token for this STICKER.</source>
         <translation>Für diesen STICKER gibt es kein Hersteller-Token.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/sticker_client.cpp" line="477"/>
+        <location filename="../libs/sticker/src/sticker_client.cpp" line="478"/>
         <source>The setting %1 cannot be changed over NFC.</source>
         <translation>Die Einstellung %1 kann nicht über NFC geändert werden.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="96"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="97"/>
         <source>The file contains no STICKER settings.</source>
         <translation>Die Datei enthält keine STICKER-Einstellungen.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="105"/>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="389"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="106"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="390"/>
         <source>The file contains no configurations.</source>
         <translation>Die Datei enthält keine Konfigurationen.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="109"/>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="409"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="110"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="410"/>
         <source>The file has more than %1 devices.</source>
         <translation>Die Datei enthält mehr als %1 Geräte.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="116"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="117"/>
         <source>The file is a list of saved STICKERs, not a configuration file.</source>
         <translation>Die Datei ist eine Liste gespeicherter STICKER, keine Konfigurationsdatei.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="124"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="125"/>
         <source>Device %1: %2</source>
         <translation>Gerät %1: %2</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="152"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="153"/>
         <source>the alarms column is not a JSON object.</source>
         <translation>die Spalte alarms ist kein JSON-Objekt.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="171"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="172"/>
         <source>%1 is not hexadecimal.</source>
         <translation>%1 ist nicht hexadezimal.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="331"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="332"/>
         <location filename="../libs/sticker/src/formats/format_util.cpp" line="70"/>
         <location filename="../libs/sticker/src/formats/format_util.cpp" line="87"/>
         <source>The file is larger than %1 KiB.</source>
         <translation>Die Datei ist größer als %1 KiB.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="339"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="340"/>
         <source>The file is not valid JSON (at byte %1).</source>
         <translation>Die Datei ist kein gültiges JSON (bei Byte %1).</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="346"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="347"/>
         <source>The file is not a STICKER configuration.</source>
         <translation>Die Datei ist keine STICKER-Konfiguration.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="352"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="353"/>
         <source>The file is a STICKER change log of the Manager app, which Monitor cannot read. Export the configuration in the Manager app instead.</source>
         <translation>Die Datei ist ein STICKER-Änderungsprotokoll der Manager-App, das Monitor nicht lesen kann. Exportieren Sie stattdessen die Konfiguration in der Manager-App.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="401"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="402"/>
         <location filename="../libs/sticker/src/key_store.cpp" line="409"/>
         <source>Line %1: the header has no &quot;serial&quot; column.</source>
         <translation>Zeile %1: Die Kopfzeile hat keine Spalte „serial“.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="417"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="418"/>
         <source>Line %1: %2</source>
         <translation>Zeile %1: %2</translation>
     </message>
@@ -15724,12 +15932,12 @@ Die Freigabe endet nach 30 Minuten ohne Aktivität oder nach 8 Stunden.</transla
         <translation>Die Datei ist größer als 16 MiB.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/key_store.cpp" line="481"/>
+        <location filename="../libs/sticker/src/key_store.cpp" line="485"/>
         <source>No key for STICKER %1 in the key file.</source>
         <translation>Kein Schlüssel für STICKER %1 in der Schlüsseldatei.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/key_store.cpp" line="497"/>
+        <location filename="../libs/sticker/src/key_store.cpp" line="501"/>
         <source>A key change of STICKER %1 is not finished: the key file still has its previous secret key. Read the device first.</source>
         <translation>Ein Schlüsselwechsel des STICKER %1 ist nicht abgeschlossen: Die Schlüsseldatei enthält noch seinen vorherigen geheimen Schlüssel. Lesen Sie zuerst das Gerät aus.</translation>
     </message>

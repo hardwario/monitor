@@ -11,8 +11,8 @@ zaktualizować przez NFC (STICKER nie ma do tego bootloadera); wgraj go przez J-
 
 - **Aplikacja desktopowa** pokazuje informacje o urządzeniu, wykonuje polecenia i edytuje konfigurację, łącznie z
   alarmami ([W aplikacji desktopowej](#desktop-app)). Jej strona **Narzędzia** odczytuje historię, obsługuje sloty
-  1-Wire, klucze LoRaWAN i zmiany kluczy, stosuje szablony konfiguracji i skanuje wiele urządzeń STICKER jedno po
-  drugim ([Narzędzia](#tools), [Szablony STICKER](#templates)).
+  1-Wire, klucze LoRaWAN i zmiany kluczy, stosuje szablony konfiguracji i odczytuje lub zmienia wiele urządzeń
+  STICKER jedno po drugim ([Narzędzia](#tools), [Szablony STICKER](#templates)).
 - **Wiersz poleceń** (`hwio sticker`, `hwio nfc`) robi to samo z terminala lub ze skryptu
   ([Wiersz poleceń](#command-line)).
 - **Asystenci AI** otrzymują narzędzia MCP tylko do odczytu ([Serwer MCP](../en/mcp.md)).
@@ -156,19 +156,43 @@ Przełączenie na inną kartę lub do Ustawień zachowuje zmiany i o nic nie pyt
 <a id="tools"></a>
 ### Narzędzia
 
-Strona **Narzędzia** wyświetla narzędzia karty STICKER. **Skanuj wiele**, **Historia**, **Sloty 1-Wire**, **Klucze
-LoRaWAN** i **Narzędzia debugowania** otwierają się jako osobne strony z przyciskiem **Wstecz**; **Zastosuj szablon**,
-**Zmień klucz tajny** i **Reset producenta** otwierają kreator w karcie. Trwające skanowanie lub pobieranie historii
-jest kontynuowane, gdy przełączysz się na inną stronę lub kartę.
+Strona **Narzędzia** wyświetla narzędzia karty STICKER. **Wsad**, **Historia**, **Sloty 1-Wire**, **Klucze LoRaWAN**
+i **Narzędzia debugowania** otwierają się jako osobne strony z przyciskiem **Wstecz**; **Zastosuj szablon**, **Zmień
+klucz tajny** i **Reset producenta** otwierają kreator w karcie. Trwający wsad lub pobieranie historii jest
+kontynuowane, gdy przełączysz się na inną stronę lub kartę.
 
-- **Skanuj wiele** odczytuje każdy STICKER położony na czytniku: naciśnij **Rozpocznij skanowanie**, a następnie kładź
-  urządzenia STICKER na czytniku jedno po drugim. Każdy STICKER jest wyświetlany raz, według numeru seryjnego (po
-  ponownym położeniu jego wiersz zostaje odświeżony), z kolumnami **Nazwa**, **Firmware** i **Wynik**; STICKER, którego
-  nie ma w pliku kluczy, jest wyświetlany, ale jego konfiguracji nie można odczytać. Z opcją **Zastosuj szablon do
-  każdego urządzenia STICKER** i szablonem w polu **Szablon** każdy STICKER po odczytaniu zapisuje szablon i się
-  restartuje. **Zatrzymaj** kończy skanowanie. **Eksportuj wszystko…** zapisuje konfiguracje z listy do pliku JSON
-  lub CSV; **Wyczyść listę** ją opróżnia (lista mieści najwyżej 1000 urządzeń STICKER). Podczas skanowania urządzenia
-  STICKER położone na czytniku nie otwierają kart.
+- **Wsad** obsługuje wiele urządzeń STICKER kładzionych na czytniku jedno po drugim, w dwóch trybach: **Odczytaj** i
+  **Zmień**. Każdy STICKER jest wyświetlany raz, według numeru seryjnego (po ponownym położeniu jego wiersz zostaje
+  odświeżony), z kolumnami **Nazwa**, **Firmware** i **Wynik**. **Zatrzymaj** kończy wsad; **Wyczyść listę** opróżnia
+  listę (mieści ona najwyżej 1000 urządzeń STICKER). Podczas wsadu urządzenia STICKER położone na czytniku nie otwierają
+  kart.
+  - **Odczytaj** odczytuje każdy STICKER: naciśnij **Rozpocznij skanowanie**, a następnie kładź urządzenia STICKER na
+    czytniku. STICKER, którego nie ma w pliku kluczy, jest wyświetlany, ale jego konfiguracji nie można odczytać.
+    **Eksportuj wszystko…** zapisuje konfiguracje z listy do pliku JSON lub CSV.
+  - **Zmień** zmienia wybrane ustawienia w każdym urządzeniu STICKER. Zaczyna od pustego formularza konfiguracji:
+    wypełnij tylko to, co ma się zmienić. Wypełnione ustawienie jest zaznaczone (przełącznik lub wybór wybierasz,
+    zaznaczając go); odznacz ustawienie, aby je pominąć. **Wypełnij z szablonu** (z szablonem wybranym obok) i
+    **Wypełnij z pliku…** (plik konfiguracji JSON lub CSV) wypełniają formularz; ustawienia, których nie można zmieniać
+    we wsadzie, są wymienione jako pominięte. Tabela alarmów to jedno ustawienie: **Zastąp wszystkie alarmy poniższymi
+    (N)** zastępuje wszystkie alarmy każdego urządzenia STICKER wymienionymi alarmami, które dodaje się i edytuje tym
+    samym kreatorem co na stronie **Konfiguracja**. Adresów czujników 1-Wire i typów slotów nie można wybrać; ustaw je
+    osobno dla każdego urządzenia STICKER narzędziem **Sloty 1-Wire**. Formularz pokazuje **Ustawienia do zmiany w
+    każdym urządzeniu STICKER: N**; **Rozpocznij** uruchamia wsad; po naciśnięciu **Zatrzymaj** przycisk **Zmień wybór**
+    wraca do formularza.
+
+    Następnie kładź urządzenia STICKER na czytniku jedno po drugim, podnosząc każde przed położeniem następnego. Każdy
+    STICKER jest najpierw odczytywany i zapisywane są tylko ustawienia, które się różnią; STICKER je zachowuje i
+    uruchamia się ponownie (narzędzie nie czeka na ponowne uruchomienie). Wynik pokazuje wiersz i kolorowy sygnał:
+    - **Zmienione ustawienia: N. STICKER uruchamia się ponownie.**
+    - **Ma już te ustawienia.** (nic nie zapisano). Połóż STICKER ponownie, aby sprawdzić, czy ma te ustawienia.
+    - **Niepotwierdzone — połóż go ponownie, aby sprawdzić.**
+    - Wiersz z niepowodzeniem podaje, co poszło nie tak, i **Co zrobić: …**, na przykład gdy urządzenia STICKER nie ma w
+      pliku kluczy lub klucz jest błędny, ma firmware 1.4 lub nieobsługiwaną wersję konfiguracji albo odrzuca wartość.
+      Wsad jest kontynuowany z następnym urządzeniem STICKER; zatrzymuje go tylko błąd czytnika.
+
+    Liczniki pokazują **Zmieniono N · Już ustawione N · Niepowodzenie N** (niepotwierdzony STICKER liczy się jako
+    niepowodzenie). **Eksportuj raport…** zapisuje plik CSV z numerem seryjnym, nazwą, wynikiem, nazwami zmienionych
+    ustawień, identyfikatorem błędu i czasem każdego urządzenia STICKER; nigdy nie zawiera kluczy ani wartości ustawień.
 - **Zastosuj szablon** zapisuje [szablon](#templates) do urządzenia STICKER leżącego na czytniku w pięciu krokach:
   **Szablon** (wybór szablonu), **Odczyt** (konfiguracji urządzenia STICKER), **Przegląd** (każde ustawienie szablonu,
   kolumny **W urządzeniu STICKER** i **Szablon**, najpierw zmienione), **Zapis** i **Wynik**. **Zapisz w urządzeniu
@@ -229,8 +253,8 @@ STICKER** znajduje się na pasku bocznym (także bez urządzenia STICKER) i otwi
   **Wstecz** przy niezapisanych zmianach pyta: **Odrzuć** czy **Zostań**.
 - Szablon ze starszego firmware zostaje przekonwertowany; strona wyświetla, co przekonwertowano.
 
-Aby zapisać szablon do urządzeń STICKER, użyj **Zastosuj szablon** lub **Skanuj wiele** na stronie
-[Narzędzia](#tools).
+Aby zapisać szablon do urządzenia STICKER, użyj **Zastosuj szablon** na stronie [Narzędzia](#tools); dla wielu
+urządzeń STICKER użyj **Wsad** w trybie **Zmień** z **Wypełnij z szablonu**.
 
 <a id="unknown-sticker"></a>
 ### STICKER, którego nie ma w pliku kluczy
