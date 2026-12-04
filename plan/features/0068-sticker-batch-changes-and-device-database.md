@@ -1,7 +1,7 @@
 # 0068 — STICKER: batch changes and the database of saved STICKERs
 
-- **Status:** Approved (2026-12-04, Matej Strnad: "Approve, start building"; D1–D20 as answered, D21–D25 as
-  recommended)
+- **Status:** In progress (phase A implemented 2026-12-04; approved 2026-12-04, Matej Strnad: "Approve, start
+  building"; D1–D20 as answered, D21–D25 as recommended)
 - **Milestone:** release **2.1** (with plans 0041–0043 and 0058)
 - **Author:** Claude, for Matej Strnad, 2026-12-04
 - **Related ADRs:** ADR-0463 … ADR-0468 (Accepted 2026-12-04). Superseded or amended by them: ADR-0344 (key CSV — superseded),
@@ -278,13 +278,13 @@ export headers. Import is two steps (`plan` → review → `apply` in one transa
 ## Implementation steps
 
 Phase A — batch change (no database needed; verified alone)
-- [ ] A1 `IKeyProvider` seam in `libs/sticker`; `KeyStore` implements it; `StickerSession`, CLI, MCP tools and GUI use
+- [x] A1 `IKeyProvider` seam in `libs/sticker`; `KeyStore` implements it; `StickerSession`, CLI, MCP tools and GUI use
       the interface (no behaviour change; all existing tests pass).
-- [ ] A2 `StickerBatchChange` in `libs/device` (compare, write differences, alarms replace, results, no restart wait);
+- [x] A2 `StickerBatchChange` in `libs/device` (compare, write differences, alarms replace, results, no restart wait);
       open failures as results; tests on the fake ST25DV (unchanged, written, each failure kind, lost reply, placed again).
-- [ ] A3 Blank mode of the config form; batch view model with Read / Change modes; `BatchTool.qml`; report CSV; removal
+- [x] A3 Blank mode of the config form; batch view model with Read / Change modes; `BatchTool.qml`; report CSV; removal
       of "apply template to each"; ViewModel and Qt Quick tests.
-- [ ] A4 CLI `hwio sticker batch change`; end-to-end tests on the fake scenarios.
+- [x] A4 CLI `hwio sticker batch change`; end-to-end tests on the fake scenarios.
 
 Phase B — database backend
 - [ ] B1 `libs/crypto`: `aesGcmSeal` / `aesGcmOpen` with NIST vectors, tamper and wrong-AAD tests.
@@ -327,6 +327,51 @@ Phase E — CLI, checks, packaging, docs
   an AppImage on a system without libsecret.
 - Manual with hardware (user): batch change of 3 STICKERs incl. one already set and one without a key; key change
   with the database; import of a Manager export and export back into the Manager.
+
+## Implementation notes (2026-12-04, phase A)
+
+Built in worktree `strnad/sticker-support-c12656` (commits "Plan 0068 A1" … "A3: translations"); phase B runs in
+another worktree.
+
+- **A1** `sticker::IKeyProvider` (`libs/sticker/include/hwio/sticker/key_provider.h`, with `DeviceKeys`):
+  `std::optional<DeviceKeys> find(std::uint32_t serial)` (**not const**: the GUI's key file reloads when it changed on
+  disk; `KeyStore` keeps its const `find` as well), `Status stageNewSecret(serial, const crypto::SecretKey&)`,
+  `Status commitNewSecret(serial)`, `Status rollbackNewSecret(serial)`. Not thread-safe; calls are never concurrent
+  (owner thread, or the worker while the owner blocks - the CLI key change). `KeyStore` and the GUI's
+  `StickerKeyFile` implement it; the CLI (`StickerContext::keys`), MCP tools, the tab's key lookup and the key-change
+  wizard use it. `StickerSession::applyKeys(IKeyProvider&)` hands a provider's keys to the client (used by the batch
+  engine); the three existing hand-over paths are unchanged (they differ slightly; no behaviour change).
+- **A2** `libs/device/…/sticker_batch_change.h`: `StickerBatchSelection` (settings + an explicit `replaceAlarms` with
+  the rule table), `batchSelectable` (on wire, NFC-writable, not `sensorN_rom` / `sensorN_type`, not a rule),
+  `validateBatchSelection`, `batchSelectionFrom` (template / file → selection + the left-out names),
+  `batchDifferences` (rules compared decoded; the whole selected table is sent with `alarms_replace`),
+  `changeSticker` (worker; `setWaitForRestart(false)`), `classifyBatchOpenError` (Wait / Device / Reader),
+  `StickerBatchChange` (owner-thread key lookup, `change()`, `failed()`, `record()`), the recorder hook
+  `IStickerBatchRecorder` (null in phase A), `buildBatchReportCsv`. Fake ST25DV: `dropRepliesOf(command, n)` for
+  the lost-reply test. `cap_w1_sensors` counts as selectable (only addresses and slot types are refused).
+- **A3** `StickerConfigViewModel(parent, BatchForm)`: blank form (no Keys section, no 1-Wire rows), `SelectedRole`
+  and `setSelected` (untick; tick sets a switch / choice to its shown value, numbers are ticked by typing),
+  `replaceAlarms`, `fillFrom`, `batchSelection`, `setLocked`. New per-tab wizard id `sticker-batch-alarm`
+  (`WizardId::StickerBatchAlarm`, the alarm wizard on the batch form). `StickerBatchViewModel` has modes Read /
+  Change; after every Change result the engine session is cancelled (MB_EN cleared) and the next STICKER is read
+  once the NfcService snapshot showed the reader without a tag (also after a device-level open failure in both
+  modes). `StickerTabViewModel::Hooks::keysRefused` reports a refused key (`sticker.rejected`) as a failed row.
+  Starting while the tab's STICKER is not on the reader only takes its session to free the reader. The tool is
+  renamed "Batch". Counters count `notConfirmed` under Failed; rows and counters follow the latest result of a
+  serial (a written STICKER placed again becomes "Already has these settings."); the report has one row per row.
+- **A4** `hwio sticker batch change KEY=VALUE… [--from FILE] [--template NAME [--dir DIR]] [--count N]
+  [--report FILE] [--yes]`: `--dir` added (the template folder, as `template apply`, so tests never touch the
+  user's folder); `--from` needs a file with exactly one configuration; template, then file, then KEY=VALUE (wins);
+  a 1-Wire KEY=VALUE is a usage error, a template's / file's 1-Wire settings are left out with a note. Exit code =
+  the failure with the highest exit code (not-confirmed counts as a failure); the summary is the final `--json`
+  envelope after one event per STICKER. `--count` counts every STICKER with a result (also failed ones).
+- **Deviations / open:** no sound - Monitor has neither QtWidgets nor QtMultimedia, so there is no system beep; the
+  setting `sticker/batchSound` and the hook `StickerBatchViewModel::soundRequested` exist, but no Settings switch is
+  shown (a switch that makes no sound would mislead; user decision). Texts avoid plurals: "Settings changed: N. The
+  STICKER restarts." and "Settings to change on every STICKER: N" instead of "Changed N settings" / "N settings will
+  be changed". The LoRaWAN section of the batch form includes `radio_deveui` (per-device identity) as the plan's
+  section list says - worth a decision whether it should be selectable in a batch. CLI KEY=VALUE accepts the LoRaWAN
+  keys (the GUI form has no Keys section).
 
 ## Risks and open points
 
