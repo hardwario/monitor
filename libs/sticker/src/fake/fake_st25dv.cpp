@@ -134,6 +134,9 @@ struct FakeSt25dv::State {
     std::optional<Bytes> lastReply;
     std::vector<std::string> executed;
     int dropReplies = 0;
+    // dropRepliesOf(): the next `dropNamedCount` encrypted replies to `dropNamedCommand`.
+    std::string dropNamedCommand;
+    int dropNamedCount = 0;
     int busyReplies = 0;
     int rejected = 0;
     int restarts = 0;
@@ -312,8 +315,15 @@ struct FakeSt25dv::State {
             lastFrame = frame;
             lastReply = out;
         }
-        if (dropReplies > 0) {
-            --dropReplies;
+        const bool dropNamed = channel != Channel::Plain && dropNamedCount > 0 &&
+                               !executed.empty() && executed.back() == dropNamedCommand;
+        if (dropNamed) {
+            --dropNamedCount;
+        }
+        if (dropNamed || dropReplies > 0) {
+            if (!dropNamed) {
+                --dropReplies;
+            }
             if (!options.retransmitCache) {
                 lastFrame.reset();
             }
@@ -820,6 +830,12 @@ hw::pcsc::TagId FakeSt25dv::uid() const {
 void FakeSt25dv::dropReplies(int count) {
     const std::scoped_lock lock(m_mutex);
     m_state->dropReplies = count;
+}
+
+void FakeSt25dv::dropRepliesOf(const std::string& command, int count) {
+    const std::scoped_lock lock(m_mutex);
+    m_state->dropNamedCommand = command;
+    m_state->dropNamedCount = count;
 }
 
 void FakeSt25dv::busyReplies(int count) {

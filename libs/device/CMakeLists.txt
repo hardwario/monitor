@@ -38,6 +38,7 @@ hwio_add_backend_library(hwio_device
     include/hwio/device/session_key.h
     include/hwio/device/session_registry.h
     include/hwio/device/shell_query.h
+    include/hwio/device/sticker_batch_change.h
     include/hwio/device/sticker_session.h
     src/application_backup.cpp
     src/ble_lock.cpp
@@ -87,6 +88,7 @@ hwio_add_backend_library(hwio_device
     src/session_registry.cpp
     src/session_worker.cpp
     src/shell_query.cpp
+    src/sticker_batch_change.cpp
     src/sticker_session.cpp
     src/session_worker_target.cpp
     src/session_worker_target.h)

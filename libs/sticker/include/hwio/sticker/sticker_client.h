@@ -63,6 +63,7 @@ public:
     [[nodiscard]] bool hasVendorKey() const noexcept { return m_vendor.has_value(); }
     // Restarting commands wait for the device to come back (default true).
     void setWaitForRestart(bool wait) noexcept { m_waitForRestart = wait; }
+    [[nodiscard]] bool waitsForRestart() const noexcept { return m_waitForRestart; }
 
     // With a previous owner key: reads Info page 0 with the current key, on sticker.rejected with
     // the previous one (which then becomes the key used). Without one: Current, no exchange.

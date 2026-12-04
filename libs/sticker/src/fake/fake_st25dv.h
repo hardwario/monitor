@@ -83,6 +83,9 @@ public:
 
     // ---- test controls -----------------------------------------------------------------------
     void dropReplies(int count); // execute, but write no reply
+    // Plan 0068: execute, but write no reply to the next `count` encrypted `command`s
+    // ("set_param"), whatever came before them.
+    void dropRepliesOf(const std::string& command, int count);
     void busyReplies(int count); // answer NOT_READY without detail ("stream busy")
     void setMbEn(bool enabled);  // e.g. the firmware closed the session
     void setRetransmitCache(bool on);
