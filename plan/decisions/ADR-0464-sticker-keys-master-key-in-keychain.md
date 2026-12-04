@@ -1,8 +1,8 @@
 # ADR-0464 — STICKER keys are stored encrypted with one master key kept in the OS keychain (QtKeychain)
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-04
-- **Decided by:** Matej Strnad (2026-12-04, answers to plan [0068](../features/0068-sticker-batch-changes-and-device-database.md)); Accepted when the plan is approved; D3, D4, D5, D6, D21.
+- **Decided by:** Matej Strnad (2026-12-04, answers to plan [0068](../features/0068-sticker-batch-changes-and-device-database.md)); plan approved 2026-12-04; D3, D4, D5, D6, D21.
 
 ## Context
 
@@ -19,7 +19,7 @@ secret key never leaves the customer's machine. Until now the keys were plain te
 ## Decision
 
 - A random 32-byte master key per database. Each stored key is `nonce(12) ‖ AES-256-GCM ‖ tag(16)` with the
-  database id, serial and column name as associated data (proposed, D21), through the OpenSSL 3 of `libs/crypto`.
+  database id, serial and column name as associated data, through the OpenSSL 3 of `libs/crypto`.
 - The master key is kept in the OS keychain through **QtKeychain** (BSD 3-clause, CPM, pinned tag and hash): Windows
   Credential Manager, macOS Keychain (data-protection keychain with the app's entitlement), Linux Secret Service /
   KWallet (needs Qt D-Bus; libsecret loaded at run time).

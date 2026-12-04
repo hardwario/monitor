@@ -1,8 +1,8 @@
 # ADR-0467 — Saved STICKERs: Manager-format CSV import with a review, export with a key choice, export reminder
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-04
-- **Decided by:** Matej Strnad (2026-12-04, answers to plan [0068](../features/0068-sticker-batch-changes-and-device-database.md)); Accepted when the plan is approved; D11, D12, D13, D16. Keeps ADR-0350.
+- **Decided by:** Matej Strnad (2026-12-04, answers to plan [0068](../features/0068-sticker-batch-changes-and-device-database.md)); plan approved 2026-12-04; D11, D12, D13, D16. Keeps ADR-0350.
 
 ## Decision
 

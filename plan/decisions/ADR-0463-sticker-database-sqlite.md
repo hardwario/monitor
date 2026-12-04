@@ -1,8 +1,8 @@
 # ADR-0463 — Saved STICKERs live in a SQLite database (Qt SQL) that holds the keys; the key CSV is import / export only
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-04
-- **Decided by:** Matej Strnad (2026-12-04, answers to plan [0068](../features/0068-sticker-batch-changes-and-device-database.md)); Accepted when the plan is approved; D1, D2, D7, D22. Supersedes ADR-0344; amends ADR-0004 and ADR-0346.
+- **Decided by:** Matej Strnad (2026-12-04, answers to plan [0068](../features/0068-sticker-batch-changes-and-device-database.md)); plan approved 2026-12-04; D1, D2, D7, D22. Supersedes ADR-0344; amends ADR-0004 and ADR-0346.
 
 ## Context
 
@@ -27,7 +27,7 @@ source through CPM.
   format (ADR-0350, ADR-0467). `--keys`, `$HWIO_STICKER_KEYS`, `hwio mcp --sticker-keys` and the setting
   `sticker/keysFile` are removed from release builds (ADR-0468).
 - A key file configured before the update is imported once into the empty database at the first start; the file is
-  not changed (proposed, D22).
+  not changed.
 - ADR-0344's ordering rule is kept: a new secret is durable in the store, with the old one as the previous key, before
   the command is sent to the STICKER.
 

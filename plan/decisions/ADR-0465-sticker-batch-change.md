@@ -1,8 +1,8 @@
 # ADR-0465 — Batch change: a blank form, read first, write only differences, move on after the answer
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-04
-- **Decided by:** Matej Strnad (2026-12-04, answers to plan [0068](../features/0068-sticker-batch-changes-and-device-database.md)); Accepted when the plan is approved; D8, D9, D10, D14, D15. Amends plan 0043 (Scan many).
+- **Decided by:** Matej Strnad (2026-12-04, answers to plan [0068](../features/0068-sticker-batch-changes-and-device-database.md)); plan approved 2026-12-04; D8, D9, D10, D14, D15. Amends plan 0043 (Scan many).
 
 ## Context
 

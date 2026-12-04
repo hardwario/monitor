@@ -1,10 +1,10 @@
 # 0068 — STICKER: batch changes and the database of saved STICKERs
 
-- **Status:** Draft (2026-12-04; decisions D1–D20 answered by Matej Strnad 2026-12-04, D21–D25 proposed and open;
-  waiting for approval)
+- **Status:** Approved (2026-12-04, Matej Strnad: "Approve, start building"; D1–D20 as answered, D21–D25 as
+  recommended)
 - **Milestone:** release **2.1** (with plans 0041–0043 and 0058)
 - **Author:** Claude, for Matej Strnad, 2026-12-04
-- **Related ADRs:** proposed ADR-0463 … ADR-0468. Superseded or amended by them: ADR-0344 (key CSV — superseded),
+- **Related ADRs:** ADR-0463 … ADR-0468 (Accepted 2026-12-04). Superseded or amended by them: ADR-0344 (key CSV — superseded),
   ADR-0004 (Qt modules of the backend — amended), ADR-0346 (CLI `hwio sticker` — amended), ADR-0347 (MCP read-only —
   amended), ADR-0350 (Manager-compatible files — kept), ADR-0457 (tools are pages — kept). Also ADR-0022, ADR-0024,
   ADR-0027, ADR-0031, ADR-0127 (test overrides), ADR-0342 (OpenSSL), ADR-0359 (user modes), ADR-0386 / ADR-0387.
@@ -269,11 +269,11 @@ export headers. Import is two steps (`plan` → review → `apply` in one transa
 | D18 | Keys in tests | test builds only: key-CSV override, fake keychain, temporary database | ADR-0468 |
 | D19 | Per-device data | firmware, first / last seen, last result, change log with retention; batch report CSV | ADR-0466 |
 | D20 | CLI names | `hwio sticker db …`, `hwio sticker batch change …` | ADR-0468 |
-| D21 | Encryption of the stored keys (*proposed, open*) | proposed: AES-256-GCM, random nonce per value, bound to database id, serial and column | ADR-0464 |
-| D22 | Migration of a configured key file (*proposed, open*) | proposed: imported once at the first start, file untouched, notice shown | ADR-0463 |
-| D23 | A failed row in a batch, an unknown STICKER (*proposed, open*) | proposed: an unknown STICKER is still saved (without a key) so it can be found and given a key | ADR-0466 |
-| D24 | Key entry on the command line (*proposed, open*) | proposed: only from a file or stdin, never as an argument | ADR-0468 |
-| D25 | Order of delivery (*proposed, open*) | proposed: phase A (batch change on today's key CSV) first, then the database; both in 2.1 | — |
+| D21 | Encryption of the stored keys | AES-256-GCM, random nonce per value, bound to database id, serial and column | ADR-0464 |
+| D22 | Migration of a configured key file | imported once at the first start, file untouched, notice shown | ADR-0463 |
+| D23 | A failed row in a batch, an unknown STICKER | an unknown STICKER is still saved (without a key) so it can be found and given a key | ADR-0466 |
+| D24 | Key entry on the command line | only from a file or stdin, never as an argument | ADR-0468 |
+| D25 | Order of delivery | phase A (batch change on today's key CSV) first, then the database; both in 2.1 | — |
 
 ## Implementation steps
 
