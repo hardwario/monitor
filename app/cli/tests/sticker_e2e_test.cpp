@@ -11,6 +11,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QList>
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QString>
@@ -281,6 +282,119 @@ TEST_F(FakeNfcCli, TemplatesAndBatch) {
                          QStringLiteral("--keys"), keys});
     ASSERT_EQ(batch.exitCode, 0) << batch.err;
     EXPECT_TRUE(QFile::exists(batchFile));
+}
+
+// ---- plan 0068 A4: hwio sticker batch change (ADR-0465, ADR-0468) ------------------------------
+
+QString readText(const QString& path) {
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
+}
+
+TEST_F(FakeNfcCli, BatchChangeWritesOnlyTheDifferencesAndReportsEachSticker) {
+    QTemporaryDir dir;
+    const QString report = dir.filePath(QStringLiteral("report.csv"));
+    const RunResult changed =
+        hwio("sticker.json",
+             {QStringLiteral("sticker"), QStringLiteral("batch"), QStringLiteral("change"),
+              QStringLiteral("application.interval_report=600"),
+              QStringLiteral("application.interval_sample=60"), QStringLiteral("--count"),
+              QStringLiteral("1"), QStringLiteral("--report"), report, QStringLiteral("--yes"),
+              QStringLiteral("--keys"), keys});
+    ASSERT_EQ(changed.exitCode, 0) << changed.err << changed.out;
+    EXPECT_NE(changed.out.find("2162190413  (Front door)  changed: application.interval_report; "
+                               "the STICKER restarts"),
+              std::string::npos)
+        << changed.out;
+    EXPECT_NE(changed.out.find("Changed 1 · Already set 0 · Failed 0"), std::string::npos)
+        << changed.out;
+    const QString csv = readText(report);
+    EXPECT_TRUE(
+        csv.startsWith(QStringLiteral("serial,name,result,changed_settings,error,time\r\n")))
+        << csv.toStdString();
+    EXPECT_TRUE(
+        csv.contains(QStringLiteral("2162190413,Front door,written,application.interval_report,,")))
+        << csv.toStdString();
+    EXPECT_FALSE(csv.contains(QStringLiteral("000102030405060708090a0b0c0d0e0f")));
+
+    // The fake's own value: already set, nothing written (each run is a new fake STICKER).
+    const RunResult json =
+        hwio("sticker.json",
+             {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("batch"),
+              QStringLiteral("change"), QStringLiteral("application.interval_report=900"),
+              QStringLiteral("--count"), QStringLiteral("1"), QStringLiteral("--yes"),
+              QStringLiteral("--keys"), keys});
+    ASSERT_EQ(json.exitCode, 0) << json.err << json.out;
+    const QList<QByteArray> lines = QByteArray::fromStdString(json.out).trimmed().split('\n');
+    ASSERT_EQ(lines.size(), 2) << json.out;
+    const QJsonObject event =
+        QJsonDocument::fromJson(lines.front()).object().value(QStringLiteral("data")).toObject();
+    EXPECT_EQ(event.value(QStringLiteral("result")).toString(), QStringLiteral("unchanged"));
+    EXPECT_EQ(event.value(QStringLiteral("serial")).toInteger(), 2162190413);
+    EXPECT_EQ(data(json).value(QStringLiteral("unchanged")).toInt(), 1);
+    EXPECT_EQ(json.out.find("000102030405060708090a0b0c0d0e0f"), std::string::npos);
+    EXPECT_EQ(json.out.find("101112131415161718191a1b1c1d1e1f"), std::string::npos);
+}
+
+TEST_F(FakeNfcCli, BatchChangeFromATemplateOfTheStickerChangesNothing) {
+    QTemporaryDir dir;
+    const QString folder = dir.filePath(QStringLiteral("templates"));
+    const RunResult save =
+        hwio("sticker.json", {QStringLiteral("sticker"), QStringLiteral("template"),
+                              QStringLiteral("save"), QStringLiteral("field"),
+                              QStringLiteral("--dir"), folder, QStringLiteral("--keys"), keys});
+    ASSERT_EQ(save.exitCode, 0) << save.err;
+    const RunResult batch =
+        hwio("sticker.json",
+             {QStringLiteral("sticker"), QStringLiteral("batch"), QStringLiteral("change"),
+              QStringLiteral("--template"), QStringLiteral("field"), QStringLiteral("--dir"),
+              folder, QStringLiteral("--count"), QStringLiteral("1"), QStringLiteral("--yes"),
+              QStringLiteral("--keys"), keys});
+    ASSERT_EQ(batch.exitCode, 0) << batch.err << batch.out;
+    EXPECT_NE(batch.out.find("already has these settings"), std::string::npos) << batch.out;
+}
+
+TEST_F(FakeNfcCli, BatchChangeFailuresAreRowsAndTheExitCodeIsTheWorstOne) {
+    const auto run = [this](const char* scenario) {
+        return hwio(scenario,
+                    {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("batch"),
+                     QStringLiteral("change"), QStringLiteral("application.interval_report=600"),
+                     QStringLiteral("--count"), QStringLiteral("1"), QStringLiteral("--yes"),
+                     QStringLiteral("--wait"), QStringLiteral("2"), QStringLiteral("--keys"),
+                     keys});
+    };
+    const RunResult legacy = run("legacy.json");
+    EXPECT_EQ(legacy.exitCode, 6) << legacy.out;
+    EXPECT_NE(legacy.out.find(R"("result":"failed")"), std::string::npos) << legacy.out;
+    EXPECT_EQ(errorCode(legacy), QStringLiteral("sticker.legacy_firmware"));
+    EXPECT_EQ(data(legacy).value(QStringLiteral("failed")).toInt(), 1);
+    const RunResult wrong = run("wrong_key.json");
+    EXPECT_EQ(wrong.exitCode, 6) << wrong.out;
+    EXPECT_EQ(errorCode(wrong), QStringLiteral("sticker.rejected"));
+    // A reader-level error stops the run.
+    EXPECT_EQ(errorCode(run("no_reader.json")), QStringLiteral("nfc.no_reader"));
+}
+
+TEST_F(FakeNfcCli, BatchChangeRefusesOneWireSlotsAndAsksFirst) {
+    const RunResult w1 =
+        hwio("sticker.json",
+             {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("batch"),
+              QStringLiteral("change"), QStringLiteral("sensors.sensor1_rom=28ff641e8516036c"),
+              QStringLiteral("--yes"), QStringLiteral("--keys"), keys});
+    EXPECT_EQ(w1.exitCode, 2);
+    EXPECT_EQ(errorCode(w1), QStringLiteral("usage.invalid_argument"));
+    const RunResult nothing =
+        hwio("sticker.json",
+             {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("batch"),
+              QStringLiteral("change"), QStringLiteral("--yes"), QStringLiteral("--keys"), keys});
+    EXPECT_EQ(nothing.exitCode, 2);
+    const RunResult unconfirmed =
+        hwio("sticker.json",
+             {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("batch"),
+              QStringLiteral("change"), QStringLiteral("application.interval_report=600"),
+              QStringLiteral("--keys"), keys});
+    EXPECT_EQ(unconfirmed.exitCode, 2);
+    EXPECT_EQ(errorCode(unconfirmed), QStringLiteral("usage.confirmation_required"));
 }
 
 // ---- plan 0041 addition 2026-11-24: field recovery per reader (ADR-0412), hung firmware

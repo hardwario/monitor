@@ -2,10 +2,15 @@
 
 #include "cli_app.h"
 #include "confirm.h"
+#include "exit_codes.h"
 #include "hwio/core/error.h"
 #include "hwio/core/localized_text.h"
 #include "hwio/core/result.h"
 #include "hwio/crypto/secret_key.h"
+#include "hwio/device/nfc_backend.h"
+#include "hwio/device/session_registry.h"
+#include "hwio/device/sticker_batch_change.h"
+#include "hwio/device/sticker_session.h"
 #include "hwio/hw/pcsc/pcsc_api.h"
 #include "hwio/hw/pcsc/reader_monitor.h"
 #include "hwio/hw/pcsc/types.h"
@@ -43,6 +48,7 @@
 #include <filesystem>
 #include <format>
 #include <functional>
+#include <future>
 #include <iostream>
 #include <map>
 #include <memory>
@@ -1521,6 +1527,307 @@ Result<CommandResult> batchScan(const Context& context, const BatchOptions& opti
     return batchResult(options, devices);
 }
 
+// ---- batch change (plan 0068 A4, ADR-0465, ADR-0468)
+// ---------------------------------------------
+
+struct BatchChangeOptions {
+    NfcOptions nfc;
+    std::vector<std::string> assignments; // KEY=VALUE
+    std::string from;                     // --from FILE (a config file with one entry)
+    std::string templateName;             // --template NAME
+    std::string dir;                      // --dir (templates; default <AppData>/templates)
+    std::uint32_t count = 0;              // 0 = until Ctrl+C
+    std::string report;                   // --report FILE (CSV)
+    bool yes = false;
+};
+
+// The selection of `batch change`: the template, then the file, then KEY=VALUE (wins). A setting
+// named with KEY=VALUE that cannot be changed in a batch is an error; one that comes from the
+// template or the file is left out with a note on stderr.
+Result<device::StickerBatchSelection> batchSelection(const Context& context,
+                                                     const BatchChangeOptions& options) {
+    auto assigned = parseAssignments(options.assignments);
+    if (!assigned) {
+        return std::unexpected(std::move(assigned).error());
+    }
+    proto::ConfigValues values;
+    if (!options.templateName.empty()) {
+        TemplateOptions t;
+        t.dir = options.dir;
+        t.name = options.templateName;
+        auto loaded = loadTemplate(t);
+        if (!loaded) {
+            return std::unexpected(std::move(loaded).error());
+        }
+        values = loaded->config;
+    }
+    auto read = readFromFile(options.from);
+    if (!read) {
+        return std::unexpected(std::move(read).error());
+    }
+    if (*read) {
+        const formats::ConfigFile& file = **read;
+        if (file.devices.size() != 1) {
+            return std::unexpected(
+                usage(std::format("{} has {} configurations; --from needs a file with one.",
+                                  options.from, file.devices.size())));
+        }
+        const std::string notes = notesText(file.devices.front().notes);
+        if (!notes.empty() && context.mode == OutputMode::Human) {
+            std::cerr << notes;
+        }
+        values.merge(file.devices.front().config);
+    }
+    device::BatchSelectionFromConfig from = device::batchSelectionFrom(values);
+    if (!from.dropped.empty() && context.mode == OutputMode::Human) {
+        std::cerr << std::format("Left out (cannot be changed in a batch): {}\n",
+                                 joined(from.dropped));
+    }
+    device::BatchSelectionFromConfig direct = device::batchSelectionFrom(*assigned);
+    if (!direct.dropped.empty()) {
+        return std::unexpected(usage(std::format(
+            "{} cannot be changed in a batch (1-Wire slots and settings that are not writable "
+            "over NFC are changed one STICKER at a time).",
+            joined(direct.dropped))));
+    }
+    device::StickerBatchSelection selection = std::move(from.selection);
+    selection.settings.merge(direct.selection.settings);
+    if (direct.selection.replaceAlarms) {
+        selection.replaceAlarms = true;
+        selection.alarmRules = std::move(direct.selection.alarmRules);
+    }
+    if (selection.empty()) {
+        return std::unexpected(
+            usage("Give at least one KEY=VALUE, --template NAME or --from FILE."));
+    }
+    if (Status valid = device::validateBatchSelection(selection); !valid) {
+        return std::unexpected(std::move(valid).error());
+    }
+    return selection;
+}
+
+// One line per STICKER.
+std::string batchLine(const device::StickerBatchResult& r) {
+    std::string who = r.serial ? std::to_string(*r.serial) : std::string("(unknown)");
+    if (!r.name.empty()) {
+        who += "  (" + r.name + ")";
+    }
+    switch (r.outcome) {
+    case device::StickerBatchOutcome::Unchanged:
+        return std::format("{}  already has these settings\n", who);
+    case device::StickerBatchOutcome::Written:
+        return std::format("{}  changed: {}; the STICKER restarts\n", who, joined(r.changed));
+    case device::StickerBatchOutcome::NotConfirmed:
+        return std::format("{}  not confirmed: place it again to check\n", who);
+    case device::StickerBatchOutcome::Failed:
+        break;
+    }
+    return std::format("{}  failed: {}\n", who, r.error ? r.error->message : std::string());
+}
+
+QJsonObject batchEvent(const device::StickerBatchResult& r) {
+    QJsonObject event;
+    event[QStringLiteral("serial")] =
+        r.serial ? QJsonValue(static_cast<qint64>(*r.serial)) : QJsonValue();
+    event[QStringLiteral("name")] = q(r.name);
+    event[QStringLiteral("firmware")] = q(r.firmware);
+    event[QStringLiteral("result")] = q(device::batchOutcomeId(r.outcome));
+    QJsonArray changed;
+    for (const std::string& name : r.changed) {
+        changed.append(q(name));
+    }
+    event[QStringLiteral("changed")] = changed;
+    if (r.error) {
+        event[QStringLiteral("error")] = q(idOf(r.error->code));
+    }
+    return event;
+}
+
+// Opens a session on `reader` and waits for a tag (Ctrl+C closes it).
+Result<std::unique_ptr<device::StickerSession>>
+openBatchSession(const Context& context, device::SessionRegistry& registry,
+                 const std::shared_ptr<hw::pcsc::IPcscApi>& api, const std::string& reader,
+                 const NfcOptions& options, Result<proto::BasicInfo>& basic) {
+    const auto wait =
+        std::chrono::milliseconds(static_cast<std::int64_t>(options.waitSeconds * 1000));
+    auto session = device::StickerSession::create(
+        registry, device::StickerSession::Options{.api = api,
+                                                  .reader = reader,
+                                                  .profile = nullptr,
+                                                  .tagWait = wait,
+                                                  .expectedSerial = options.serial,
+                                                  .onStateChanged = {}});
+    if (!session) {
+        return std::unexpected(std::move(session).error());
+    }
+    std::future<Result<proto::BasicInfo>> opened = (*session)->open();
+    while (opened.wait_for(std::chrono::milliseconds(100)) != std::future_status::ready) {
+        if (context.stop.stop_requested()) {
+            (*session)->close(); // cancels the wait
+        }
+    }
+    try {
+        basic = opened.get();
+    } catch (const std::future_error&) {
+        basic = std::unexpected(makeError(ErrorCode::Cancelled, "closed"));
+    }
+    return std::move(*session);
+}
+
+// Runs the change on the opened STICKER and waits for it (Ctrl+C closes the session).
+device::StickerBatchResult changeOnSticker(const Context& context,
+                                           device::StickerBatchChange& engine,
+                                           device::StickerSession& session,
+                                           const proto::BasicInfo& basic) {
+    std::future<Result<device::StickerBatchResult>> pending = engine.change(session, basic);
+    while (pending.wait_for(std::chrono::milliseconds(100)) != std::future_status::ready) {
+        if (context.stop.stop_requested()) {
+            session.close(); // cancels the operation
+            break;
+        }
+    }
+    Result<device::StickerBatchResult> got =
+        std::unexpected(makeError(ErrorCode::Cancelled, "the STICKER session was closed"));
+    try {
+        got = pending.get();
+    } catch (const std::future_error&) { // the job was dropped by the close
+    }
+    return got ? std::move(*got)
+               : device::StickerBatchChange::failed(std::move(got).error(), basic.serialNumber, {},
+                                                    device::stickerFirmwareText(basic));
+}
+
+// ADR-0024: the exit code of a run is the category of its worst failure (the highest exit code;
+// a STICKER whose write was not confirmed counts as a failure).
+std::optional<Error> worstFailure(const std::vector<device::StickerBatchResult>& rows) {
+    std::optional<Error> worst;
+    for (const device::StickerBatchResult& r : rows) {
+        if (!r.error || (r.outcome != device::StickerBatchOutcome::Failed &&
+                         r.outcome != device::StickerBatchOutcome::NotConfirmed)) {
+            continue;
+        }
+        if (!worst ||
+            exitCodeFor(categoryOf(r.error->code)) > exitCodeFor(categoryOf(worst->code))) {
+            worst = *r.error;
+        }
+    }
+    return worst;
+}
+
+Result<CommandResult> batchChange(const Context& context, const BatchChangeOptions& options) {
+    auto selection = batchSelection(context, options);
+    if (!selection) {
+        return std::unexpected(std::move(selection).error());
+    }
+    auto loaded = loadKeys(options.nfc);
+    if (!loaded) {
+        return std::unexpected(std::move(loaded).error());
+    }
+    if (!loaded->provider) {
+        return std::unexpected(
+            usage("This command needs the key file of the STICKERs. Give it with --keys FILE or "
+                  "$HWIO_STICKER_KEYS.",
+                  "no key file"));
+    }
+    if (Status confirmed = confirmDestructive(
+            context, options.yes,
+            std::format("Each STICKER placed on the reader gets {} setting{} where they differ, "
+                        "saves them and restarts. Continue? [y/N] ",
+                        selection->count(), selection->count() == 1 ? "" : "s"));
+        !confirmed) {
+        return std::unexpected(std::move(confirmed).error());
+    }
+    auto engine = device::StickerBatchChange::create(
+        device::StickerBatchChange::Options{.selection = std::move(*selection),
+                                            .keys = loaded->provider.get(),
+                                            .recorder = nullptr}); // plan 0068 phase C
+    if (!engine) {
+        return std::unexpected(std::move(engine).error());
+    }
+    auto api = device::createPcscApi();
+    if (!api) {
+        return std::unexpected(std::move(api).error());
+    }
+    auto readers = listNfcReaders(**api);
+    if (!readers) {
+        return std::unexpected(std::move(readers).error());
+    }
+    auto reader = chooseReader(*readers, options.nfc.reader);
+    if (!reader) {
+        return std::unexpected(std::move(reader).error());
+    }
+    device::SessionRegistry registry;
+    if (context.mode == OutputMode::Human) {
+        std::cerr << "Place the STICKERs on the reader one after another; Ctrl+C ends.\n";
+    }
+    std::vector<device::StickerBatchResult> rows;
+    const std::size_t limit = options.count == 0
+                                  ? device::maxBatchRows
+                                  : std::min<std::size_t>(options.count, device::maxBatchRows);
+    while (!context.stop.stop_requested() && rows.size() < limit) {
+        Result<proto::BasicInfo> basic = std::unexpected(Error{});
+        auto session = openBatchSession(context, registry, *api, *reader, options.nfc, basic);
+        if (!session) {
+            return std::unexpected(std::move(session).error());
+        }
+        std::optional<device::StickerBatchResult> row;
+        if (basic) {
+            row = changeOnSticker(context, *engine, **session, *basic);
+        } else if (device::classifyBatchOpenError(basic.error().code) ==
+                   device::BatchOpenError::Device) {
+            row = device::StickerBatchChange::failed(std::move(basic).error());
+        } else if (device::classifyBatchOpenError(basic.error().code) ==
+                   device::BatchOpenError::Reader) {
+            (*session)->close();
+            return std::unexpected(std::move(basic).error());
+        }
+        (*session)->close(); // MB_EN cleared; a written STICKER restarts on its own
+        if (!row) {
+            continue; // no tag yet, or Ctrl+C
+        }
+        engine->record(*row);
+        if (context.output != nullptr) {
+            context.output->printEvent(batchEvent(*row), batchLine(*row));
+        }
+        rows.push_back(std::move(*row));
+        if (rows.size() >= limit) {
+            break;
+        }
+        waitForRemoval(context, **api, *reader);
+    }
+    const auto counted = [&rows](device::StickerBatchOutcome outcome) {
+        return static_cast<qint64>(
+            std::ranges::count(rows, outcome, &device::StickerBatchResult::outcome));
+    };
+    QJsonObject data;
+    data[QStringLiteral("changed")] = counted(device::StickerBatchOutcome::Written);
+    data[QStringLiteral("unchanged")] = counted(device::StickerBatchOutcome::Unchanged);
+    data[QStringLiteral("notConfirmed")] = counted(device::StickerBatchOutcome::NotConfirmed);
+    data[QStringLiteral("failed")] = counted(device::StickerBatchOutcome::Failed);
+    std::string text = std::format(
+        "Changed {} · Already set {} · Failed {}{}\n",
+        counted(device::StickerBatchOutcome::Written),
+        counted(device::StickerBatchOutcome::Unchanged),
+        counted(device::StickerBatchOutcome::Failed),
+        counted(device::StickerBatchOutcome::NotConfirmed) > 0
+            ? std::format(" · Not confirmed {}", counted(device::StickerBatchOutcome::NotConfirmed))
+            : std::string());
+    if (!options.report.empty()) {
+        if (Status written = writeTextFile(options.report, device::buildBatchReportCsv(rows));
+            !written) {
+            return std::unexpected(std::move(written).error());
+        }
+        data[QStringLiteral("report")] = q(options.report);
+        text += std::format("Report written to {}.\n", options.report);
+    }
+    // Not `streamed`: the summary is the final envelope after the per-STICKER lines, and the
+    // exit code is the worst failure's (main() exits 0 for streamed results).
+    return CommandResult{.data = data,
+                         .humanText = std::move(text),
+                         .streamed = false,
+                         .failure = worstFailure(rows)};
+}
+
 template <class Options>
 void onCommand(CLI::App* command, CommandSlot& slot, const std::shared_ptr<Options>& options,
                Result<CommandResult> (*fn)(const Context&, const Options&)) {
@@ -1747,6 +2054,35 @@ void registerStickerCommands(CLI::App& app, CommandSlot& slot, const GlobalOptio
         ->add_option("--count", batchOptions->count, "Stop after N STICKERs (0 = until Ctrl+C)")
         ->capture_default_str();
     onCommand(scanBatch, slot, batchOptions, batchScan);
+    // Plan 0068 A4 (ADR-0465, ADR-0468).
+    auto changeOptions = std::make_shared<BatchChangeOptions>();
+    CLI::App* changeBatch = batch->add_subcommand(
+        "change", "Change the given settings on each STICKER placed on the reader: read, write "
+                  "only what differs (saved; the STICKER restarts), until Ctrl+C");
+    addNfcOptions(*changeBatch, changeOptions->nfc);
+    changeBatch->add_option("assignments", changeOptions->assignments,
+                            "KEY=VALUE pairs (e.g. application.interval_report=900)");
+    changeBatch
+        ->add_option("--from", changeOptions->from,
+                     "Settings from a config file with one configuration (KEY=VALUE wins)")
+        ->option_text("FILE");
+    changeBatch->add_option("--template", changeOptions->templateName, "Settings from a template")
+        ->option_text("NAME");
+    changeBatch
+        ->add_option("--dir", changeOptions->dir,
+                     "Template folder (default: in the application data)")
+        ->option_text("DIR");
+    changeBatch
+        ->add_option("--count", changeOptions->count,
+                     "Stop after N STICKERs (0 = until Ctrl+C; at most 1000)")
+        ->capture_default_str();
+    changeBatch
+        ->add_option("--report", changeOptions->report,
+                     "Write the results as CSV (serial, name, result, changed settings, error, "
+                     "time)")
+        ->option_text("FILE");
+    changeBatch->add_flag("-y,--yes", changeOptions->yes, "Do not ask before starting");
+    onCommand(changeBatch, slot, changeOptions, batchChange);
 
     // Plan 0058 (ADR-0409): the J-Link target `app` (no NFC reader is used by these).
     registerStickerAppCommands(*sticker, slot, globals);
