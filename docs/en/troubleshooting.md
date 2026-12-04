@@ -327,6 +327,14 @@ See [The NFC reader](sticker-nfc.md#nfc-reader).
 
 STICKER over NFC needs it for the encrypted commands; `hwio sticker basic-info` works without it.
 
+<a id="stickerdb.key_unavailable"></a>
+#### `stickerdb.key_unavailable`
+
+**The saved STICKER keys cannot be unlocked.**
+
+- **Probably:** The database was protected with the system keychain, which is not reachable here (or its entry is gone).
+- **What to do:** Start Monitor in your desktop session; or import your exported keys again.
+
 ### Probe (exit code 5)
 
 <a id="probe.not_found"></a>
@@ -1228,6 +1236,22 @@ See [The key file](sticker-nfc.md#key-file).
 - **Probably:** The file could not be written. The command was not sent.
 - **What to do:** Make the file writable and try again.
 
+<a id="stickerdb.unavailable"></a>
+#### `stickerdb.unavailable`
+
+**The database of saved STICKERs cannot be opened.**
+
+- **Probably:** The file is damaged, locked or not writable.
+- **What to do:** Run checks (Doctor). Restore from your last export.
+
+<a id="stickerdb.import_invalid"></a>
+#### `stickerdb.import_invalid`
+
+**The file could not be imported.**
+
+- **Probably:** A line of the file is invalid.
+- **What to do:** Fix the file; the format is serial,name,secret_key,vendor_key,tags.
+
 ### Usage (exit code 2)
 
 <a id="usage.invalid_argument"></a>
@@ -1386,6 +1410,14 @@ MCP server (`hwio mcp`). The message can name the dump folder. See [Security](mc
 - **What to do:** Try it again.
 
 A general timeout: for example the device did not connect in time ("The device did not connect in time."), flashing or erasing took too long, or nRF Util did not finish. `hwio chester app info` uses its own texts when the firmware does not answer `info show`.
+
+<a id="stickerdb.busy"></a>
+#### `stickerdb.busy`
+
+**The database of saved STICKERs is busy.**
+
+- **Probably:** Another HARDWARIO Monitor process holds it longer than 5 s.
+- **What to do:** Try again.
 
 <a id="diag.check_timeout"></a>
 #### `diag.check_timeout`

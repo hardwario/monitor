@@ -188,6 +188,10 @@ consteval bool isEnumerator(ErrorCode code) {
     case ErrorCode::ProbeDriverMissing:
     case ErrorCode::StickerFirmwareNotAnswering:
     case ErrorCode::TargetUnlockNotAvailable:
+    case ErrorCode::StickerDbUnavailable:
+    case ErrorCode::StickerDbBusy:
+    case ErrorCode::StickerDbImportInvalid:
+    case ErrorCode::StickerDbKeyUnavailable:
         return true;
     }
     return false;
@@ -1817,6 +1821,56 @@ constexpr std::array defaultTexts{
         .suggestion = QT_TRANSLATE_NOOP3("hwio::core", "Contact HARDWARIO support.",
                                          "target.unlock_not_available suggestion"),
         .wizard = std::nullopt,
+    },
+    // Plan 0068 (ADR-0463): the database of saved STICKERs cannot be opened, read or written (the
+    // reason in `detail`; a newer schema says "Update HARDWARIO Monitor" there).
+    DefaultTexts{
+        .code = ErrorCode::StickerDbUnavailable,
+        .message =
+            QT_TRANSLATE_NOOP3("hwio::core", "The database of saved STICKERs cannot be opened.",
+                               "stickerdb.unavailable message"),
+        .cause = QT_TRANSLATE_NOOP3("hwio::core", "The file is damaged, locked or not writable.",
+                                    "stickerdb.unavailable cause"),
+        .suggestion =
+            QT_TRANSLATE_NOOP3("hwio::core", "Run checks (Doctor). Restore from your last export.",
+                               "stickerdb.unavailable suggestion"),
+    },
+    // Plan 0068 (ADR-0463): another process held the database past the busy timeout (5 s).
+    DefaultTexts{
+        .code = ErrorCode::StickerDbBusy,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "The database of saved STICKERs is busy.",
+                                      "stickerdb.busy message"),
+        .cause = QT_TRANSLATE_NOOP3("hwio::core",
+                                    "Another HARDWARIO Monitor process holds it longer than 5 s.",
+                                    "stickerdb.busy cause"),
+        .suggestion = QT_TRANSLATE_NOOP3("hwio::core", "Try again.", "stickerdb.busy suggestion"),
+    },
+    // Plan 0068 (ADR-0467): a CSV import that cannot be used at all (the line and reason are set as
+    // the cause by libs/stickerdb).
+    DefaultTexts{
+        .code = ErrorCode::StickerDbImportInvalid,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "The file could not be imported.",
+                                      "stickerdb.import_invalid message"),
+        .cause = QT_TRANSLATE_NOOP3("hwio::core", "A line of the file is invalid.",
+                                    "stickerdb.import_invalid cause"),
+        .suggestion = QT_TRANSLATE_NOOP3(
+            "hwio::core", "Fix the file; the format is serial,name,secret_key,vendor_key,tags.",
+            "stickerdb.import_invalid suggestion"),
+    },
+    // Plan 0068 (ADR-0464): the master key of the database cannot be read (keychain entry not
+    // reachable or gone, key file missing, wrong check value). Keyless functions still work.
+    DefaultTexts{
+        .code = ErrorCode::StickerDbKeyUnavailable,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "The saved STICKER keys cannot be unlocked.",
+                                      "stickerdb.key_unavailable message"),
+        .cause = QT_TRANSLATE_NOOP3("hwio::core",
+                                    "The database was protected with the system keychain, which "
+                                    "is not reachable here (or its entry is gone).",
+                                    "stickerdb.key_unavailable cause"),
+        .suggestion = QT_TRANSLATE_NOOP3(
+            "hwio::core",
+            "Start Monitor in your desktop session; or import your exported keys again.",
+            "stickerdb.key_unavailable suggestion"),
     },
 };
 

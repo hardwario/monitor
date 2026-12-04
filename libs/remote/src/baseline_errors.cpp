@@ -165,6 +165,12 @@ constexpr std::array mappings{
     Mapping{.code = ErrorCode::StickerFirmwareNotAnswering, .baseline = "target.connect_failed"},
     // Plan 0058 (ADR-0454): as target.unlock_failed.
     Mapping{.code = ErrorCode::TargetUnlockNotAvailable, .baseline = "target.recover_failed"},
+    // Plan 0068: the database of saved STICKERs is not shared in a support session; rows for
+    // completeness, the rc.4 id of the same category with the nearest meaning.
+    Mapping{.code = ErrorCode::StickerDbUnavailable, .baseline = "io.read_failed"},
+    Mapping{.code = ErrorCode::StickerDbBusy, .baseline = "timeout"},
+    Mapping{.code = ErrorCode::StickerDbImportInvalid, .baseline = "io.read_failed"},
+    Mapping{.code = ErrorCode::StickerDbKeyUnavailable, .baseline = "dependency.jlink_not_found"},
 };
 
 } // namespace

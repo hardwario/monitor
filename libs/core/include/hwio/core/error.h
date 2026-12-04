@@ -182,6 +182,11 @@ enum class ErrorCode : std::uint8_t {
     StickerFirmwareNotAnswering,
     // Plan 0058 (ADR-0454): the RDP level 1 -> 0 sequence of the chip's family is not verified
     TargetUnlockNotAvailable,
+    // Plan 0068 (ADR-0463, ADR-0464, ADR-0467): the database of saved STICKERs
+    StickerDbUnavailable,
+    StickerDbBusy,
+    StickerDbImportInvalid,
+    StickerDbKeyUnavailable,
 };
 
 // Wizards the UI can offer to fix an error (M4). Serialized as kebab-case ids.
@@ -588,6 +593,18 @@ inline constexpr std::array errorTable{
     ErrorInfo{.code = ErrorCode::TargetUnlockNotAvailable,
               .id = "target.unlock_not_available",
               .category = ErrorCategory::Target},
+    ErrorInfo{.code = ErrorCode::StickerDbUnavailable,
+              .id = "stickerdb.unavailable",
+              .category = ErrorCategory::Io},
+    ErrorInfo{.code = ErrorCode::StickerDbBusy,
+              .id = "stickerdb.busy",
+              .category = ErrorCategory::Timeout},
+    ErrorInfo{.code = ErrorCode::StickerDbImportInvalid,
+              .id = "stickerdb.import_invalid",
+              .category = ErrorCategory::Io},
+    ErrorInfo{.code = ErrorCode::StickerDbKeyUnavailable,
+              .id = "stickerdb.key_unavailable",
+              .category = ErrorCategory::Dependency},
 };
 
 // Compile-time checks of errorTable (ids unique and well-formed, index == enum value, every
