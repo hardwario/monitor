@@ -364,7 +364,7 @@ Result<std::shared_ptr<const ImportPlan>> Worker::planImport(const std::string& 
 }
 
 Result<bool> Worker::insertImported(const sticker::DeviceKeys& file) {
-    if (auto done = insertRow(file.serial, file.name); !done) {
+    if (auto done = insertRow(file.serial, file.name, BoundCheck::Done); !done) {
         return std::unexpected(std::move(done).error());
     }
     if (auto done = replaceTags(file.serial, file.tags); !done) {

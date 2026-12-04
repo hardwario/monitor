@@ -19,8 +19,10 @@
 //
 // Keys (ADR-0464): stored as nonce(12) ‖ AES-256-GCM ‖ tag(16) with AAD = database id ‖ serial
 // ‖ column, under one random 32-byte master key. Its source (meta.key_source) is chosen once,
-// when the database is created: the keychain; the key file `<directory>/master.key` only when
-// the keychain reports that there is none (KeychainFailure::NoBackend, or no IKeychain given).
+// when the first master key is set up: normally when the database is created, again at the next
+// open / key operation only while no key source is recorded (the keychain refused it). The
+// keychain; the key file `<directory>/master.key` only when the keychain reports that there is
+// none (KeychainFailure::NoBackend, or no IKeychain given).
 // A database never gets a second master key: an unreadable entry or a wrong check value is
 // `stickerdb.key_unavailable` for the key functions, while every keyless function keeps working.
 // The master key is read on the first function that needs a key (no keychain prompt for a

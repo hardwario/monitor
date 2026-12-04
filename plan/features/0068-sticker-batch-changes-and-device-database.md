@@ -408,13 +408,16 @@ Open points: QtKeychain's job queue (`JobExecutor`) belongs to the thread of the
 calls from any other thread: phase C must keep one `StickerDatabase` (one database thread) per process for its
 lifetime. After a 30 s keychain timeout the job object is destroyed while QtKeychain may still hold the request.
 `PRAGMA journal_mode = WAL` on a new file opened by two connections at once returned SQLITE_BUSY without the busy
-handler (seen once in the TSan run); it is retried within the busy timeout.
+handler (seen once in the TSan run); it is retried within the busy timeout. `open()` takes the write lock only while
+no master key is set up; change logs are pruned on append and by `setRetention()` (the retention is a per-process
+option, so the apps must pass the user's setting). An import counts the rows once (100 000 rows: about 4.5 s in the
+debug build).
 
 Verification (2026-12-04, Linux, clang 21, system Qt 6.10.2): `linux-debug` build without warnings; `ctest -LE hil`
 all passed except `I18n.ErrorTextsDifferFromEnglishInCzech`, `I18n.EveryLanguageTranslatesErrorTexts` and
 `DocsAnchors.EveryErrorIdHasAnAnchorInEveryLanguage` (the new error ids have no cs / de / pl / sk texts and anchors yet;
 `check_translations` is stale for the new strings too). `linux-tidy`: zero findings on hwio_core, hwio_crypto,
 hwio_remote, hwio_stickerdb, hwio_stickerdb_fake, hwio_stickerdb_keychain and the stickerdb / crypto test targets
-(and their dependencies). `linux-asan` and `linux-tsan`: the 86 tests of hwio_stickerdb_tests and hwio_crypto_tests
+(and their dependencies). `linux-asan` and `linux-tsan`: the 87 tests of hwio_stickerdb_tests and hwio_crypto_tests
 passed. clang-format-21, `tools/check-includes.sh`, `tools/check-lfs.sh --untracked` clean. Not verified: Windows,
 macOS, the real OS keychain (no program here ever constructs the adapter), the installers.

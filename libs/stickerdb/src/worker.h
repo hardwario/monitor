@@ -123,7 +123,10 @@ private:
     [[nodiscard]] Result<std::size_t> stickerCount();
     [[nodiscard]] Result<bool> exists(std::uint32_t serial);
     // Inserts an empty row (the database bound checked). Errors: usage.invalid_argument (full).
-    [[nodiscard]] Status insertRow(std::uint32_t serial, std::string_view name);
+    // Done: the caller checked the bound for all its rows at once (an import).
+    enum class BoundCheck : std::uint8_t { Count, Done };
+    [[nodiscard]] Status insertRow(std::uint32_t serial, std::string_view name,
+                                   BoundCheck check = BoundCheck::Count);
     [[nodiscard]] Result<std::vector<std::string>> tagsOf(std::uint32_t serial);
     [[nodiscard]] Status replaceTags(std::uint32_t serial, const std::vector<std::string>& tags);
     [[nodiscard]] Status storeKey(std::uint32_t serial, std::string_view column,

@@ -388,6 +388,23 @@ TEST_F(CsvTest, UnfinishedKeyChangeKeepsTheSavedKeys) {
     EXPECT_EQ(hexOf(k.previousSecretKey), keyA);
 }
 
+TEST_F(CsvTest, ImportUpToTheBoundOf100000Stickers) {
+    std::string text = "serial,name\n";
+    text.reserve(maxStickers * 16);
+    for (std::uint32_t serial = 1; serial <= maxStickers; ++serial) {
+        text += std::to_string(serial) + ",n\n";
+    }
+    const auto p = import(text);
+    ASSERT_TRUE(p);
+    EXPECT_EQ(p->counts().newRows, maxStickers);
+    EXPECT_EQ(get(db().info())->stickers, maxStickers);
+    auto over = get(db().planImport("serial\n200000\n"));
+    ASSERT_TRUE(isOk(over));
+    auto applied = get(db().applyImport(*over, KeyConflictChoice::UseFileKeys));
+    ASSERT_FALSE(applied);
+    EXPECT_EQ(applied.error().code, ErrorCode::StickerDbImportInvalid);
+}
+
 TEST_F(CsvTest, TagsBeyondTheBoundAreNotAdded) {
     std::vector<std::string> tags;
     tags.reserve(30);

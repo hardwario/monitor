@@ -187,10 +187,16 @@ Status Worker::open() {
     if (auto migrated = createOrMigrate(); !migrated) {
         return migrated;
     }
-    if (auto pruned = pruneAllLogs(); !pruned) {
-        return pruned;
+    // The change logs are pruned when an entry is appended and by setRetention(), not here: an
+    // open takes no write lock unless the master key still has to be set up.
+    auto source = meta("key_source");
+    if (!source) {
+        return std::unexpected(std::move(source).error());
     }
-    return setUpMasterKey();
+    if (source->has_value()) {
+        return {};
+    }
+    return setUpMasterKey(); // checks key_source again inside the write lock
 }
 
 Status Worker::prepareFiles() {
@@ -581,10 +587,9 @@ Result<const crypto::Aes256Key*> Worker::masterKey() {
     }
     m_master = std::move(key);
     if (**source == "keychain" && QFile::exists(util::text(keyFile()))) {
-        // Left over by protectWithKeychain() when it stopped before deleting the file.
-        if (!QFile::remove(util::text(keyFile()))) {
-            qCWarning(log::lcSticker) << "Saved STICKERs: master.key could not be removed";
-        }
+        // E.g. left over by protectWithKeychain() stopped before deleting it; never deleted here.
+        qCWarning(log::lcSticker)
+            << "Saved STICKERs: master.key is present although the keys are in the keychain";
     }
     return &*m_master;
 }
@@ -736,13 +741,15 @@ Result<bool> Worker::exists(std::uint32_t serial) {
     return query->next();
 }
 
-Status Worker::insertRow(std::uint32_t serial, std::string_view name) {
-    auto count = stickerCount();
-    if (!count) {
-        return std::unexpected(std::move(count).error());
-    }
-    if (*count >= maxStickers) {
-        return std::unexpected(databaseFull());
+Status Worker::insertRow(std::uint32_t serial, std::string_view name, BoundCheck check) {
+    if (check == BoundCheck::Count) {
+        auto count = stickerCount();
+        if (!count) {
+            return std::unexpected(std::move(count).error());
+        }
+        if (*count >= maxStickers) {
+            return std::unexpected(databaseFull());
+        }
     }
     auto query = sql::run(db(), QStringLiteral("INSERT INTO sticker (serial, name) VALUES (?, ?)"),
                           {static_cast<qlonglong>(serial), util::text(name)});
