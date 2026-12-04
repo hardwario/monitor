@@ -212,6 +212,51 @@ TestCase {
         tryVerify(() => tab().sticker.canRun, 20000, "the tab has its STICKER again");
     }
 
+    // Plan 0068 A3: the Change mode - the blank form (no popup), Start only with a valid
+    // selection, a written row and the counters; it fits the 960 x 600 window.
+    function test_batchChangeModeFormAndRun() {
+        openSticker(2162190413);
+        const tools = showTools();
+        click(visibleOne("tool_batch"));
+        tryVerify(() => visibleOne("batchModeChange") !== undefined);
+        click(visibleOne("batchModeChange"));
+        tryVerify(() => visibleOne("batchFormStep") !== undefined);
+        compare(openPopups().length, 0);
+        verify(visibleOne("batchLorawan") !== undefined);
+        compare(visibleAll("configSelected_sensors.sensor1_rom").length, 0, "no 1-Wire slot rows");
+        verify(!visibleOne("batchChangeStart").enabled, "nothing selected yet");
+        const field = visibleOne("configField_application.interval_report");
+        verify(field !== undefined);
+        tools.batch.form.measurement.setValue(tools.batch.form.measurement.rowOf("interval_report"), "600");
+        tryVerify(() => visibleOne("configSelected_application.interval_report").checked);
+        compare(visibleOne("batchSelection").text, "Settings to change on every STICKER: 1");
+        verify(visibleOne("batchChangeStart").enabled);
+
+        window.width = 960;
+        window.height = 600;
+        waitForRendering(window.contentItem);
+        const start = visibleOne("batchChangeStart");
+        const bottom = start.mapToItem(window.contentItem, 0, start.height).y;
+        verify(bottom <= window.height, "Start is inside the 960 x 600 window");
+        const right = start.mapToItem(window.contentItem, start.width, 0).x;
+        verify(right <= window.width, "Start is inside the 960 x 600 window");
+
+        click(start);
+        verify(tools.batch.scanning);
+        tryVerify(() => tools.batch.changedCount === 1, 20000);
+        tryVerify(() => visibleOne("batchRow_2162190413") !== undefined);
+        compare(visibleOne("batchRowStatus_2162190413").text, "Settings changed: 1. The STICKER restarts.");
+        verify(visibleOne("batchSignal") !== undefined, "a visual signal per result");
+        compare(visibleOne("batchCounters").text, "Changed 1 · Already set 0 · Failed 0");
+        verify(visibleOne("batchExportReport").enabled);
+        compare(openPopups().length, 0);
+        click(visibleOne("batchStop"));
+        verify(!tools.batch.scanning);
+        click(visibleOne("batchEditSelection"));
+        tryVerify(() => visibleOne("batchFormStep") !== undefined);
+        tools.batch.mode = "read";
+    }
+
     function test_templatesPageInlineFieldsAndEditor() {
         AppViewModel.openGlobalPage("sticker-templates");
         compare(AppViewModel.globalPage, "sticker-templates");

@@ -36,7 +36,8 @@ StickerToolsViewModel::StickerToolsViewModel(DeviceTabViewModel* tab, Services s
     const QString busyPage = QString::fromLatin1(pageId);
     // Qt parent ownership: this view model.
     // NOLINTBEGIN(cppcoreguidelines-owning-memory)
-    m_batch = new StickerBatchViewModel(tab, busyPage, m_services.templatesDir, this);
+    m_batch = new StickerBatchViewModel(tab, busyPage, m_services.templatesDir,
+                                        m_services.batchSound, this);
     m_history = new StickerHistoryViewModel(tab, busyPage, this);
     m_w1 = new StickerW1SlotsViewModel(tab, busyPage, this);
     m_lrwKeys = new StickerLrwKeysViewModel(tab, m_services.copy, this);
@@ -66,9 +67,9 @@ QVariantList StickerToolsViewModel::tools() const {
                            {QStringLiteral("wizard"), wizard}};
     };
     QVariantList list{
-        entry(batchTool, tr("Scan many"),
-              tr("Read every STICKER placed on the reader, optionally apply a template to each, "
-                 "and export all configurations."),
+        entry(batchTool, tr("Batch"),
+              tr("Read every STICKER placed on the reader and export all configurations, or "
+                 "change selected settings on each one."),
               QString()),
         entry(QStringLiteral("apply-template"), tr("Apply template"),
               tr("Write a configuration template to this STICKER after reviewing the differences."),
@@ -97,7 +98,7 @@ QVariantList StickerToolsViewModel::tools() const {
 
 QString StickerToolsViewModel::currentTitle() const {
     if (m_current == batchTool) {
-        return tr("Scan many");
+        return tr("Batch");
     }
     if (m_current == historyTool) {
         return tr("History");

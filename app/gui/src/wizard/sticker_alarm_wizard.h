@@ -18,6 +18,10 @@
 // templates page: "sticker-template-alarm", a global wizard (the global wizard instance, ADR-0386)
 // whose form is the templates page's editor (`form`), not a tab's Configuration page.
 //
+// Plan 0068 (ADR-0465): "sticker-batch-alarm", a wizard view of the STICKER tab, edits an alarm of
+// the Batch tool's blank form (the tab's StickerBatchViewModel::form()); like the template
+// variant it offers every sensor type on a 1-Wire slot (the STICKERs are not known).
+//
 // Ownership: created by the WizardRegistry factory with the WizardViewModel as Qt parent; keeps
 // the tab and the page view model as QPointer (wizard contract). GUI thread only.
 
@@ -77,6 +81,9 @@ public:
     explicit StickerAlarmWizard(QObject* parent);
     // Plan 0043: the template variant ("sticker-template-alarm") on `form()`.
     StickerAlarmWizard(QObject* parent, std::function<StickerConfigViewModel*()> form);
+    // Plan 0068: a form without a STICKER (`id` "sticker-batch-alarm") found from the tab.
+    StickerAlarmWizard(QObject* parent, QString id,
+                       std::function<StickerConfigViewModel*(DeviceTabViewModel* tab)> form);
 
     [[nodiscard]] QString id() const override;
     [[nodiscard]] QString title() const override;
@@ -135,8 +142,10 @@ private:
     void coerceMode();
     void finish();
 
-    std::function<StickerConfigViewModel*()> m_form; // the template variant
-    sticker::formats::SlotTypes m_assumed{};         // the template variant: the named types
+    // The variants without a STICKER (template, batch form): the form of the tab (or global).
+    std::function<StickerConfigViewModel*(DeviceTabViewModel* tab)> m_form;
+    QString m_id = QStringLiteral("sticker-alarm");
+    sticker::formats::SlotTypes m_assumed{}; // the template variant: the named types
     QPointer<DeviceTabViewModel> m_tab;
     QPointer<StickerConfigViewModel> m_config;
     Step m_step = Step::Sensor;
@@ -158,5 +167,8 @@ void registerStickerAlarmWizard(AppViewModel& app);
 // Plan 0043: "sticker-template-alarm" on the form `form()` returns (the templates page's editor).
 void registerStickerTemplateAlarmWizard(AppViewModel& app,
                                         std::function<StickerConfigViewModel*()> form);
+// Plan 0068: "sticker-batch-alarm" (per tab) on the form `form(tab)` returns (the Batch tool's).
+void registerStickerBatchAlarmWizard(
+    AppViewModel& app, std::function<StickerConfigViewModel*(DeviceTabViewModel* tab)> form);
 
 } // namespace hwio::gui

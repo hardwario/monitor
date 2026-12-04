@@ -59,6 +59,8 @@ public:
         std::function<std::filesystem::path()> templatesDir;
         // AppViewModel::copyToClipboard (the LoRaWAN keys' "Copy").
         std::function<void(const QString& text, const QString& toast)> copy;
+        // Plan 0068: the setting sticker/batchSound (empty: off).
+        std::function<bool()> batchSound;
     };
 
     StickerToolsViewModel(DeviceTabViewModel* tab, Services services);

@@ -4,6 +4,7 @@
 #include "hwio/core/error.h"
 #include "hwio/core/json.h"
 #include "hwio/core/result.h"
+#include "hwio/device/sticker_batch_change.h"
 #include "hwio/sticker/config_schema.h"
 #include "hwio/sticker/formats/alarm_rules.h"
 #include "hwio/sticker/formats/config_file.h"
@@ -142,15 +143,21 @@ bool templateField(const Setting& setting) {
         });
 }
 
+// The rows of a form: every one (a device), a template's fields, or (plan 0068) the settings a
+// batch may change.
+enum class RowFilter : std::uint8_t { All, Template, Batch };
+
 template <std::size_t N>
 std::vector<const Setting*> settingsOf(const std::array<std::string_view, N>& rows,
-                                       bool templateOnly) {
+                                       RowFilter filter) {
     std::vector<const Setting*> out;
     for (const std::string_view name : rows) {
-        if (const Setting* setting = sticker::findSetting(name);
-            setting != nullptr && (!templateOnly || templateField(*setting))) {
-            out.push_back(setting);
+        const Setting* setting = sticker::findSetting(name);
+        if (setting == nullptr || (filter == RowFilter::Template && !templateField(*setting)) ||
+            (filter == RowFilter::Batch && !device::batchSelectable(*setting))) {
+            continue;
         }
+        out.push_back(setting);
     }
     return out;
 }
@@ -327,11 +334,11 @@ QVariant StickerConfigSectionModel::data(const QModelIndex& index, int role) con
 }
 
 QHash<int, QByteArray> StickerConfigSectionModel::roleNames() const {
-    return {{KeyRole, "key"},          {LabelRole, "label"},         {EditorRole, "editor"},
-            {ValueRole, "value"},      {ReadValueRole, "readValue"}, {ChangedRole, "changed"},
-            {ValidRole, "valid"},      {ErrorRole, "error"},         {OptionsRole, "options"},
-            {UnitRole, "unit"},        {HintRole, "hint"},           {SecretRole, "secret"},
-            {RevealedRole, "revealed"}};
+    return {{KeyRole, "key"},           {LabelRole, "label"},         {EditorRole, "editor"},
+            {ValueRole, "value"},       {ReadValueRole, "readValue"}, {ChangedRole, "changed"},
+            {ValidRole, "valid"},       {ErrorRole, "error"},         {OptionsRole, "options"},
+            {UnitRole, "unit"},         {HintRole, "hint"},           {SecretRole, "secret"},
+            {RevealedRole, "revealed"}, {SelectedRole, "selected"}};
 }
 
 QString StickerConfigSectionModel::title() const {
@@ -373,6 +380,12 @@ void StickerConfigSectionModel::setValue(int row, const QVariant& value) {
 void StickerConfigSectionModel::reveal(int row, bool shown) {
     if (row >= 0 && row < count()) {
         m_owner.setRevealed(*m_rows.at(static_cast<std::size_t>(row)), shown);
+    }
+}
+
+void StickerConfigSectionModel::setSelected(int row, bool selected) {
+    if (row >= 0 && row < count()) {
+        m_owner.setRowSelected(*m_rows.at(static_cast<std::size_t>(row)), selected);
     }
 }
 
@@ -453,7 +466,11 @@ void StickerAlarmListModel::rebuild() {
 // ---- StickerConfigViewModel ---------------------------------------------------------------------
 
 void StickerConfigViewModel::createModels() {
-    const bool only = m_templateMode;
+    const RowFilter only = m_batchMode      ? RowFilter::Batch
+                           : m_templateMode ? RowFilter::Template
+                                            : RowFilter::All;
+    // Plan 0068: the batch form has no Keys section.
+    const RowFilter keys = m_batchMode ? RowFilter::Batch : only;
     // Qt parent ownership: this view model.
     // NOLINTBEGIN(cppcoreguidelines-owning-memory)
     m_sections = {
@@ -467,7 +484,9 @@ void StickerConfigViewModel::createModels() {
                                       settingsOf(historyRows, only)),
         new StickerConfigSectionModel(*this, StickerConfigSection::Alarms,
                                       settingsOf(alarmRows, only)),
-        new StickerConfigSectionModel(*this, StickerConfigSection::Keys, settingsOf(keyRows, only)),
+        new StickerConfigSectionModel(*this, StickerConfigSection::Keys,
+                                      m_batchMode ? std::vector<const Setting*>{}
+                                                  : settingsOf(keyRows, keys)),
     };
     m_alarmList = new StickerAlarmListModel(*this);
     // NOLINTEND(cppcoreguidelines-owning-memory)
@@ -476,6 +495,12 @@ void StickerConfigViewModel::createModels() {
 StickerConfigViewModel::StickerConfigViewModel(QObject* parent, TemplateForm /*form*/)
     : QObject(parent), m_templateMode(true) {
     createModels();
+}
+
+StickerConfigViewModel::StickerConfigViewModel(QObject* parent, BatchForm /*form*/)
+    : QObject(parent), m_batchMode(true) {
+    createModels();
+    m_read = sticker::proto::ConfigValues{}; // nothing read: every filled-in setting is selected
 }
 
 StickerConfigViewModel::StickerConfigViewModel(DeviceTabViewModel* tab)
@@ -674,7 +699,7 @@ QVariant StickerConfigViewModel::rowData(const Setting& setting, int role) const
     case Role::ValueRole:
         return rowValue(setting, key, hidden, value);
     case Role::ReadValueRole:
-        return m_read ? valueText(setting, readValue(setting)) : QString();
+        return m_read && !m_batchMode ? valueText(setting, readValue(setting)) : QString();
     case Role::ChangedRole:
         return fieldChanged(setting) || (m_texts.contains(key) && !errorText(setting).isEmpty());
     case Role::ValidRole:
@@ -691,6 +716,8 @@ QVariant StickerConfigViewModel::rowData(const Setting& setting, int role) const
         return setting.secret;
     case Role::RevealedRole:
         return !hidden;
+    case Role::SelectedRole:
+        return value != nullptr || m_texts.contains(key);
     }
     return {};
 }
@@ -704,7 +731,8 @@ void StickerConfigViewModel::setFormField(const Setting& setting, FieldValue val
 
 void StickerConfigViewModel::setRowValue(const Setting& setting, const QVariant& value) {
     if (!m_read || !setting.group || !setting.nfcWritable || excluded(setting) ||
-        (m_templateMode && !templateField(setting))) {
+        (m_templateMode && !templateField(setting)) ||
+        (m_batchMode && (!device::batchSelectable(setting) || !editable()))) {
         return;
     }
     const std::string key = keyOf(setting);
@@ -731,6 +759,28 @@ void StickerConfigViewModel::setRowValue(const Setting& setting, const QVariant&
             setFormField(setting, std::move(*parsed));
         } else {
             m_texts[key] = text; // invalid: the form keeps its last valid value
+        }
+    }
+    m_status.clear();
+    refreshAll();
+}
+
+void StickerConfigViewModel::setRowSelected(const Setting& setting, bool selected) {
+    if (!m_batchMode || !setting.group || !device::batchSelectable(setting) || !editable()) {
+        return;
+    }
+    if (!selected) {
+        m_texts.erase(keyOf(setting));
+        if (m_form.groups.contains(*setting.group)) {
+            m_form.groups.at(*setting.group).erase(setting.field);
+        }
+    } else if (formValue(setting) == nullptr) {
+        if (setting.type == SettingType::Bool) {
+            setFormField(setting, false);
+        } else if (setting.type == SettingType::Enum && !setting.enumValues.empty()) {
+            setFormField(setting, setting.enumValues.front().value);
+        } else {
+            return; // a number or hex field is ticked by typing its value
         }
     }
     m_status.clear();
@@ -791,6 +841,17 @@ sticker::proto::ConfigValues StickerConfigViewModel::pendingChanges() const {
 }
 
 int StickerConfigViewModel::framesNeeded() const {
+    if (m_batchMode) {
+        // Plan 0068: the frames of one STICKER when every selected setting differs.
+        const device::StickerBatchSelection selection = batchSelection();
+        if (selection.empty()) {
+            return 0;
+        }
+        sticker::proto::ConfigValues write = selection.settings;
+        write.merge(selection.alarmRules);
+        return static_cast<int>(
+            sticker::splitSetParam(write, true, selection.replaceAlarms).size());
+    }
     const sticker::proto::ConfigValues changes = pendingChanges();
     return changes.empty() ? 0
                            : static_cast<int>(sticker::splitSetParam(changes, true, false).size());
@@ -802,6 +863,9 @@ QString StickerConfigViewModel::framesText() const {
 }
 
 QString StickerConfigViewModel::changesText() const {
+    if (m_batchMode) {
+        return selectionText();
+    }
     const int count = changedCount();
     return count == 0 ? tr("No changes") : tr("Changed settings: %1").arg(count);
 }
@@ -809,6 +873,9 @@ QString StickerConfigViewModel::changesText() const {
 bool StickerConfigViewModel::editable() const {
     if (m_templateMode) {
         return m_read.has_value();
+    }
+    if (m_batchMode) {
+        return m_read.has_value() && !m_locked;
     }
     return m_read && !m_saving && !m_reading && m_sticker &&
            m_sticker->state() == StickerTabViewModel::Ready;
@@ -870,7 +937,7 @@ QVariantList StickerConfigViewModel::historyChannels() const {
     }
     const std::vector<std::uint32_t> selected = historyEntries(historyValue());
     const bool full = selected.size() >= formats::historyChannelsSize;
-    if (m_templateMode) {
+    if (m_templateMode || m_batchMode) {
         return templateHistoryRows(selected, full);
     }
     return deviceHistoryRows(slotTypes(), selected, full);
@@ -883,7 +950,8 @@ bool StickerConfigViewModel::historyChannelsChanged() const {
 
 void StickerConfigViewModel::setHistoryChannel(int entry, bool recorded) {
     const Setting* setting = sticker::findSetting(historyChannelsName);
-    if (!m_read || setting == nullptr || entry < 0 || entry > 0xFE) {
+    if (!m_read || setting == nullptr || entry < 0 || entry > 0xFE ||
+        (m_batchMode && !editable())) {
         return;
     }
     std::vector<std::byte> entries;
@@ -1027,6 +1095,9 @@ bool StickerConfigViewModel::setAlarm(std::uint32_t index, const formats::AlarmR
         return false;
     }
     setFormField(*setting, formats::encodeAlarmRule(rule));
+    if (m_batchMode) {
+        m_replaceAlarms = true; // plan 0068: a filled-in alarm selects the table
+    }
     m_status.clear();
     refreshAll();
     return true;
@@ -1239,7 +1310,9 @@ bool StickerConfigViewModel::canExport() const {
     return !m_templateMode && m_read && m_sticker && m_sticker->serial() && !m_saving;
 }
 
-bool StickerConfigViewModel::canImport() const { return !m_templateMode && editable(); }
+bool StickerConfigViewModel::canImport() const {
+    return !m_templateMode && !m_batchMode && editable();
+}
 
 std::vector<formats::DeviceConfig> StickerConfigViewModel::exportDevices() const {
     std::vector<formats::DeviceConfig> devices;
@@ -1386,6 +1459,149 @@ void StickerConfigViewModel::clearForm() {
     m_status.clear();
     m_error = ErrorInfo();
     refreshAll();
+}
+
+// ---- plan 0068 A3: the batch form ---------------------------------------------------------------
+
+void StickerConfigViewModel::setReplaceAlarms(bool replace) {
+    if (!m_batchMode || replace == m_replaceAlarms || !editable()) {
+        return;
+    }
+    m_replaceAlarms = replace;
+    refreshAll();
+}
+
+int StickerConfigViewModel::alarmCount() const {
+    int count = 0;
+    for (std::uint32_t i = 0; i < formats::alarmRuleCount; ++i) {
+        count += alarm(i) ? 1 : 0;
+    }
+    return count;
+}
+
+QString StickerConfigViewModel::replaceAlarmsText() const {
+    return tr("Replace all alarms with the ones below (%1)").arg(alarmCount());
+}
+
+bool StickerConfigViewModel::historyChannelsSelected() const { return historyValue().has_value(); }
+
+void StickerConfigViewModel::clearHistoryChannels() {
+    const Setting* setting = sticker::findSetting(historyChannelsName);
+    if (setting != nullptr) {
+        setRowSelected(*setting, false);
+    }
+}
+
+device::StickerBatchSelection StickerConfigViewModel::batchSelection() const {
+    device::StickerBatchSelection selection;
+    if (!m_batchMode || !valid()) {
+        return selection;
+    }
+    for (const auto& [group, fields] : m_form.groups) {
+        for (const auto& [field, value] : fields) {
+            const Setting* setting = sticker::findSetting(group, field);
+            if (setting == nullptr) {
+                continue;
+            }
+            if (device::isAlarmRule(*setting)) {
+                if (m_replaceAlarms && alarm(field - formats::alarmRuleField(0))) {
+                    selection.alarmRules.set(group, field, value);
+                }
+            } else if (device::batchSelectable(*setting)) {
+                selection.settings.set(group, field, value);
+            }
+        }
+    }
+    selection.replaceAlarms = m_replaceAlarms;
+    return selection;
+}
+
+int StickerConfigViewModel::selectedCount() const {
+    if (!m_batchMode) {
+        return changedCount();
+    }
+    int invalid = 0;
+    for (const auto& [key, text] : m_texts) {
+        const Setting* setting = sticker::findSetting(key);
+        invalid += setting != nullptr &&
+                           !sticker::parseSettingValue(*setting, text.trimmed().toStdString())
+                       ? 1
+                       : 0;
+    }
+    device::StickerBatchSelection selection;
+    for (const auto& [group, fields] : m_form.groups) {
+        for (const auto& [field, value] : fields) {
+            const Setting* setting = sticker::findSetting(group, field);
+            if (setting != nullptr && device::batchSelectable(*setting)) {
+                selection.settings.set(group, field, value);
+            }
+        }
+    }
+    selection.replaceAlarms = m_replaceAlarms;
+    return static_cast<int>(selection.count()) + invalid;
+}
+
+QString StickerConfigViewModel::selectionText() const {
+    const int count = selectedCount();
+    return count == 0 ? tr("Nothing is selected yet. Fill in the settings to change, or fill the "
+                           "form from a template or a file.")
+                      : tr("Settings to change on every STICKER: %1").arg(count);
+}
+
+void StickerConfigViewModel::dismissFillNotes() {
+    m_fillNotes.clear();
+    emit changed();
+}
+
+int StickerConfigViewModel::fillFrom(const sticker::proto::ConfigValues& config,
+                                     const QStringList& notes) {
+    if (!m_batchMode || !editable()) {
+        return 0;
+    }
+    const device::BatchSelectionFromConfig from = device::batchSelectionFrom(config);
+    for (const auto& [group, fields] : from.selection.settings.groups) {
+        for (const auto& [field, value] : fields) {
+            const Setting* setting = sticker::findSetting(group, field);
+            if (setting != nullptr) {
+                m_texts.erase(keyOf(*setting));
+            }
+            m_form.set(group, field, value);
+        }
+    }
+    if (from.selection.replaceAlarms) {
+        if (m_form.groups.contains(ConfigGroup::Alarms)) {
+            auto& alarms = m_form.groups.at(ConfigGroup::Alarms);
+            for (std::uint32_t i = 0; i < formats::alarmRuleCount; ++i) {
+                alarms.erase(formats::alarmRuleField(i));
+            }
+        }
+        for (const auto& [group, fields] : from.selection.alarmRules.groups) {
+            for (const auto& [field, value] : fields) {
+                m_form.set(group, field, value);
+            }
+        }
+        m_replaceAlarms = true;
+    }
+    m_fillNotes = notes.mid(0, static_cast<qsizetype>(maxImportNotes));
+    if (!from.dropped.empty()) {
+        QStringList names;
+        for (const std::string& name : from.dropped) {
+            names.append(utf8(name));
+        }
+        m_fillNotes.append(tr("Left out (1-Wire slots and settings that cannot be changed in a "
+                              "batch): %1")
+                               .arg(names.join(QStringLiteral(", "))));
+    }
+    m_status.clear();
+    refreshAll();
+    return static_cast<int>(from.selection.count());
+}
+
+void StickerConfigViewModel::setLocked(bool locked) {
+    if (locked != m_locked) {
+        m_locked = locked;
+        refreshAll();
+    }
 }
 
 void StickerConfigViewModel::retranslate() {

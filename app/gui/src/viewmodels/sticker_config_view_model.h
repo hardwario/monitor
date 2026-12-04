@@ -40,11 +40,22 @@
 // template as stored; an emptied number / hex field is removed from the template; the alarm wizard
 // runs on the global wizard instance (setAlarmWizardHost; ADR-0457 point 5).
 //
+// Plan 0068 step A3 (batch form, StickerConfigViewModel(parent, BatchForm), ADR-0465): the blank
+// form of the Batch tool's Change mode - no tab, no STICKER, no read values. Rows are the settings
+// a batch may change (device::batchSelectable: no Keys section, no 1-Wire addresses or slot
+// types); a row is *selected* when it has a value (a filled-in setting is ticked and can be
+// unticked: SelectedRole, setSelected()); "Fill from template / file" selects what the source has
+// (fillFrom()). The alarm table is one selection, "Replace all alarms with the ones below"
+// (replaceAlarms), edited with the alarm wizard on the tab's "sticker-batch-alarm" instance.
+// batchSelection() is what the Batch tool writes; the frame meter counts the frames of one
+// STICKER. setLocked() makes the form read-only while a run uses it.
+//
 // Ownership: a page view model, child of its DeviceTabViewModel (Qt parent); the models are its
 // children. GUI thread only. Bounded: 75 settings, 16 alarm rules, 24 history entries, 50
 // migration notes.
 
 #include "hwio/core/result.h"
+#include "hwio/device/sticker_batch_change.h"
 #include "hwio/sticker/config_schema.h"
 #include "hwio/sticker/formats/alarm_rules.h"
 #include "hwio/sticker/formats/config_file.h"
@@ -116,6 +127,7 @@ public:
         HintRole,     // "60–86400", "16 hexadecimal digits"
         SecretRole,   // a LoRaWAN key
         RevealedRole, // the key is shown (this page only)
+        SelectedRole, // plan 0068 (batch form): the setting has a value and will be written
     };
     Q_ENUM(Role)
 
@@ -138,6 +150,9 @@ public:
     // A bool, an enum / sensor type value (int) or a text.
     Q_INVOKABLE void setValue(int row, const QVariant& value);
     Q_INVOKABLE void reveal(int row, bool shown);
+    // Plan 0068 (batch form): untick (the value goes) or tick (a switch or a choice gets its
+    // shown value; a number or a hex field is ticked by typing).
+    Q_INVOKABLE void setSelected(int row, bool selected);
 
     void refresh(); // every row's data changed
     void retranslate();
@@ -234,6 +249,19 @@ class StickerConfigViewModel : public QObject {
     Q_PROPERTY(QStringList importNotes READ importNotes NOTIFY changed)
     // Plan 0043 step 2: the form of a template (no tab, no STICKER).
     Q_PROPERTY(bool templateMode READ templateMode CONSTANT)
+    // Plan 0068 A3: the blank form of the Batch tool.
+    Q_PROPERTY(bool batchMode READ batchMode CONSTANT)
+    // "Replace all alarms with the ones below" is selected (the alarm table is written).
+    Q_PROPERTY(bool replaceAlarms READ replaceAlarms WRITE setReplaceAlarms NOTIFY changed)
+    Q_PROPERTY(int alarmCount READ alarmCount NOTIFY changed)
+    Q_PROPERTY(QString replaceAlarmsText READ replaceAlarmsText NOTIFY changed)
+    Q_PROPERTY(bool historyChannelsSelected READ historyChannelsSelected NOTIFY changed)
+    // Selected settings (the alarm table counts as one).
+    Q_PROPERTY(int selectedCount READ selectedCount NOTIFY changed)
+    // "Settings to change on every STICKER: 3" / "Nothing is selected yet. …".
+    Q_PROPERTY(QString selectionText READ selectionText NOTIFY changed)
+    // What a fill left out or converted ("" lines; empty = none).
+    Q_PROPERTY(QStringList fillNotes READ fillNotes NOTIFY changed)
 
 public:
     static constexpr const char* pageId = "sticker-config";
@@ -242,9 +270,12 @@ public:
 
     // The template form (plan 0043): no tab.
     struct TemplateForm {};
+    // The blank form of the Batch tool (plan 0068): no tab.
+    struct BatchForm {};
 
     explicit StickerConfigViewModel(DeviceTabViewModel* tab);
     StickerConfigViewModel(QObject* parent, TemplateForm form);
+    StickerConfigViewModel(QObject* parent, BatchForm form);
 
     // The section of a setting (None: not a form row or excluded).
     [[nodiscard]] static StickerConfigSection sectionOf(const sticker::Setting& setting);
@@ -285,6 +316,28 @@ public:
     [[nodiscard]] QString exportFileName() const;
     [[nodiscard]] QStringList importNotes() const { return m_importNotes; }
     [[nodiscard]] bool templateMode() const noexcept { return m_templateMode; }
+
+    // ---- plan 0068 A3: the batch form ----------------------------------------------------------
+    [[nodiscard]] bool batchMode() const noexcept { return m_batchMode; }
+    [[nodiscard]] bool replaceAlarms() const noexcept { return m_replaceAlarms; }
+    void setReplaceAlarms(bool replace);
+    [[nodiscard]] int alarmCount() const;
+    [[nodiscard]] QString replaceAlarmsText() const;
+    [[nodiscard]] bool historyChannelsSelected() const;
+    Q_INVOKABLE void clearHistoryChannels();
+    [[nodiscard]] int selectedCount() const;
+    [[nodiscard]] QString selectionText() const;
+    [[nodiscard]] QStringList fillNotes() const { return m_fillNotes; }
+    Q_INVOKABLE void dismissFillNotes();
+    // What the Batch tool writes (the selected, valid settings and the alarm table if selected).
+    [[nodiscard]] device::StickerBatchSelection batchSelection() const;
+    // "Fill from template / file": the selectable settings of `config` go into the form (they
+    // replace the values of those settings); its alarm rules replace the form's and select the
+    // alarm table. `notes` (migration notes of a file) and the settings left out become
+    // fillNotes. Returns the number of settings filled in.
+    int fillFrom(const sticker::proto::ConfigValues& config, const QStringList& notes = {});
+    // While a batch run uses the selection: not editable.
+    void setLocked(bool locked);
 
     // ---- plan 0043 step 4: config files (local file URLs from the native file dialogs) --------
     // Writes the read configuration (.csv: the config CSV, else the JSON envelope). False and the
@@ -349,6 +402,7 @@ public:
     [[nodiscard]] QVariant rowData(const sticker::Setting& setting, int role) const;
     void setRowValue(const sticker::Setting& setting, const QVariant& value);
     void setRevealed(const sticker::Setting& setting, bool shown);
+    void setRowSelected(const sticker::Setting& setting, bool selected);
     // For the alarm list.
     [[nodiscard]] std::optional<sticker::formats::AlarmRule> readAlarm(std::uint32_t index) const;
     [[nodiscard]] bool alarmChanged(std::uint32_t index) const;
@@ -383,6 +437,10 @@ private:
     [[nodiscard]] std::vector<sticker::formats::DeviceConfig> exportDevices() const;
 
     bool m_templateMode = false;
+    bool m_batchMode = false;               // plan 0068
+    bool m_replaceAlarms = false;           // plan 0068: the alarm table is selected
+    bool m_locked = false;                  // plan 0068: a batch run uses the form
+    QStringList m_fillNotes;                // plan 0068, ≤ maxImportNotes
     QPointer<WizardViewModel> m_wizardHost; // the alarm wizard's instance
     QString m_wizardId = QString::fromLatin1(alarmWizardId);
     QStringList m_importNotes; // ≤ maxImportNotes

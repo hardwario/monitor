@@ -34,33 +34,39 @@ void registerStickerToolPages(AppViewModel& app) {
     const QStringList nfc{DeviceTabViewModel::nfcTransport()};
     PageRegistry& pages = app.pageRegistry();
     StickerTemplatesViewModel::registerKeys(*app.settingsStore()); // sticker/templatesDir
+    StickerBatchViewModel::registerKeys(*app.settingsStore());     // sticker/batchSound
     const auto folder = [&app] {
         return StickerTemplatesViewModel::directoryOf(app.settingsStore());
     };
     // ADR-0457 point 1: the Tools page; its tools are sub-pages with Back.
-    pages.add(
-        PageDescriptor{.id = QString::fromLatin1(StickerToolsViewModel::pageId),
-                       .titleSourceText = QT_TRANSLATE_NOOP("Pages", "Tools"),
-                       .icon = QStringLiteral("more"),
-                       .qml = qmlUrl("sticker/tools/ToolsPage.qml"),
-                       .order = 63,
-                       .global = false,
-                       .needsOperations = false,
-                       .createViewModel = [&app, folder](DeviceTabViewModel* tab) -> QObject* {
-                           // Qt parent ownership: the tab.
-                           // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
-                           auto* vm = new StickerToolsViewModel(
-                               tab, StickerToolsViewModel::Services{
-                                        .mode = app.uiMode(),
-                                        .templatesDir = folder,
-                                        .copy = [&app](const QString& text, const QString& toast) {
-                                            app.copyToClipboard(text, toast);
-                                        }});
-                           QObject::connect(&app, &AppViewModel::languageChanged, vm,
-                                            &StickerToolsViewModel::retranslate);
-                           return vm;
-                       },
-                       .transports = nfc});
+    pages.add(PageDescriptor{
+        .id = QString::fromLatin1(StickerToolsViewModel::pageId),
+        .titleSourceText = QT_TRANSLATE_NOOP("Pages", "Tools"),
+        .icon = QStringLiteral("more"),
+        .qml = qmlUrl("sticker/tools/ToolsPage.qml"),
+        .order = 63,
+        .global = false,
+        .needsOperations = false,
+        .createViewModel = [&app, folder](DeviceTabViewModel* tab) -> QObject* {
+            // Qt parent ownership: the tab.
+            // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
+            auto* vm = new StickerToolsViewModel(
+                tab, StickerToolsViewModel::Services{
+                         .mode = app.uiMode(),
+                         .templatesDir = folder,
+                         .copy = [&app](const QString& text,
+                                        const QString& toast) { app.copyToClipboard(text, toast); },
+                         .batchSound =
+                             [&app] {
+                                 return app.settingsStore()
+                                     ->value(QString::fromLatin1(StickerBatchViewModel::soundKey))
+                                     .toBool();
+                             }});
+            QObject::connect(&app, &AppViewModel::languageChanged, vm,
+                             &StickerToolsViewModel::retranslate);
+            return vm;
+        },
+        .transports = nfc});
     // ADR-0457 points 4 and 5: the global page "STICKER templates", a row like Settings; a
     // template's alarms on the global wizard instance.
     pages.add(PageDescriptor{.id = QString::fromLatin1(StickerTemplatesViewModel::pageId),
@@ -83,6 +89,13 @@ void registerStickerToolPages(AppViewModel& app) {
         auto* templates = qobject_cast<StickerTemplatesViewModel*>(
             app.globalPageViewModel(QString::fromLatin1(StickerTemplatesViewModel::pageId)));
         return templates != nullptr && templates->editing() ? templates->editor() : nullptr;
+    });
+    // Plan 0068 (ADR-0465): the alarms of the Batch tool's blank form.
+    registerStickerBatchAlarmWizard(app, [](DeviceTabViewModel* tab) -> StickerConfigViewModel* {
+        auto* tools = tab != nullptr ? qobject_cast<StickerToolsViewModel*>(tab->pageViewModel(
+                                           QString::fromLatin1(StickerToolsViewModel::pageId)))
+                                     : nullptr;
+        return tools != nullptr && tools->batch() != nullptr ? tools->batch()->form() : nullptr;
     });
     registerStickerApplyTemplateWizard(app, folder); // ADR-0457 point 2
     registerStickerKeyChangeWizards(app);            // ADR-0457 point 3

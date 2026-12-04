@@ -199,6 +199,7 @@ enum class WizardId : std::uint8_t {
     StickerApplyTemplate, // plan 0043 (ADR-0457): apply a template to the tab's STICKER (GUI)
     StickerChangeKey,     // plan 0043 (ADR-0457 point 3): change the secret key (GUI)
     StickerVendorReset,   // plan 0043 (ADR-0457 point 3): vendor reset (GUI)
+    StickerBatchAlarm,    // plan 0068 (ADR-0465): an alarm rule of the Batch tool's form (GUI)
 };
 
 struct ErrorInfo {

@@ -141,6 +141,9 @@ public:
         // Plan 0043 (merge 2026-12-02): false = this instance never watches its reader (the batch
         // scan's engine: it reads only while the scan runs).
         bool watch = true;
+        // Plan 0068 A3: the STICKER accepted neither key of the provider (sticker.rejected, set
+        // as error() too); the Batch tool makes it a failed row.
+        std::function<void(const Error& error)> keysRefused;
     };
 
     StickerTabViewModel(Hooks hooks, QObject* parent);

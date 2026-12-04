@@ -359,6 +359,9 @@ void StickerTabViewModel::accept(const sticker::proto::BasicInfo& basic) {
                 qCInfo(lcGui) << "STICKER: keys not accepted:"
                               << toQString(idOf(choice.error().code));
                 setError(choice.error());
+                if (m_hooks.keysRefused) {
+                    m_hooks.keysRefused(choice.error());
+                }
                 return;
             }
             if (*choice == sticker::OwnerKeyChoice::Previous) {

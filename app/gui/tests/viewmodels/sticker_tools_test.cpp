@@ -4,7 +4,8 @@
 // "STICKER templates" (new from a STICKER / its form / empty / hex, inline name and hex
 // validation, rename, delete, export and import, migration notes, the editor with the alarm
 // wizard on the global wizard instance), the "Apply template" wizard (differences, write, Cancel),
-// the batch scan (dedupe per serial, re-scan refreshes, template per device, export), the history
+// the batch scan (dedupe per serial, re-scan refreshes, export; plan 0068: the Change mode - the
+// blank form, write only differences, placed again, failed rows, the report), the history
 // download (paging, Cancel, CSV) and the config file export / import of the Configuration page.
 // A tab switch keeps a running scan or download and the tool shown.
 
@@ -59,6 +60,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -234,6 +236,7 @@ protected:
     FakePcscApi& api() { return *m_api; }
     // The STICKER placed by the last openSticker().
     FakeSt25dv& sticker() { return *m_sticker; }
+    [[nodiscard]] std::shared_ptr<FakeSt25dv> stickerPtr() const { return m_sticker; }
     // The fake options of the next openSticker().
     void tweakNextSticker(std::function<void(FakeStickerOptions&)> tweak) {
         m_tweak = std::move(tweak);
@@ -416,26 +419,224 @@ TEST_F(StickerToolsTest, BatchListsEachStickerOnceAndReScanRefreshes) {
     EXPECT_EQ(batch.count(), 0);
 }
 
-TEST_F(StickerToolsTest, BatchAppliesTheTemplateToEachStickerWithAResultPerRow) {
+// ---- plan 0068 A3: the Change mode
+// ----------------------------------------------------------------
+
+// The row of `key` in the batch form's sections ("interval_report"); {nullptr, -1} when absent.
+std::pair<StickerConfigSectionModel*, int> batchRow(StickerConfigViewModel& form, const char* key) {
+    for (StickerConfigSectionModel* section : {form.lorawan(), form.measurement(), form.sensors(),
+                                               form.history(), form.alarms(), form.keys()}) {
+        if (const int row = section->rowOf(QString::fromLatin1(key)); row >= 0) {
+            return {section, row};
+        }
+    }
+    return {nullptr, -1};
+}
+
+int setParams(const FakeSt25dv& tag) {
+    const std::vector<std::string> executed = tag.executed();
+    return static_cast<int>(std::ranges::count(executed, std::string("set_param")));
+}
+
+TEST_F(StickerToolsTest, BatchFormIsBlankAndSelectsOnlyWhatIsFilledIn) {
     ASSERT_TRUE(openSticker());
     saveIntervalTemplate("Quarter hour", 900);
     StickerBatchViewModel& batch = *tools()->batch();
+    batch.setMode(QStringLiteral("change"));
+    StickerConfigViewModel& form = *batch.form();
+    EXPECT_TRUE(form.batchMode());
+    EXPECT_EQ(form.selectedCount(), 0);
+    EXPECT_FALSE(batch.canStart()); // nothing selected
+    // No Keys section, no 1-Wire addresses or slot types.
+    EXPECT_EQ(form.keys()->count(), 0);
+    EXPECT_EQ(batchRow(form, "sensor1_rom").second, -1);
+    EXPECT_EQ(batchRow(form, "sensor2_type").second, -1);
+    ASSERT_GE(batchRow(form, "cap_w1_sensors").second, 0);
+
+    // A filled-in number is selected; an emptied one is not.
+    auto [measurement, report] = batchRow(form, "interval_report");
+    ASSERT_NE(measurement, nullptr);
+    EXPECT_FALSE(
+        measurement->data(measurement->index(report), StickerConfigSectionModel::SelectedRole)
+            .toBool());
+    measurement->setValue(report, QStringLiteral("600"));
+    EXPECT_TRUE(
+        measurement->data(measurement->index(report), StickerConfigSectionModel::SelectedRole)
+            .toBool());
+    EXPECT_EQ(form.selectedCount(), 1);
+    EXPECT_EQ(form.selectionText(), QStringLiteral("Settings to change on every STICKER: 1"));
+    EXPECT_TRUE(batch.canStart());
+    // An invalid value blocks Start.
+    measurement->setValue(report, QStringLiteral("abc"));
+    EXPECT_FALSE(form.valid());
+    EXPECT_FALSE(batch.canStart());
+    measurement->setValue(report, QStringLiteral(""));
+    EXPECT_EQ(form.selectedCount(), 0);
+    // A switch is ticked with its shown value and can be unticked.
+    auto [sensors, sht] = batchRow(form, "cap_sht");
+    ASSERT_NE(sensors, nullptr);
+    sensors->setSelected(sht, true);
+    EXPECT_EQ(form.selectedCount(), 1);
+    EXPECT_EQ(form.batchSelection().settings.fieldCount(), 1U);
+    sensors->setSelected(sht, false);
+    EXPECT_EQ(form.selectedCount(), 0);
+
+    // Fill from template selects what the template has.
     batch.refreshTemplates();
-    ASSERT_TRUE(batch.templateNames().contains(QStringLiteral("Quarter hour")));
-    batch.setApplyTemplate(true);
-    batch.setTemplateName(QStringLiteral("Quarter hour"));
+    ASSERT_TRUE(batch.fillFromTemplate(QStringLiteral("Quarter hour")));
+    EXPECT_EQ(form.selectedCount(), 1);
+    EXPECT_EQ(measurement->data(measurement->index(report), StickerConfigSectionModel::ValueRole)
+                  .toString(),
+              QStringLiteral("900"));
+    // The alarm table is one selection: "Replace all alarms with the ones below (0)".
+    form.setReplaceAlarms(true);
+    EXPECT_EQ(form.selectedCount(), 2);
+    EXPECT_TRUE(form.batchSelection().replaceAlarms);
+    EXPECT_TRUE(form.replaceAlarmsText().contains(QStringLiteral("(0)")));
+    // The alarm wizard of the batch form (a wizard view of the tab).
+    ASSERT_TRUE(
+        app().launcher()->start(QStringLiteral("sticker-batch-alarm"), -1,
+                                QVariantMap{{QStringLiteral("mode"), QStringLiteral("add")}}));
+    auto* wizard = qobject_cast<StickerAlarmWizard*>(tab().wizard()->wizard());
+    ASSERT_NE(wizard, nullptr);
+    EXPECT_EQ(wizard->id(), QStringLiteral("sticker-batch-alarm"));
+    EXPECT_TRUE(form.alarmWizardOpen());
+    EXPECT_FALSE(batch.canStart()); // not while an alarm is being edited
+    tab().wizard()->primary();      // Sensor -> Value
+    tab().wizard()->primary();      // Value -> Condition
+    ASSERT_EQ(wizard->step(), StickerAlarmWizard::Step::Condition);
+    wizard->setLowText(QStringLiteral("10"));
+    wizard->setHighText(QStringLiteral("30"));
+    tab().wizard()->primary(); // Finish
+    ASSERT_TRUE(waitFor([&] { return !tab().wizard()->isOpen(); }));
+    EXPECT_EQ(form.alarmCount(), 1);
+    EXPECT_EQ(form.batchSelection().alarmRules.fieldCount(), 1U);
+    EXPECT_TRUE(batch.canStart());
+}
+
+TEST_F(StickerToolsTest, BatchChangeWritesOnlyTheDifferencesAndAStickerPlacedAgainIsAlreadySet) {
+    ASSERT_TRUE(openSticker());
+    std::shared_ptr<FakeSt25dv> front = stickerPtr();
+    StickerBatchViewModel& batch = *tools()->batch();
+    batch.setMode(QStringLiteral("change"));
+    StickerConfigViewModel& form = *batch.form();
+    auto [measurement, report] = batchRow(form, "interval_report");
+    ASSERT_NE(measurement, nullptr);
+    measurement->setValue(report, QStringLiteral("600"));
     ASSERT_TRUE(batch.canStart());
     batch.start();
-    ASSERT_TRUE(waitFor(
-        [&] {
-            return !batch.rows().empty() &&
-                   batch.rows().front().state != QLatin1String("reading") &&
-                   batch.rows().front().state != QLatin1String("applying");
-        },
-        readWait));
-    EXPECT_EQ(batch.rows().front().state, QStringLiteral("applied"))
-        << batch.rows().front().status.toStdString();
+    EXPECT_TRUE(batch.scanning());
+    EXPECT_FALSE(form.editable()); // locked while the run uses it
+    // The tab's STICKER first: written, no wait for the restart.
+    ASSERT_TRUE(waitFor([&] { return batch.changedCount() == 1; }, readWait));
+    const StickerBatchViewModel::Row& first = batch.rows().front();
+    EXPECT_EQ(first.serial, frontDoor);
+    EXPECT_EQ(first.state, QStringLiteral("written"));
+    EXPECT_EQ(first.status, QStringLiteral("Settings changed: 1. The STICKER restarts."));
+    EXPECT_EQ(setParams(*front), 1);
+    EXPECT_EQ(batch.lastResult(), QStringLiteral("written"));
+    EXPECT_TRUE(batch.waitingForRemoval());
+    EXPECT_TRUE(waitFor([&] { return !front->mbEn(); }, readWait)); // the session ended
+
+    // Lifted, the next STICKER (another value): written too.
+    api().setTag(picc, nullptr);
+    ASSERT_TRUE(waitFor([&] { return !batch.waitingForRemoval(); }, readWait));
+    auto back = makeSticker(backDoor);
+    api().setTag(picc, back);
+    ASSERT_TRUE(waitFor([&] { return batch.changedCount() == 2; }, readWait));
+    EXPECT_EQ(app().tabs()->count(), 1);
+
+    // The first one placed again: read, already set, nothing written.
+    api().setTag(picc, nullptr);
+    ASSERT_TRUE(waitFor([&] { return !batch.waitingForRemoval(); }, readWait));
+    api().setTag(picc, front);
+    ASSERT_TRUE(waitFor([&] { return batch.unchangedCount() == 1; }, readWait));
+    EXPECT_EQ(batch.count(), 2);
+    EXPECT_EQ(batch.rows().front().state, QStringLiteral("unchanged"));
+    EXPECT_EQ(batch.rows().front().status, QStringLiteral("Already has these settings."));
+    EXPECT_EQ(setParams(*front), 1);
+    EXPECT_EQ(batch.countersText(), QStringLiteral("Changed 1 · Already set 1 · Failed 0"));
+
+    // The run continues over a tab switch.
+    app().newTab();
+    EXPECT_TRUE(batch.scanning());
+    app().setCurrentTab(0);
+
+    // The report: one row per STICKER, never a key or a value.
+    ASSERT_TRUE(batch.canExportReport());
+    const std::filesystem::path csv = root() / "report.csv";
+    ASSERT_TRUE(batch.exportReport(fileUrl(csv)));
+    const QString text = readFile(csv);
+    EXPECT_TRUE(text.startsWith(QStringLiteral("serial,name,result,changed_settings,error,time")));
+    EXPECT_TRUE(text.contains(QStringLiteral("2162190413,Front door,unchanged,,,")));
+    EXPECT_TRUE(text.contains(
+        QStringLiteral("2162190414,Back door,written,application.interval_report,,")));
+    EXPECT_FALSE(text.contains(QStringLiteral("000102030405060708090a0b0c0d0e0f")));
+    EXPECT_FALSE(text.contains(QStringLiteral("600")));
+
     batch.stop();
+    EXPECT_FALSE(batch.scanning());
+    EXPECT_FALSE(tab(0).isBusy());
+    EXPECT_TRUE(form.editable());
+}
+
+TEST_F(StickerToolsTest, BatchFailuresAreRowsAndTheRunGoesOnInBothModes) {
+    ASSERT_TRUE(openSticker());
+    StickerBatchViewModel& batch = *tools()->batch();
+    const auto failedRow = [&batch](std::optional<std::uint32_t> serial) {
+        const auto& rows = batch.rows();
+        const auto it = std::ranges::find_if(rows, [serial](const StickerBatchViewModel::Row& r) {
+            return r.serial == serial && r.state == QLatin1String("failed") && r.result &&
+                   r.result->error;
+        });
+        return it != rows.end() ? &*it : nullptr;
+    };
+    for (const char* mode : {"change", "read"}) {
+        SCOPED_TRACE(mode);
+        batch.clear();
+        batch.setMode(QString::fromLatin1(mode));
+        auto [measurement, report] = batchRow(*batch.form(), "interval_report");
+        ASSERT_NE(measurement, nullptr);
+        measurement->setValue(report, QStringLiteral("600"));
+        api().setTag(picc, nullptr);
+        // The tab saw its STICKER leave (its session only frees the reader then).
+        ASSERT_TRUE(waitFor(
+            [&] {
+                return tab(0).sticker()->state() != StickerTabViewModel::Ready && batch.canStart();
+            },
+            readWait));
+        batch.start();
+        // Firmware 1.4: a failed row without a serial; the run goes on.
+        api().setTag(picc,
+                     makeSticker(backDoor, 3, [](FakeStickerOptions& o) { o.mbEnSticks = false; }));
+        ASSERT_TRUE(waitFor([&] { return failedRow(std::nullopt) != nullptr; }, readWait));
+        const StickerBatchViewModel::Row* legacy = failedRow(std::nullopt);
+        EXPECT_FALSE(legacy->hint.isEmpty());
+        EXPECT_EQ(legacy->result->error->code, hwio::ErrorCode::StickerLegacyFirmware);
+        EXPECT_TRUE(batch.scanning());
+        EXPECT_FALSE(batch.error().valid());
+        // A wrong key: a failed row of that serial.
+        api().setTag(picc, nullptr);
+        ASSERT_TRUE(waitFor([&] { return !batch.waitingForRemoval(); }, readWait));
+        api().setTag(picc, makeSticker(backDoor, 3, [](FakeStickerOptions& o) {
+                         o.secretKeyHex = "ffeeddccbbaa99887766554433221100";
+                     }));
+        ASSERT_TRUE(waitFor([&] { return failedRow(backDoor) != nullptr; }, readWait));
+        EXPECT_EQ(failedRow(backDoor)->result->error->code, hwio::ErrorCode::StickerRejected);
+        EXPECT_EQ(batch.failedCount(), 2);
+        if (QLatin1String(mode) == QLatin1String("change")) {
+            // Not in the key file: a failed row (Read mode lists it as unknown).
+            constexpr std::uint32_t stranger = 1234;
+            api().setTag(picc, nullptr);
+            ASSERT_TRUE(waitFor([&] { return !batch.waitingForRemoval(); }, readWait));
+            api().setTag(picc, makeSticker(stranger));
+            ASSERT_TRUE(waitFor([&] { return failedRow(stranger) != nullptr; }, readWait));
+            EXPECT_EQ(failedRow(stranger)->result->error->code,
+                      hwio::ErrorCode::StickerUnknownDevice);
+        }
+        EXPECT_TRUE(batch.scanning());
+        batch.stop();
+    }
 }
 
 // ---- step 2: templates --------------------------------------------------------------------------

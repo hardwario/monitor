@@ -1,7 +1,9 @@
 // A section of the STICKER Configuration page (plan 0042 step 5): a card with the rows of a
 // StickerConfigSectionModel (schema-driven: a switch, a choice or a text field per setting, the
 // read value next to a changed one, the validation error under an invalid one; a LoRaWAN key masked
-// until [Show]) and the section's own content below the rows (History, Alarms). Presentation only.
+// until [Show]) and the section's own content below the rows (History, Alarms). Plan 0068: with
+// `selectable` (the Batch tool's blank form) each row has a tick - a filled-in setting is ticked
+// and can be unticked. Presentation only.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -14,6 +16,7 @@ Rectangle {
 
     required property StickerConfigSectionModel rows
     property bool editable: false
+    property bool selectable: false
     default property alias extra: extraColumn.data
 
     implicitHeight: column.implicitHeight + 2 * Theme.spacingL
@@ -57,10 +60,22 @@ Rectangle {
                 required property string hint
                 required property bool secret
                 required property bool revealed
+                required property bool selected
 
                 objectName: "configRow_" + row.key
                 Layout.fillWidth: true
                 spacing: Theme.spacingM
+
+                // Plan 0068: the setting is written in the batch (ticked when filled in).
+                CheckBox {
+                    objectName: "configSelected_" + row.key
+                    visible: section.selectable
+                    Layout.alignment: Qt.AlignTop
+                    checked: row.selected
+                    enabled: section.editable && (row.selected || row.editor === "bool" || row.editor === "enum")
+                    Accessible.name: qsTr("Change %1").arg(row.label)
+                    onToggled: section.rows.setSelected(row.index, checked)
+                }
 
                 // The changed-field highlight.
                 Rectangle {

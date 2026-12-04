@@ -2,8 +2,8 @@
 
 // Applying a configuration template to a STICKER (plan/features/0043-sticker-nfc-gui-tools.md,
 // steps 2 and 3; ADR-0350): the differences between the device's configuration and the template
-// (the review step of the "Apply template" wizard) and the write itself, shared by the wizard and
-// the batch's "apply template to each". As `hwio sticker template apply --save`: one set_param
+// (the review step of the "Apply template" wizard) and the write itself (plan 0068 removed the
+// batch's "apply template to each"). As `hwio sticker template apply --save`: one set_param
 // write of the template's fields with `save` (the STICKER restarts); a template with alarms
 // rewrites the whole alarm table (alarm_replace, Manager config_sections.dart), so the device's
 // rules the template does not have are listed as removed.

@@ -74,11 +74,17 @@ StickerAlarmWizard::StickerAlarmWizard(QObject* parent) : Wizard(parent) {}
 
 StickerAlarmWizard::StickerAlarmWizard(QObject* parent,
                                        std::function<StickerConfigViewModel*()> form)
-    : Wizard(parent), m_form(std::move(form)) {}
+    : Wizard(parent), m_form([form = std::move(form)](DeviceTabViewModel* /*tab*/) {
+          return form ? form() : nullptr;
+      }),
+      m_id(QStringLiteral("sticker-template-alarm")) {}
 
-QString StickerAlarmWizard::id() const {
-    return m_form ? QStringLiteral("sticker-template-alarm") : QStringLiteral("sticker-alarm");
-}
+StickerAlarmWizard::StickerAlarmWizard(
+    QObject* parent, QString id,
+    std::function<StickerConfigViewModel*(DeviceTabViewModel* tab)> form)
+    : Wizard(parent), m_form(std::move(form)), m_id(std::move(id)) {}
+
+QString StickerAlarmWizard::id() const { return m_id; }
 
 QString StickerAlarmWizard::title() const {
     return m_editing ? tr("Edit alarm %1").arg(m_index + 1) : tr("Add alarm");
@@ -87,7 +93,7 @@ QString StickerAlarmWizard::title() const {
 bool StickerAlarmWizard::prepare(const QVariantMap& arguments, DeviceTabViewModel* tab) {
     StickerConfigViewModel* config = nullptr;
     if (m_form) {
-        config = m_form();
+        config = m_form(tab);
     } else if (tab != nullptr) {
         config = qobject_cast<StickerConfigViewModel*>(
             tab->pageViewModel(QString::fromLatin1(StickerConfigViewModel::pageId)));
@@ -689,6 +695,19 @@ void registerStickerAlarmWizard(AppViewModel& app) {
     (void)app.wizardRegistry().addEmbedded(sensorControl, qml("AlarmSensorStep.qml"));
     (void)app.wizardRegistry().addEmbedded(valueControl, qml("AlarmValueStep.qml"));
     (void)app.wizardRegistry().addEmbedded(conditionControl, qml("AlarmConditionStep.qml"));
+}
+
+void registerStickerBatchAlarmWizard(
+    AppViewModel& app, std::function<StickerConfigViewModel*(DeviceTabViewModel* tab)> form) {
+    (void)app.wizardRegistry().add(WizardDescriptor{
+        .id = WizardId::StickerBatchAlarm,
+        .perTab = true,
+        .localDeviceOnly = false,
+        // Qt parent ownership: the WizardViewModel.
+        .create = [form = std::move(form)](QObject* parent) -> Wizard* {
+            // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
+            return new StickerAlarmWizard(parent, QStringLiteral("sticker-batch-alarm"), form);
+        }});
 }
 
 void registerStickerTemplateAlarmWizard(AppViewModel& app,
