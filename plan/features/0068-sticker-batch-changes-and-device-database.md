@@ -314,7 +314,7 @@ Phase D — GUI
       result sound through Qt Multimedia (`app/gui` only; two WAV files through Git LFS); tests.
 
 Phase E — CLI, checks, packaging, docs
-- [ ] E1 `hwio sticker db …`; end-to-end tests (`--json` never contains a key). ADR-0469 in the CLI: `batch change`
+- [x] E1 `hwio sticker db …`; end-to-end tests (`--json` never contains a key). ADR-0469 in the CLI: `batch change`
       refuses the seven per-device settings as KEY=VALUE and leaves them out of `--from` / `--template`; `config set`
       takes LoRaWAN keys only from `--from FILE`.
 - [ ] E2 Doctor checks; error texts; translations cs / de / pl / sk (0 unfinished); glossary.
@@ -609,3 +609,42 @@ Implementation agent, branch `strnad/sticker-support-c12656` after phase C.
 - **Not verified here:** `result_sound_qt.cpp` (Qt Multimedia is not installed on the development machine; the
   silent build is what was built and tested). E3 must add Qt Multimedia to CI and the installers.
 
+
+## Implementation notes (2026-12-07, step E1)
+
+Implementation agent, branch `strnad/impl-0068-cli-db` (from `1acc08d8`); `app/cli` and its tests only.
+
+- `app/cli/src/sticker_db_commands.*`: `list [--tag T]`, `show SERIAL [--log]`, `add`, `rename`, `tag`, `delete`,
+  `import` (unchanged), `export`; every command calls `StickerDatabase` through `StickerDatabaseHost::run`. `--json`:
+  rows as `{serial, name, tags, keyState ("saved" / "none" / "change_not_finished"), vendorKey, firmware,
+  configVersion, firstSeen, lastSeen, lastResult, lastResultAt}` (ISO 8601 UTC), `show --log` adds `log` (`changes` as
+  the stored JSON object). A serial that is not saved is `sticker.unknown_device` with own English texts ("Not a saved
+  STICKER: N.", exit 2).
+- Choices to confirm: `add` of a saved serial (e.g. a keyless D23 row) fills in the name, adds tags and sets the keys
+  (replacing a saved key asks: `add --yes`, an option the plan did not list; a secret key over an unfinished key change
+  is refused); a failed key write after a new row takes the row back. Key files: 32 hex digits, white space around
+  them ignored, at most 256 bytes, never quoted; both keys from stdin refused. `tag` takes `+T` / `-T` as extra
+  arguments of the command (CLI11 would read `-T` as an option): the command has no help flag of its own (`-h` /
+  `--help` alone print its help) and global options go before `sticker`. `delete` refuses the whole command when a
+  serial is not saved. `export` refuses an existing file (`io.file_exists`) unless `--force` (an option the plan did
+  not list; as `uicr read`; the STICKER `config get --out` / `batch --report` overwrite), never a symbolic link;
+  `--vendor-keys` needs `--with-keys`; `--tag T` without a match is a usage error and writes nothing; the plain-text
+  warning goes to stderr in every output mode.
+- ADR-0469 in the CLI (`sticker_commands.cpp`, `isPerDeviceSetting` marked "replace by the shared helper after the
+  merge"): `batch change` KEY=VALUE naming DevEUI, JoinEUI, DevAddr or a LoRaWAN key is a usage error (checked on the
+  name before any value is parsed); from `--from` / `--template` they are left out with one stderr line "Not taken
+  over, they belong to one STICKER: …" (every output mode); `config set` refuses a LoRaWAN key as KEY=VALUE naming
+  `--from FILE`, a file still sets it.
+- Tests: `app/cli/tests/sticker_db_e2e_test.cpp` (14), every output and log file of each run checked for the keys
+  (lower / upper hex, base64, first half). Docs: `docs/en/cli.md` rows of the db commands, `config set`, `batch change`.
+
+## Decisions confirmed during the implementation (2026-12-07, Matej Strnad)
+
+- **libsecret (E3):** "Bundle it" - QtKeychain keeps its link-time dependency on libsecret; the deb package depends
+  on `libsecret-1-0`, the AppImage carries its own copy. This replaces the sentence "AppImage uses the system library
+  (QtKeychain loads it at run time)" in *Packaging and build*.
+- **Fill from template / file in a batch:** "Leave out, name them" (ADR-0469).
+- **`hwio sticker db import` with differing keys and no `--keys`:** "Refuse, name --keys" (as built in phase C).
+- **Phase B details, "Accept all four":** an export without keys keeps the key columns, empty; a file with keys can
+  be imported only while the saved keys are unlocked; an import never overwrites a key change that is not finished;
+  retention Off means no age limit, the 200 entries per STICKER still apply.
