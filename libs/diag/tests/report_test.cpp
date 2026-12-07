@@ -383,6 +383,38 @@ TEST(Report, ZipHasTheEntriesWithinBounds) {
     EXPECT_EQ(settings, "[jlink]\nlibraryPath=~/x.so\n");
 }
 
+// Plan 0068 (ADR-0464): the database of saved STICKERs (<AppData>/stickers) is never in a report,
+// even when it sits next to the logs (Linux: the same folder) or a caller lists one of its files.
+TEST(Report, TheDatabaseOfSavedStickersIsNeverIncluded) {
+    const QTemporaryDir dir;
+    const fs::path root(dir.path().toStdString());
+    auto input = sampleInput(root);
+    const fs::path stickers = root / "stickers";
+    fs::create_directories(stickers);
+    const std::string marker = "SAVED-STICKERS-MARKER";
+    for (const char* name : {"stickers.sqlite", "stickers.sqlite-wal", "master.key"}) {
+        std::ofstream(stickers / name, std::ios::binary) << marker;
+    }
+    std::ofstream(stickers / "cli-20261016-090200-3.log") << marker;
+    input.logFiles.push_back(stickers / "stickers.sqlite");
+    input.logFiles.push_back(stickers / "cli-20261016-090200-3.log");
+    input.crashFiles.push_back(stickers / "master.key");
+    const fs::path target = root / "report.zip";
+    const auto bytes = hwio::diag::ReportBuilder::writeZip(input, target, {});
+    ASSERT_TRUE(bytes.has_value()) << bytes.error().detail;
+    const auto entries = unzip(target);
+    ASSERT_TRUE(entries.contains("logs/gui-20261016-090000-1.log"));
+    for (const auto& [name, data] : entries) {
+        EXPECT_EQ(name.find("sticker"), std::string::npos) << name;
+        EXPECT_EQ(name.find("master.key"), std::string::npos) << name;
+        EXPECT_EQ(data.find(marker), std::string::npos) << name;
+    }
+    // The log listing of the folder never picks it up either.
+    for (const fs::path& log : hwio::diag::recentLogFiles(root)) {
+        EXPECT_NE(log.parent_path().filename(), "stickers");
+    }
+}
+
 TEST(Report, FailedWriteLeavesNoFile) {
     const QTemporaryDir dir;
     const fs::path root(dir.path().toStdString());

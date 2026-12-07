@@ -117,9 +117,20 @@ struct ZipEntry {
     std::string data;
 };
 
+// Plan 0068 (ADR-0464): nothing of the database of saved STICKERs (<AppData>/stickers: the
+// database, its -wal / -shm files, master.key) ever goes into a report, whatever a caller lists.
+bool isStickerDatabaseFile(const fs::path& path) {
+    const std::string name = path.filename().string();
+    if (name.starts_with("stickers.sqlite") || name == "master.key") {
+        return true;
+    }
+    return std::ranges::any_of(path.parent_path(),
+                               [](const fs::path& part) { return part == "stickers"; });
+}
+
 // settings.ini (redacted, at most maxSummaryBytes); nullopt without a readable settings file.
 std::optional<ZipEntry> settingsEntry(const ReportInput& input) {
-    if (input.settingsFile.empty()) {
+    if (input.settingsFile.empty() || isStickerDatabaseFile(input.settingsFile)) {
         return std::nullopt;
     }
     QFile settings(QString::fromStdU16String(input.settingsFile.u16string()));
@@ -140,6 +151,9 @@ bool isTextCrashFile(const fs::path& path) {
 // A crash file for crashes/: the whole file (crash files are bounded: hwio::crash, and the macOS
 // reports are read up to maxDumpBytes), text redacted.
 std::optional<ZipEntry> crashEntry(const fs::path& path, const RedactionContext& redaction) {
+    if (isStickerDatabaseFile(path)) {
+        return std::nullopt;
+    }
     QFile file(QString::fromStdU16String(path.u16string()));
     if (!file.open(QIODevice::ReadOnly)) {
         return std::nullopt;
@@ -414,6 +428,9 @@ Result<std::size_t> ReportBuilder::writeZip(const ReportInput& input, const fs::
     for (const fs::path& log : input.logFiles) {
         if (stop.stop_requested()) {
             return fail(ErrorCode::Cancelled);
+        }
+        if (isStickerDatabaseFile(log)) {
+            continue;
         }
         auto tail = readTail(log);
         if (!tail) {
