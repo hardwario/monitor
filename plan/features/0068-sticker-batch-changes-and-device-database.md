@@ -1,6 +1,6 @@
 # 0068 — STICKER: batch changes and the database of saved STICKERs
 
-- **Status:** In progress (phases A and B implemented 2026-12-04, phases C and D 2026-12-07; approved 2026-12-04, Matej
+- **Status:** In progress (phases A and B implemented 2026-12-04, phases C, D and E 2026-12-07; approved 2026-12-04, Matej
   Strnad: "Approve, start building"; D1–D20 as answered, D21–D25 as recommended)
 - **Milestone:** release **2.1** (with plans 0041–0043 and 0058)
 - **Author:** Claude, for Matej Strnad, 2026-12-04
@@ -240,9 +240,10 @@ export headers. Import is two steps (`plan` → review → `apply` in one transa
   (Linux, through QtKeychain). ADR-0004's list of backend Qt modules gains QtSql and QtDBus (ADR-0463).
 - QtKeychain 0.18.0 through CPM, pinned tag + hash, static, `BUILD_TESTING=OFF`, `BUILD_TRANSLATIONS=OFF`,
   `BUILD_TEST_APPLICATION=OFF`; its install rules excluded (`EXCLUDE_FROM_ALL`); licence (BSD 3-clause) in the
-  third-party notices. Linux: build needs `libsecret-1-dev`; deb `Depends: libsecret-1-0`; AppImage uses the system
-  library (QtKeychain loads it at run time). macOS: the `keychain-access-groups` entitlement in signing; without it
-  QtKeychain falls back to the file-based keychain. Windows: Credential Manager.
+  third-party notices. Linux: build needs `libsecret-1-dev`; deb `Depends: libsecret-1-0` (added by dpkg-shlibdeps);
+  the AppImage bundles its own libsecret (decision "Bundle it", 2026-12-07). macOS: the `keychain-access-groups`
+  entitlement in signing — not added in E3, see the implementation notes of E2–E4; QtKeychain uses the login
+  keychain without it. Windows: Credential Manager.
 - Doctor: `sticker-database` (opens, schema, writable), `sticker-key-protection` (keychain / file, reachable).
 
 ## Decisions requiring user confirmation
@@ -317,10 +318,10 @@ Phase E — CLI, checks, packaging, docs
 - [x] E1 `hwio sticker db …`; end-to-end tests (`--json` never contains a key). ADR-0469 in the CLI: `batch change`
       refuses the seven per-device settings as KEY=VALUE and leaves them out of `--from` / `--template`; `config set`
       takes LoRaWAN keys only from `--from FILE`.
-- [ ] E2 Doctor checks; error texts; translations cs / de / pl / sk (0 unfinished); glossary.
-- [ ] E3 Packaging: Qt SQL + SQLite plugin, Qt Multimedia (ADR-0469), QtKeychain, deb dependencies, macOS entitlement, third-party notices; CI Qt
+- [x] E2 Doctor checks; error texts; translations cs / de / pl / sk (0 unfinished); glossary.
+- [x] E3 Packaging: Qt SQL + SQLite plugin, Qt Multimedia (ADR-0469), QtKeychain, deb dependencies, macOS entitlement, third-party notices; CI Qt
       modules and `libsecret-1-dev`.
-- [ ] E4 Docs in five languages (`sticker-nfc.md`: Batch, Saved STICKERs, import / export, key protection, backup;
+- [x] E4 Docs in five languages (`sticker-nfc.md`: Batch, Saved STICKERs, import / export, key protection, backup;
       `cli.md`, `mcp.md`, `troubleshooting.md`, `CLAUDE.md` Commands).
 
 ## Tests and verification
@@ -637,6 +638,54 @@ Implementation agent, branch `strnad/impl-0068-cli-db` (from `1acc08d8`); `app/c
   `--from FILE`, a file still sets it.
 - Tests: `app/cli/tests/sticker_db_e2e_test.cpp` (14), every output and log file of each run checked for the keys
   (lower / upper hex, base64, first half). Docs: `docs/en/cli.md` rows of the db commands, `config set`, `batch change`.
+
+## Implementation notes (2026-12-07, steps E2–E4)
+
+Implementation agent, branch `strnad/sticker-support-c12656`, after the E1 merge.
+
+- **E1 merge leftovers:** the CLI uses the shared `sticker::isPerDeviceSetting` and the engine's `perDevice` list
+  ("Not taken over, they belong to one STICKER: …" on stderr; "Left out" lists only the other dropped settings). The
+  CLI reads the change-log retention from the same setting as the GUI (`sticker/logRetentionDays`, default 90 days;
+  `retentionFromDays` and `exportReminderDue` in `stickerdb/types.h`, shared by GUI and CLI).
+- **E2 Doctor checks** (`libs/diag`, 13 checks now): `sticker-database` (10 s) and `sticker-key-protection` (15 s,
+  depends on `sticker-database`), in the GUI Doctor and `hwio doctor`, on the process's one `StickerDatabaseHost`
+  (`EnvironmentContext::stickers`; `StickerDatabaseHost::Options::directory`).
+  - The Doctor never creates the database: a missing file is Ok "Not created yet (no STICKER saved)". The CLI doctor
+    uses the host without the one-time key-file import or its notices (`StickerStore::sharedHost()`).
+  - Writable = `BEGIN IMMEDIATE` + a no-op `UPDATE meta`, rolled back (`StickerDatabase::checkWritable()`).
+  - Every STICKER problem is a **Warning**, never Failed (STICKER support is optional, as the NFC checks); a database
+    that cannot be used makes the key check Skipped.
+  - "less protected" (key file) and the export reminder (D12) are part of the Ok text, not a warning or a new error
+    id. The key check unlocks the keys if needed, which may show the system's keychain prompt.
+  - No serial, name, tag or key in any result (tested). Tests: `libs/diag/tests/sticker_checks_test.cpp` (8, temporary
+    database + fake keychain), `DiagCli.DoctorChecksTheSavedStickersWithoutCreatingThem`.
+  - Error texts that still said "key file": `sticker.unknown_device` (cause), `sticker.rejected` (suggestion),
+    `sticker.keys_write_failed` (message, cause, suggestion), `crypto.auth_failed` (suggestion). Ids unchanged.
+    Translations cs / de / pl / sk, 0 unfinished; glossary: key protection / less protected, backup, Run checks.
+- **E3 packaging:**
+  - Qt SQL and the qsqlite plugin were already in the deploy lists (phase C); Qt D-Bus is linked on Linux.
+  - libsecret ("Bundle it"): not listed in the deb `Depends` by hand — dpkg-shlibdeps adds `libsecret-1-0` (a second,
+    explicit relation would be a duplicate); `check-packages.sh` asserts it is in `Depends` and that the AppImage
+    carries `usr/lib/libsecret-1.so.0`; licence notice for the AppImage copy (LGPL-2.1). glib stays the system's.
+  - QtKeychain BSD notice: `licenses.cmake`, deb `copyright`, About › Licenses (11 rows).
+  - Qt Multimedia (ADR-0469): `qtmultimedia` in every CI / release Qt install and the Linux Containerfile;
+    `HWIO_REQUIRE_SOUND=ON` in the `*-package` presets and the CI / release configure lines (the local `linux-debug`
+    still builds without the module). Only the libraries are shipped, **no multimedia backend plugin and no FFmpeg**:
+    `QSoundEffect` plays without a backend plugin. The deploy step removes `multimedia/` plugins and FFmpeg
+    libraries after macdeployqt / windeployqt (`--skip-plugin-types … multimedia`). `libpulse0` in the Linux CI and
+    Containerfile; the deb gets it through shlibdeps.
+  - **Deviation — macOS `keychain-access-groups` entitlement not added.** It is a restricted entitlement that needs a
+    team-ID-prefixed value and a provisioning profile; CI signs ad hoc and ADR-0126 / `sign-and-notarize.sh` allow
+    only `disable-library-validation`. QtKeychain uses the login keychain without it. To be decided with the user if
+    the signed app shows a need for it.
+  - Windows: nothing extra. No installer manifest or size test exists; the MSI and ZIP come from the installed tree.
+- **E4 docs:** `sticker-nfc.md` and `troubleshooting.md` in all five languages (new anchors `saved-stickers`,
+  `key-protection`, `import-export`, `backup`; `key-file` kept); `cli.md` and `mcp.md` are English only by design
+  (docs/README.md). `CLAUDE.md` Commands lines checked, already correct.
+- **Not verified on this machine:** Windows (Credential Manager, qsqlite in MSI / ZIP, windeployqt without the
+  multimedia plugins), macOS (keychain in the signed app, FFmpeg removal, sound without a backend plugin), the
+  AppImage (bundled libsecret, sound through libpulse), the deb (shlibdeps relations, lintian), CI (the qtmultimedia
+  install and the `HWIO_REQUIRE_SOUND=ON` configure).
 
 ## Decisions confirmed during the implementation (2026-12-07, Matej Strnad)
 
