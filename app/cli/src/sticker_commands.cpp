@@ -561,8 +561,10 @@ Status refuseKeyAssignments(const std::vector<std::string>& assignments) {
 
 // ADR-0469: the settings of one STICKER are never written to a batch.
 Status refusePerDeviceAssignments(const std::vector<std::string>& assignments) {
-    const std::vector<std::string> names = assignedSettings(
-        assignments, [](const sticker::Setting& setting) { return sticker::isPerDeviceSetting(setting); });
+    const std::vector<std::string> names =
+        assignedSettings(assignments, [](const sticker::Setting& setting) {
+            return sticker::isPerDeviceSetting(setting);
+        });
     if (names.empty()) {
         return {};
     }
