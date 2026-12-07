@@ -372,6 +372,12 @@ another worktree.
   be changed". The LoRaWAN section of the batch form includes `radio_deveui` (per-device identity) as the plan's
   section list says - worth a decision whether it should be selectable in a batch. CLI KEY=VALUE accepts the LoRaWAN
   keys (the GUI form has no Keys section).
+- **Verification (2026-12-07, phase A, after the clang-tidy clean-up):** `linux-debug` build without warnings in our
+  code (the one warning is `-Wcharacter-conversion` in the third-party `.cpm-cache/replxx` source) and `ctest -LE hil`
+  2652/2652 passed; `linux-tidy` zero findings; `linux-tsan` `ctest -LE hil` 2569/2569 passed, no ThreadSanitizer
+  report; `all_qmllint` clean; `check_translations` 0 unfinished in cs, de, pl, sk and catalogs up to date;
+  `translation_lint` OK; clang-format-21, `tools/check-includes.sh`, `tools/check-lfs.sh` pass. Not verified:
+  hardware (manual batch of 3 STICKERs), Windows / macOS builds.
 
 ## Risks and open points
 
