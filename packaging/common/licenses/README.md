@@ -13,6 +13,7 @@ and the generated index `THIRD-PARTY-NOTICES.txt`, into the `licenses/` director
 | `replxx-LICENSE.md` | replxx (commit 1f149bf) | `LICENSE.md` of the pinned archive |
 | `miniz-MIT.txt` | miniz 3.1.2 | `LICENSE` of the pinned release archive |
 | `QtKeychain-BSD-3-Clause.txt` | QtKeychain 0.18.0 (plan 0068) | `COPYING` of the pinned tag archive |
+| `libsecret-LGPL-2.1.txt` | libsecret, bundled in the AppImage only (plan 0068 E3) | FSF text, Debian `/usr/share/common-licenses/LGPL-2.1` |
 
 When a dependency is added or upgraded (`cmake/HWioDeps.cmake`), update its row in `packaging/common/licenses.cmake`
 and its text here; the CTest `Packaging.LicenceTableCoversCpmDependencies` fails while a CPM dependency has no row.

@@ -10,8 +10,10 @@
 # 2. The build's libstdc++ / libgcc_s into usr/optional (checkrt in AppRun).
 # 3. linuxdeploy without its Qt plugin: bundles the remaining non-Qt libraries of the executables,
 #    Qt libraries, plugins and QML modules (e.g. libxcb-cursor0, libxkbcommon-x11, libdbus-1 - it
-#    must stay bundled, `hwio` needs it on a clean Ubuntu 22.04). Libraries every desktop has, or
-#    that must match the host (systemd, Kerberos, GnuTLS, ...), are excluded.
+#    must stay bundled, `hwio` needs it on a clean Ubuntu 22.04; libsecret-1, which QtKeychain
+#    links for the saved STICKER keys, plan 0068 E3 "bundle it"; check-packages.sh checks it).
+#    Libraries every desktop has, or that must match the host (systemd, Kerberos, GnuTLS, ...), are
+#    excluded.
 # 4. Our AppRun (dispatch GUI / hwio, checkrt), then appimagetool with the static type-2 runtime.
 #    No update information (ADR-0116: no zsync).
 set -euo pipefail

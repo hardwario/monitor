@@ -37,6 +37,26 @@ function(_hwio_keep_only_sqlite_driver directory)
     endforeach()
 endfunction()
 
+# Plan 0068 E3 (ADR-0469): Qt Multimedia ships without a media backend plugin. The batch result
+# sound uses QSoundEffect only, which Qt Multimedia plays without a backend plugin (Qt then logs "No
+# QtMultimedia backends found. Only QMediaDevices, QAudioDevice, QSoundEffect, QAudioSink, and
+# QAudioSource are available."), so the FFmpeg plugin and the FFmpeg libraries macdeployqt and
+# windeployqt add are removed again (no FFmpeg in the packages).
+function(_hwio_remove_multimedia_backends plugins_dir libraries_dir)
+    if(IS_DIRECTORY "${plugins_dir}/multimedia")
+        message(STATUS "Removing the Qt Multimedia backend plugins (QSoundEffect needs none)")
+        file(REMOVE_RECURSE "${plugins_dir}/multimedia")
+    endif()
+    file(GLOB _libraries "${libraries_dir}/*")
+    foreach(_library IN LISTS _libraries)
+        get_filename_component(_name "${_library}" NAME)
+        if(_name MATCHES "^(lib)?(avcodec|avformat|avutil|avfilter|avdevice|swresample|swscale)([-.][0-9.]+)*\\.(dylib|dll)$")
+            message(STATUS "Removing the FFmpeg library ${_name}")
+            file(REMOVE_RECURSE "${_library}")
+        endif()
+    endforeach()
+endfunction()
+
 if(_hwio_os STREQUAL "linux")
     # Own deployment with file(GET_RUNTIME_DEPENDENCIES): Qt's generic deploy tool takes every plugin
     # of the linked Qt modules and differs between Qt versions; here the plugins and QML modules are
@@ -142,6 +162,8 @@ elseif(_hwio_os STREQUAL "macos")
     file(APPEND "${QT_DEPLOY_PREFIX}/${_hwio_bundle}/Contents/Resources/qt.conf"
         "Translations = Resources/translations\n")
     _hwio_keep_only_sqlite_driver("${QT_DEPLOY_PREFIX}/${_hwio_bundle}/Contents/PlugIns/sqldrivers")
+    _hwio_remove_multimedia_backends("${QT_DEPLOY_PREFIX}/${_hwio_bundle}/Contents/PlugIns"
+        "${QT_DEPLOY_PREFIX}/${_hwio_bundle}/Contents/Frameworks")
     # file(INSTALL) destinations without DESTDIR (it is added by file(INSTALL) itself).
     _hwio_deploy_qt_translations("${CMAKE_INSTALL_PREFIX}/${_hwio_bundle}/Contents/Resources/translations")
 
@@ -160,8 +182,9 @@ elseif(_hwio_os STREQUAL "windows")
         NO_TRANSLATIONS
         NO_COMPILER_RUNTIME
         DEPLOY_TOOL_OPTIONS --qmldir "${_hwio_qml_source}" --no-system-d3d-compiler --no-opengl-sw
-            --skip-plugin-types qmltooling,generic,networkinformation
+            --skip-plugin-types qmltooling,generic,networkinformation,multimedia
             --include-plugins qoffscreen)
     _hwio_keep_only_sqlite_driver("${QT_DEPLOY_PREFIX}/plugins/sqldrivers")
+    _hwio_remove_multimedia_backends("${QT_DEPLOY_PREFIX}/plugins" "${QT_DEPLOY_PREFIX}")
     _hwio_deploy_qt_translations("${CMAKE_INSTALL_PREFIX}/translations")
 endif()

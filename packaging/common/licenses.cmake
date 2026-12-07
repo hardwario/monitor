@@ -9,6 +9,7 @@
 #   Inter-LICENSE.txt JetBrainsMono-OFL.txt   bundled fonts, OFL-1.1 (ADR-0048)
 #   MaterialSymbols-Apache-2.0.txt            icons, Apache-2.0 (ADR-0060)
 #   CLI11-BSD-3-Clause.txt replxx-LICENSE.md miniz-MIT.txt QtKeychain-BSD-3-Clause.txt
+#   libsecret-LGPL-2.1.txt      libsecret, bundled in the AppImage only (plan 0068 E3)
 #   THIRD-PARTY-NOTICES.txt     generated index (name, version, licence, URL, file) from the table
 #                               below
 #
@@ -19,6 +20,9 @@
 # One row per component: name | version | SPDX licence | URL | licence file(s) in licenses/ |
 # distributed (YES = in the packages, NO = test-only, not shipped). `cpm:<name>` marks the rows
 # that correspond to a CPM dependency of cmake/HWioDeps.cmake.
+# The Qt row covers every Qt module the packages ship, Qt SQL (SQLite driver), Qt D-Bus (Linux) and
+# Qt Multimedia (plan 0068, ADR-0469) included; no Qt Multimedia backend plugin and so no FFmpeg is
+# shipped (cmake/HWioDeploy.cmake.in).
 set(HWIO_THIRD_PARTY
     "Qt|@QT_VERSION@|LGPL-3.0-only|https://www.qt.io/|Qt-LGPL-3.0.txt, GPL-3.0.txt, Qt-SOURCE.txt|YES|"
     "CLI11|2.7.2|BSD-3-Clause|https://github.com/CLIUtils/CLI11|CLI11-BSD-3-Clause.txt|YES|cpm:CLI11"
@@ -32,7 +36,11 @@ set(HWIO_THIRD_PARTY
     "Material Symbols|bd8cb85bd4bad964fe6918f79665bb40c3a8efef|Apache-2.0|https://github.com/google/material-design-icons|MaterialSymbols-Apache-2.0.txt|YES|"
     # Plan 0041 (ADR-0342): libcrypto of OpenSSL 3 in the Windows and macOS packages (the system's
     # on Linux); the version is the one HWIO_LIBCRYPTO was built from (packaging/README.md).
-    "OpenSSL libcrypto (Windows, macOS)|@HWIO_OPENSSL_VERSION@|Apache-2.0|https://www.openssl.org/|OpenSSL-Apache-2.0.txt|YES|")
+    "OpenSSL libcrypto (Windows, macOS)|@HWIO_OPENSSL_VERSION@|Apache-2.0|https://www.openssl.org/|OpenSSL-Apache-2.0.txt|YES|"
+    # Plan 0068 E3 (user decision 2026-12-07 "Bundle it"): QtKeychain links libsecret on Linux; the
+    # AppImage carries the copy of its Ubuntu 22.04 build container (packaging/linux/Containerfile),
+    # the .deb depends on the system's libsecret-1-0.
+    "libsecret (AppImage)|0.20.5|LGPL-2.1-or-later|https://gitlab.gnome.org/GNOME/libsecret|libsecret-LGPL-2.1.txt|YES|")
 
 if(CMAKE_SCRIPT_MODE_FILE)
     # ---- script mode: every CPM dependency has a row -------------------------------------------
@@ -115,6 +123,7 @@ The complete corresponding source code of this Qt version is available at
         "${_src}/packaging/common/licenses/replxx-LICENSE.md"
         "${_src}/packaging/common/licenses/miniz-MIT.txt"
         "${_src}/packaging/common/licenses/QtKeychain-BSD-3-Clause.txt"
+        "${_src}/packaging/common/licenses/libsecret-LGPL-2.1.txt"
         "${_src}/app/gui/assets/fonts/Inter-LICENSE.txt"
         "${_src}/app/gui/assets/fonts/JetBrainsMono-OFL.txt"
         "${_out}/Qt-SOURCE.txt"

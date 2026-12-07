@@ -2,6 +2,7 @@
 # Checks the Linux packages in the Ubuntu 22.04 build container (plan/features/0015 C1-C3):
 #   - glibc symbol ceiling: no ELF file of the AppImage or the .deb needs more than GLIBC_2.35
 #     (ADR-0121: Ubuntu 22.04);
+#   - libsecret (plan 0068 E3): the .deb depends on libsecret-1-0, the AppImage carries libsecret-1.so.0;
 #   - lintian on the .deb (errors and warnings fail; overrides only for /opt and the private Qt);
 #   - desktop-file-validate and appstreamcli validate --no-net on the shipped desktop file and
 #     AppStream metainfo;
@@ -27,6 +28,18 @@ max="$(find "$work/deb" "$work/appimage" -type f \( -perm -u+x -o -name '*.so*' 
 echo "highest: $max"
 if [ "$(printf '%s\nGLIBC_2.35\n' "$max" | sort -V | tail -n 1)" != "GLIBC_2.35" ]; then
     echo "An ELF file needs $max (more than GLIBC_2.35)" >&2
+    exit 1
+fi
+
+echo "== libsecret (plan 0068 E3: the .deb depends on it, the AppImage carries it)"
+depends="$(dpkg-deb -f "$deb" Depends)"
+echo "Depends: $depends"
+if ! printf '%s\n' "$depends" | tr ',' '\n' | grep -Eq '^ *libsecret-1-0( |$)'; then
+    echo "The .deb does not depend on libsecret-1-0" >&2
+    exit 1
+fi
+if ! ls "$work/appimage/usr/lib/"libsecret-1.so.0* >/dev/null 2>&1; then
+    echo "The AppImage has no usr/lib/libsecret-1.so.0" >&2
     exit 1
 fi
 

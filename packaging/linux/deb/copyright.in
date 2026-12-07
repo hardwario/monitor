@@ -36,5 +36,6 @@ License: LGPL-3.0-only
 Files: */licenses/THIRD-PARTY-NOTICES.txt
 Copyright: see the file
 License: various
- The other third-party components (CLI11, replxx, miniz, Inter, JetBrains Mono, Material Symbols)
- and their licences are listed in /opt/hardwario-monitor/licenses/THIRD-PARTY-NOTICES.txt.
+ The other third-party components (CLI11, replxx, miniz, QtKeychain, Inter, JetBrains Mono,
+ Material Symbols) and their licences are listed in
+ /opt/hardwario-monitor/licenses/THIRD-PARTY-NOTICES.txt.

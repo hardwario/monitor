@@ -63,7 +63,7 @@ jobs:
           version: ${{ env.QT_VERSION }}
           arch: linux_gcc_64
           aqtversion: ${{ env.AQT_VERSION }}
-          modules: qtconnectivity qtwebsockets # Qt Bluetooth (plan 0011, ADR-0080), WebSockets (plan 0044, ADR-0321)
+          modules: qtconnectivity qtwebsockets qtmultimedia # Qt Bluetooth (plan 0011, ADR-0080), WebSockets (plan 0044, ADR-0321), Multimedia (plan 0068, ADR-0469)
           cache: true
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -108,7 +108,7 @@ jobs:
           .github/install-llvm.sh
           clang-${LLVM_MAJOR} clang-tidy-${LLVM_MAJOR} lld-${LLVM_MAJOR} llvm-${LLVM_MAJOR}
           libclang-rt-${LLVM_MAJOR}-dev ninja-build libgl1-mesa-dev libegl1 libxkbcommon-dev
-          libxkbcommon-x11-0 libfontconfig1 libdbus-1-3 libsecret-1-dev
+          libxkbcommon-x11-0 libfontconfig1 libdbus-1-3 libsecret-1-dev libpulse0
       - name: Czech locale
         # CliProcess.CzechLocaleStaysEnglish runs `hwio` under cs_CZ.UTF-8; the runner image only
         # has C.UTF-8 and en_US.UTF-8 (plan 0023).
@@ -127,7 +127,7 @@ jobs:
           version: ${{ env.QT_VERSION }}
           arch: linux_gcc_64
           aqtversion: ${{ env.AQT_VERSION }}
-          modules: qtconnectivity qtwebsockets # Qt Bluetooth (plan 0011, ADR-0080), WebSockets (plan 0044, ADR-0321)
+          modules: qtconnectivity qtwebsockets qtmultimedia # Qt Bluetooth (plan 0011, ADR-0080), WebSockets (plan 0044, ADR-0321), Multimedia (plan 0068, ADR-0469)
           cache: true
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -136,8 +136,9 @@ jobs:
       - name: Configure
         shell: bash
         run: |
-          # Plan 0028 (R5): the translation lint (Python 3) must run, never be skipped.
-          cmake --preset linux-${{ matrix.preset }} -DHWIO_REQUIRE_PYTHON=ON
+          # Plan 0028 (R5): the translation lint (Python 3) must run, never be skipped. Plan 0068
+          # (ADR-0469): the batch result sound (Qt Multimedia) must be built, never left silent.
+          cmake --preset linux-${{ matrix.preset }} -DHWIO_REQUIRE_PYTHON=ON -DHWIO_REQUIRE_SOUND=ON
       - name: Build
         shell: bash
         run: cmake --build --preset linux-${{ matrix.preset }}
@@ -198,7 +199,7 @@ jobs:
           version: ${{ env.QT_VERSION }}
           arch: linux_gcc_64
           aqtversion: ${{ env.AQT_VERSION }}
-          modules: qtconnectivity qtwebsockets # Qt Bluetooth (plan 0011, ADR-0080), WebSockets (plan 0044, ADR-0321)
+          modules: qtconnectivity qtwebsockets qtmultimedia # Qt Bluetooth (plan 0011, ADR-0080), WebSockets (plan 0044, ADR-0321), Multimedia (plan 0068, ADR-0469)
           cache: true
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -274,7 +275,7 @@ jobs:
           version: ${{ env.QT_VERSION }}
           arch: clang_64
           aqtversion: ${{ env.AQT_VERSION }}
-          modules: qtconnectivity qtwebsockets # Qt Bluetooth (plan 0011, ADR-0080), WebSockets (plan 0044, ADR-0321)
+          modules: qtconnectivity qtwebsockets qtmultimedia # Qt Bluetooth (plan 0011, ADR-0080), WebSockets (plan 0044, ADR-0321), Multimedia (plan 0068, ADR-0469)
           cache: true
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -283,7 +284,7 @@ jobs:
       - name: Configure
         shell: bash
         run: |
-          cmake --preset macos-${{ matrix.preset }}
+          cmake --preset macos-${{ matrix.preset }} -DHWIO_REQUIRE_SOUND=ON # plan 0068, ADR-0469
       - name: Build
         shell: bash
         run: cmake --build --preset macos-${{ matrix.preset }}
@@ -335,7 +336,7 @@ jobs:
           version: ${{ env.QT_VERSION }}
           arch: win64_msvc2022_64
           aqtversion: ${{ env.AQT_VERSION }}
-          modules: qtconnectivity qtwebsockets # Qt Bluetooth (plan 0011, ADR-0080), WebSockets (plan 0044, ADR-0321)
+          modules: qtconnectivity qtwebsockets qtmultimedia # Qt Bluetooth (plan 0011, ADR-0080), WebSockets (plan 0044, ADR-0321), Multimedia (plan 0068, ADR-0469)
           cache: true
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -345,7 +346,7 @@ jobs:
         shell: bash
         run: |
           clang-cl --version
-          cmake --preset windows-${{ matrix.preset }}
+          cmake --preset windows-${{ matrix.preset }} -DHWIO_REQUIRE_SOUND=ON # plan 0068, ADR-0469
       - name: Build
         shell: bash
         run: cmake --build --preset windows-${{ matrix.preset }}
@@ -453,7 +454,7 @@ jobs:
           version: ${{ env.QT_VERSION }}
           arch: clang_64
           aqtversion: ${{ env.AQT_VERSION }}
-          modules: qtconnectivity qtwebsockets
+          modules: qtconnectivity qtwebsockets qtmultimedia
           cache: true
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -541,7 +542,7 @@ jobs:
           version: ${{ env.QT_VERSION }}
           arch: win64_msvc2022_64
           aqtversion: ${{ env.AQT_VERSION }}
-          modules: qtconnectivity qtwebsockets
+          modules: qtconnectivity qtwebsockets qtmultimedia
           cache: true
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

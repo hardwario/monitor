@@ -39,6 +39,9 @@ set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS_PRIVATE_DIRS "opt/hardwario-monitor/lib")
 # Plan 0041 (ADR-0341, ADR-0342): STICKER over NFC loads libpcsclite.so.1 and libcrypto.so.3 at
 # runtime (not linked, so dpkg-shlibdeps does not see them) and needs the smart-card service with
 # the CCID driver.
+# Plan 0068 E3: QtKeychain links libsecret (`libsecret-1-0`) and Qt Multimedia PulseAudio (`libpulse0`);
+# both are linked, so dpkg-shlibdeps adds them with their version - listing them here as well would
+# be a duplicate relation. packaging/linux/check-packages.sh checks that libsecret-1-0 is there.
 set(CPACK_DEBIAN_PACKAGE_DEPENDS "bluez, libssl3 | libssl3t64, libpcsclite1, pcscd, libccid")
 set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA
     "${PROJECT_SOURCE_DIR}/packaging/linux/deb/postinst"

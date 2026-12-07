@@ -109,6 +109,9 @@ set(HWIO_LINUX_QT_PLUGINS
     tls/libqopensslbackend.so
     tls/libqcertonlybackend.so
     # Plan 0068 (ADR-0463): the database of saved STICKERs (Qt SQL, SQLite driver only).
+    # Qt D-Bus (QtKeychain's Secret Service) and Qt Multimedia (the batch result sound, ADR-0469)
+    # are libraries only, deployed with the other Qt libraries; Qt Multimedia without a backend
+    # plugin (cmake/HWioDeploy.cmake.in).
     sqldrivers/libqsqlite.so)
 
 # QML modules deployed on Linux (directories below Qt's qml directory): the imports of app/gui/qml

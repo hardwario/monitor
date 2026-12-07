@@ -42,6 +42,7 @@
       "cacheVariables": {
         "HWIO_BUILD_TESTS": "OFF",
         "HWIO_PACKAGE_KIND": "deb",
+        "HWIO_REQUIRE_SOUND": "ON",
         "CMAKE_CXX_FLAGS": "-g"
       }
     },
@@ -119,6 +120,7 @@
       "cacheVariables": {
         "HWIO_BUILD_TESTS": "OFF",
         "HWIO_PACKAGE_KIND": "macos-bundle",
+        "HWIO_REQUIRE_SOUND": "ON",
         "CMAKE_CXX_FLAGS": "-g"
       }
     },
@@ -151,6 +153,7 @@
       "cacheVariables": {
         "HWIO_BUILD_TESTS": "OFF",
         "HWIO_PACKAGE_KIND": "msi",
+        "HWIO_REQUIRE_SOUND": "ON",
         "CMAKE_MSVC_DEBUG_INFORMATION_FORMAT": "ProgramDatabase",
         "CMAKE_EXE_LINKER_FLAGS": "/DEBUG /OPT:REF /OPT:ICF"
       }
