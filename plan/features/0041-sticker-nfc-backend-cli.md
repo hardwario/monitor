@@ -441,6 +441,10 @@ history 1000 lines, template ≤ 64 KiB, ≤ 1000 templates.
       The field-recovery cases of this step must use the method chosen in the addition (N-1) and run only with the
       user present, because a wrong recovery needs a USB re-plug of the reader. Additional HIL cases: addition,
       "Tests".
+      *Note 2026-12-07 (plan 0068 phase C, ADR-0468):* the key CSV is no longer read directly: the HIL run imports
+      the CSV given in `HWIO_HIL_STICKER_KEYS` into a temporary test database of saved STICKERs (fake keychain) and
+      uses its key provider; the set-key round trip stages and commits in that database and exports it with the keys
+      back to the bench CSV after the stage and after the commit, so the file always has the valid key.
 
 ## Tests and verification
 

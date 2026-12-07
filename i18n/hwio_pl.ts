@@ -3668,50 +3668,50 @@
         <translation>Wybierz plik firmware</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="236"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="235"/>
         <source>Show the page at this position in the rail</source>
         <translation>Pokaż stronę na tej pozycji w pasku stron</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="488"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="487"/>
         <source>New device tab</source>
         <translation>Nowa karta urządzenia</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="491"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="490"/>
         <source>Close the device tab</source>
         <translation>Zamknij kartę urządzenia</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="494"/>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="497"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="493"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="496"/>
         <source>Next tab</source>
         <translation>Następna karta</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="500"/>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="503"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="499"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="502"/>
         <source>Previous tab</source>
         <translation>Poprzednia karta</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="506"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="505"/>
         <source>Settings</source>
         <translation>Ustawienia</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="509"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="508"/>
         <source>Connect or disconnect</source>
         <translation>Połącz lub rozłącz</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="512"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="511"/>
         <source>Reconnect</source>
         <translation>Połącz ponownie</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="515"/>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="518"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="514"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="517"/>
         <source>Keyboard shortcuts</source>
         <translation>Skróty klawiszowe</translation>
     </message>
@@ -8775,27 +8775,27 @@
 <context>
     <name>hwio::gui::AppViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="710"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="709"/>
         <source>Wait until the J-Link firmware update has finished.</source>
         <translation>Poczekaj na zakończenie aktualizacji firmware J-Linka.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="956"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="955"/>
         <source>Close a tab first: at most %1 device tabs can be open.</source>
         <translation>Najpierw zamknij kartę: otwartych może być najwyżej %1 kart urządzeń.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="986"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="985"/>
         <source>Close a tab first: no more tabs can be opened.</source>
         <translation>Najpierw zamknij kartę: nie można otworzyć więcej kart.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="1481"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="1480"/>
         <source>Several STICKER tabs have configuration changes that are not saved. Discard them?</source>
         <translation>Kilka kart STICKER ma niezapisane zmiany konfiguracji. Odrzucić je?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="1562"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="1561"/>
         <source>Copied to clipboard.</source>
         <translation>Skopiowano do schowka.</translation>
     </message>
@@ -12414,7 +12414,7 @@ Udostępnianie kończy się po 30 minutach bezczynności lub po 8 godzinach.</tr
         <translation>Trwa skanowanie urządzeń STICKER. Zatrzymać skanowanie i zamknąć kartę?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="358"/>
+        <location filename="../app/gui/src/viewmodels/sticker/sticker_batch_view_model.cpp" line="359"/>
         <source>The list is full (limit: %1). Export it and clear it to go on.</source>
         <translation>Lista jest pełna (limit: %1). Wyeksportuj ją i wyczyść, aby kontynuować.</translation>
     </message>
@@ -13527,32 +13527,32 @@ Udostępnianie kończy się po 30 minutach bezczynności lub po 8 godzinach.</tr
 <context>
     <name>hwio::gui::StickerDatabaseService</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="122"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="120"/>
         <source>Saved STICKERs: %1 (with a key: %2)</source>
         <translation>Zapisane urządzenia STICKER: %1 (z kluczem: %2)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="133"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="131"/>
         <source>The keys are protected by the system keychain.</source>
         <translation>Klucze chroni systemowy pęk kluczy.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="135"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="133"/>
         <source>The keys are protected by a key file in Monitor&apos;s data folder — less protected than the system keychain.</source>
         <translation>Klucze chroni plik klucza w folderze danych Monitora — słabsza ochrona niż systemowy pęk kluczy.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="265"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="263"/>
         <source>Your STICKER key file %1 was imported into Monitor&apos;s database of saved STICKERs. STICKERs imported: %2. The file was not changed.</source>
         <translation>Twój plik kluczy STICKER %1 zaimportowano do bazy zapisanych urządzeń STICKER w Monitorze. Zaimportowane urządzenia STICKER: %2. Plik nie został zmieniony.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="271"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="269"/>
         <source>Your STICKER key file %1 was not imported: Monitor&apos;s database of saved STICKERs already has STICKERs. The file was not changed.</source>
         <translation>Twój plik kluczy STICKER %1 nie został zaimportowany: baza zapisanych urządzeń STICKER w Monitorze zawiera już urządzenia. Plik nie został zmieniony.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="276"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="274"/>
         <source>Your STICKER key file %1 could not be read, so it was not imported into Monitor&apos;s database of saved STICKERs.</source>
         <translation>Nie można odczytać Twojego pliku kluczy STICKER %1, więc nie zaimportowano go do bazy zapisanych urządzeń STICKER w Monitorze.</translation>
     </message>
@@ -14598,8 +14598,8 @@ Udostępnianie kończy się po 30 minutach bezczynności lub po 8 godzinach.</tr
     </message>
     <message>
         <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="86"/>
-        <source>Give the STICKER a new secret key; the key file is updated first.</source>
-        <translation>Nadaj urządzeniu STICKER nowy klucz tajny; najpierw zostanie zaktualizowany plik kluczy.</translation>
+        <source>Give the STICKER a new secret key; it is saved in Monitor first.</source>
+        <translation>Nadaje urządzeniu STICKER nowy tajny klucz; najpierw zostaje zapisany w Monitorze.</translation>
     </message>
     <message>
         <location filename="../app/gui/src/viewmodels/sticker/sticker_tools_view_model.cpp" line="88"/>

@@ -1,7 +1,7 @@
 # 0068 — STICKER: batch changes and the database of saved STICKERs
 
-- **Status:** In progress (phase A implemented 2026-12-04; approved 2026-12-04, Matej Strnad: "Approve, start
-  building"; D1–D20 as answered, D21–D25 as recommended)
+- **Status:** In progress (phases A and B implemented 2026-12-04, phase C 2026-12-07; approved 2026-12-04, Matej
+  Strnad: "Approve, start building"; D1–D20 as answered, D21–D25 as recommended)
 - **Milestone:** release **2.1** (with plans 0041–0043 and 0058)
 - **Author:** Claude, for Matej Strnad, 2026-12-04
 - **Related ADRs:** ADR-0463 … ADR-0468 (Accepted 2026-12-04). Superseded or amended by them: ADR-0344 (key CSV — superseded),
@@ -292,14 +292,14 @@ Phase B — database backend
       tests incl. two processes on one file, busy timeout, damaged file, newer schema.
 - [x] B3 `IKeychain`, fake keychain (tests), QtKeychain adapter (CPM), fallback key file, `KeyVault`; key-source and
       check-value rules; tests: keychain unavailable for an existing database, no second key, move file → keychain.
-- [ ] B4 `IKeyProvider` on the database incl. stage / commit / rollback and the crash test; `recordRead`.
+- [x] B4 `IKeyProvider` on the database incl. stage / commit / rollback and the crash test; `recordRead`.
 - [x] B5 Import (plan / review / apply) and export; port of the Manager's 22 CSV tests against the database.
 
 Phase C — switch-over
-- [ ] C1 GUI, CLI and MCP use the database; `--keys`, `$HWIO_STICKER_KEYS`, `--sticker-keys`, `sticker/keysFile`
+- [x] C1 GUI, CLI and MCP use the database; `--keys`, `$HWIO_STICKER_KEYS`, `--sticker-keys`, `sticker/keysFile`
       removed; test-only overrides (D18); one-time import of a configured key file (D22).
-- [ ] C2 `recordRead` in GUI, CLI and MCP paths; batch results recorded; diagnostics report excludes the folder.
-- [ ] C3 All existing tests moved to the overrides; HIL test and plan 0041 step 17 notes updated.
+- [x] C2 `recordRead` in GUI, CLI and MCP paths; batch results recorded; diagnostics report excludes the folder.
+- [x] C3 All existing tests moved to the overrides; HIL test and plan 0041 step 17 notes updated.
 
 Phase D — GUI
 - [ ] D1 Saved STICKERs global page (table, search, add, rename, tags, delete, change log).
@@ -472,3 +472,75 @@ hwio_remote, hwio_stickerdb, hwio_stickerdb_fake, hwio_stickerdb_keychain and th
 (and their dependencies). `linux-asan` and `linux-tsan`: the 87 tests of hwio_stickerdb_tests and hwio_crypto_tests
 passed. clang-format-21, `tools/check-includes.sh`, `tools/check-lfs.sh --untracked` clean. Not verified: Windows,
 macOS, the real OS keychain (no program here ever constructs the adapter), the installers.
+
+## Implementation notes (2026-12-07, phase C)
+
+Implementation agent, branch `strnad/sticker-support-c12656` after the merge of phase B (`4f52fb01`). The merge built
+without changes; its baseline `ctest -LE hil` had only the three known failures of phase B (untranslated
+`stickerdb.*` texts and anchors), fixed here.
+
+- **B4** `stickerdb::DatabaseKeyProvider` (`database_key_provider.h`): `IKeyProvider` over `StickerDatabase`, blocking
+  (CLI, workers, the host thread only). `IKeyProvider::find()` has no error channel, so a failed lookup returns
+  nullopt there and keeps the error in `lastError()`; `lookup()` returns `Result<optional<DeviceKeys>>` - every
+  key-needing path uses it, so a locked or busy database is its `stickerdb.*` error, never `sticker.unknown_device`
+  (test). `StickerDatabaseHost` (`sticker_database_host.h`): the one database of a process - an owned `std::jthread`
+  with a bounded queue (64, Reject) that opens the database lazily on the first request that needs it (the open
+  blocks, a new database may wait for a keychain prompt), answers on futures, remembers a failed open for its
+  lifetime (no second database thread, no second master key), `findKeys` / `stage` / `commit` / `rollback` /
+  `recordRead` / `recordResult` / `importKeyFileOnce` (D22) / `run<T>()`, and - test builds only - a key CSV as the
+  key provider (`setTestKeyFile`). `HostKeyProvider`: the host as a blocking `IKeyProvider` (CLI). `takeResult()`
+  turns a dropped request into `cancelled`. `appDatabaseOptions()` (new target `hwio_stickerdb_app`, linked only by
+  the `hwio` and `hwio-monitor` executables, never by `hwio_cli_impl`, `hwio_gui` or a test): `<AppData>/stickers`
+  with `createSystemKeychain()` (an adapter error is the open error - never a key-file database instead); test
+  builds: `$HWIO_STICKER_TEST_DB=DIR` (a `FakeKeychain` that reports no keychain: `DIR/master.key`, so the processes
+  of one test share it), `$HWIO_STICKER_TEST_KEYS=FILE`; with neither variable and QStandardPaths' test mode on,
+  no database at all. `IStickerBatchRecorder::recordBatchResult(result, selection)` (the selection added) and
+  `batchResultRecord()`: result id (`unchanged`, `written`, `not_confirmed` or the error id) and, for `written`,
+  the selected settings (the alarm table included) as the written values; nothing for a result without a serial.
+  Tests: 11 `KeyProviderTest` cases (stage / commit / rollback through the adapter, locked keys, the crash between
+  stage and commit through the provider in a child process, lazy open, remembered failure, test key file, D22
+  imported / not empty / unreadable, closing), `ResultRecordsCarryTheIdAndTheWrittenSettings`.
+- **C1 CLI** `StickerStore` (owned by `main()`, `Context::stickers`): the host is created by the first STICKER
+  command; then D22 (the GUI's former `sticker/keysFile` read from the shared settings file, imported into an empty
+  database, one stderr line, the setting removed - kept when the database cannot be opened) and, if
+  `$HWIO_STICKER_KEYS` is set, one stderr line that it is no longer read. Records are posted without waiting and
+  waited for before the process ends (a failure is logged, never the command's error). `--keys` and `--sticker-keys`
+  are gone (usage error, exit 2). `KeyNeed::Owner` / `Vendor` return the database error; `Any` goes on without keys.
+  `hwio sticker db import FILE [--keys file|keep] [--yes]`: review (new / updated / unchanged / skipped, lines not
+  used, the serials whose key differs), confirmation (`--yes`), apply; never prints a key.
+- **C1 GUI** `StickerDatabaseService` replaces `StickerKeyFile` (`AppViewModel::stickers`,
+  `AppOptions::stickerDatabase`, null in tests of other parts and in the self-test): owns the host (shared with the
+  MCP access) and polls the futures with a timer (15 ms while any is pending, at most 256), callbacks on the GUI
+  thread guarded by a QPointer context - the GUI thread never waits for the database. The STICKER tab looks the
+  keys up asynchronously ("Reading STICKER…" until then; a newer lookup replaces an older one); a database error is
+  the tab's error with the keyless view (basic info, claim info still work); `keysChanged` (an import) looks
+  unknown STICKERs up again. The key change wizard stages in the database, keeps the tab busy from the stage on and
+  sends the command only after the stage succeeded; commit / rollback asynchronously; the vendor token is looked up
+  asynchronously before Next. Batch: hook `noKeys` (no key, or the database error) makes the row; the recorder
+  forwards results; Read mode records the configuration it read. Settings → STICKER: "Saved STICKERs: N (with a
+  key: M)", where the keys are protected, the D22 notice with Dismiss (also shown as a toast). Unknown-device view:
+  "No key of STICKER N is saved", how to import (`hwio sticker db import FILE`), Read again; no file chooser.
+- **C2** `recordRead` after every successful bootstrap: GUI `onOpened` and the tab coming back (recheck), CLI
+  `openSticker` and every `batch change` STICKER, `batch scan` / GUI Read mode with the configuration, MCP
+  `sticker_*` tools. MCP: `ToolsOptions::stickers` (`StickerKeyAccess`: `findKeys` future + `recordRead`, nothing
+  else); the tools poll the lookup. Test `NoToolResourceOrReplyExposesTheDatabase` (tools, resources, templates,
+  prompts and every STICKER tool's reply: no database words, no key hex / base64, no name, tag or record field).
+  Diagnostics: `libs/diag` leaves out every file of a `stickers` folder, `stickers.sqlite*` and `master.key`
+  whatever a caller lists (test).
+- **C3** `CliProcess::environment()` sets `HWIO_STICKER_TEST_DB` for every `hwio` child (and removes
+  `HWIO_STICKER_KEYS` / `HWIO_STICKER_TEST_KEYS`): a child does not run in test mode, so this is what keeps it away
+  from the user's folder and keychain. GUI tests: `GuiTest::stickerDatabase()` / tst_gui: a temporary database with
+  the fake keychain; `StickerDatabaseService::setTestKeyFile()` replaces `StickerKeyFile::setFile()`; in-process
+  tests run in test mode, so `appDatabaseOptions()` and `createSystemKeychain()` refuse anyway. The keychain adapter
+  is in no test binary (only the executables link `hwio_stickerdb_app`). New e2e tests: `--keys` / `--sticker-keys`
+  rejected, `$HWIO_STICKER_KEYS` notice, import + use + conflicts, set-key through the database, D22 once / not into
+  a used database, D23 keyless row; GUI: read recorded, D22 notice, no key in a service property. HIL: see plan 0041
+  step 17 note. Docs: `CLAUDE.md` Commands, `docs/en/cli.md`, `docs/en/mcp.md`, `tests/nfc_scenarios/README.md`.
+- **Phase A leftovers:** "The list is full (limit: %1)…", "The report was written to %1. STICKERs in it: %2.",
+  Read mode "Start reading"; glossary rows (Batch, Read / Change, report, saved STICKERs, system keychain; "Scan
+  many" removed). Translations cs / de / pl / sk of all new texts and of the phase B `hwio::stickerdb` texts;
+  `stickerdb.*` anchors in every language (de / pl / sk keep the English error blocks of their files).
+- **Mechanical choices:** retention is the default (90 days) everywhere - there is no setting yet (phase D); a
+  failed open of the database is not retried in a process; the D22 notice texts avoid plurals ("STICKERs imported:
+  N"); the GUI opens the database also for the Settings → STICKER status (its first STICKER use when no STICKER was
+  read yet); `db import` refuses (usage error) an import with differing keys without `--keys`.

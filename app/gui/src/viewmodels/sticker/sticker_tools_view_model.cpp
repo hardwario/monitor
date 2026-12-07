@@ -83,7 +83,7 @@ QVariantList StickerToolsViewModel::tools() const {
         entry(lrwKeysTool, tr("LoRaWAN keys"),
               tr("Read the LoRaWAN keys of several STICKERs, export or copy them."), QString()),
         entry(QStringLiteral("change-key"), tr("Change secret key"),
-              tr("Give the STICKER a new secret key; the key file is updated first."),
+              tr("Give the STICKER a new secret key; it is saved in Monitor first."),
               QString::fromLatin1(changeKeyWizardId)),
         entry(QStringLiteral("vendor-reset"), tr("Vendor reset"),
               tr("Wipe the STICKER with the vendor token and give it a new secret key."),
