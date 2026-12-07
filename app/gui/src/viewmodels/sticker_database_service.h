@@ -115,9 +115,11 @@ public:
     // The MCP tools' only access (ADR-0466): key lookup and recordRead, both thread-safe.
     [[nodiscard]] std::shared_ptr<mcp::tools::StickerKeyAccess> mcpAccess();
 
-    // Test builds only: the keys come from the key CSV `file` (ADR-0468; empty: the database
-    // again); keysChanged() follows.
+#ifdef HWIO_STICKERDB_TEST_KEYS
+    // Test builds only (D7, D18: not compiled into a packaged build): the keys come from the key
+    // CSV `file` (ADR-0468; empty: the database again); keysChanged() follows.
     void setTestKeyFile(const std::filesystem::path& file);
+#endif
 
     // Requests not answered yet (tests).
     [[nodiscard]] std::size_t pendingCount() const noexcept { return m_pending.size(); }

@@ -15,7 +15,9 @@
 //
 // Keys: from the database through DatabaseKeyProvider, or - test builds only, $HWIO_STICKER_TEST_
 // KEYS (ADR-0468, D18) - from a key CSV through sticker::KeyStore (loaded again for every request,
-// written back by a key change). The key CSV never reaches a release build: the apps pass
+// written back by a key change). The key CSV never reaches a release build: `testKeyFile` and
+// setTestKeyFile() exist only with HWIO_STICKERDB_TEST_KEYS (a PUBLIC define of hwio_stickerdb in
+// builds with tests or test overrides; a packaged build has neither), and the apps pass
 // `testKeyFile` only with HWIO_TEST_OVERRIDES (app_database.h).
 //
 // Threading: every member may be called from any thread. One owned std::jthread runs the requests
@@ -68,9 +70,11 @@ public:
         // it. Null: there is no database in this process (every database request fails with
         // stickerdb.unavailable) - used by test runs that give only a test key file.
         Opener open;
+#ifdef HWIO_STICKERDB_TEST_KEYS
         // Test builds only (HWIO_STICKER_TEST_KEYS): the keys come from this key CSV instead of
         // the database. Empty: the database.
         std::filesystem::path testKeyFile;
+#endif
     };
 
     // What a request sees on the host thread. Not for use outside the host's requests.
@@ -78,17 +82,20 @@ public:
     public:
         // The database, opened on the first call (the error of the open is remembered).
         [[nodiscard]] Result<StickerDatabase*> database();
+#ifdef HWIO_STICKERDB_TEST_KEYS
         [[nodiscard]] const std::filesystem::path& testKeyFile() const noexcept {
             return m_testKeyFile;
         }
+#endif
 
     private:
         friend class StickerDatabaseHost;
-        Access(Opener open, std::filesystem::path testKeyFile)
-            : m_open(std::move(open)), m_testKeyFile(std::move(testKeyFile)) {}
+        explicit Access(Opener open) : m_open(std::move(open)) {}
 
         Opener m_open;
+#ifdef HWIO_STICKERDB_TEST_KEYS
         std::filesystem::path m_testKeyFile;
+#endif
         std::optional<Result<std::unique_ptr<StickerDatabase>>> m_opened;
     };
 
@@ -99,9 +106,11 @@ public:
     StickerDatabaseHost(StickerDatabaseHost&&) = delete;
     StickerDatabaseHost& operator=(StickerDatabaseHost&&) = delete;
 
+#ifdef HWIO_STICKERDB_TEST_KEYS
     // Test builds only (the apps call it only with HWIO_TEST_OVERRIDES): from the next request on
     // the keys come from the key CSV `file`; empty: from the database again.
     [[nodiscard]] std::future<Status> setTestKeyFile(std::filesystem::path file);
+#endif
 
     // ---- keys (IKeyProvider semantics, ADR-0344 ordering) ---------------------------------------
     // nullopt: not saved. Errors: those of StickerDatabase::findKeys and of opening the database;
@@ -125,6 +134,12 @@ public:
     // records of a first read would make the database non-empty). Errors: those of opening the
     // database and of the import (stickerdb.*); an unreadable file is an Outcome, not an error.
     [[nodiscard]] std::future<Result<KeyFileImport>> importKeyFileOnce(std::filesystem::path file);
+
+    // The review of importing the key CSV `file` (Saved STICKERs → Import…): the file (at most
+    // maxImportFileSize) is read on the host thread. Errors: io.read_failed (missing, unreadable,
+    // too large), those of StickerDatabase::planImport and of opening the database.
+    [[nodiscard]] std::future<Result<std::shared_ptr<const ImportPlan>>>
+    planImportFile(std::filesystem::path file);
 
     // Any other database work, on the host thread (`work` must not keep the reference).
     template <class T>

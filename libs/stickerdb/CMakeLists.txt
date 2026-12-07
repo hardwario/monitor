@@ -31,12 +31,19 @@ hwio_add_backend_library(hwio_stickerdb
 add_library(hwio::stickerdb ALIAS hwio_stickerdb)
 target_compile_definitions(hwio_stickerdb PRIVATE ${HWIO_TEST_OVERRIDES_DEFINE})
 target_include_directories(hwio_stickerdb PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+# D7, D18 (ADR-0468): the key CSV as the key provider (StickerDatabaseHost::Options::testKeyFile,
+# setTestKeyFile) exists only in builds with tests or test overrides - never in a packaged build
+# (linux-package, the installers: both OFF). PUBLIC, so every consumer sees the same class layout.
+if(HWIO_BUILD_TESTS OR HWIO_TEST_OVERRIDES)
+    target_compile_definitions(hwio_stickerdb PUBLIC HWIO_STICKERDB_TEST_KEYS)
+endif()
 target_link_libraries(hwio_stickerdb
     PUBLIC hwio::core hwio::crypto hwio::sticker Qt6::Core
     PRIVATE Qt6::Sql)
 
 # ADR-0464: the OS keychain through QtKeychain (cmake/HWioDeps.cmake). Only the apps link this
-# target; tests never do (D18), and createSystemKeychain() refuses in QStandardPaths' test mode.
+# target (and hwio_stickerdb_app_tests, which checks that it refuses); other tests never do (D18),
+# and createSystemKeychain() refuses in QStandardPaths' test mode.
 hwio_add_backend_library(hwio_stickerdb_keychain
     include/hwio/stickerdb/system_keychain.h
     src/qt_keychain_adapter.cpp)
@@ -56,7 +63,8 @@ endif()
 
 # Plan 0068 phase C: the database of an application process (app_database.h): <AppData>/stickers
 # with the OS keychain; in test-override builds also $HWIO_STICKER_TEST_DB / _KEYS with the fake
-# keychain. Only the apps (GUI, CLI) link it; no test does (D18).
+# keychain. Only the apps (GUI, CLI) link it, and hwio_stickerdb_app_tests to check that a test
+# run gets no database (D18).
 hwio_add_backend_library(hwio_stickerdb_app
     include/hwio/stickerdb/app_database.h
     src/app_database.cpp)

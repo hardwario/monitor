@@ -36,9 +36,11 @@ namespace {
 
 constexpr std::chrono::milliseconds popWait{200};
 
+#ifdef HWIO_STICKERDB_TEST_KEYS
 Result<sticker::KeyStore> loadTestKeys(const std::filesystem::path& file) {
     return sticker::KeyStore::load(file);
 }
+#endif
 
 // The file's text, at most maxImportFileSize bytes.
 Result<std::string> readImportFile(const std::filesystem::path& file) {
@@ -81,13 +83,23 @@ Result<StickerDatabase*> StickerDatabaseHost::Access::database() {
 }
 
 StickerDatabaseHost::StickerDatabaseHost(Options options) {
+#ifdef HWIO_STICKERDB_TEST_KEYS
     m_thread = std::jthread(
         [this, open = std::move(options.open),
          testKeyFile = std::move(options.testKeyFile)](const std::stop_token& stop) mutable {
             // Access (and with it the database) lives and dies on this thread.
-            Access access(std::move(open), std::move(testKeyFile));
+            Access access(std::move(open));
+            access.m_testKeyFile = std::move(testKeyFile);
             runJobs(stop, access);
         });
+#else
+    m_thread = std::jthread(
+        [this, open = std::move(options.open)](const std::stop_token& stop) mutable {
+            // Access (and with it the database) lives and dies on this thread.
+            Access access(std::move(open));
+            runJobs(stop, access);
+        });
+#endif
 }
 
 StickerDatabaseHost::~StickerDatabaseHost() {
@@ -122,17 +134,20 @@ Error StickerDatabaseHost::unexpectedError() {
     return makeError(ErrorCode::InternalUnexpected, "stickerdb host");
 }
 
+#ifdef HWIO_STICKERDB_TEST_KEYS
 std::future<Status> StickerDatabaseHost::setTestKeyFile(std::filesystem::path file) {
     return post<void>([file = std::move(file)](Access& access) -> Status {
         access.m_testKeyFile = file;
         return {};
     });
 }
+#endif
 
 std::future<Result<std::optional<sticker::DeviceKeys>>>
 StickerDatabaseHost::findKeys(std::uint32_t serial) {
     return post<std::optional<sticker::DeviceKeys>>(
         [serial](Access& access) -> Result<std::optional<sticker::DeviceKeys>> {
+#ifdef HWIO_STICKERDB_TEST_KEYS
             if (!access.testKeyFile().empty()) {
                 auto keys = loadTestKeys(access.testKeyFile());
                 if (!keys) {
@@ -140,6 +155,7 @@ StickerDatabaseHost::findKeys(std::uint32_t serial) {
                 }
                 return std::as_const(*keys).find(serial);
             }
+#endif
             Result<StickerDatabase*> database = access.database();
             if (!database) {
                 return std::unexpected(std::move(database).error());
@@ -153,6 +169,7 @@ namespace {
 // A key change on the provider of this run (the test key file or the database).
 template <class Change>
 Status changeKeys(StickerDatabaseHost::Access& access, const Change& change) {
+#ifdef HWIO_STICKERDB_TEST_KEYS
     if (!access.testKeyFile().empty()) {
         auto keys = loadTestKeys(access.testKeyFile());
         if (!keys) {
@@ -160,6 +177,7 @@ Status changeKeys(StickerDatabaseHost::Access& access, const Change& change) {
         }
         return change(static_cast<sticker::IKeyProvider&>(*keys));
     }
+#endif
     Result<StickerDatabase*> database = access.database();
     if (!database) {
         return std::unexpected(std::move(database).error());
@@ -248,6 +266,19 @@ StickerDatabaseHost::importKeyFileOnce(std::filesystem::path file) {
                              .stickers = applied->added + applied->updated,
                              .error = std::nullopt};
     });
+}
+
+std::future<Result<std::shared_ptr<const ImportPlan>>>
+StickerDatabaseHost::planImportFile(std::filesystem::path file) {
+    return run<std::shared_ptr<const ImportPlan>>(
+        [file = std::move(file)](
+            StickerDatabase& db) -> Result<std::shared_ptr<const ImportPlan>> {
+            Result<std::string> text = readImportFile(file);
+            if (!text) {
+                return std::unexpected(std::move(text).error());
+            }
+            return takeResult(db.planImport(std::move(*text)));
+        });
 }
 
 Result<std::optional<sticker::DeviceKeys>> HostKeyProvider::lookup(std::uint32_t serial) {

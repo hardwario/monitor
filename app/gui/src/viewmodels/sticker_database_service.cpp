@@ -253,11 +253,13 @@ std::shared_ptr<mcp::tools::StickerKeyAccess> StickerDatabaseService::mcpAccess(
             }});
 }
 
+#ifdef HWIO_STICKERDB_TEST_KEYS
 void StickerDatabaseService::setTestKeyFile(const std::filesystem::path& file) {
     track<void>(m_host->setTestKeyFile(file), this, [this](const Status& /*status*/) {
         keysChanged(); // signal
     });
 }
+#endif
 
 void StickerDatabaseService::retranslate() {
     if (m_imported) {

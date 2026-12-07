@@ -2,7 +2,8 @@
 
 // The database of saved STICKERs of an application process (plan 0068 phase C, ADR-0463,
 // ADR-0464, ADR-0468): where the GUI, the CLI and `hwio mcp` keep it and how its master key is
-// protected. Target hwio_stickerdb_app (links the QtKeychain adapter; only the apps link it).
+// protected. Target hwio_stickerdb_app (links the QtKeychain adapter; only the apps link it, and
+// the guard test hwio_stickerdb_app_tests).
 //
 // Release builds: `<AppData>/stickers` (QStandardPaths::AppDataLocation) with the OS keychain
 // (createSystemKeychain()). If the adapter cannot be created, the database is not opened at all

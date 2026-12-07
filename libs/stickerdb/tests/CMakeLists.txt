@@ -26,7 +26,18 @@ gtest_discover_tests(hwio_stickerdb_tests
     DISCOVERY_TIMEOUT 60
     PROPERTIES LABELS "unit")
 
-# D18: the test binaries must not contain the QtKeychain adapter (checked at configure time).
+# D18 ("a test asserts the real paths are not opened"): the guards of appDatabaseOptions() and
+# createSystemKeychain() in a test run. The only test binary that links hwio_stickerdb_app (and
+# with it the QtKeychain adapter); it never calls an Opener of the user's database.
+add_executable(hwio_stickerdb_app_tests app_database_test.cpp main.cpp)
+hwio_apply_target_defaults(hwio_stickerdb_app_tests)
+target_compile_definitions(hwio_stickerdb_app_tests PRIVATE ${HWIO_TEST_OVERRIDES_DEFINE})
+target_link_libraries(hwio_stickerdb_app_tests PRIVATE hwio::stickerdb_app GTest::gmock)
+gtest_discover_tests(hwio_stickerdb_app_tests
+    DISCOVERY_TIMEOUT 60
+    PROPERTIES LABELS "unit")
+
+# D18: the other test binaries must not contain the QtKeychain adapter (checked at configure time).
 foreach(_hwio_target IN ITEMS hwio_stickerdb_tests hwio_stickerdb_test_child)
     get_target_property(_hwio_links ${_hwio_target} LINK_LIBRARIES)
     if("hwio::stickerdb_keychain" IN_LIST _hwio_links OR "hwio_stickerdb_keychain" IN_LIST _hwio_links
