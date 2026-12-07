@@ -82,7 +82,8 @@ Result<StickerDatabase*> StickerDatabaseHost::Access::database() {
     return m_opened->value().get();
 }
 
-StickerDatabaseHost::StickerDatabaseHost(Options options) {
+StickerDatabaseHost::StickerDatabaseHost(Options options)
+    : m_directory(options.open ? std::move(options.directory) : std::filesystem::path()) {
 #ifdef HWIO_STICKERDB_TEST_KEYS
     m_thread = std::jthread(
         [this, open = std::move(options.open),

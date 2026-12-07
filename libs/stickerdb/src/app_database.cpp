@@ -38,6 +38,7 @@ StickerDatabaseHost::Options appDatabaseOptions(Retention retention) {
         options.testKeyFile = std::filesystem::path(testKeys.toStdU16String());
     }
     if (!testDb.isEmpty()) {
+        options.directory = std::filesystem::path(testDb.toStdU16String());
         options.open = [directory = std::filesystem::path(testDb.toStdU16String()),
                         retention]() -> Result<std::unique_ptr<StickerDatabase>> {
             auto store = std::make_shared<FakeKeychainStore>();
@@ -54,6 +55,7 @@ StickerDatabaseHost::Options appDatabaseOptions(Retention retention) {
         return options; // no database in this run (open stays null)
     }
 #endif
+    options.directory = userDatabaseDirectory();
     options.open = [retention]() -> Result<std::unique_ptr<StickerDatabase>> {
         auto keychain = createSystemKeychain();
         if (!keychain) {

@@ -90,6 +90,10 @@ public:
 
     // ---- keyless -------------------------------------------------------------------------------
     [[nodiscard]] std::future<Result<DatabaseInfo>> info();
+    // Doctor (plan 0068 E2): takes the write lock (BEGIN IMMEDIATE) and changes one row in a
+    // transaction that is rolled back, so nothing is changed. Errors: stickerdb.unavailable (the
+    // file or its folder is read-only), stickerdb.busy.
+    [[nodiscard]] std::future<Status> checkWritable();
     // Sorted by serial; at most maxStickers rows.
     [[nodiscard]] std::future<Result<std::vector<StickerSummary>>> list(ListQuery query = {});
     [[nodiscard]] std::future<Result<std::optional<StickerSummary>>> find(std::uint32_t serial);

@@ -47,10 +47,18 @@ StickerStore::~StickerStore() {
     m_host.reset(); // closes the database on its thread, before QCoreApplication goes
 }
 
-stickerdb::StickerDatabaseHost& StickerStore::host() {
+std::shared_ptr<stickerdb::StickerDatabaseHost> StickerStore::sharedHost() {
     if (!m_host) {
-        m_host = std::make_unique<stickerdb::StickerDatabaseHost>(
+        m_host = std::make_shared<stickerdb::StickerDatabaseHost>(
             m_options ? m_options() : stickerdb::StickerDatabaseHost::Options{});
+    }
+    return m_host;
+}
+
+stickerdb::StickerDatabaseHost& StickerStore::host() {
+    if (!m_migrated) {
+        m_migrated = true;
+        (void)sharedHost();
         if (!qEnvironmentVariable("HWIO_STICKER_KEYS").isEmpty()) {
             std::cerr << "hwio: $HWIO_STICKER_KEYS is no longer used: the STICKER keys are kept in "
                          "Monitor's database of saved STICKERs. Import the file once with `hwio "

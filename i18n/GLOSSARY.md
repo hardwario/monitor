@@ -125,3 +125,6 @@ change a term here should change it in the whole catalog.
 | Key saved / No key / Key change not finished (key state) | Klíč uložen / Bez klíče / Změna klíče nedokončena | Schlüssel gespeichert / Kein Schlüssel / Schlüsselwechsel nicht abgeschlossen | Klucz zapisany / Brak klucza / Zmiana klucza niedokończona | Kľúč uložený / Bez kľúča / Zmena kľúča nedokončená |
 | in plain text (exported keys) | v nešifrované podobě | im Klartext | w postaci niezaszyfrowanej | v nešifrovanej podobe |
 | batch result sound / Batch sound (setting) | zvuk výsledku / Zvuk dávky | Ergebniston / Batch-Ton | dźwięk wyniku / Dźwięk wsadu | zvuk výsledku / Zvuk dávky |
+| STICKER key protection (Doctor check) / less protected (key file) | ochrana klíčů STICKER / slabší ochrana | Schutz der STICKER-Schlüssel / schwächer geschützt | ochrona kluczy STICKER / słabsza ochrona | ochrana kľúčov STICKER / slabšia ochrana |
+| backup (export of the saved STICKERs with keys) | záloha | Sicherung | kopia zapasowa | záloha |
+| Run checks (Doctor) | Spusťte kontroly (Doctor) | Führen Sie die Prüfungen (Doctor) aus | Uruchom testy (Doctor) | Spustite kontroly (Doctor) |

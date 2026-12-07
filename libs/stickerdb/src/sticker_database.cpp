@@ -183,6 +183,10 @@ std::future<Result<DatabaseInfo>> StickerDatabase::info() {
     return post<DatabaseInfo>([](Worker& w) { return w.info(); });
 }
 
+std::future<Status> StickerDatabase::checkWritable() {
+    return post<void>([](Worker& w) { return w.checkWritable(); });
+}
+
 std::future<Result<std::vector<StickerSummary>>> StickerDatabase::list(ListQuery query) {
     return post<std::vector<StickerSummary>>(
         [query = std::move(query)](Worker& w) { return w.list(query); });

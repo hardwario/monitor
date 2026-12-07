@@ -173,7 +173,7 @@ TEST_F(Environment, AllGood) {
     fs::create_directories(root() / "sys/bus/usb/devices");
     const auto context = this->context();
     const auto results = run(context);
-    ASSERT_EQ(results.size(), 11U);
+    ASSERT_EQ(results.size(), 13U);
     std::vector<std::string> ids;
     ids.reserve(results.size());
     for (const auto& result : results) {

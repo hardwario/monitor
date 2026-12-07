@@ -188,6 +188,9 @@ public:
 
     // The MCP tools' only access (ADR-0466): key lookup and recordRead, both thread-safe.
     [[nodiscard]] std::shared_ptr<mcp::tools::StickerKeyAccess> mcpAccess();
+    // Plan 0068 E2: the host for the Doctor checks (they run on the diagnostics thread; the host
+    // is thread-safe).
+    [[nodiscard]] std::shared_ptr<stickerdb::StickerDatabaseHost> host() const { return m_host; }
 
 #ifdef HWIO_STICKERDB_TEST_KEYS
     // Test builds only (D7, D18: not compiled into a packaged build): the keys come from the key

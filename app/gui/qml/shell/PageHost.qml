@@ -4,7 +4,7 @@
 // model). Plan 0052 (ADR-0386): while the tab's page is "wizard" the tab's WizardView replaces
 // the whole page area (loaded while the wizard is open, so it keeps its scroll position while
 // another page is shown). Plan 0042: a STICKER tab shows its error (StickerTabViewModel.error) and,
-// for a STICKER that is not in the key file, the unknown-device view instead of its pages.
+// for a STICKER without a saved key, the unknown-device view instead of its pages.
 pragma ComponentBehavior: Bound
 
 import QtQuick

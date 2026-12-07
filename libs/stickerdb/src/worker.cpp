@@ -832,6 +832,19 @@ Result<DatabaseInfo> Worker::info() {
     return out;
 }
 
+Status Worker::checkWritable() {
+    auto tx = sql::Transaction::begin(db()); // the write lock; rolled back by its destructor
+    if (!tx) {
+        return std::unexpected(std::move(tx).error());
+    }
+    auto query = sql::run(
+        db(), QStringLiteral("UPDATE meta SET value = value WHERE key = 'schema_version'"));
+    if (!query) {
+        return std::unexpected(std::move(query).error());
+    }
+    return {};
+}
+
 Result<std::vector<StickerSummary>> Worker::list(const ListQuery& query) {
     return select(query, std::nullopt);
 }

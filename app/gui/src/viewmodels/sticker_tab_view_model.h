@@ -84,7 +84,7 @@ class StickerTabViewModel : public QObject {
     Q_PROPERTY(QString name READ name NOTIFY changed)             // from the key file, "" = none
     Q_PROPERTY(QString firmware READ firmware NOTIFY changed)     // "2.0.0"
     Q_PROPERTY(int configVersion READ configVersion NOTIFY changed)
-    // The serial is not in the key file (or no key file is chosen): the unknown-device view.
+    // No key of the serial is saved (or the database cannot be used): the unknown-device view.
     Q_PROPERTY(bool unknownDevice READ unknownDevice NOTIFY changed)
     // Owner-channel commands can be sent now (Ready, keys known, no operation running).
     Q_PROPERTY(bool canRun READ canRun NOTIFY changed)

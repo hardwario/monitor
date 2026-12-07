@@ -7441,367 +7441,367 @@
         <translation>Pro tento STICKER není k dispozici žádný klíč.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1627"/>
-        <source>Its serial number is not in the key file.</source>
-        <comment>sticker.unknown_device cause</comment>
-        <translation>Jeho sériové číslo není v souboru s klíči.</translation>
-    </message>
-    <message>
-        <location filename="../libs/core/src/error.cpp" line="1635"/>
+        <location filename="../libs/core/src/error.cpp" line="1637"/>
         <source>The STICKER rejected the command.</source>
         <comment>sticker.rejected message</comment>
         <translation>STICKER příkaz odmítl.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1637"/>
+        <location filename="../libs/core/src/error.cpp" line="1639"/>
         <source>Wrong secret key or vendor token, or an old message counter.</source>
         <comment>sticker.rejected cause</comment>
         <translation>Chybný tajný klíč nebo token výrobce, nebo starý čítač zpráv.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1640"/>
-        <source>Check that the key file is current.</source>
-        <comment>sticker.rejected suggestion</comment>
-        <translation>Zkontrolujte, zda je soubor s klíči aktuální.</translation>
-    </message>
-    <message>
-        <location filename="../libs/core/src/error.cpp" line="1645"/>
+        <location filename="../libs/core/src/error.cpp" line="1648"/>
         <source>The STICKER did not answer.</source>
         <comment>sticker.no_reply message</comment>
         <translation>STICKER neodpověděl.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1647"/>
+        <location filename="../libs/core/src/error.cpp" line="1650"/>
         <source>The reply was lost, or the device ignored a message it could not authenticate.</source>
         <comment>sticker.no_reply cause</comment>
         <translation>Odpověď se ztratila, nebo zařízení ignorovalo zprávu, kterou nedokázalo ověřit.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1651"/>
+        <location filename="../libs/core/src/error.cpp" line="1654"/>
         <source>Try again. If it repeats, check the key.</source>
         <comment>sticker.no_reply suggestion</comment>
         <translation>Zkuste to znovu. Pokud se to opakuje, zkontrolujte klíč.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1656"/>
+        <location filename="../libs/core/src/error.cpp" line="1659"/>
         <source>The STICKER reported an error.</source>
         <comment>sticker.device_error message</comment>
         <translation>STICKER ohlásil chybu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1658"/>
+        <location filename="../libs/core/src/error.cpp" line="1661"/>
         <source>The firmware could not carry out the command.</source>
         <comment>sticker.device_error cause</comment>
         <translation>Firmware nedokázal příkaz provést.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1660"/>
+        <location filename="../libs/core/src/error.cpp" line="1663"/>
         <source>Check the values you sent and the state of the device, then try again.</source>
         <comment>sticker.device_error suggestion</comment>
         <translation>Zkontrolujte odeslané hodnoty a stav zařízení a zkuste to znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1666"/>
+        <location filename="../libs/core/src/error.cpp" line="1669"/>
         <source>The key file could not be used.</source>
         <comment>sticker.keys_file_invalid message</comment>
         <translation>Soubor s klíči nelze použít.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1668"/>
+        <location filename="../libs/core/src/error.cpp" line="1671"/>
         <source>The file is not a STICKER key file or a line in it is invalid.</source>
         <comment>sticker.keys_file_invalid cause</comment>
         <translation>Soubor není souborem s klíči STICKER, nebo je v něm neplatný řádek.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1671"/>
+        <location filename="../libs/core/src/error.cpp" line="1674"/>
         <source>Fix the file; the format is serial,name,secret_key,vendor_key,tags.</source>
         <comment>sticker.keys_file_invalid suggestion</comment>
         <translation>Opravte soubor; formát je serial,name,secret_key,vendor_key,tags.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1678"/>
-        <source>The new key could not be saved to the key file.</source>
-        <comment>sticker.keys_write_failed message</comment>
-        <translation>Nový klíč se nepodařilo uložit do souboru s klíči.</translation>
-    </message>
-    <message>
-        <location filename="../libs/core/src/error.cpp" line="1680"/>
-        <source>The file could not be written. The command was not sent.</source>
-        <comment>sticker.keys_write_failed cause</comment>
-        <translation>Soubor nelze zapsat. Příkaz nebyl odeslán.</translation>
-    </message>
-    <message>
-        <location filename="../libs/core/src/error.cpp" line="1683"/>
-        <source>Make the file writable and try again.</source>
-        <comment>sticker.keys_write_failed suggestion</comment>
-        <translation>Povolte zápis do souboru a zkuste to znovu.</translation>
-    </message>
-    <message>
-        <location filename="../libs/core/src/error.cpp" line="1689"/>
+        <location filename="../libs/core/src/error.cpp" line="1692"/>
         <source>It is not known whether the command was carried out.</source>
         <comment>sticker.outcome_unknown message</comment>
         <translation>Není známo, zda byl příkaz proveden.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1691"/>
+        <location filename="../libs/core/src/error.cpp" line="1694"/>
         <source>The device restarted or the reply was lost after a restarting command.</source>
         <comment>sticker.outcome_unknown cause</comment>
         <translation>Zařízení se restartovalo, nebo se po příkazu s restartem ztratila odpověď.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1694"/>
+        <location filename="../libs/core/src/error.cpp" line="1697"/>
         <source>Read the device info to check.</source>
         <comment>sticker.outcome_unknown suggestion</comment>
         <translation>Pro kontrolu si přečtěte informace o zařízení.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1699"/>
+        <location filename="../libs/core/src/error.cpp" line="1702"/>
         <source>The message could not be authenticated.</source>
         <comment>crypto.auth_failed message</comment>
         <translation>Zprávu se nepodařilo ověřit.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1702"/>
+        <location filename="../libs/core/src/error.cpp" line="1705"/>
         <source>The data was damaged or encrypted with another key.</source>
         <comment>crypto.auth_failed cause</comment>
         <translation>Data byla poškozena nebo zašifrována jiným klíčem.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1705"/>
-        <source>Check that the key file is current and try again.</source>
-        <comment>crypto.auth_failed suggestion</comment>
-        <translation>Zkontrolujte, zda je soubor s klíči aktuální, a zkuste to znovu.</translation>
-    </message>
-    <message>
-        <location filename="../libs/core/src/error.cpp" line="1712"/>
+        <location filename="../libs/core/src/error.cpp" line="1715"/>
         <source>The LTE MCU reports too low supply voltage.</source>
         <comment>target.low_voltage message</comment>
         <translation>MCU LTE hlásí příliš nízké napájecí napětí.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1714"/>
+        <location filename="../libs/core/src/error.cpp" line="1717"/>
         <source>The CHESTER is not powered enough (battery, power supply) or the J-Link cable does not connect the supply reference.</source>
         <comment>target.low_voltage cause</comment>
         <translation>Zařízení CHESTER nemá dostatečné napájení (baterie, zdroj) nebo kabel J-Linku nepropojuje referenci napájení.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1718"/>
+        <location filename="../libs/core/src/error.cpp" line="1721"/>
         <source>Check the power supply or batteries of the CHESTER and the J-Link cable on the connector, then try again.</source>
         <comment>target.low_voltage suggestion</comment>
         <translation>Zkontrolujte napájení nebo baterie zařízení CHESTER a kabel J-Linku na konektoru a potom to zkuste znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1756"/>
+        <location filename="../libs/core/src/error.cpp" line="1759"/>
         <source>The customer&apos;s app did not pass the command to the device.</source>
         <comment>remote.command_not_delivered message</comment>
         <translation>Aplikace zákazníka příkaz do zařízení nepředala.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1759"/>
+        <location filename="../libs/core/src/error.cpp" line="1762"/>
         <source>You are not allowed in the session yet, too many commands were sent per second, or the session is busy.</source>
         <comment>remote.command_not_delivered cause</comment>
         <translation>Ještě nemáte v relaci povolení, bylo odesláno příliš mnoho příkazů za sekundu, nebo je relace zaneprázdněná.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1764"/>
+        <location filename="../libs/core/src/error.cpp" line="1767"/>
         <source>Wait a moment and try again.</source>
         <comment>remote.command_not_delivered suggestion</comment>
         <translation>Chvíli počkejte a zkuste to znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1771"/>
+        <location filename="../libs/core/src/error.cpp" line="1774"/>
         <source>The customer has not allowed you in the session yet.</source>
         <comment>remote.waiting_for_customer message</comment>
         <translation>Zákazník vás do relace ještě nepustil.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1773"/>
+        <location filename="../libs/core/src/error.cpp" line="1776"/>
         <source>The customer&apos;s HARDWARIO Monitor asks the customer before support can send commands.</source>
         <comment>remote.waiting_for_customer cause</comment>
         <translation>HARDWARIO Monitor zákazníka se zákazníka zeptá, než podpora může posílat příkazy.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1778"/>
+        <location filename="../libs/core/src/error.cpp" line="1781"/>
         <source>Ask the customer to allow you, then try again.</source>
         <comment>remote.waiting_for_customer suggestion</comment>
         <translation>Požádejte zákazníka, aby vás pustil, a zkuste to znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1783"/>
+        <location filename="../libs/core/src/error.cpp" line="1786"/>
         <source>Windows sees a J-Link, but the SEGGER USB driver is not working.</source>
         <comment>probe.driver_missing message</comment>
         <translation>Windows vidí J-Link, ale ovladač USB od firmy SEGGER nefunguje.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1787"/>
+        <location filename="../libs/core/src/error.cpp" line="1790"/>
         <source>The J-Link USB driver was not installed with the J-Link Software, or Windows reports a problem with it.</source>
         <comment>probe.driver_missing cause</comment>
         <translation>Ovladač USB pro J-Link nebyl nainstalován s J-Link Software, nebo Windows hlásí problém s ním.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1791"/>
+        <location filename="../libs/core/src/error.cpp" line="1794"/>
         <source>Run the J-Link Software installer again with “Install USB Driver for J-Link” checked, then unplug the J-Link and plug it in again.</source>
         <comment>probe.driver_missing suggestion</comment>
         <translation>Spusťte znovu instalátor J-Link Software se zaškrtnutou volbou „Install USB Driver for J-Link“, pak J-Link odpojte a znovu připojte.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1802"/>
+        <location filename="../libs/core/src/error.cpp" line="1805"/>
         <source>The STICKER firmware does not answer.</source>
         <comment>sticker.firmware_not_answering message</comment>
         <translation>Firmware zařízení STICKER neodpovídá.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1804"/>
+        <location filename="../libs/core/src/error.cpp" line="1807"/>
         <source>The firmware 2.0 is running but did not read the request.</source>
         <comment>sticker.firmware_not_answering cause</comment>
         <translation>Firmware 2.0 běží, ale požadavek nepřečetl.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1807"/>
+        <location filename="../libs/core/src/error.cpp" line="1810"/>
         <source>Remove the battery, insert it again and place the STICKER back on the reader.</source>
         <comment>sticker.firmware_not_answering suggestion</comment>
         <translation>Vyjměte baterii, vložte ji znovu a položte STICKER zpět na čtečku.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1815"/>
+        <location filename="../libs/core/src/error.cpp" line="1818"/>
         <source>Unlocking this chip is not available yet.</source>
         <comment>target.unlock_not_available message</comment>
         <translation>Odemknutí tohoto čipu zatím není k dispozici.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1817"/>
+        <location filename="../libs/core/src/error.cpp" line="1820"/>
         <source>The unlock procedure for STM32WL chips has not been verified on hardware.</source>
         <comment>target.unlock_not_available cause</comment>
         <translation>Postup odemknutí čipů STM32WL nebyl ověřen na skutečném hardwaru.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1821"/>
+        <location filename="../libs/core/src/error.cpp" line="1824"/>
         <source>Contact HARDWARIO support.</source>
         <comment>target.unlock_not_available suggestion</comment>
         <translation>Obraťte se na podporu HARDWARIO.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1830"/>
+        <location filename="../libs/core/src/error.cpp" line="1833"/>
         <source>The database of saved STICKERs cannot be opened.</source>
         <comment>stickerdb.unavailable message</comment>
         <translation>Databázi uložených zařízení STICKER nelze otevřít.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1832"/>
+        <location filename="../libs/core/src/error.cpp" line="1835"/>
         <source>The file is damaged, locked or not writable.</source>
         <comment>stickerdb.unavailable cause</comment>
         <translation>Soubor je poškozený, zamčený nebo do něj nelze zapisovat.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1835"/>
+        <location filename="../libs/core/src/error.cpp" line="1838"/>
         <source>Run checks (Doctor). Restore from your last export.</source>
         <comment>stickerdb.unavailable suggestion</comment>
         <translation>Spusťte kontroly (Doctor). Obnovte data z posledního exportu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1841"/>
+        <location filename="../libs/core/src/error.cpp" line="1844"/>
         <source>The database of saved STICKERs is busy.</source>
         <comment>stickerdb.busy message</comment>
         <translation>Databáze uložených zařízení STICKER je zaneprázdněná.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1843"/>
+        <location filename="../libs/core/src/error.cpp" line="1846"/>
         <source>Another HARDWARIO Monitor process holds it longer than 5 s.</source>
         <comment>stickerdb.busy cause</comment>
         <translation>Jiný proces HARDWARIO Monitor ji drží déle než 5 s.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1846"/>
+        <location filename="../libs/core/src/error.cpp" line="1849"/>
         <source>Try again.</source>
         <comment>stickerdb.busy suggestion</comment>
         <translation>Zkuste to znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1852"/>
+        <location filename="../libs/core/src/error.cpp" line="1855"/>
         <source>The file could not be imported.</source>
         <comment>stickerdb.import_invalid message</comment>
         <translation>Soubor nelze importovat.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1854"/>
+        <location filename="../libs/core/src/error.cpp" line="1857"/>
         <source>A line of the file is invalid.</source>
         <comment>stickerdb.import_invalid cause</comment>
         <translation>Řádek souboru je neplatný.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1856"/>
+        <location filename="../libs/core/src/error.cpp" line="1859"/>
         <source>Fix the file; the format is serial,name,secret_key,vendor_key,tags.</source>
         <comment>stickerdb.import_invalid suggestion</comment>
         <translation>Opravte soubor; formát je serial,name,secret_key,vendor_key,tags.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1864"/>
+        <location filename="../libs/core/src/error.cpp" line="1867"/>
         <source>The saved STICKER keys cannot be unlocked.</source>
         <comment>stickerdb.key_unavailable message</comment>
         <translation>Uložené klíče zařízení STICKER nelze odemknout.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1866"/>
+        <location filename="../libs/core/src/error.cpp" line="1869"/>
         <source>The database was protected with the system keychain, which is not reachable here (or its entry is gone).</source>
         <comment>stickerdb.key_unavailable cause</comment>
         <translation>Databáze byla chráněna systémovou klíčenkou, která zde není dostupná (nebo její položka chybí).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1870"/>
+        <location filename="../libs/core/src/error.cpp" line="1873"/>
         <source>Start Monitor in your desktop session; or import your exported keys again.</source>
         <comment>stickerdb.key_unavailable suggestion</comment>
         <translation>Spusťte Monitor ve svém přihlášení k ploše; nebo znovu importujte exportované klíče.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1921"/>
+        <location filename="../libs/core/src/error.cpp" line="1924"/>
         <source>Check the power supply of the CHESTER and the J-Link cable on the LTE connector, then click Try again.</source>
         <comment>suggestion of an LTE update failure in the guided update (ADR-0383)</comment>
         <translation>Zkontrolujte napájení zařízení CHESTER a kabel J-Linku na konektoru LTE a potom klikněte na Zkusit znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1933"/>
+        <location filename="../libs/core/src/error.cpp" line="1936"/>
         <source>The output was closed.</source>
         <comment>cancelled message when the stdout was closed</comment>
         <translation>Výstup byl uzavřen.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1728"/>
+        <location filename="../libs/core/src/error.cpp" line="1731"/>
         <source>The customer&apos;s device has no such target, or this operation is not available on it remotely.</source>
         <comment>remote.target_unsupported message</comment>
         <translation>Zařízení zákazníka takový cíl nemá, nebo tato operace na něm není vzdáleně dostupná.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1629"/>
+        <location filename="../libs/core/src/error.cpp" line="1627"/>
+        <source>It is not among the saved STICKERs, or it was saved without its secret key.</source>
+        <comment>sticker.unknown_device cause</comment>
+        <translation>Není mezi uloženými zařízeními STICKER, nebo bylo uloženo bez tajného klíče.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/error.cpp" line="1631"/>
         <source>Add the key of this STICKER in Saved STICKERs, or import it.</source>
         <comment>sticker.unknown_device suggestion</comment>
         <translation>Přidejte klíč tohoto zařízení STICKER na stránce Uložená zařízení STICKER, nebo ho importujte.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1732"/>
+        <location filename="../libs/core/src/error.cpp" line="1642"/>
+        <source>Check that the saved key of this STICKER is current (Saved STICKERs).</source>
+        <comment>sticker.rejected suggestion</comment>
+        <translation>Zkontrolujte, zda je uložený klíč tohoto zařízení STICKER aktuální (Uložená zařízení STICKER).</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/error.cpp" line="1680"/>
+        <source>The new key could not be saved, so nothing was sent to the STICKER.</source>
+        <comment>sticker.keys_write_failed message</comment>
+        <translation>Nový klíč nelze uložit, proto do zařízení STICKER nebylo nic odesláno.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/error.cpp" line="1683"/>
+        <source>The database of saved STICKERs could not be written.</source>
+        <comment>sticker.keys_write_failed cause</comment>
+        <translation>Do databáze uložených zařízení STICKER nelze zapisovat.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/error.cpp" line="1686"/>
+        <source>Run checks (Doctor) and try again.</source>
+        <comment>sticker.keys_write_failed suggestion</comment>
+        <translation>Spusťte kontroly (Doctor) a zkuste to znovu.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/error.cpp" line="1707"/>
+        <source>Check that the saved key of this STICKER is current and try again.</source>
+        <comment>crypto.auth_failed suggestion</comment>
+        <translation>Zkontrolujte, zda je uložený klíč tohoto zařízení STICKER aktuální, a zkuste to znovu.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/error.cpp" line="1735"/>
         <source>The device or its firmware does not support it in a support session.</source>
         <comment>remote.target_unsupported cause</comment>
         <translation>Zařízení nebo jeho firmware ji v relaci vzdálené podpory nepodporuje.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1735"/>
+        <location filename="../libs/core/src/error.cpp" line="1738"/>
         <source>Choose another operation or ask the customer to do it locally.</source>
         <comment>remote.target_unsupported suggestion</comment>
         <translation>Zvolte jinou operaci, nebo požádejte zákazníka, aby ji provedl lokálně.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1742"/>
+        <location filename="../libs/core/src/error.cpp" line="1745"/>
         <source>The customer&apos;s Monitor refused this command.</source>
         <comment>remote.command_refused message</comment>
         <translation>Monitor zákazníka tento příkaz odmítl.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1744"/>
+        <location filename="../libs/core/src/error.cpp" line="1747"/>
         <source>It would read or change the device&apos;s keys or identity, which is not possible in a support session.</source>
         <comment>remote.command_refused cause</comment>
         <translation>Četl by nebo měnil klíče či identitu zařízení, což v relaci vzdálené podpory není možné.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1748"/>
+        <location filename="../libs/core/src/error.cpp" line="1751"/>
         <source>Ask the customer to run it locally if it is really needed.</source>
         <comment>remote.command_refused suggestion</comment>
         <translation>Pokud je opravdu potřeba, požádejte zákazníka, aby jej spustil lokálně.</translation>
@@ -8107,7 +8107,7 @@
     <message>
         <location filename="../libs/device/src/session_worker.cpp" line="372"/>
         <location filename="../libs/device/src/session_worker.cpp" line="1777"/>
-        <location filename="../libs/diag/src/environment.cpp" line="384"/>
+        <location filename="../libs/diag/src/environment.cpp" line="397"/>
         <source>The J-Link firmware is newer than the J-Link library.</source>
         <translation>Firmware J-Linku je novější než knihovna J-Link.</translation>
     </message>
@@ -8870,162 +8870,172 @@
     <message>
         <location filename="../libs/device/src/session_worker.cpp" line="1718"/>
         <location filename="../libs/diag/src/check.cpp" line="236"/>
-        <location filename="../libs/diag/src/environment.cpp" line="290"/>
+        <location filename="../libs/diag/src/environment.cpp" line="303"/>
         <source>The check &quot;%1&quot; did not finish in time.</source>
         <translation>Kontrola „%1“ nebyla dokončena včas.</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="72"/>
+        <location filename="../libs/diag/src/environment.cpp" line="76"/>
         <source>J-Link Software</source>
         <translation>J-Link Software</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="73"/>
+        <location filename="../libs/diag/src/environment.cpp" line="77"/>
         <source>nRF Util</source>
         <translation>nRF Util</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="74"/>
+        <location filename="../libs/diag/src/environment.cpp" line="78"/>
         <source>USB access to J-Link</source>
         <translation>Přístup k J-Linku přes USB</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="75"/>
+        <location filename="../libs/diag/src/environment.cpp" line="79"/>
         <source>J-Link USB driver</source>
         <translation>Ovladač USB pro J-Link</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="76"/>
+        <location filename="../libs/diag/src/environment.cpp" line="80"/>
         <source>Other programs using J-Link</source>
         <translation>Jiné programy používající J-Link</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="77"/>
+        <location filename="../libs/diag/src/environment.cpp" line="81"/>
         <source>J-Link probes</source>
         <translation>J-Linky</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="78"/>
+        <location filename="../libs/diag/src/environment.cpp" line="82"/>
         <source>Bluetooth</source>
         <translation>Bluetooth</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="82"/>
+        <location filename="../libs/diag/src/environment.cpp" line="86"/>
         <source>J-Link firmware</source>
         <translation>Firmware J-Linku</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="84"/>
+        <location filename="../libs/diag/src/environment.cpp" line="88"/>
         <source>Smart-card service (NFC)</source>
         <translation>Služba čipových karet (NFC)</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="85"/>
+        <location filename="../libs/diag/src/environment.cpp" line="89"/>
         <source>NFC reader access</source>
         <translation>Přístup ke čtečce NFC</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="86"/>
+        <location filename="../libs/diag/src/environment.cpp" line="90"/>
         <source>Encryption library</source>
         <translation>Šifrovací knihovna</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="87"/>
+        <location filename="../libs/diag/src/environment.cpp" line="91"/>
         <source>Settings and log folders</source>
         <translation>Složky nastavení a protokolů</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="159"/>
+        <location filename="../libs/diag/src/environment.cpp" line="172"/>
         <source>%1 — needed only for LTE modem firmware</source>
         <translation>%1 — potřeba jen pro firmware LTE modemu</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="168"/>
+        <location filename="../libs/diag/src/environment.cpp" line="181"/>
         <source>Not found — needed only for LTE modem firmware</source>
         <translation>Nenalezeno — potřeba jen pro firmware LTE modemu</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="182"/>
+        <location filename="../libs/diag/src/environment.cpp" line="195"/>
         <source>%1, device %2</source>
         <translation>%1, device %2</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="214"/>
+        <location filename="../libs/diag/src/environment.cpp" line="227"/>
         <source>Driver missing</source>
         <translation>Ovladač chybí</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="216"/>
+        <location filename="../libs/diag/src/environment.cpp" line="229"/>
         <source>Driver ready</source>
         <translation>Ovladač připraven</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="257"/>
+        <location filename="../libs/diag/src/environment.cpp" line="270"/>
         <source>Not needed on this system</source>
         <translation>V tomto systému není potřeba</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="198"/>
-        <location filename="../libs/diag/src/environment.cpp" line="226"/>
-        <location filename="../libs/diag/src/environment.cpp" line="286"/>
+        <location filename="../libs/diag/src/environment.cpp" line="211"/>
+        <location filename="../libs/diag/src/environment.cpp" line="239"/>
+        <location filename="../libs/diag/src/environment.cpp" line="299"/>
         <source>Could not be checked</source>
         <translation>Nelze zkontrolovat</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="202"/>
-        <location filename="../libs/diag/src/environment.cpp" line="230"/>
-        <location filename="../libs/diag/src/environment.cpp" line="469"/>
+        <location filename="../libs/diag/src/environment.cpp" line="93"/>
+        <source>Saved STICKERs</source>
+        <translation>Uložená zařízení STICKER</translation>
+    </message>
+    <message>
+        <location filename="../libs/diag/src/environment.cpp" line="94"/>
+        <source>STICKER key protection</source>
+        <translation>Ochrana klíčů STICKER</translation>
+    </message>
+    <message>
+        <location filename="../libs/diag/src/environment.cpp" line="215"/>
+        <location filename="../libs/diag/src/environment.cpp" line="243"/>
+        <location filename="../libs/diag/src/environment.cpp" line="482"/>
         <source>No J-Link connected</source>
         <translation>Žádný J-Link není připojen</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="240"/>
+        <location filename="../libs/diag/src/environment.cpp" line="253"/>
         <source>Accessible to every account</source>
         <translation>Přístupné všem účtům</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="243"/>
+        <location filename="../libs/diag/src/environment.cpp" line="256"/>
         <source>Access granted</source>
         <translation>Přístup povolen</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="293"/>
+        <location filename="../libs/diag/src/environment.cpp" line="306"/>
         <source>Incomplete</source>
         <translation>Neúplné</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="297"/>
-        <location filename="../libs/diag/src/environment.cpp" line="339"/>
+        <location filename="../libs/diag/src/environment.cpp" line="310"/>
+        <location filename="../libs/diag/src/environment.cpp" line="352"/>
         <source>None found</source>
         <translation>Nic nenalezeno</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="302"/>
+        <location filename="../libs/diag/src/environment.cpp" line="315"/>
         <source>%1 (PID %2) is running</source>
         <translation>%1 (PID %2) je spuštěn</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="311"/>
+        <location filename="../libs/diag/src/environment.cpp" line="324"/>
         <source>%1 (PID %2) is running and may be using the J-Link.</source>
         <translation>%1 (PID %2) je spuštěn a může používat J-Link.</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="314"/>
+        <location filename="../libs/diag/src/environment.cpp" line="327"/>
         <source>Close %1 and try again.</source>
         <translation>Zavřete %1 a zkuste to znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="442"/>
+        <location filename="../libs/diag/src/environment.cpp" line="455"/>
         <source>Could not be verified</source>
         <translation>Nelze ověřit</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="563"/>
+        <location filename="../libs/diag/src/environment.cpp" line="576"/>
         <source>Running, no reader connected</source>
         <translation>Běží, žádná čtečka není připojena</translation>
     </message>
     <message numerus="yes">
-        <location filename="../libs/diag/src/environment.cpp" line="570"/>
+        <location filename="../libs/diag/src/environment.cpp" line="583"/>
         <source>%n reader(s): %1</source>
         <translation>
             <numerusform>%n čtečka: %1</numerusform>
@@ -9034,39 +9044,89 @@
         </translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="596"/>
+        <location filename="../libs/diag/src/environment.cpp" line="609"/>
         <source>No USB smart-card reader found</source>
         <translation>Nebyla nalezena žádná čtečka čipových karet USB</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="603"/>
+        <location filename="../libs/diag/src/environment.cpp" line="616"/>
         <source>A USB smart-card reader is connected, but the smart-card service does not see it (usually missing access rights or a missing libccid).</source>
         <translation>Čtečka čipových karet USB je připojena, ale služba čipových karet ji nevidí (obvykle chybí přístupová práva nebo libccid).</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="608"/>
+        <location filename="../libs/diag/src/environment.cpp" line="621"/>
         <source>Install pcscd and libccid, then unplug the reader and plug it in again.</source>
         <translation>Nainstalujte pcscd a libccid a potom čtečku odpojte a znovu připojte.</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="615"/>
+        <location filename="../libs/diag/src/environment.cpp" line="628"/>
         <source>The readers are accessible</source>
         <translation>Čtečky jsou přístupné</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="620"/>
+        <location filename="../libs/diag/src/environment.cpp" line="633"/>
         <source>Linux only</source>
         <translation>Jen Linux</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="653"/>
+        <location filename="../libs/diag/src/environment.cpp" line="666"/>
         <source>Permission will be asked on first use</source>
         <translation>Oprávnění bude vyžádáno při prvním použití</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="661"/>
+        <location filename="../libs/diag/src/environment.cpp" line="674"/>
         <source>Adapter ready</source>
         <translation>Adaptér připraven</translation>
+    </message>
+    <message>
+        <location filename="../libs/diag/src/environment.cpp" line="712"/>
+        <source>Not used in this program run</source>
+        <translation>V tomto běhu programu se nepoužívá</translation>
+    </message>
+    <message>
+        <location filename="../libs/diag/src/environment.cpp" line="720"/>
+        <source>Not created yet (no STICKER saved)</source>
+        <translation>Zatím nevytvořena (žádný STICKER není uložen)</translation>
+    </message>
+    <message>
+        <location filename="../libs/diag/src/environment.cpp" line="742"/>
+        <source>Writable, schema %1. STICKERs saved: %2, with a key: %3</source>
+        <translation>Zapisovatelná, schéma %1. Uložená zařízení STICKER: %2, s klíčem: %3</translation>
+    </message>
+    <message>
+        <location filename="../libs/diag/src/environment.cpp" line="753"/>
+        <source>System keychain</source>
+        <translation>Systémová klíčenka</translation>
+    </message>
+    <message>
+        <location filename="../libs/diag/src/environment.cpp" line="755"/>
+        <source>Key file in Monitor&apos;s data folder — less protected</source>
+        <translation>Soubor s klíčem ve složce dat Monitoru — slabší ochrana</translation>
+    </message>
+    <message>
+        <location filename="../libs/diag/src/environment.cpp" line="760"/>
+        <source>No key saved yet</source>
+        <translation>Zatím není uložen žádný klíč</translation>
+    </message>
+    <message>
+        <location filename="../libs/diag/src/environment.cpp" line="770"/>
+        <source>%1. The keys were never exported: export the saved STICKERs with keys (Saved STICKERs → Export…) as a backup.</source>
+        <translation>%1. Klíče ještě nebyly exportovány: jako zálohu exportujte uložená zařízení STICKER s klíči (Uložená zařízení STICKER → Exportovat…).</translation>
+    </message>
+    <message>
+        <location filename="../libs/diag/src/environment.cpp" line="776"/>
+        <source>%1. Keys added or changed since the last export with keys: %2. Export the saved STICKERs with keys as a backup.</source>
+        <translation>%1. Klíče přidané nebo změněné od posledního exportu s klíči: %2. Jako zálohu exportujte uložená zařízení STICKER s klíči.</translation>
+    </message>
+    <message>
+        <location filename="../libs/diag/src/environment.cpp" line="788"/>
+        <source>No database of saved STICKERs yet</source>
+        <translation>Databáze uložených zařízení STICKER zatím neexistuje</translation>
+    </message>
+    <message>
+        <location filename="../libs/diag/src/environment.cpp" line="792"/>
+        <source>The database of saved STICKERs cannot be used</source>
+        <translation>Databázi uložených zařízení STICKER nelze použít</translation>
     </message>
     <message>
         <location filename="../libs/diag/src/check.cpp" line="191"/>
@@ -9076,38 +9136,38 @@
     </message>
     <message>
         <location filename="../libs/diag/src/check.cpp" line="204"/>
-        <location filename="../libs/diag/src/environment.cpp" line="328"/>
-        <location filename="../libs/diag/src/environment.cpp" line="457"/>
+        <location filename="../libs/diag/src/environment.cpp" line="341"/>
+        <location filename="../libs/diag/src/environment.cpp" line="470"/>
         <source>Skipped: an earlier check did not pass</source>
         <translation>Přeskočeno: předchozí kontrola neprošla</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="354"/>
+        <location filename="../libs/diag/src/environment.cpp" line="367"/>
         <source>%1 found: %2</source>
         <translation>Nalezeno %1: %2</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="428"/>
+        <location filename="../libs/diag/src/environment.cpp" line="441"/>
         <source>Could not be checked: %1</source>
         <translation>Nelze zkontrolovat: %1</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="434"/>
+        <location filename="../libs/diag/src/environment.cpp" line="447"/>
         <source>Not checked: the J-Link is in use</source>
         <translation>Nezkontrolováno: J-Link se používá</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="445"/>
+        <location filename="../libs/diag/src/environment.cpp" line="458"/>
         <source>Current (a J-Link in use was not checked)</source>
         <translation>Aktuální (používaný J-Link nebyl zkontrolován)</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="449"/>
+        <location filename="../libs/diag/src/environment.cpp" line="462"/>
         <source>Current</source>
         <translation>Aktuální</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="544"/>
+        <location filename="../libs/diag/src/environment.cpp" line="557"/>
         <source>Writable</source>
         <translation>Zapisovatelné</translation>
     </message>
@@ -11293,7 +11353,7 @@
         <translation>Zdrojový kód Qt</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/licenses_model.cpp" line="44"/>
+        <location filename="../app/gui/src/viewmodels/licenses_model.cpp" line="48"/>
         <source>Third-party notices</source>
         <translation>Licence třetích stran</translation>
     </message>
@@ -14118,22 +14178,22 @@ Sdílení skončí po 30 minutách bez aktivity nebo po 8 hodinách.</translatio
         <translation>Poslední export s klíči: %1 — od té doby přidané nebo změněné klíče: %2</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="320"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="310"/>
         <source>The saved keys are now protected by the system keychain.</source>
         <translation>Uložené klíče nyní chrání systémová klíčenka.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="586"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="576"/>
         <source>Your STICKER key file %1 was imported into Monitor&apos;s database of saved STICKERs. STICKERs imported: %2. The file was not changed.</source>
         <translation>Váš soubor s klíči STICKER %1 byl importován do databáze uložených zařízení STICKER v Monitoru. Importovaná zařízení STICKER: %2. Soubor nebyl změněn.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="592"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="582"/>
         <source>Your STICKER key file %1 was not imported: Monitor&apos;s database of saved STICKERs already has STICKERs. The file was not changed.</source>
         <translation>Váš soubor s klíči STICKER %1 nebyl importován: databáze uložených zařízení STICKER v Monitoru už zařízení obsahuje. Soubor nebyl změněn.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="597"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="587"/>
         <source>Your STICKER key file %1 could not be read, so it was not imported into Monitor&apos;s database of saved STICKERs.</source>
         <translation>Váš soubor s klíči STICKER %1 nelze přečíst, proto nebyl importován do databáze uložených zařízení STICKER v Monitoru.</translation>
     </message>
@@ -16601,32 +16661,32 @@ Sdílení skončí po 30 minutách bez aktivity nebo po 8 hodinách.</translatio
         <translation>Uložené klíče zařízení STICKER nejsou chráněny souborem s klíčem.</translation>
     </message>
     <message>
-        <location filename="../libs/stickerdb/src/worker.cpp" line="956"/>
+        <location filename="../libs/stickerdb/src/worker.cpp" line="969"/>
         <source>STICKER %1 is saved already.</source>
         <translation>STICKER %1 už je uložen.</translation>
     </message>
     <message>
-        <location filename="../libs/stickerdb/src/worker.cpp" line="1380"/>
+        <location filename="../libs/stickerdb/src/worker.cpp" line="1393"/>
         <source>An all-zero secret key is the unset default and cannot be saved.</source>
         <translation>Tajný klíč ze samých nul je nenastavená výchozí hodnota a nelze ho uložit.</translation>
     </message>
     <message>
-        <location filename="../libs/stickerdb/src/worker.cpp" line="1438"/>
+        <location filename="../libs/stickerdb/src/worker.cpp" line="1451"/>
         <source>The new key could not be saved, so nothing was sent to the STICKER.</source>
         <translation>Nový klíč nelze uložit, proto do zařízení STICKER nebylo nic odesláno.</translation>
     </message>
     <message>
-        <location filename="../libs/stickerdb/src/worker.cpp" line="1441"/>
+        <location filename="../libs/stickerdb/src/worker.cpp" line="1454"/>
         <source>The database of saved STICKERs could not be written.</source>
         <translation>Do databáze uložených zařízení STICKER nelze zapisovat.</translation>
     </message>
     <message>
-        <location filename="../libs/stickerdb/src/worker.cpp" line="1444"/>
+        <location filename="../libs/stickerdb/src/worker.cpp" line="1457"/>
         <source>Run checks (Doctor) and try again.</source>
         <translation>Spusťte kontroly (Doctor) a zkuste to znovu.</translation>
     </message>
     <message>
-        <location filename="../libs/stickerdb/src/worker.cpp" line="1469"/>
+        <location filename="../libs/stickerdb/src/worker.cpp" line="1482"/>
         <source>A key change of STICKER %1 is not finished: its previous secret key is still saved. Read the device first.</source>
         <translation>Změna klíče zařízení STICKER %1 není dokončena: jeho předchozí tajný klíč je stále uložen. Nejdříve zařízení načtěte.</translation>
     </message>

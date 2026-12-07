@@ -11,6 +11,15 @@
 //   probe-firmware  firmware of the free probes and of this process's own     Warning when
 //                   (plan 0060 B5); Skipped "Could not be verified" if Unknown outdated
 //   app-dirs        settings and log folders writable                          Failed when not
+//   bluetooth       the Bluetooth adapter (ADR-0088)                           Warning
+//   pcsc-service    the smart-card service and its readers (plan 0041)         Warning
+//   nfc-reader-access  Linux: USB smart-card readers the service sees          Warning
+//   crypto-library  OpenSSL 3 libcrypto (plan 0041, ADR-0342)                  Warning
+//   sticker-database      the database of saved STICKERs opens, its schema,   Warning when not;
+//                         writable (plan 0068 E2, ADR-0463)                    never created
+//   sticker-key-protection  where the master key is kept (keychain / key file Warning when the
+//                         "less protected"), reachable; the D12 export        keys cannot be
+//                         reminder in the result text (ADR-0464, ADR-0467)    unlocked
 // `probes` and `probe-firmware` need `jlink-software` (Skipped otherwise). The library copy loaded
 // by `jlink-software` (ADR-0030, own instance directory) is kept for `probes` and unloaded after
 // `probe-firmware` (or when the checks are destroyed).
@@ -19,6 +28,12 @@
 // `bluetooth` asks the BLE thread of EnvironmentContext::ble (or of a short-lived BleHost) for the
 // adapter state (IBleApi::adapter(): it never scans, so no macOS permission prompt) and waits for
 // the reply; it never touches QtBluetooth itself (plan 0011 E1).
+//
+// The two STICKER database checks use the process's own StickerDatabaseHost
+// (EnvironmentContext::stickers; one database per process, ADR-0463) and wait for its replies with
+// the check's timeout. They never create a database: when its file does not exist yet they report
+// "Not created yet" without opening it. Their results contain counts and the kind of protection
+// only - never a key, serial number, name or tag (the results go into the diagnostic report).
 
 #include "hwio/core/usb_probe_scanner.h"
 #include "hwio/diag/check.h"
@@ -27,6 +42,7 @@
 #include "hwio/hw/jlink/library_locator.h"
 #include "hwio/hw/jlink/types.h"
 #include "hwio/hw/nrfutil/nrfutil.h"
+#include "hwio/stickerdb/sticker_database_host.h"
 
 #include <QJsonArray>
 #include <QJsonObject>
@@ -108,6 +124,10 @@ struct EnvironmentContext {
     // on the checks' thread, so it must not touch owner-thread objects (the GUI passes a copy
     // taken on its thread). Empty = not asked (the CLI: another process).
     std::function<std::optional<jlink::FirmwareStatus>(std::uint32_t)> ownSessionFirmware;
+    // Plan 0068 E2: the database of saved STICKERs of this process (the GUI's
+    // StickerDatabaseService, the CLI's StickerStore) for `sticker-database` and
+    // `sticker-key-protection`; the host is thread-safe. nullptr: both checks are Skipped.
+    std::shared_ptr<stickerdb::StickerDatabaseHost> stickers;
 };
 
 // The context of this user: the given CLI overrides, the environment, the settings, the default

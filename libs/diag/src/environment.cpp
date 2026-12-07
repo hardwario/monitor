@@ -26,6 +26,9 @@
 #include "hwio/hw/nrfutil/nrfutil.h"
 #include "hwio/hw/pcsc/reader_monitor.h"
 #include "hwio/hw/pcsc/types.h"
+#include "hwio/stickerdb/sticker_database.h"
+#include "hwio/stickerdb/sticker_database_host.h"
+#include "hwio/stickerdb/types.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -52,6 +55,7 @@
 #include <filesystem>
 #include <format>
 #include <functional>
+#include <future>
 #include <memory>
 #include <optional>
 #include <stop_token>
@@ -85,6 +89,11 @@ const char* const pcscTitle = QT_TRANSLATE_NOOP("hwio::diag", "Smart-card servic
 const char* const nfcAccessTitle = QT_TRANSLATE_NOOP("hwio::diag", "NFC reader access");
 const char* const cryptoTitle = QT_TRANSLATE_NOOP("hwio::diag", "Encryption library");
 const char* const dirsTitle = QT_TRANSLATE_NOOP("hwio::diag", "Settings and log folders");
+// Plan 0068 E2 (ADR-0463, ADR-0464): the database of saved STICKERs.
+const char* const stickerDbTitle = QT_TRANSLATE_NOOP("hwio::diag", "Saved STICKERs");
+const char* const stickerKeysTitle = QT_TRANSLATE_NOOP("hwio::diag", "STICKER key protection");
+// How often a STICKER check looks at the database's reply (and at its stop token).
+constexpr milliseconds stickerPollInterval{20};
 
 // State shared by the checks of one environmentChecks() list (one thread at a time).
 struct SharedState {
@@ -96,6 +105,10 @@ struct SharedState {
     std::optional<Result<std::vector<UsbProbeDevice>>> usbScan;
     std::optional<Error> usbAccessDenied;
     std::size_t pcscReaders = 0; // plan 0041: readers the smart-card service lists
+    // Plan 0068 E2: `sticker-database` found no database file (nothing to protect yet), or one
+    // that cannot be used (its warning says why; `sticker-key-protection` is Skipped).
+    bool stickerDatabaseMissing = false;
+    bool stickerDatabaseUnusable = false;
 };
 
 std::shared_ptr<IUsbProbeScanner> usbScannerOf(const EnvironmentContext& context) {
@@ -669,6 +682,143 @@ CheckResult checkBluetooth(const Check& check, const EnvironmentContext& context
     return okResult(check, result.toStdString());
 }
 
+// ---- sticker-database, sticker-key-protection (plan 0068 E2) ---------------------------------
+
+// The host's reply, or nullopt when the check's token was stopped first (timeout or the run's
+// stop request; the reply is dropped, the host finishes the request anyway).
+template <class T>
+std::optional<T> waitForReply(std::future<T> future, const std::stop_token& stop) {
+    while (future.wait_for(stickerPollInterval) != std::future_status::ready) {
+        if (stop.stop_requested()) {
+            return std::nullopt;
+        }
+    }
+    return stickerdb::takeResult(std::move(future));
+}
+
+CheckResult stickerTimeout(const Check& check) {
+    return problemResult(
+        check, CheckStatus::Warning,
+        makeError(ErrorCode::DiagCheckTimeout, "the database of saved STICKERs did not answer"));
+}
+
+// A database that cannot be used is a Warning, never Failed: STICKER support is optional
+// (as the NFC checks). Never creates a database (environment.h).
+CheckResult checkStickerDatabase(const Check& check, const EnvironmentContext& context,
+                                 SharedState& state, const std::stop_token& stop) {
+    if (!context.stickers || context.stickers->directory().empty()) {
+        return skippedResult(
+            check, QCoreApplication::translate("hwio::diag", "Not used in this program run")
+                       .toStdString());
+    }
+    std::error_code ec;
+    const fs::path file = stickerdb::StickerDatabase::databaseFile(context.stickers->directory());
+    if (!fs::exists(file, ec)) {
+        state.stickerDatabaseMissing = true;
+        return okResult(
+            check, QCoreApplication::translate("hwio::diag", "Not created yet (no STICKER saved)")
+                       .toStdString());
+    }
+    auto reply = waitForReply(
+        context.stickers->run<stickerdb::DatabaseInfo>(
+            [](stickerdb::StickerDatabase& db) -> Result<stickerdb::DatabaseInfo> {
+                if (Status writable = stickerdb::takeResult(db.checkWritable()); !writable) {
+                    return std::unexpected(std::move(writable).error());
+                }
+                return stickerdb::takeResult(db.info());
+            }),
+        stop);
+    if (!reply || !*reply) {
+        state.stickerDatabaseUnusable = true;
+    }
+    if (!reply) {
+        return stickerTimeout(check);
+    }
+    if (!*reply) {
+        return problemResult(check, CheckStatus::Warning, std::move(*reply).error());
+    }
+    const stickerdb::DatabaseInfo& info = **reply;
+    return okResult(check,
+                    QCoreApplication::translate(
+                        "hwio::diag", "Writable, schema %1. STICKERs saved: %2, with a key: %3")
+                        .arg(info.schemaVersion)
+                        .arg(static_cast<qulonglong>(info.stickers))
+                        .arg(static_cast<qulonglong>(info.withKey))
+                        .toStdString());
+}
+
+QString keyProtectionText(stickerdb::KeySource source) {
+    switch (source) {
+    case stickerdb::KeySource::Keychain:
+        return QCoreApplication::translate("hwio::diag", "System keychain");
+    case stickerdb::KeySource::File:
+        return QCoreApplication::translate("hwio::diag",
+                                           "Key file in Monitor's data folder — less protected");
+    case stickerdb::KeySource::None:
+        break;
+    }
+    return QCoreApplication::translate("hwio::diag", "No key saved yet");
+}
+
+// D12 (ADR-0467): the reminder to export the keys is part of the result text, not a warning (no
+// error id of its own; Settings → STICKER shows the same reminder).
+QString withExportReminder(QString text, const stickerdb::DatabaseInfo& info) {
+    if (!stickerdb::exportReminderDue(info)) {
+        return text;
+    }
+    if (!info.lastExportWithKeys) {
+        return QCoreApplication::translate(
+                   "hwio::diag",
+                   "%1. The keys were never exported: export the saved STICKERs with keys "
+                   "(Saved STICKERs → Export…) as a backup.")
+            .arg(text);
+    }
+    return QCoreApplication::translate(
+               "hwio::diag", "%1. Keys added or changed since the last export with keys: %2. "
+                             "Export the saved STICKERs with keys as a backup.")
+        .arg(text)
+        .arg(static_cast<qulonglong>(info.keysChangedSinceExport));
+}
+
+// Where the master key is kept and whether it can be read now (a keychain prompt may show).
+CheckResult checkStickerKeys(const Check& check, const EnvironmentContext& context,
+                             const SharedState& state, const std::stop_token& stop) {
+    if (!context.stickers || state.stickerDatabaseMissing) {
+        return skippedResult(
+            check, QCoreApplication::translate("hwio::diag", "No database of saved STICKERs yet")
+                       .toStdString());
+    }
+    if (state.stickerDatabaseUnusable) {
+        return skippedResult(
+            check, QCoreApplication::translate("hwio::diag",
+                                               "The database of saved STICKERs cannot be used")
+                       .toStdString());
+    }
+    auto reply = waitForReply(
+        context.stickers->run<stickerdb::DatabaseInfo>(
+            [](stickerdb::StickerDatabase& db) -> Result<stickerdb::DatabaseInfo> {
+                auto info = stickerdb::takeResult(db.info());
+                if (!info || info->keySource == stickerdb::KeySource::None ||
+                    info->keyAccess == stickerdb::KeyAccess::Unlocked) {
+                    return info;
+                }
+                if (Status unlocked = stickerdb::takeResult(db.unlockKeys()); !unlocked) {
+                    return std::unexpected(std::move(unlocked).error());
+                }
+                return stickerdb::takeResult(db.info());
+            }),
+        stop);
+    if (!reply) {
+        return stickerTimeout(check);
+    }
+    if (!*reply) {
+        return problemResult(check, CheckStatus::Warning, std::move(*reply).error());
+    }
+    const stickerdb::DatabaseInfo& info = **reply;
+    return okResult(check,
+                    withExportReminder(keyProtectionText(info.keySource), info).toStdString());
+}
+
 } // namespace
 
 QJsonObject toJson(const EnvironmentFacts& facts) {
@@ -719,9 +869,19 @@ EnvironmentContext defaultEnvironment(std::optional<fs::path> jlinkOption,
 }
 
 std::vector<std::string> environmentCheckIds() {
-    return {"jlink-software", "nrfutil",           "usb-access",    "probe-holders",
-            "probes",         "probe-firmware",    "app-dirs",      "bluetooth",
-            "pcsc-service",   "nfc-reader-access", "crypto-library"};
+    return {"jlink-software",
+            "nrfutil",
+            "usb-access",
+            "probe-holders",
+            "probes",
+            "probe-firmware",
+            "app-dirs",
+            "bluetooth",
+            "pcsc-service",
+            "nfc-reader-access",
+            "crypto-library",
+            "sticker-database",
+            "sticker-key-protection"};
 }
 
 std::vector<Check> environmentChecks(const EnvironmentContext& context) {
@@ -819,6 +979,24 @@ std::vector<Check> environmentChecks(const EnvironmentContext& context) {
                            .run = {}});
     checks.back().run = [check = checks.back()](const std::stop_token&) {
         return checkCrypto(check);
+    };
+    // Plan 0068 E2 (ADR-0463, ADR-0464, ADR-0467): the database of saved STICKERs.
+    checks.push_back(Check{.id = "sticker-database",
+                           .titleSourceText = stickerDbTitle,
+                           .timeout = milliseconds(10000),
+                           .dependsOn = {},
+                           .run = {}});
+    checks.back().run = [check = checks.back(), ctx, state](const std::stop_token& stop) {
+        return checkStickerDatabase(check, *ctx, *state, stop);
+    };
+    // The keychain may show a system prompt: the longest timeout a check may have.
+    checks.push_back(Check{.id = "sticker-key-protection",
+                           .titleSourceText = stickerKeysTitle,
+                           .timeout = maxCheckTimeout,
+                           .dependsOn = {"sticker-database"},
+                           .run = {}});
+    checks.back().run = [check = checks.back(), ctx, state](const std::stop_token& stop) {
+        return checkStickerKeys(check, *ctx, *state, stop);
     };
     return checks;
 }

@@ -1624,8 +1624,10 @@ constexpr std::array defaultTexts{
         .code = ErrorCode::StickerUnknownDevice,
         .message = QT_TRANSLATE_NOOP3("hwio::core", "There is no key for this STICKER.",
                                       "sticker.unknown_device message"),
-        .cause = QT_TRANSLATE_NOOP3("hwio::core", "Its serial number is not in the key file.",
-                                    "sticker.unknown_device cause"),
+        .cause = QT_TRANSLATE_NOOP3(
+            "hwio::core",
+            "It is not among the saved STICKERs, or it was saved without its secret key.",
+            "sticker.unknown_device cause"),
         .suggestion = QT_TRANSLATE_NOOP3(
             "hwio::core", "Add the key of this STICKER in Saved STICKERs, or import it.",
             "sticker.unknown_device suggestion"),
@@ -1637,8 +1639,9 @@ constexpr std::array defaultTexts{
         .cause = QT_TRANSLATE_NOOP3("hwio::core",
                                     "Wrong secret key or vendor token, or an old message counter.",
                                     "sticker.rejected cause"),
-        .suggestion = QT_TRANSLATE_NOOP3("hwio::core", "Check that the key file is current.",
-                                         "sticker.rejected suggestion"),
+        .suggestion = QT_TRANSLATE_NOOP3(
+            "hwio::core", "Check that the saved key of this STICKER is current (Saved STICKERs).",
+            "sticker.rejected suggestion"),
     },
     DefaultTexts{
         .code = ErrorCode::StickerNoReply,
@@ -1674,13 +1677,13 @@ constexpr std::array defaultTexts{
     },
     DefaultTexts{
         .code = ErrorCode::StickerKeysWriteFailed,
-        .message =
-            QT_TRANSLATE_NOOP3("hwio::core", "The new key could not be saved to the key file.",
-                               "sticker.keys_write_failed message"),
-        .cause = QT_TRANSLATE_NOOP3("hwio::core",
-                                    "The file could not be written. The command was not sent.",
-                                    "sticker.keys_write_failed cause"),
-        .suggestion = QT_TRANSLATE_NOOP3("hwio::core", "Make the file writable and try again.",
+        .message = QT_TRANSLATE_NOOP3(
+            "hwio::core", "The new key could not be saved, so nothing was sent to the STICKER.",
+            "sticker.keys_write_failed message"),
+        .cause =
+            QT_TRANSLATE_NOOP3("hwio::core", "The database of saved STICKERs could not be written.",
+                               "sticker.keys_write_failed cause"),
+        .suggestion = QT_TRANSLATE_NOOP3("hwio::core", "Run checks (Doctor) and try again.",
                                          "sticker.keys_write_failed suggestion"),
     },
     DefaultTexts{
@@ -1701,9 +1704,9 @@ constexpr std::array defaultTexts{
         .cause =
             QT_TRANSLATE_NOOP3("hwio::core", "The data was damaged or encrypted with another key.",
                                "crypto.auth_failed cause"),
-        .suggestion =
-            QT_TRANSLATE_NOOP3("hwio::core", "Check that the key file is current and try again.",
-                               "crypto.auth_failed suggestion"),
+        .suggestion = QT_TRANSLATE_NOOP3(
+            "hwio::core", "Check that the saved key of this STICKER is current and try again.",
+            "crypto.auth_failed suggestion"),
     },
     // Plan 0051 (ADR-0383): nRF Util reports LOW_VOLTAGE ("Failed to configure Coresight:
     // LOW_VOLTAGE").

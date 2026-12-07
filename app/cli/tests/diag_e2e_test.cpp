@@ -115,7 +115,7 @@ TEST_F(DiagCli, DoctorJson) {
     ASSERT_EQ(all.size(), 1U);
     EXPECT_TRUE(all[0].value(QStringLiteral("ok")).toBool());
     const QJsonArray list = checks(all[0]);
-    ASSERT_EQ(list.size(), 11);
+    ASSERT_EQ(list.size(), 13);
     EXPECT_EQ(statusOf(list, QStringLiteral("jlink-software")), QStringLiteral("ok"));
     EXPECT_EQ(statusOf(list, QStringLiteral("nrfutil")), QStringLiteral("ok"));
     EXPECT_EQ(statusOf(list, QStringLiteral("probes")), QStringLiteral("ok"));
@@ -125,6 +125,69 @@ TEST_F(DiagCli, DoctorJson) {
         EXPECT_TRUE(first.contains(QString::fromLatin1(key))) << key;
     }
     EXPECT_TRUE(first.value(QStringLiteral("error")).isNull());
+}
+
+QJsonObject checkOf(const QJsonArray& list, const QString& id) {
+    for (const auto& value : list) {
+        if (value.toObject().value(QStringLiteral("id")).toString() == id) {
+            return value.toObject();
+        }
+    }
+    return {};
+}
+
+// Plan 0068 E2: the checks of the database of saved STICKERs (the private test database of
+// cli_process.h). `doctor` never creates the database; with one it names the protection of the
+// keys and the export reminder, and nothing that identifies a STICKER or its key.
+TEST_F(DiagCli, DoctorChecksTheSavedStickersWithoutCreatingThem) {
+#ifndef HWIO_TEST_OVERRIDES
+    GTEST_SKIP() << "needs HWIO_TEST_OVERRIDES (HWIO_STICKER_TEST_DB)";
+#else
+    const QString database = home() + QStringLiteral("/stickerdb/stickers.sqlite");
+    const RunResult empty = hwio({QStringLiteral("--json"), QStringLiteral("doctor")});
+    ASSERT_EQ(empty.exitCode, 0) << empty.out << empty.err;
+    const QJsonArray before = checks(envelopes(empty.out).at(0));
+    EXPECT_EQ(statusOf(before, QStringLiteral("sticker-database")), QStringLiteral("ok"));
+    EXPECT_EQ(checkOf(before, QStringLiteral("sticker-database")).value(QStringLiteral("result")),
+              QStringLiteral("Not created yet (no STICKER saved)"));
+    EXPECT_EQ(statusOf(before, QStringLiteral("sticker-key-protection")),
+              QStringLiteral("skipped"));
+    EXPECT_FALSE(QFile::exists(database));
+
+    constexpr const char* secretHex = "000102030405060708090a0b0c0d0e0f";
+    const QString keyFile = home() + QStringLiteral("/secret.key");
+    {
+        QFile file(keyFile);
+        ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+        file.write(secretHex);
+    }
+    const RunResult added =
+        hwio({QStringLiteral("sticker"), QStringLiteral("db"), QStringLiteral("add"),
+              QStringLiteral("2162190413"), QStringLiteral("--name"), QStringLiteral("Front door"),
+              QStringLiteral("--secret-key-file"), keyFile});
+    ASSERT_EQ(added.exitCode, 0) << added.out << added.err;
+    ASSERT_TRUE(QFile::exists(database));
+
+    const RunResult saved = hwio({QStringLiteral("--json"), QStringLiteral("doctor")});
+    ASSERT_EQ(saved.exitCode, 0) << saved.out << saved.err;
+    const QJsonArray after = checks(envelopes(saved.out).at(0));
+    EXPECT_EQ(checkOf(after, QStringLiteral("sticker-database")).value(QStringLiteral("result")),
+              QStringLiteral("Writable, schema 1. STICKERs saved: 1, with a key: 1"));
+    EXPECT_EQ(statusOf(after, QStringLiteral("sticker-key-protection")), QStringLiteral("ok"));
+    // The test database keeps its master key in a key file (cli_process.h).
+    EXPECT_TRUE(
+        checkOf(after, QStringLiteral("sticker-key-protection"))
+            .value(QStringLiteral("result"))
+            .toString()
+            .startsWith(QStringLiteral("Key file in Monitor's data folder — less protected. "
+                                       "The keys were never exported")));
+    const RunResult human = hwio({QStringLiteral("doctor")});
+    for (const std::string& text : {saved.out, saved.err, human.out, human.err}) {
+        EXPECT_EQ(text.find("2162190413"), std::string::npos) << text;
+        EXPECT_EQ(text.find("Front door"), std::string::npos) << text;
+        EXPECT_EQ(text.find(secretHex), std::string::npos) << text;
+    }
+#endif
 }
 
 // M5 (ADR-0088): the bluetooth check; a Bluetooth problem is a warning and keeps exit 0.
@@ -171,7 +234,7 @@ TEST_F(DiagCli, DoctorWithoutJLinkExitsWithTheDependencyCode) {
     EXPECT_EQ(all[0].value(QStringLiteral("error")).toObject().value(QStringLiteral("code")),
               QStringLiteral("dependency.jlink_not_found"));
     const QJsonArray list = checks(all[0]); // ADR-0070: the full list also on failure
-    ASSERT_EQ(list.size(), 11);
+    ASSERT_EQ(list.size(), 13);
     EXPECT_EQ(statusOf(list, QStringLiteral("probes")), QStringLiteral("skipped"));
 
     const RunResult human =

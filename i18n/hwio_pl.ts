@@ -7441,367 +7441,367 @@
         <translation>Brak klucza dla tego STICKER.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1627"/>
-        <source>Its serial number is not in the key file.</source>
-        <comment>sticker.unknown_device cause</comment>
-        <translation>Jego numeru seryjnego nie ma w pliku kluczy.</translation>
-    </message>
-    <message>
-        <location filename="../libs/core/src/error.cpp" line="1635"/>
+        <location filename="../libs/core/src/error.cpp" line="1637"/>
         <source>The STICKER rejected the command.</source>
         <comment>sticker.rejected message</comment>
         <translation>STICKER odrzucił polecenie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1637"/>
+        <location filename="../libs/core/src/error.cpp" line="1639"/>
         <source>Wrong secret key or vendor token, or an old message counter.</source>
         <comment>sticker.rejected cause</comment>
         <translation>Błędny klucz tajny lub token producenta albo nieaktualny licznik wiadomości.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1640"/>
-        <source>Check that the key file is current.</source>
-        <comment>sticker.rejected suggestion</comment>
-        <translation>Sprawdź, czy plik kluczy jest aktualny.</translation>
-    </message>
-    <message>
-        <location filename="../libs/core/src/error.cpp" line="1645"/>
+        <location filename="../libs/core/src/error.cpp" line="1648"/>
         <source>The STICKER did not answer.</source>
         <comment>sticker.no_reply message</comment>
         <translation>STICKER nie odpowiedział.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1647"/>
+        <location filename="../libs/core/src/error.cpp" line="1650"/>
         <source>The reply was lost, or the device ignored a message it could not authenticate.</source>
         <comment>sticker.no_reply cause</comment>
         <translation>Odpowiedź została utracona albo urządzenie zignorowało wiadomość, której nie mogło uwierzytelnić.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1651"/>
+        <location filename="../libs/core/src/error.cpp" line="1654"/>
         <source>Try again. If it repeats, check the key.</source>
         <comment>sticker.no_reply suggestion</comment>
         <translation>Spróbuj ponownie. Jeśli problem się powtarza, sprawdź klucz.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1656"/>
+        <location filename="../libs/core/src/error.cpp" line="1659"/>
         <source>The STICKER reported an error.</source>
         <comment>sticker.device_error message</comment>
         <translation>STICKER zgłosił błąd.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1658"/>
+        <location filename="../libs/core/src/error.cpp" line="1661"/>
         <source>The firmware could not carry out the command.</source>
         <comment>sticker.device_error cause</comment>
         <translation>Firmware nie mógł wykonać polecenia.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1660"/>
+        <location filename="../libs/core/src/error.cpp" line="1663"/>
         <source>Check the values you sent and the state of the device, then try again.</source>
         <comment>sticker.device_error suggestion</comment>
         <translation>Sprawdź wysłane wartości i stan urządzenia, a następnie spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1666"/>
+        <location filename="../libs/core/src/error.cpp" line="1669"/>
         <source>The key file could not be used.</source>
         <comment>sticker.keys_file_invalid message</comment>
         <translation>Nie można użyć pliku kluczy.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1668"/>
+        <location filename="../libs/core/src/error.cpp" line="1671"/>
         <source>The file is not a STICKER key file or a line in it is invalid.</source>
         <comment>sticker.keys_file_invalid cause</comment>
         <translation>Plik nie jest plikiem kluczy STICKER albo zawiera nieprawidłowy wiersz.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1671"/>
+        <location filename="../libs/core/src/error.cpp" line="1674"/>
         <source>Fix the file; the format is serial,name,secret_key,vendor_key,tags.</source>
         <comment>sticker.keys_file_invalid suggestion</comment>
         <translation>Popraw plik; format to serial,name,secret_key,vendor_key,tags.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1678"/>
-        <source>The new key could not be saved to the key file.</source>
-        <comment>sticker.keys_write_failed message</comment>
-        <translation>Nie udało się zapisać nowego klucza w pliku kluczy.</translation>
-    </message>
-    <message>
-        <location filename="../libs/core/src/error.cpp" line="1680"/>
-        <source>The file could not be written. The command was not sent.</source>
-        <comment>sticker.keys_write_failed cause</comment>
-        <translation>Nie można zapisać pliku. Polecenie nie zostało wysłane.</translation>
-    </message>
-    <message>
-        <location filename="../libs/core/src/error.cpp" line="1683"/>
-        <source>Make the file writable and try again.</source>
-        <comment>sticker.keys_write_failed suggestion</comment>
-        <translation>Zezwól na zapis do pliku i spróbuj ponownie.</translation>
-    </message>
-    <message>
-        <location filename="../libs/core/src/error.cpp" line="1689"/>
+        <location filename="../libs/core/src/error.cpp" line="1692"/>
         <source>It is not known whether the command was carried out.</source>
         <comment>sticker.outcome_unknown message</comment>
         <translation>Nie wiadomo, czy polecenie zostało wykonane.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1691"/>
+        <location filename="../libs/core/src/error.cpp" line="1694"/>
         <source>The device restarted or the reply was lost after a restarting command.</source>
         <comment>sticker.outcome_unknown cause</comment>
         <translation>Urządzenie uruchomiło się ponownie albo odpowiedź na polecenie z restartem została utracona.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1694"/>
+        <location filename="../libs/core/src/error.cpp" line="1697"/>
         <source>Read the device info to check.</source>
         <comment>sticker.outcome_unknown suggestion</comment>
         <translation>Odczytaj informacje o urządzeniu, aby to sprawdzić.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1699"/>
+        <location filename="../libs/core/src/error.cpp" line="1702"/>
         <source>The message could not be authenticated.</source>
         <comment>crypto.auth_failed message</comment>
         <translation>Nie udało się uwierzytelnić wiadomości.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1702"/>
+        <location filename="../libs/core/src/error.cpp" line="1705"/>
         <source>The data was damaged or encrypted with another key.</source>
         <comment>crypto.auth_failed cause</comment>
         <translation>Dane zostały uszkodzone lub zaszyfrowane innym kluczem.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1705"/>
-        <source>Check that the key file is current and try again.</source>
-        <comment>crypto.auth_failed suggestion</comment>
-        <translation>Sprawdź, czy plik kluczy jest aktualny, i spróbuj ponownie.</translation>
-    </message>
-    <message>
-        <location filename="../libs/core/src/error.cpp" line="1712"/>
+        <location filename="../libs/core/src/error.cpp" line="1715"/>
         <source>The LTE MCU reports too low supply voltage.</source>
         <comment>target.low_voltage message</comment>
         <translation>MCU LTE zgłasza zbyt niskie napięcie zasilania.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1714"/>
+        <location filename="../libs/core/src/error.cpp" line="1717"/>
         <source>The CHESTER is not powered enough (battery, power supply) or the J-Link cable does not connect the supply reference.</source>
         <comment>target.low_voltage cause</comment>
         <translation>CHESTER nie jest wystarczająco zasilany (bateria, zasilacz) lub kabel J-Link nie łączy napięcia odniesienia zasilania.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1718"/>
+        <location filename="../libs/core/src/error.cpp" line="1721"/>
         <source>Check the power supply or batteries of the CHESTER and the J-Link cable on the connector, then try again.</source>
         <comment>target.low_voltage suggestion</comment>
         <translation>Sprawdź zasilanie lub baterie CHESTER oraz kabel J-Link na złączu, a następnie spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1756"/>
+        <location filename="../libs/core/src/error.cpp" line="1759"/>
         <source>The customer&apos;s app did not pass the command to the device.</source>
         <comment>remote.command_not_delivered message</comment>
         <translation>Aplikacja klienta nie przekazała polecenia do urządzenia.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1759"/>
+        <location filename="../libs/core/src/error.cpp" line="1762"/>
         <source>You are not allowed in the session yet, too many commands were sent per second, or the session is busy.</source>
         <comment>remote.command_not_delivered cause</comment>
         <translation>Nie masz jeszcze zezwolenia w sesji, wysłano zbyt wiele poleceń na sekundę albo sesja jest zajęta.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1764"/>
+        <location filename="../libs/core/src/error.cpp" line="1767"/>
         <source>Wait a moment and try again.</source>
         <comment>remote.command_not_delivered suggestion</comment>
         <translation>Poczekaj chwilę i spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1771"/>
+        <location filename="../libs/core/src/error.cpp" line="1774"/>
         <source>The customer has not allowed you in the session yet.</source>
         <comment>remote.waiting_for_customer message</comment>
         <translation>Klient jeszcze nie zezwolił Ci na udział w sesji.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1773"/>
+        <location filename="../libs/core/src/error.cpp" line="1776"/>
         <source>The customer&apos;s HARDWARIO Monitor asks the customer before support can send commands.</source>
         <comment>remote.waiting_for_customer cause</comment>
         <translation>HARDWARIO Monitor klienta pyta klienta, zanim wsparcie może wysyłać polecenia.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1778"/>
+        <location filename="../libs/core/src/error.cpp" line="1781"/>
         <source>Ask the customer to allow you, then try again.</source>
         <comment>remote.waiting_for_customer suggestion</comment>
         <translation>Poproś klienta, aby Ci zezwolił, a następnie spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1783"/>
+        <location filename="../libs/core/src/error.cpp" line="1786"/>
         <source>Windows sees a J-Link, but the SEGGER USB driver is not working.</source>
         <comment>probe.driver_missing message</comment>
         <translation>Windows widzi J-Link, ale sterownik USB firmy SEGGER nie działa.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1787"/>
+        <location filename="../libs/core/src/error.cpp" line="1790"/>
         <source>The J-Link USB driver was not installed with the J-Link Software, or Windows reports a problem with it.</source>
         <comment>probe.driver_missing cause</comment>
         <translation>Sterownik USB J-Link nie został zainstalowany razem z J-Link Software lub Windows zgłasza z nim problem.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1791"/>
+        <location filename="../libs/core/src/error.cpp" line="1794"/>
         <source>Run the J-Link Software installer again with “Install USB Driver for J-Link” checked, then unplug the J-Link and plug it in again.</source>
         <comment>probe.driver_missing suggestion</comment>
         <translation>Uruchom ponownie instalator J-Link Software z zaznaczoną opcją „Install USB Driver for J-Link”, a następnie odłącz J-Link i podłącz go ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1802"/>
+        <location filename="../libs/core/src/error.cpp" line="1805"/>
         <source>The STICKER firmware does not answer.</source>
         <comment>sticker.firmware_not_answering message</comment>
         <translation>Firmware urządzenia STICKER nie odpowiada.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1804"/>
+        <location filename="../libs/core/src/error.cpp" line="1807"/>
         <source>The firmware 2.0 is running but did not read the request.</source>
         <comment>sticker.firmware_not_answering cause</comment>
         <translation>Firmware 2.0 działa, ale nie odczytał żądania.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1807"/>
+        <location filename="../libs/core/src/error.cpp" line="1810"/>
         <source>Remove the battery, insert it again and place the STICKER back on the reader.</source>
         <comment>sticker.firmware_not_answering suggestion</comment>
         <translation>Wyjmij baterię, włóż ją ponownie i połóż STICKER z powrotem na czytniku.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1815"/>
+        <location filename="../libs/core/src/error.cpp" line="1818"/>
         <source>Unlocking this chip is not available yet.</source>
         <comment>target.unlock_not_available message</comment>
         <translation>Odblokowanie tego układu nie jest jeszcze dostępne.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1817"/>
+        <location filename="../libs/core/src/error.cpp" line="1820"/>
         <source>The unlock procedure for STM32WL chips has not been verified on hardware.</source>
         <comment>target.unlock_not_available cause</comment>
         <translation>Procedura odblokowania układów STM32WL nie została zweryfikowana na sprzęcie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1821"/>
+        <location filename="../libs/core/src/error.cpp" line="1824"/>
         <source>Contact HARDWARIO support.</source>
         <comment>target.unlock_not_available suggestion</comment>
         <translation>Skontaktuj się ze wsparciem HARDWARIO.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1830"/>
+        <location filename="../libs/core/src/error.cpp" line="1833"/>
         <source>The database of saved STICKERs cannot be opened.</source>
         <comment>stickerdb.unavailable message</comment>
         <translation>Nie można otworzyć bazy zapisanych urządzeń STICKER.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1832"/>
+        <location filename="../libs/core/src/error.cpp" line="1835"/>
         <source>The file is damaged, locked or not writable.</source>
         <comment>stickerdb.unavailable cause</comment>
         <translation>Plik jest uszkodzony, zablokowany lub nie można do niego zapisywać.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1835"/>
+        <location filename="../libs/core/src/error.cpp" line="1838"/>
         <source>Run checks (Doctor). Restore from your last export.</source>
         <comment>stickerdb.unavailable suggestion</comment>
         <translation>Uruchom testy (Doctor). Przywróć dane z ostatniego eksportu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1841"/>
+        <location filename="../libs/core/src/error.cpp" line="1844"/>
         <source>The database of saved STICKERs is busy.</source>
         <comment>stickerdb.busy message</comment>
         <translation>Baza zapisanych urządzeń STICKER jest zajęta.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1843"/>
+        <location filename="../libs/core/src/error.cpp" line="1846"/>
         <source>Another HARDWARIO Monitor process holds it longer than 5 s.</source>
         <comment>stickerdb.busy cause</comment>
         <translation>Inny proces HARDWARIO Monitor trzyma ją dłużej niż 5 s.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1846"/>
+        <location filename="../libs/core/src/error.cpp" line="1849"/>
         <source>Try again.</source>
         <comment>stickerdb.busy suggestion</comment>
         <translation>Spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1852"/>
+        <location filename="../libs/core/src/error.cpp" line="1855"/>
         <source>The file could not be imported.</source>
         <comment>stickerdb.import_invalid message</comment>
         <translation>Nie można zaimportować pliku.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1854"/>
+        <location filename="../libs/core/src/error.cpp" line="1857"/>
         <source>A line of the file is invalid.</source>
         <comment>stickerdb.import_invalid cause</comment>
         <translation>Wiersz pliku jest nieprawidłowy.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1856"/>
+        <location filename="../libs/core/src/error.cpp" line="1859"/>
         <source>Fix the file; the format is serial,name,secret_key,vendor_key,tags.</source>
         <comment>stickerdb.import_invalid suggestion</comment>
         <translation>Popraw plik; format to serial,name,secret_key,vendor_key,tags.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1864"/>
+        <location filename="../libs/core/src/error.cpp" line="1867"/>
         <source>The saved STICKER keys cannot be unlocked.</source>
         <comment>stickerdb.key_unavailable message</comment>
         <translation>Nie można odblokować zapisanych kluczy urządzeń STICKER.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1866"/>
+        <location filename="../libs/core/src/error.cpp" line="1869"/>
         <source>The database was protected with the system keychain, which is not reachable here (or its entry is gone).</source>
         <comment>stickerdb.key_unavailable cause</comment>
         <translation>Baza była chroniona systemowym pękiem kluczy, który nie jest tu dostępny (lub jego wpis zniknął).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1870"/>
+        <location filename="../libs/core/src/error.cpp" line="1873"/>
         <source>Start Monitor in your desktop session; or import your exported keys again.</source>
         <comment>stickerdb.key_unavailable suggestion</comment>
         <translation>Uruchom Monitor w swojej sesji pulpitu albo ponownie zaimportuj wyeksportowane klucze.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1921"/>
+        <location filename="../libs/core/src/error.cpp" line="1924"/>
         <source>Check the power supply of the CHESTER and the J-Link cable on the LTE connector, then click Try again.</source>
         <comment>suggestion of an LTE update failure in the guided update (ADR-0383)</comment>
         <translation>Sprawdź zasilanie CHESTER oraz kabel J-Link na złączu LTE, a następnie kliknij Spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1933"/>
+        <location filename="../libs/core/src/error.cpp" line="1936"/>
         <source>The output was closed.</source>
         <comment>cancelled message when the stdout was closed</comment>
         <translation>Wyjście zostało zamknięte.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1728"/>
+        <location filename="../libs/core/src/error.cpp" line="1731"/>
         <source>The customer&apos;s device has no such target, or this operation is not available on it remotely.</source>
         <comment>remote.target_unsupported message</comment>
         <translation>Urządzenie klienta nie ma takiego celu lub ta operacja nie jest na nim dostępna zdalnie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1629"/>
+        <location filename="../libs/core/src/error.cpp" line="1627"/>
+        <source>It is not among the saved STICKERs, or it was saved without its secret key.</source>
+        <comment>sticker.unknown_device cause</comment>
+        <translation>Nie ma go wśród zapisanych urządzeń STICKER albo zostało zapisane bez klucza tajnego.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/error.cpp" line="1631"/>
         <source>Add the key of this STICKER in Saved STICKERs, or import it.</source>
         <comment>sticker.unknown_device suggestion</comment>
         <translation>Dodaj klucz tego urządzenia STICKER na stronie Zapisane urządzenia STICKER lub go zaimportuj.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1732"/>
+        <location filename="../libs/core/src/error.cpp" line="1642"/>
+        <source>Check that the saved key of this STICKER is current (Saved STICKERs).</source>
+        <comment>sticker.rejected suggestion</comment>
+        <translation>Sprawdź, czy zapisany klucz tego urządzenia STICKER jest aktualny (Zapisane urządzenia STICKER).</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/error.cpp" line="1680"/>
+        <source>The new key could not be saved, so nothing was sent to the STICKER.</source>
+        <comment>sticker.keys_write_failed message</comment>
+        <translation>Nie można zapisać nowego klucza, więc do urządzenia STICKER nic nie zostało wysłane.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/error.cpp" line="1683"/>
+        <source>The database of saved STICKERs could not be written.</source>
+        <comment>sticker.keys_write_failed cause</comment>
+        <translation>Nie można zapisać do bazy zapisanych urządzeń STICKER.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/error.cpp" line="1686"/>
+        <source>Run checks (Doctor) and try again.</source>
+        <comment>sticker.keys_write_failed suggestion</comment>
+        <translation>Uruchom testy (Doctor) i spróbuj ponownie.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/error.cpp" line="1707"/>
+        <source>Check that the saved key of this STICKER is current and try again.</source>
+        <comment>crypto.auth_failed suggestion</comment>
+        <translation>Sprawdź, czy zapisany klucz tego urządzenia STICKER jest aktualny, i spróbuj ponownie.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/error.cpp" line="1735"/>
         <source>The device or its firmware does not support it in a support session.</source>
         <comment>remote.target_unsupported cause</comment>
         <translation>Urządzenie lub jego firmware nie obsługuje jej w sesji zdalnego wsparcia.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1735"/>
+        <location filename="../libs/core/src/error.cpp" line="1738"/>
         <source>Choose another operation or ask the customer to do it locally.</source>
         <comment>remote.target_unsupported suggestion</comment>
         <translation>Wybierz inną operację lub poproś klienta, aby wykonał ją lokalnie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1742"/>
+        <location filename="../libs/core/src/error.cpp" line="1745"/>
         <source>The customer&apos;s Monitor refused this command.</source>
         <comment>remote.command_refused message</comment>
         <translation>Monitor klienta odrzucił to polecenie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1744"/>
+        <location filename="../libs/core/src/error.cpp" line="1747"/>
         <source>It would read or change the device&apos;s keys or identity, which is not possible in a support session.</source>
         <comment>remote.command_refused cause</comment>
         <translation>Odczytałoby lub zmieniłoby klucze albo tożsamość urządzenia, co w sesji zdalnego wsparcia nie jest możliwe.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1748"/>
+        <location filename="../libs/core/src/error.cpp" line="1751"/>
         <source>Ask the customer to run it locally if it is really needed.</source>
         <comment>remote.command_refused suggestion</comment>
         <translation>Jeśli jest naprawdę potrzebne, poproś klienta, aby uruchomił je lokalnie.</translation>
@@ -8362,7 +8362,7 @@
     <message>
         <location filename="../libs/device/src/session_worker.cpp" line="372"/>
         <location filename="../libs/device/src/session_worker.cpp" line="1777"/>
-        <location filename="../libs/diag/src/environment.cpp" line="384"/>
+        <location filename="../libs/diag/src/environment.cpp" line="397"/>
         <source>The J-Link firmware is newer than the J-Link library.</source>
         <translation>Firmware J-Linka jest nowszy niż biblioteka J-Link.</translation>
     </message>
@@ -8870,7 +8870,7 @@
     <message>
         <location filename="../libs/device/src/session_worker.cpp" line="1718"/>
         <location filename="../libs/diag/src/check.cpp" line="236"/>
-        <location filename="../libs/diag/src/environment.cpp" line="290"/>
+        <location filename="../libs/diag/src/environment.cpp" line="303"/>
         <source>The check &quot;%1&quot; did not finish in time.</source>
         <translation>Sprawdzenie „%1” nie zakończyło się na czas.</translation>
     </message>
@@ -8882,193 +8882,203 @@
     </message>
     <message>
         <location filename="../libs/diag/src/check.cpp" line="204"/>
-        <location filename="../libs/diag/src/environment.cpp" line="328"/>
-        <location filename="../libs/diag/src/environment.cpp" line="457"/>
+        <location filename="../libs/diag/src/environment.cpp" line="341"/>
+        <location filename="../libs/diag/src/environment.cpp" line="470"/>
         <source>Skipped: an earlier check did not pass</source>
         <translation>Pominięto: poprzednie sprawdzenie nie powiodło się</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="72"/>
+        <location filename="../libs/diag/src/environment.cpp" line="76"/>
         <source>J-Link Software</source>
         <translation>J-Link Software</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="73"/>
+        <location filename="../libs/diag/src/environment.cpp" line="77"/>
         <source>nRF Util</source>
         <translation>nRF Util</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="74"/>
+        <location filename="../libs/diag/src/environment.cpp" line="78"/>
         <source>USB access to J-Link</source>
         <translation>Dostęp USB do J-Linka</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="76"/>
+        <location filename="../libs/diag/src/environment.cpp" line="80"/>
         <source>Other programs using J-Link</source>
         <translation>Inne programy używające J-Linka</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="77"/>
+        <location filename="../libs/diag/src/environment.cpp" line="81"/>
         <source>J-Link probes</source>
         <translation>J-Linki</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="78"/>
+        <location filename="../libs/diag/src/environment.cpp" line="82"/>
         <source>Bluetooth</source>
         <translation>Bluetooth</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="82"/>
+        <location filename="../libs/diag/src/environment.cpp" line="86"/>
         <source>J-Link firmware</source>
         <translation>Firmware J-Linka</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="87"/>
+        <location filename="../libs/diag/src/environment.cpp" line="91"/>
         <source>Settings and log folders</source>
         <translation>Foldery ustawień i dzienników</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="159"/>
+        <location filename="../libs/diag/src/environment.cpp" line="172"/>
         <source>%1 — needed only for LTE modem firmware</source>
         <translation>%1 — potrzebne tylko do firmware modemu LTE</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="168"/>
+        <location filename="../libs/diag/src/environment.cpp" line="181"/>
         <source>Not found — needed only for LTE modem firmware</source>
         <translation>Nie znaleziono — potrzebne tylko do firmware modemu LTE</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="182"/>
+        <location filename="../libs/diag/src/environment.cpp" line="195"/>
         <source>%1, device %2</source>
         <translation>%1, device %2</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="257"/>
+        <location filename="../libs/diag/src/environment.cpp" line="270"/>
         <source>Not needed on this system</source>
         <translation>Niepotrzebne w tym systemie</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="198"/>
-        <location filename="../libs/diag/src/environment.cpp" line="226"/>
-        <location filename="../libs/diag/src/environment.cpp" line="286"/>
+        <location filename="../libs/diag/src/environment.cpp" line="211"/>
+        <location filename="../libs/diag/src/environment.cpp" line="239"/>
+        <location filename="../libs/diag/src/environment.cpp" line="299"/>
         <source>Could not be checked</source>
         <translation>Nie można sprawdzić</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="75"/>
+        <location filename="../libs/diag/src/environment.cpp" line="79"/>
         <source>J-Link USB driver</source>
         <translation>Sterownik USB J-Link</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="84"/>
+        <location filename="../libs/diag/src/environment.cpp" line="88"/>
         <source>Smart-card service (NFC)</source>
         <translation>Usługa kart inteligentnych (NFC)</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="85"/>
+        <location filename="../libs/diag/src/environment.cpp" line="89"/>
         <source>NFC reader access</source>
         <translation>Dostęp do czytnika NFC</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="86"/>
+        <location filename="../libs/diag/src/environment.cpp" line="90"/>
         <source>Encryption library</source>
         <translation>Biblioteka szyfrowania</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="202"/>
-        <location filename="../libs/diag/src/environment.cpp" line="230"/>
-        <location filename="../libs/diag/src/environment.cpp" line="469"/>
+        <location filename="../libs/diag/src/environment.cpp" line="93"/>
+        <source>Saved STICKERs</source>
+        <translation>Zapisane urządzenia STICKER</translation>
+    </message>
+    <message>
+        <location filename="../libs/diag/src/environment.cpp" line="94"/>
+        <source>STICKER key protection</source>
+        <translation>Ochrona kluczy STICKER</translation>
+    </message>
+    <message>
+        <location filename="../libs/diag/src/environment.cpp" line="215"/>
+        <location filename="../libs/diag/src/environment.cpp" line="243"/>
+        <location filename="../libs/diag/src/environment.cpp" line="482"/>
         <source>No J-Link connected</source>
         <translation>Nie podłączono J-Linka</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="214"/>
+        <location filename="../libs/diag/src/environment.cpp" line="227"/>
         <source>Driver missing</source>
         <translation>Brak sterownika</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="216"/>
+        <location filename="../libs/diag/src/environment.cpp" line="229"/>
         <source>Driver ready</source>
         <translation>Sterownik gotowy</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="240"/>
+        <location filename="../libs/diag/src/environment.cpp" line="253"/>
         <source>Accessible to every account</source>
         <translation>Dostępne dla wszystkich kont</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="243"/>
+        <location filename="../libs/diag/src/environment.cpp" line="256"/>
         <source>Access granted</source>
         <translation>Dostęp przyznany</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="293"/>
+        <location filename="../libs/diag/src/environment.cpp" line="306"/>
         <source>Incomplete</source>
         <translation>Niekompletne</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="297"/>
-        <location filename="../libs/diag/src/environment.cpp" line="339"/>
+        <location filename="../libs/diag/src/environment.cpp" line="310"/>
+        <location filename="../libs/diag/src/environment.cpp" line="352"/>
         <source>None found</source>
         <translation>Nic nie znaleziono</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="302"/>
+        <location filename="../libs/diag/src/environment.cpp" line="315"/>
         <source>%1 (PID %2) is running</source>
         <translation>%1 (PID %2) jest uruchomiony</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="311"/>
+        <location filename="../libs/diag/src/environment.cpp" line="324"/>
         <source>%1 (PID %2) is running and may be using the J-Link.</source>
         <translation>%1 (PID %2) jest uruchomiony i może używać J-Linka.</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="314"/>
+        <location filename="../libs/diag/src/environment.cpp" line="327"/>
         <source>Close %1 and try again.</source>
         <translation>Zamknij %1 i spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="354"/>
+        <location filename="../libs/diag/src/environment.cpp" line="367"/>
         <source>%1 found: %2</source>
         <translation>Znaleziono %1: %2</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="428"/>
+        <location filename="../libs/diag/src/environment.cpp" line="441"/>
         <source>Could not be checked: %1</source>
         <translation>Nie można sprawdzić: %1</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="434"/>
+        <location filename="../libs/diag/src/environment.cpp" line="447"/>
         <source>Not checked: the J-Link is in use</source>
         <translation>Nie sprawdzono: J-Link jest w użyciu</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="442"/>
+        <location filename="../libs/diag/src/environment.cpp" line="455"/>
         <source>Could not be verified</source>
         <translation>Nie można zweryfikować</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="445"/>
+        <location filename="../libs/diag/src/environment.cpp" line="458"/>
         <source>Current (a J-Link in use was not checked)</source>
         <translation>Aktualny (używany J-Link nie został sprawdzony)</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="449"/>
+        <location filename="../libs/diag/src/environment.cpp" line="462"/>
         <source>Current</source>
         <translation>Aktualny</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="544"/>
+        <location filename="../libs/diag/src/environment.cpp" line="557"/>
         <source>Writable</source>
         <translation>Zapisywalne</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="563"/>
+        <location filename="../libs/diag/src/environment.cpp" line="576"/>
         <source>Running, no reader connected</source>
         <translation>Działa, nie podłączono czytnika</translation>
     </message>
     <message numerus="yes">
-        <location filename="../libs/diag/src/environment.cpp" line="570"/>
+        <location filename="../libs/diag/src/environment.cpp" line="583"/>
         <source>%n reader(s): %1</source>
         <translation>
             <numerusform>%n czytnik: %1</numerusform>
@@ -9077,39 +9087,89 @@
         </translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="596"/>
+        <location filename="../libs/diag/src/environment.cpp" line="609"/>
         <source>No USB smart-card reader found</source>
         <translation>Nie znaleziono czytnika kart inteligentnych USB</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="603"/>
+        <location filename="../libs/diag/src/environment.cpp" line="616"/>
         <source>A USB smart-card reader is connected, but the smart-card service does not see it (usually missing access rights or a missing libccid).</source>
         <translation>Czytnik kart inteligentnych USB jest podłączony, ale usługa kart inteligentnych go nie widzi (zwykle brak uprawnień dostępu lub brak libccid).</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="608"/>
+        <location filename="../libs/diag/src/environment.cpp" line="621"/>
         <source>Install pcscd and libccid, then unplug the reader and plug it in again.</source>
         <translation>Zainstaluj pcscd i libccid, a następnie odłącz czytnik i podłącz go ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="615"/>
+        <location filename="../libs/diag/src/environment.cpp" line="628"/>
         <source>The readers are accessible</source>
         <translation>Czytniki są dostępne</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="620"/>
+        <location filename="../libs/diag/src/environment.cpp" line="633"/>
         <source>Linux only</source>
         <translation>Tylko Linux</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="653"/>
+        <location filename="../libs/diag/src/environment.cpp" line="666"/>
         <source>Permission will be asked on first use</source>
         <translation>Uprawnienie zostanie wymagane przy pierwszym użyciu</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="661"/>
+        <location filename="../libs/diag/src/environment.cpp" line="674"/>
         <source>Adapter ready</source>
         <translation>Adapter gotowy</translation>
+    </message>
+    <message>
+        <location filename="../libs/diag/src/environment.cpp" line="712"/>
+        <source>Not used in this program run</source>
+        <translation>Nieużywane w tym uruchomieniu programu</translation>
+    </message>
+    <message>
+        <location filename="../libs/diag/src/environment.cpp" line="720"/>
+        <source>Not created yet (no STICKER saved)</source>
+        <translation>Jeszcze nie utworzono (brak zapisanych urządzeń STICKER)</translation>
+    </message>
+    <message>
+        <location filename="../libs/diag/src/environment.cpp" line="742"/>
+        <source>Writable, schema %1. STICKERs saved: %2, with a key: %3</source>
+        <translation>Zapisywalna, schemat %1. Zapisane urządzenia STICKER: %2, z kluczem: %3</translation>
+    </message>
+    <message>
+        <location filename="../libs/diag/src/environment.cpp" line="753"/>
+        <source>System keychain</source>
+        <translation>Systemowy pęk kluczy</translation>
+    </message>
+    <message>
+        <location filename="../libs/diag/src/environment.cpp" line="755"/>
+        <source>Key file in Monitor&apos;s data folder — less protected</source>
+        <translation>Plik klucza w folderze danych Monitora — słabsza ochrona</translation>
+    </message>
+    <message>
+        <location filename="../libs/diag/src/environment.cpp" line="760"/>
+        <source>No key saved yet</source>
+        <translation>Nie zapisano jeszcze żadnego klucza</translation>
+    </message>
+    <message>
+        <location filename="../libs/diag/src/environment.cpp" line="770"/>
+        <source>%1. The keys were never exported: export the saved STICKERs with keys (Saved STICKERs → Export…) as a backup.</source>
+        <translation>%1. Klucze nie zostały jeszcze wyeksportowane: jako kopię zapasową wyeksportuj zapisane urządzenia STICKER z kluczami (Zapisane urządzenia STICKER → Eksportuj…).</translation>
+    </message>
+    <message>
+        <location filename="../libs/diag/src/environment.cpp" line="776"/>
+        <source>%1. Keys added or changed since the last export with keys: %2. Export the saved STICKERs with keys as a backup.</source>
+        <translation>%1. Klucze dodane lub zmienione od ostatniego eksportu z kluczami: %2. Jako kopię zapasową wyeksportuj zapisane urządzenia STICKER z kluczami.</translation>
+    </message>
+    <message>
+        <location filename="../libs/diag/src/environment.cpp" line="788"/>
+        <source>No database of saved STICKERs yet</source>
+        <translation>Baza zapisanych urządzeń STICKER jeszcze nie istnieje</translation>
+    </message>
+    <message>
+        <location filename="../libs/diag/src/environment.cpp" line="792"/>
+        <source>The database of saved STICKERs cannot be used</source>
+        <translation>Nie można użyć bazy zapisanych urządzeń STICKER</translation>
     </message>
 </context>
 <context>
@@ -11293,7 +11353,7 @@
         <translation>Kod źródłowy Qt</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/licenses_model.cpp" line="44"/>
+        <location filename="../app/gui/src/viewmodels/licenses_model.cpp" line="48"/>
         <source>Third-party notices</source>
         <translation>Licencje stron trzecich</translation>
     </message>
@@ -14118,22 +14178,22 @@ Udostępnianie kończy się po 30 minutach bezczynności lub po 8 godzinach.</tr
         <translation>Ostatni eksport z kluczami: %1 — klucze dodane lub zmienione od tego czasu: %2</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="320"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="310"/>
         <source>The saved keys are now protected by the system keychain.</source>
         <translation>Zapisane klucze chroni teraz systemowy pęk kluczy.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="586"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="576"/>
         <source>Your STICKER key file %1 was imported into Monitor&apos;s database of saved STICKERs. STICKERs imported: %2. The file was not changed.</source>
         <translation>Twój plik kluczy STICKER %1 zaimportowano do bazy zapisanych urządzeń STICKER w Monitorze. Zaimportowane urządzenia STICKER: %2. Plik nie został zmieniony.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="592"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="582"/>
         <source>Your STICKER key file %1 was not imported: Monitor&apos;s database of saved STICKERs already has STICKERs. The file was not changed.</source>
         <translation>Twój plik kluczy STICKER %1 nie został zaimportowany: baza zapisanych urządzeń STICKER w Monitorze zawiera już urządzenia. Plik nie został zmieniony.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="597"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="587"/>
         <source>Your STICKER key file %1 could not be read, so it was not imported into Monitor&apos;s database of saved STICKERs.</source>
         <translation>Nie można odczytać Twojego pliku kluczy STICKER %1, więc nie zaimportowano go do bazy zapisanych urządzeń STICKER w Monitorze.</translation>
     </message>
@@ -16601,32 +16661,32 @@ Udostępnianie kończy się po 30 minutach bezczynności lub po 8 godzinach.</tr
         <translation>Zapisane klucze urządzeń STICKER nie są chronione plikiem klucza.</translation>
     </message>
     <message>
-        <location filename="../libs/stickerdb/src/worker.cpp" line="956"/>
+        <location filename="../libs/stickerdb/src/worker.cpp" line="969"/>
         <source>STICKER %1 is saved already.</source>
         <translation>STICKER %1 jest już zapisany.</translation>
     </message>
     <message>
-        <location filename="../libs/stickerdb/src/worker.cpp" line="1380"/>
+        <location filename="../libs/stickerdb/src/worker.cpp" line="1393"/>
         <source>An all-zero secret key is the unset default and cannot be saved.</source>
         <translation>Tajny klucz z samych zer to nieustawiona wartość domyślna i nie można go zapisać.</translation>
     </message>
     <message>
-        <location filename="../libs/stickerdb/src/worker.cpp" line="1438"/>
+        <location filename="../libs/stickerdb/src/worker.cpp" line="1451"/>
         <source>The new key could not be saved, so nothing was sent to the STICKER.</source>
         <translation>Nie można zapisać nowego klucza, więc nic nie zostało wysłane do urządzenia STICKER.</translation>
     </message>
     <message>
-        <location filename="../libs/stickerdb/src/worker.cpp" line="1441"/>
+        <location filename="../libs/stickerdb/src/worker.cpp" line="1454"/>
         <source>The database of saved STICKERs could not be written.</source>
         <translation>Nie można zapisać bazy zapisanych urządzeń STICKER.</translation>
     </message>
     <message>
-        <location filename="../libs/stickerdb/src/worker.cpp" line="1444"/>
+        <location filename="../libs/stickerdb/src/worker.cpp" line="1457"/>
         <source>Run checks (Doctor) and try again.</source>
         <translation>Uruchom testy (Doctor) i spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/stickerdb/src/worker.cpp" line="1469"/>
+        <location filename="../libs/stickerdb/src/worker.cpp" line="1482"/>
         <source>A key change of STICKER %1 is not finished: its previous secret key is still saved. Read the device first.</source>
         <translation>Zmiana klucza urządzenia STICKER %1 nie jest zakończona: jego poprzedni tajny klucz jest nadal zapisany. Najpierw odczytaj urządzenie.</translation>
     </message>

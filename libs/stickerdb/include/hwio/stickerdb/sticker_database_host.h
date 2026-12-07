@@ -70,6 +70,10 @@ public:
         // it. Null: there is no database in this process (every database request fails with
         // stickerdb.unavailable) - used by test runs that give only a test key file.
         Opener open;
+        // The folder `open` opens the database in (StickerDatabase::databaseFile), for the Doctor
+        // check that must not create a database that does not exist yet (plan 0068 E2). Empty:
+        // unknown, or no database (`open` null).
+        std::filesystem::path directory;
 #ifdef HWIO_STICKERDB_TEST_KEYS
         // Test builds only (HWIO_STICKER_TEST_KEYS): the keys come from this key CSV instead of
         // the database. Empty: the database.
@@ -111,6 +115,9 @@ public:
     // the keys come from the key CSV `file`; empty: from the database again.
     [[nodiscard]] std::future<Status> setTestKeyFile(std::filesystem::path file);
 #endif
+
+    // Options::directory (empty: unknown or no database). Any thread.
+    [[nodiscard]] const std::filesystem::path& directory() const noexcept { return m_directory; }
 
     // ---- keys (IKeyProvider semantics, ADR-0344 ordering) ---------------------------------------
     // nullopt: not saved. Errors: those of StickerDatabase::findKeys and of opening the database;
@@ -183,6 +190,7 @@ private:
     [[nodiscard]] static Error unexpectedError();
     void runJobs(const std::stop_token& stop, Access& access);
 
+    std::filesystem::path m_directory; // set before the thread starts, never changed
     BoundedQueue<Job> m_queue{queueCapacity, OverflowPolicy::Reject};
     std::jthread m_thread; // last member: stopped and joined first
 };

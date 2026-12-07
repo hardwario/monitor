@@ -68,6 +68,7 @@ public:
     [[nodiscard]] Status open();
 
     [[nodiscard]] Result<DatabaseInfo> info();
+    [[nodiscard]] Status checkWritable();
     [[nodiscard]] Result<std::vector<StickerSummary>> list(const ListQuery& query);
     [[nodiscard]] Result<std::optional<StickerSummary>> find(std::uint32_t serial);
     [[nodiscard]] Status add(const NewSticker& sticker);

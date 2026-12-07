@@ -53,6 +53,10 @@ public:
 
     // The host, created on the first call (with the one-time notices above).
     [[nodiscard]] stickerdb::StickerDatabaseHost& host();
+    // The same host for `hwio doctor` / `hwio diag report` (plan 0068 E2): created without the
+    // one-time notices and the D22 import (a check never imports or creates anything); a later
+    // host() still runs them once. Shared with the checks' context (EnvironmentContext::stickers).
+    [[nodiscard]] std::shared_ptr<stickerdb::StickerDatabaseHost> sharedHost();
     // Keeps a record's future; it is waited for before the process ends.
     void keep(std::future<Status> record);
     // Waits for every kept record (logging failures).
@@ -62,8 +66,9 @@ private:
     void migrateKeyFile();
 
     std::function<stickerdb::StickerDatabaseHost::Options()> m_options;
-    std::unique_ptr<stickerdb::StickerDatabaseHost> m_host;
-    std::vector<std::future<Status>> m_records; // at most maxPendingRecords
+    std::shared_ptr<stickerdb::StickerDatabaseHost> m_host; // shared with the Doctor checks only
+    bool m_migrated = false;                                // host() ran the one-time notices
+    std::vector<std::future<Status>> m_records;             // at most maxPendingRecords
 };
 
 } // namespace hwio::cli

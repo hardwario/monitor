@@ -18,6 +18,7 @@
 #include "jlink_commands.h"
 #include "output.h"
 #include "probe_options.h"
+#include "sticker_store.h"
 
 #include <QDateTime>
 #include <QJsonArray>
@@ -134,14 +135,21 @@ std::string countsLine(std::span<const CheckResult> results) {
     return text.empty() ? std::string("All checks passed") : text;
 }
 
-diag::EnvironmentContext environment(const GlobalOptions& globals) {
-    return diag::defaultEnvironment(pathOption(globals.jlinkLibrary), pathOption(globals.nrfutil));
+diag::EnvironmentContext environment(const Context& context, const GlobalOptions& globals) {
+    diag::EnvironmentContext environment =
+        diag::defaultEnvironment(pathOption(globals.jlinkLibrary), pathOption(globals.nrfutil));
+    // Plan 0068 E2: the process's database of saved STICKERs (sticker-database,
+    // sticker-key-protection; never created by the checks).
+    if (context.stickers != nullptr) {
+        environment.stickers = context.stickers->sharedHost();
+    }
+    return environment;
 }
 
 // ---- doctor ------------------------------------------------------------------------------------
 
 Result<CommandResult> doctor(const Context& context, const GlobalOptions& globals) {
-    const diag::EnvironmentContext environmentContext = environment(globals);
+    const diag::EnvironmentContext environmentContext = environment(context, globals);
     const std::vector<CheckResult> results =
         diag::CheckRunner::run(diag::environmentChecks(environmentContext), context.stop);
     if (context.stop.stop_requested()) {
@@ -177,7 +185,7 @@ Result<CommandResult> report(const Context& context, const GlobalOptions& global
     const fs::path target = options.output.empty()
                                 ? fs::path(diag::defaultReportFileName())
                                 : fs::path(toQString(options.output).toStdU16String());
-    diag::EnvironmentContext environmentContext = environment(globals);
+    diag::EnvironmentContext environmentContext = environment(context, globals);
     environmentContext.facts = std::make_shared<diag::EnvironmentFacts>();
     const std::vector<CheckResult> results =
         diag::CheckRunner::run(diag::environmentChecks(environmentContext), context.stop);

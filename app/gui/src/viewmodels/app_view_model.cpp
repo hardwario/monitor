@@ -1610,6 +1610,10 @@ diag::EnvironmentContext AppViewModel::diagEnvironment() const {
         }
         return it->second;
     };
+    // Plan 0068 E2: the Doctor checks of the database of saved STICKERs use the app's one host.
+    if (m_stickers != nullptr) {
+        context.stickers = m_stickers->host();
+    }
     return context;
 }
 
