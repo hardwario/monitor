@@ -457,7 +457,7 @@ PC/SC service, encryption library or locked saved keys 4, database or key file p
 
 | Command | Does |
 |---|---|
-| `hwio doctor` | Checks the J-Link Software, nRF Util, USB access, programs holding a probe, the probes and their firmware, the folders and Bluetooth |
+| `hwio doctor` | Checks the J-Link Software, nRF Util, USB access, programs holding a probe, the probes and their firmware, the folders, Bluetooth, the smart-card service and NFC readers, the encryption library, the database of saved STICKERs and how their keys are protected |
 | `hwio diag report [-o\|--output FILE]` | Writes a diagnostic report for HARDWARIO support ([Privacy](privacy.md#diagnostic-report)) |
 | `hwio console history clear [--yes]` | Deletes the saved command history of all devices (app and command line) |
 | `hwio update check [--prerelease]` | Asks GitHub for the newest release; nothing is downloaded or installed |
@@ -474,13 +474,26 @@ PC/SC service, encryption library or locked saved keys 4, database or key file p
 – J-Link firmware              Could not be verified
 ✓ Settings and log folders     Writable
 ✓ Bluetooth                    Adapter ready (<adapter>, <address>)
+✓ Smart-card service (NFC)     Running, no reader connected
+✓ NFC reader access            No USB smart-card reader found
+✓ Encryption library           OpenSSL 3.0.13 (libcrypto.so.3)
+✓ Saved STICKERs               Writable, schema 1. STICKERs saved: 12, with a key: 12
+✓ STICKER key protection       System keychain
 
 1 warning. Run `hwio diag report` to create a report for HARDWARIO support.
 ```
 
 `!` is a warning, `✗` a failure; each comes with what to do. `–` is a check that was skipped: for example "Could not be verified" when the J-Link firmware cannot be compared with the library's, which is not a problem. With `--json` each check has an `id` (`jlink-software`,
-`nrfutil`, `usb-access`, `probe-holders`, `probes`, `probe-firmware`, `app-dirs`, `bluetooth`), and the exit code is
-that of the first failed check.
+`nrfutil`, `usb-access`, `probe-holders`, `probes`, `probe-firmware`, `app-dirs`, `bluetooth`, `pcsc-service`,
+`nfc-reader-access`, `crypto-library`, `sticker-database`, `sticker-key-protection`), and the exit code is that of the
+first failed check.
+
+The two STICKER checks never create the database: before the first STICKER is saved, **Saved STICKERs** says "Not
+created yet (no STICKER saved)". **STICKER key protection** names where the master key of the saved keys is kept
+(**System keychain**, or a key file in Monitor's data folder, **less protected**), tries to read it (a keychain may ask
+for permission), and reminds you to export the keys when there was no export with keys yet or keys were added or
+changed since ([Backup](sticker-nfc.md#backup)). A problem with the database or its keys is a warning, never a
+failure. The results show counts only, never a serial number, name or key.
 
 ## Confirmations
 

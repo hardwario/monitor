@@ -146,7 +146,7 @@ Kódy chyb: [`ble.adapter_off`](#ble.adapter_off), [`ble.device_not_found`](#ble
 
 ### STICKER přes NFC
 
-Většinu problémů způsobuje čtečka, baterie nebo soubor s klíči; viz [STICKER přes NFC](sticker-nfc.md#trouble).
+Většinu problémů způsobuje čtečka, baterie nebo uložené klíče; viz [STICKER přes NFC](sticker-nfc.md#trouble).
 Kódy chyb: [`dependency.pcsc_not_found`](#dependency.pcsc_not_found), [`nfc.no_reader`](#nfc.no_reader),
 [`nfc.no_tag`](#nfc.no_tag), [`sticker.no_power`](#sticker.no_power), [`sticker.rejected`](#sticker.rejected),
 [`sticker.legacy_firmware`](#sticker.legacy_firmware),
@@ -328,6 +328,11 @@ STICKER přes NFC ji potřebuje pro šifrované příkazy; `hwio sticker basic-i
 
 - **Pravděpodobně:** Databáze byla chráněna systémovou klíčenkou, která zde není dostupná (nebo její položka chybí).
 - **Co dělat:** Spusťte Monitor ve svém přihlášení k ploše; nebo znovu importujte exportované klíče.
+
+Klíče uložených zařízení STICKER jsou zašifrované hlavním klíčem uloženým v systémové klíčence. V relaci SSH, pod jiným
+uživatelským účtem nebo po smazání položky v klíčence ho nelze přečíst. Funkce, které klíč nepotřebují (základní
+informace, výpis uložených zařízení STICKER), fungují dál. `hwio doctor` ukazuje stav u kontroly **STICKER key protection** (v aplikaci **Ochrana klíčů STICKER**).
+Viz [Jak jsou klíče chráněné](sticker-nfc.md#key-protection).
 
 ### Sonda (návratový kód 5)
 
@@ -874,9 +879,9 @@ po aktualizaci firmwaru může být zastaralá.
 **STICKER příkaz odmítl.**
 
 - **Pravděpodobně:** Chybný tajný klíč nebo token výrobce, nebo starý čítač zpráv.
-- **Co dělat:** Zkontrolujte, zda je soubor s klíči aktuální.
+- **Co dělat:** Zkontrolujte, zda je uložený klíč tohoto zařízení STICKER aktuální (Uložená zařízení STICKER).
 
-Viz [Soubor s klíči](sticker-nfc.md#key-file).
+Viz [Uložená zařízení STICKER](sticker-nfc.md#saved-stickers).
 
 <a id="sticker.no_reply"></a>
 #### `sticker.no_reply`
@@ -1217,15 +1222,19 @@ Jen CLI, s `-o FILE --force`.
 - **Pravděpodobně:** Soubor není souborem s klíči STICKER, nebo je v něm neplatný řádek.
 - **Co dělat:** Opravte soubor; formát je serial,name,secret_key,vendor_key,tags.
 
-Viz [Soubor s klíči](sticker-nfc.md#key-file).
+Soubor CSV s klíči STICKER, například soubor importovaný na stránce Uložená zařízení STICKER, nelze přečíst. Viz
+[Import a export](sticker-nfc.md#import-export).
 
 <a id="sticker.keys_write_failed"></a>
 #### `sticker.keys_write_failed`
 
-**Nový klíč se nepodařilo uložit do souboru s klíči.**
+**Nový klíč nelze uložit, proto do zařízení STICKER nebylo nic odesláno.**
 
-- **Pravděpodobně:** Soubor nelze zapsat. Příkaz nebyl odeslán.
-- **Co dělat:** Povolte zápis do souboru a zkuste to znovu.
+- **Pravděpodobně:** Do databáze uložených zařízení STICKER nelze zapisovat.
+- **Co dělat:** Spusťte kontroly (Doctor) a zkuste to znovu.
+
+Změna klíče (**Změnit tajný klíč**, **Reset výrobcem**, `hwio sticker set-key`) uloží nový klíč dřív, než ho odešle.
+STICKER si ponechá starý klíč.
 
 <a id="stickerdb.unavailable"></a>
 #### `stickerdb.unavailable`
@@ -1235,6 +1244,11 @@ Viz [Soubor s klíči](sticker-nfc.md#key-file).
 - **Pravděpodobně:** Soubor je poškozený, zamčený nebo do něj nelze zapisovat.
 - **Co dělat:** Spusťte kontroly (Doctor). Obnovte data z posledního exportu.
 
+`hwio doctor` ukazuje důvod u kontroly **Saved STICKERs** (v aplikaci **Spustit kontroly**, kontrola **Uložená zařízení STICKER**). Monitor
+poškozenou databázi nikdy nenahradí: přesuňte složku `stickers` ze složky dat Monitoru jinam, spusťte Monitor znovu
+a importujte svůj poslední export s klíči ([Záloha](sticker-nfc.md#backup)). Databáze vytvořená novější verzí
+HARDWARIO Monitor vyžaduje tuto verzi.
+
 <a id="stickerdb.import_invalid"></a>
 #### `stickerdb.import_invalid`
 
@@ -1242,6 +1256,8 @@ Viz [Soubor s klíči](sticker-nfc.md#key-file).
 
 - **Pravděpodobně:** Řádek souboru je neplatný.
 - **Co dělat:** Opravte soubor; formát je serial,name,secret_key,vendor_key,tags.
+
+Viz [Import a export](sticker-nfc.md#import-export).
 
 ### Použití (návratový kód 2)
 
@@ -1387,8 +1403,12 @@ Server MCP (`hwio mcp`). Zpráva může uvádět složku výpisů. Viz [Security
 
 **Pro tento STICKER není k dispozici žádný klíč.**
 
-- **Pravděpodobně:** Jeho sériové číslo není v souboru s klíči.
-- **Co dělat:** Vyberte soubor s klíči, který obsahuje toto zařízení.
+- **Pravděpodobně:** Není mezi uloženými zařízeními STICKER, nebo bylo uloženo bez tajného klíče.
+- **Co dělat:** Přidejte klíč tohoto zařízení STICKER na stránce Uložená zařízení STICKER, nebo ho importujte.
+
+V aplikaci: **Přidat jeho klíč…** v kartě zařízení STICKER. V příkazové řádce: `hwio sticker db add SERIAL
+--secret-key-file FILE` nebo `hwio sticker db import FILE`. Viz
+[Uložená zařízení STICKER](sticker-nfc.md#saved-stickers).
 
 ### Vypršení časového limitu (návratový kód 9)
 
@@ -1409,6 +1429,8 @@ Obecné vypršení časového limitu: například se zařízení nepřipojilo v�
 
 - **Pravděpodobně:** Jiný proces HARDWARIO Monitor ji drží déle než 5 s.
 - **Co dělat:** Zkuste to znovu.
+
+Aplikace, `hwio` a `hwio mcp` mohou databázi používat současně; každá změna si ji na okamžik vyhradí.
 
 <a id="diag.check_timeout"></a>
 #### `diag.check_timeout`
@@ -1515,4 +1537,4 @@ Server MCP (`hwio mcp`).
 **Zprávu se nepodařilo ověřit.**
 
 - **Pravděpodobně:** Data byla poškozena nebo zašifrována jiným klíčem.
-- **Co dělat:** Zkontrolujte, zda je soubor s klíči aktuální, a zkuste to znovu.
+- **Co dělat:** Zkontrolujte, zda je uložený klíč tohoto zařízení STICKER aktuální, a zkuste to znovu.

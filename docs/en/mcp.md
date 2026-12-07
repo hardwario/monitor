@@ -189,8 +189,11 @@ J-Link)
 
 `device` of these tools is `nfc:<reader>/<serial>` or left out (the only reader with a STICKER); `reader` is a part of
 the reader name. There are no STICKER tools that change the device, and keys are never accepted or returned. The tools
-take the keys from Monitor's database of saved STICKERs (import them with `hwio sticker db import FILE`) and save each
-STICKER they read there; no tool or resource lists, reads or changes that database.
+take the keys from Monitor's database of saved STICKERs, the same as **Saved STICKERs** in the app (import them with
+`hwio sticker db import FILE`), and save each STICKER they read there; no tool or resource lists, reads or changes that
+database. Where the saved keys cannot be unlocked (for example `hwio mcp` started outside your desktop session, see
+[How the keys are protected](sticker-nfc.md#key-protection)), the tools that need a key report
+`stickerdb.key_unavailable` and `sticker_basic_info` still works.
 
 **STICKER over J-Link** (`connect` with `profile: "sticker"`, target `app`): `stm32_info`, `flash` (without a file:
 the STICKER 2.0.0 release; or a `.hex`) or

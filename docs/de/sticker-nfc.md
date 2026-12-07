@@ -13,6 +13,9 @@ J-Link: siehe [STICKER-Firmware aktualisieren](sticker-firmware.md).
   der Alarme ([In der Desktop-App](#desktop-app)). Ihre Seite **Tools** (Werkzeuge) liest den Verlauf, verwaltet die
   1-Wire-Slots, die LoRaWAN-Schlüssel und Schlüsseländerungen, wendet Konfigurationsvorlagen an und liest oder
   ändert viele STICKER nacheinander ([Werkzeuge](#tools), [STICKER-Vorlagen](#templates)).
+- **Saved STICKERs** (Gespeicherte STICKER) bewahrt die STICKER, die Monitor gelesen hat, und ihre geheimen Schlüssel
+  geschützt auf diesem Computer auf; CSV-Dateien im Format der App HARDWARIO Manager importieren und exportieren sie
+  ([Gespeicherte STICKER](#saved-stickers)).
 - Die **Kommandozeile** (`hwio sticker`, `hwio nfc`) tut dasselbe aus einem Terminal oder einem Skript
   ([Kommandozeile](#command-line)).
 - **KI-Assistenten** erhalten schreibgeschützte MCP-Tools ([MCP-Server](../en/mcp.md)).
@@ -76,8 +79,8 @@ Diagnosebericht öffnet (er prüft auch den Smartcard-Dienst). Ein STICKER, der 
 <a id="sticker-tab"></a>
 ### Der STICKER-Tab
 
-Der Tab ist nach dem STICKER benannt (sein Name aus der [Schlüsseldatei](#key-file), zum Beispiel **STICKER · Front
-door**). Seine Seiten sind **Info**, **Commands** (Befehle), **Configuration** (Konfiguration) und **Tools**
+Der Tab ist nach dem STICKER benannt (sein Name unter [„Gespeicherte STICKER“](#saved-stickers), zum Beispiel
+**STICKER · Front door**). Seine Seiten sind **Info**, **Commands** (Befehle), **Configuration** (Konfiguration) und **Tools**
 (Werkzeuge) (<kbd>Ctrl</kbd>+<kbd>1</kbd> bis <kbd>Ctrl</kbd>+<kbd>4</kbd>).
 
 Die **Geräteleiste** oben zeigt das Lesegerät und den Zustand des STICKER: **On the reader** (Auf dem Lesegerät),
@@ -101,7 +104,8 @@ STICKER, der auf das Lesegerät gelegt wird, öffnet sich in einem eigenen Tab.
   offen für Claim), **Battery** (Batterie) und **Last fault** (Letzter Fehler) sowie die Statusflags des STICKER als
   Chips (zum Beispiel **Low battery**, Batterie schwach, oder **Time not set**, Zeit nicht eingestellt). **Read again**
   liest sie erneut; **Update firmware over J-Link…** (Firmware über J-Link aktualisieren…) öffnet
-  [STICKER-Firmware aktualisieren](sticker-firmware.md) in einem neuen Tab.
+  [STICKER-Firmware aktualisieren](sticker-firmware.md) in einem neuen Tab; **Show in Saved STICKERs** (In
+  „Gespeicherte STICKER“ anzeigen) öffnet seine Zeile unter [„Gespeicherte STICKER“](#saved-stickers).
 - **Radio** (Funk) zeigt den Zustand der LoRaWAN-Verbindung und ihre Zähler.
 - **Sensors** (Sensoren) zeigt die Werte nach **Measure now** (Jetzt messen). Der STICKER liest jeden Sensor und
   sendet die Werte auch über LoRaWAN.
@@ -178,10 +182,10 @@ laufendes Herunterladen des Verlaufs läuft weiter, wenn Sie auf eine andere Sei
   seine Zeile aktualisiert), mit **Name**, **Firmware** und **Result** (Ergebnis). **Stop** (Stopp) beendet den Batch;
   **Clear list** (Liste leeren) leert die Liste (sie fasst höchstens 1000 STICKER). Während der Batch läuft, öffnen
   STICKER, die auf das Lesegerät gelegt werden, keine Tabs.
-  - **Read** liest jeden STICKER: Drücken Sie **Start scanning** (Scan starten) und legen Sie die STICKER dann auf das
-    Lesegerät. Ein STICKER, der nicht in der Schlüsseldatei steht, wird aufgeführt, aber seine Konfiguration lässt sich
-    nicht lesen. **Export all…** (Alle exportieren…) speichert die Konfigurationen der Liste in eine JSON- oder
-    CSV-Datei.
+  - **Read** liest jeden STICKER: Drücken Sie **Start reading** (Lesen starten) und legen Sie die STICKER dann auf das
+    Lesegerät. Jeder gelesene STICKER wird zu [„Gespeicherte STICKER“](#saved-stickers) hinzugefügt. Ein STICKER ohne
+    gespeicherten Schlüssel wird aufgeführt, aber seine Konfiguration lässt sich nicht lesen. **Export all…** (Alle
+    exportieren…) speichert die Konfigurationen der Liste in eine JSON- oder CSV-Datei (nie Schlüssel).
   - **Change** ändert ausgewählte Einstellungen auf jedem STICKER. Es beginnt mit einem leeren Konfigurationsformular:
     Füllen Sie nur aus, was sich ändern soll. Eine ausgefüllte Einstellung ist angehakt (einen Schalter oder eine
     Auswahl wählen Sie durch Anhaken aus); entfernen Sie den Haken, um eine Einstellung wegzulassen. **Fill from
@@ -190,8 +194,11 @@ laufendes Herunterladen des Verlaufs läuft weiter, wenn Sie auf eine andere Sei
     werden als ausgelassen aufgeführt. Die Alarmtabelle ist eine Einstellung: **Replace all alarms with the ones below
     (N)** (Alle Alarme durch die folgenden ersetzen) ersetzt alle Alarme jedes STICKER durch die aufgeführten, die mit
     demselben Assistenten hinzugefügt und bearbeitet werden wie auf der Seite **Configuration**. 1-Wire-Sensoradressen
-    und Slot-Typen lassen sich nicht auswählen; stellen Sie sie mit **1-Wire slots** für jeden STICKER einzeln ein. Das
-    Formular zeigt **Settings to change on every STICKER: N** (Zu ändernde Einstellungen auf jedem STICKER); **Start**
+    und Slot-Typen lassen sich nicht auswählen; stellen Sie sie mit **1-Wire slots** für jeden STICKER einzeln ein.
+    DevEUI, JoinEUI, DevAddr und die vier LoRaWAN-Schlüssel gehören zu einem einzelnen STICKER, deshalb sind auch sie
+    nicht im Formular: **Fill from template** und **Fill from file…** lassen sie weg und nennen sie (**Not taken over,
+    they belong to one STICKER: …**, Nicht übernommen, sie gehören zu einem einzelnen STICKER: …); ändern Sie sie für
+    jeden STICKER einzeln auf der Seite **Configuration**. Das Formular zeigt **Settings to change on every STICKER: N** (Zu ändernde Einstellungen auf jedem STICKER); **Start**
     (Starten) beginnt den Batch; nach **Stop** kehrt **Change the selection** (Auswahl ändern) zum Formular zurück.
 
     Legen Sie dann die STICKER nacheinander auf das Lesegerät und heben Sie jeden vor dem nächsten ab. Jeder STICKER
@@ -202,12 +209,16 @@ laufendes Herunterladen des Verlaufs läuft weiter, wenn Sie auf eine andere Sei
       erneut auf, um zu prüfen, ob er die Einstellungen hat.
     - **Not confirmed — place it again to check.** (Nicht bestätigt — legen Sie ihn zur Prüfung erneut auf.)
     - Eine fehlgeschlagene Zeile nennt, was schiefging, und **What to do: …** (Was zu tun ist: …), zum Beispiel wenn der
-      STICKER nicht in der Schlüsseldatei steht oder der Schlüssel falsch ist, er Firmware 1.4 oder eine nicht
+      Schlüssel des STICKER nicht gespeichert oder falsch ist, er Firmware 1.4 oder eine nicht
       unterstützte Konfigurationsversion hat oder einen Wert ablehnt. Der Batch läuft mit dem nächsten STICKER weiter;
       nur ein Fehler des Lesegeräts hält ihn an.
 
     Die Zähler zeigen **Changed N · Already set N · Failed N** (Geändert · Bereits gesetzt · Fehlgeschlagen; ein nicht
-    bestätigter STICKER zählt als fehlgeschlagen). **Export report…** (Bericht exportieren…) speichert eine CSV-Datei
+    bestätigter STICKER zählt als fehlgeschlagen). Mit eingeschaltetem **Batch sound** (Batch-Ton; **Settings ›
+    STICKER**, standardmäßig aus) spielt jedes Ergebnis zusätzlich einen kurzen Ton ab, einen, wenn der STICKER fertig
+    ist (geändert oder bereits gesetzt), und einen anderen, wenn er fehlgeschlagen ist, sodass Sie nicht auf den
+    Bildschirm schauen müssen. Jedes Ergebnis wird unter [„Gespeicherte STICKER“](#saved-stickers) festgehalten (das
+    letzte Ergebnis des STICKER und sein Änderungsprotokoll). **Export report…** (Bericht exportieren…) speichert eine CSV-Datei
     mit Seriennummer, Name, Ergebnis, den Namen der geänderten Einstellungen, Fehler-ID und Zeit jedes STICKER; sie
     enthält nie Schlüssel oder Einstellungswerte.
 - **Apply template** schreibt eine [Vorlage](#templates) in fünf Schritten auf den STICKER auf dem Lesegerät:
@@ -239,14 +250,16 @@ laufendes Herunterladen des Verlaufs läuft weiter, wenn Sie auf eine andere Sei
   anderen bekannt sein könnte.
 - **Vendor reset** löscht alles außer der Seriennummer und dem Hersteller-Token, gibt dem STICKER einen neuen geheimen
   Schlüssel und startet ihn neu; verwenden Sie es, wenn der geheime Schlüssel verloren ist oder der STICKER an einen
-  neuen Besitzer geht. Es braucht den Hersteller-Token des STICKER in der Schlüsseldatei (`vendor_key`).
+  neuen Besitzer geht. Es braucht den Herstellerschlüssel des STICKER unter
+  [„Gespeicherte STICKER“](#saved-stickers).
 
   Beide Assistenten durchlaufen **About** (Info), **Confirm** (Bestätigen), **Progress** (Fortschritt) und **Result**
-  (Ergebnis). Der neue Schlüssel wird in die [Schlüsseldatei](#key-file) geschrieben, **bevor** er gesendet wird; lässt
-  sich die Datei nicht schreiben, wird nichts an den STICKER gesendet. Das Ergebnis sagt, welcher Schlüssel jetzt gilt:
-  der neue, der alte oder noch unbekannt (die Schlüsseldatei behält dann beide Schlüssel; **Read device info**,
-  Geräteinformationen lesen, prüft den STICKER). Während der Schlüssel gesendet wird, lässt sich der Assistent nicht
-  abbrechen.
+  (Ergebnis). Der neue Schlüssel wird unter [„Gespeicherte STICKER“](#saved-stickers) gespeichert, **bevor** er
+  gesendet wird; lässt er sich nicht speichern, wird nichts an den STICKER gesendet. Das Ergebnis sagt, welcher
+  Schlüssel jetzt gilt: der neue, der alte oder noch unbekannt („Gespeicherte STICKER“ behält dann beide Schlüssel und
+  zeigt **Key change not finished**, Schlüsselwechsel nicht abgeschlossen; **Read device info**, Geräteinformationen
+  lesen, prüft den STICKER). Während der Schlüssel gesendet wird, lässt sich der Assistent nicht abbrechen. Exportieren
+  Sie die Schlüssel nach einem Schlüsselwechsel [erneut](#backup).
 - **Debug tools** werden nur im [Modus](getting-started.md#modes) Expert aufgeführt. **Re-arm claim** (Claim neu
   öffnen) öffnet das Claim-Zeitfenster des STICKER erneut, und **Write claim code** (Claim-Code schreiben) schreibt
   einen Claim-Code (32 Hexadezimalziffern); beide fragen zuerst nach, und der STICKER startet neu. **Raw NFC console**
@@ -283,19 +296,67 @@ Um eine Vorlage auf einen STICKER zu schreiben, verwenden Sie **Apply template**
 für viele STICKER verwenden Sie **Batch** im Modus **Change** mit **Fill from template**.
 
 <a id="unknown-sticker"></a>
-### Ein STICKER, der nicht in der Schlüsseldatei steht
+### Ein STICKER ohne gespeicherten Schlüssel
 
-Ohne seinen geheimen Schlüssel zeigt der Tab **STICKER N is not in the key file** (STICKER N ist nicht in der
-Schlüsseldatei) mit **Choose key file…** (Schlüsseldatei wählen…) und das, was sich ohne Schlüssel lesen lässt:
-**Serial number**, **Firmware**, **Configuration version** und **Claim** (mit dem Claim-Token, solange das
-Claim-Zeitfenster offen ist). Sobald Sie eine Schlüsseldatei wählen, die den STICKER enthält, öffnet der Tab seine
-Seiten.
+Ohne seinen geheimen Schlüssel zeigt der Tab **No key of STICKER N is saved** (Kein Schlüssel des STICKER N
+gespeichert) und das, was sich ohne Schlüssel lesen lässt: **Serial number**, **Firmware**, **Configuration version**
+und **Claim** (mit dem Claim-Token, solange das Claim-Zeitfenster offen ist). **Add its key…** (Seinen Schlüssel
+hinzufügen…) öffnet [„Gespeicherte STICKER“](#saved-stickers) mit bereits eingetragener Seriennummer; Sie können auch
+eine Datei importieren, die den STICKER enthält. Danach öffnet **Read again** (Erneut lesen) die Seiten des Tabs.
 
+<a id="saved-stickers"></a>
 <a id="key-file"></a>
-## Die Schlüsseldatei
+## Gespeicherte STICKER
 
-Alles außer der Seriennummer und der Firmware-Version ist mit dem geheimen Schlüssel des Geräts verschlüsselt. Monitor
-liest die Schlüssel aus einer CSV-Datei im Format der App HARDWARIO Manager:
+Alles außer der Seriennummer und der Firmware-Version ist mit dem geheimen Schlüssel des Geräts verschlüsselt.
+HARDWARIO Monitor bewahrt die STICKER, die es gelesen hat oder die Sie hinzugefügt haben, mit ihren Schlüsseln in einer
+eigenen Datenbank auf diesem Computer auf. Die Seite **Saved STICKERs** (Gespeicherte STICKER) befindet sich in der
+Leiste links (auch ohne STICKER), neben **STICKER templates** (STICKER-Vorlagen).
+
+- Die Tabelle zeigt **Name**, **Serial number** (Seriennummer), **Tags**, **Firmware**, **Last seen** (Zuletzt
+  gesehen) und **Key** (Schlüssel): **Key saved** (Schlüssel gespeichert), **No key** (Kein Schlüssel) oder **Key
+  change not finished** (Schlüsselwechsel nicht abgeschlossen). Suchen Sie nach Name, Seriennummer oder Tag; ein Klick
+  auf einen Spaltenkopf sortiert.
+- Jeder STICKER, der in der App, auf der Kommandozeile oder von einem KI-Assistenten gelesen wird, wird hinzugefügt,
+  auch einer ohne Schlüssel, damit Sie ihn finden und ihm später seinen Schlüssel geben können.
+- **Add…** (Hinzufügen…) speichert einen STICKER: seine Seriennummer, einen Namen, Tags und den geheimen Schlüssel
+  (32 Hexadezimalziffern), optional den Herstellerschlüssel. Schlüssel werden verschlüsselt gespeichert und nie wieder
+  angezeigt; sie lassen sich nur ersetzen.
+- **Rename** (Umbenennen), **Tags** und **Delete…** (Löschen…) ändern die ausgewählten STICKER. Das Löschen fragt
+  zuerst nach: Die Schlüssel werden mitgelöscht, und ohne seinen Schlüssel lässt sich ein STICKER nicht über NFC
+  konfigurieren. Exportieren Sie sie vorher, wenn Sie sie noch brauchen könnten.
+- **Change log** (Änderungsprotokoll) listet, was Monitor vom ausgewählten STICKER gelesen oder auf ihn geschrieben
+  hat: die Firmware und die geänderten Einstellungen, nie Schlüssel. **Settings › STICKER › Change log** legt fest, wie
+  lange Einträge aufbewahrt werden (**30 days**, 30 Tage, **60 days**, 60 Tage, **90 days**, 90 Tage, oder **Off (no
+  age limit)**, Aus (keine Altersgrenze); höchstens 200 Einträge pro STICKER).
+
+**Settings › STICKER** (Einstellungen › STICKER) zeigt, wie viele STICKER gespeichert sind und wie viele einen
+Schlüssel haben (**Open**, Öffnen, öffnet die Seite), wie die Schlüssel geschützt sind und den letzten Export mit
+Schlüsseln.
+
+<a id="key-protection"></a>
+### Wie die Schlüssel geschützt sind
+
+Die Schlüssel in der Datenbank sind mit einem Hauptschlüssel verschlüsselt. Monitor bewahrt den Hauptschlüssel im
+**Schlüsselbund des Systems** auf (Windows-Anmeldeinformationsverwaltung, macOS-Schlüsselbund, der Secret Service des
+Linux-Desktops, zum Beispiel GNOME Keyring oder KWallet). Ist beim Anlegen der Datenbank kein Schlüsselbund verfügbar,
+bewahrt es den Hauptschlüssel in einer Schlüsseldatei im Datenordner von Monitor auf, die nur Ihr Benutzerkonto lesen
+kann; die Einstellungen und `hwio doctor` melden dann **less protected** (schwächer geschützt). **Protect with the
+system keychain** (Mit dem Schlüsselbund des Systems schützen) unter **Settings › STICKER** verschiebt ihn in den
+Schlüsselbund, sobald einer verfügbar ist.
+
+Die Schlüssel lassen sich nur dort verwenden, wo der Hauptschlüssel gelesen werden kann: in Ihrer Desktop-Sitzung auf
+diesem Computer. In einer SSH-Sitzung oder unter einem anderen Benutzerkonto ist der Schlüsselbund möglicherweise nicht
+erreichbar; Monitor meldet dann **The saved STICKER keys cannot be unlocked.** (Die gespeicherten STICKER-Schlüssel
+können nicht entsperrt werden.) und liest weiterhin, was keinen Schlüssel braucht. Ein neuer Computer, ein neu
+installiertes System oder ein gelöschter Eintrag im Schlüsselbund machen die gespeicherten Schlüssel unlesbar: Dann
+bleibt nur Ihr Export ([Sicherung](#backup)).
+
+<a id="import-export"></a>
+### Import und Export
+
+**Import…** (Importieren…) liest eine CSV-Datei im Format der App HARDWARIO Manager, zum Beispiel deren Export oder
+eine Schlüsseldatei, die Sie früher verwendet haben:
 
 ```csv
 serial,name,secret_key,vendor_key,tags
@@ -303,24 +364,35 @@ serial,name,secret_key,vendor_key,tags
 ```
 
 - `serial` (dezimal) ist erforderlich; `name`, `secret_key`, `vendor_key` (jeweils 32 Hexadezimalziffern; `0x`,
-  Leerzeichen, `:` und `-` sind erlaubt) und `tags` (getrennt durch `;`) sind optional. Andere Spalten bleiben
-  erhalten.
-- Wählen Sie die Datei in der Desktop-App unter **Settings › STICKER** (Einstellungen › STICKER; **Key file**,
-  Schlüsseldatei, **Browse…**, Durchsuchen…; in jedem Modus angezeigt). Der Abschnitt zeigt **Devices in the key file:
-  N** (Geräte in der Schlüsseldatei: N) und die Zeilen, die er nicht verwenden konnte. HARDWARIO Monitor lädt die Datei
-  erneut, wenn sie sich auf dem Datenträger ändert; **Load again** (Erneut laden) tut das sofort.
-- Auf der Kommandozeile geben Sie die Datei mit `--keys FILE` oder der Umgebungsvariablen `HWIO_STICKER_KEYS` an.
-- Wenn Monitor einen Schlüssel ändert (**Change secret key** oder **Vendor reset** auf der Seite
-  [Werkzeuge](#tools), `hwio sticker set-key`, `vendor-reset`), schreibt es die Datei, **bevor** es den Befehl sendet:
-  eine Sicherung `FILE.bak`, den neuen Schlüssel in `secret_key` und den alten in eine Spalte `previous_secret_key`.
-  Der vorherige Schlüssel wird entfernt, sobald der STICKER mit dem neuen Schlüssel antwortet. Lässt sich die Datei
-  nicht schreiben, wird der Befehl nicht gesendet.
+  Leerzeichen, `:` und `-` sind erlaubt) und `tags` (getrennt durch `;`) sind optional. Andere Spalten werden
+  ignoriert.
+- Bevor etwas geändert wird, zeigt der Import, was er tun würde: **New: N · Updated: N · Unchanged: N · Skipped: N**
+  (Neu · Aktualisiert · Unverändert · Übersprungen), die Zeilen, die er nicht verwenden kann, und warum, sowie die
+  gespeicherten STICKER, für die die Datei einen anderen Schlüssel enthält. Für diese wählen Sie einmal für den ganzen
+  Import: **Keep the saved keys** (Gespeicherte Schlüssel behalten; vorausgewählt) oder **Use the file's keys**
+  (Schlüssel aus der Datei verwenden; der ersetzte Schlüssel wird als vorheriger Schlüssel behalten). Ein Name oder ein
+  Schlüssel, der in der Datei fehlt, entfernt nie einen gespeicherten; Tags werden hinzugefügt.
+- **Export…** (Exportieren…) schreibt eine CSV-Datei `saved-stickers-<date>.csv`, die die Manager-App importieren kann:
+  **Without keys** (Ohne Schlüssel; Standard) oder **With keys** (Mit Schlüsseln), **Vendor keys**
+  (Herstellerschlüssel; aus) und **Tags** (ein), aller gespeicherten STICKER oder nur der ausgewählten.
+
+Wenn HARDWARIO Monitor 2.1 zum ersten Mal startet und in einer früheren Version eine Schlüsseldatei gewählt war,
+importiert es diese Datei einmalig in die leere Datenbank und meldet das. Die Datei selbst wird nicht geändert; Sie
+können sie löschen, sobald Sie einen Export mit Schlüsseln an einem sicheren Ort haben.
+
+<a id="backup"></a>
+### Sicherung
+
+Die Datenbank ist die einzige Kopie der Schlüssel auf diesem Computer. Bewahren Sie eine Kopie auf: **Export…** mit
+angehakten **With keys** und **Vendor keys** und allen gespeicherten STICKER. Die Einstellungen und `hwio doctor`
+erinnern Sie daran, wenn seit dem letzten solchen Export Schlüssel hinzugefügt oder geändert wurden. Zum
+Wiederherstellen importieren Sie die Datei auf dem neuen Computer.
 
 <a id="key-file-security"></a>
-**Die Schlüsseldatei enthält geheime Schlüssel im Klartext.** Wer die Datei hat, kann Ihre Geräte konfigurieren oder
-zurücksetzen. Bewahren Sie sie auf einem verschlüsselten Datenträger auf, senden Sie sie nicht per E-Mail und geben Sie
-sie nur Personen, die die Geräte verwalten. Monitor schreibt die Schlüssel nirgendwo anders hin: nicht in Logs,
-Diagnoseberichte, die `--json`-Ausgabe oder die MCP-Tools.
+**Ein Export mit Schlüsseln enthält die geheimen Schlüssel im Klartext.** Wer die Datei hat, kann Ihre Geräte
+konfigurieren oder zurücksetzen. Bewahren Sie sie auf einem verschlüsselten Datenträger auf, senden Sie sie nicht per
+E-Mail und geben Sie sie nur Personen, die die Geräte verwalten. Monitor schreibt die Schlüssel nirgendwo anders hin:
+nicht in Logs, Diagnoseberichte, das Änderungsprotokoll, die `--json`-Ausgabe oder die MCP-Tools.
 
 Dieselbe Sorgfalt gilt für die Dateien von **LoRaWAN keys** (LoRaWAN-Schlüssel; **Export…**, Exportieren…,
 **Copy**, Kopieren): Sie enthalten die LoRaWAN-Schlüssel im Klartext. Vorlagen und Konfigurationsexporte lassen die
@@ -330,13 +402,21 @@ Schlüssel weg.
 ## Kommandozeile
 
 ```sh
+hwio sticker db import ~/stickers.csv                    # once: the keys into Saved STICKERs
 hwio sticker basic-info                                  # serial and firmware, no key needed
-hwio sticker info --keys ~/stickers.csv                  # status, battery, alarms
-hwio sticker config get --keys ~/stickers.csv
-hwio sticker config set application.interval_report=900 lorawan.lrw_region=EU868 --save --keys ~/stickers.csv
-hwio sticker history --keys ~/stickers.csv
-hwio sticker command sample --keys ~/stickers.csv
+hwio sticker info                                        # status, battery, alarms
+hwio sticker config get
+hwio sticker config set application.interval_report=900 lorawan.lrw_region=EU868 --save
+hwio sticker history
+hwio sticker command sample
+hwio sticker batch change application.interval_report=900 --report report.csv
+hwio sticker db list                                     # the saved STICKERs, never keys
+hwio sticker db export backup.csv --with-keys --vendor-keys
 ```
+
+Die Kommandozeile verwendet dieselben [gespeicherten STICKER](#saved-stickers) wie die App. Schlüssel werden nie als
+Argumente angegeben (der Shell-Verlauf würde sie behalten): `hwio sticker db add SERIAL --secret-key-file FILE` liest
+einen Schlüssel aus einer Datei oder, mit `-`, aus der Standardeingabe.
 
 Einstellungen heißen `<section>.<name>` wie in der STICKER-Firmware (`hwio sticker config get` listet sie auf). Ohne
 `--save` bleiben die Änderungen bis zum nächsten Neustart vorgemerkt; `--save` speichert sie, und der STICKER startet
@@ -360,5 +440,8 @@ Befehle, die neu starten, zurücksetzen oder Schlüssel ändern, fragen vor der 
 | The STICKER firmware does not answer. | Die Firmware 2.0 hängt: Nehmen Sie die Batterie heraus, setzen Sie sie wieder ein und legen Sie den STICKER zurück auf das Lesegerät. |
 | The STICKER was not lifted and placed back. | Heben Sie den STICKER an, wenn die App oder die Befehlszeile danach fragt, legen Sie ihn zurück und versuchen Sie es erneut. |
 | The STICKER was moved away from the reader. | Lassen Sie ihn auf dem Lesegerät. Lag er die ganze Zeit darauf, ziehen Sie das Lesegerät ab und stecken Sie es wieder an. |
-| The STICKER rejected the command. | Der Schlüssel in der Schlüsseldatei ist nicht der Schlüssel des Geräts. Prüfen Sie, ob die Datei aktuell ist. |
+| The STICKER rejected the command. | Der gespeicherte Schlüssel ist nicht der Schlüssel des Geräts. Prüfen Sie den Schlüssel unter [„Gespeicherte STICKER“](#saved-stickers). |
 | The STICKER did not answer. | Versuchen Sie es erneut; wiederholt es sich, prüfen Sie den Schlüssel. |
+| There is no key for this STICKER. | Fügen Sie seinen Schlüssel unter [„Gespeicherte STICKER“](#saved-stickers) hinzu oder importieren Sie eine Datei, die ihn enthält. |
+| The database of saved STICKERs cannot be opened. | Führen Sie `hwio doctor` aus (**Saved STICKERs**, Gespeicherte STICKER). Stellen Sie Ihren letzten [Export mit Schlüsseln](#backup) wieder her. |
+| The saved STICKER keys cannot be unlocked. | Starten Sie Monitor in Ihrer Desktop-Sitzung; oder importieren Sie Ihre exportierten Schlüssel erneut ([wie die Schlüssel geschützt sind](#key-protection)). |

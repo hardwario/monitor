@@ -13,6 +13,9 @@ zaktualizować przez NFC (STICKER nie ma do tego bootloadera); wgraj go przez J-
   alarmami ([W aplikacji desktopowej](#desktop-app)). Jej strona **Narzędzia** odczytuje historię, obsługuje sloty
   1-Wire, klucze LoRaWAN i zmiany kluczy, stosuje szablony konfiguracji i odczytuje lub zmienia wiele urządzeń
   STICKER jedno po drugim ([Narzędzia](#tools), [Szablony STICKER](#templates)).
+- **Zapisane urządzenia STICKER** przechowuje urządzenia STICKER odczytane przez Monitor wraz z ich kluczami tajnymi,
+  chronionymi na tym komputerze; pliki CSV w formacie aplikacji HARDWARIO Manager je importują i eksportują
+  ([Zapisane urządzenia STICKER](#saved-stickers)).
 - **Wiersz poleceń** (`hwio sticker`, `hwio nfc`) robi to samo z terminala lub ze skryptu
   ([Wiersz poleceń](#command-line)).
 - **Asystenci AI** otrzymują narzędzia MCP tylko do odczytu ([Serwer MCP](../en/mcp.md)).
@@ -74,7 +77,8 @@ własnej karcie; STICKER, który ma już kartę, wraca do tej karty.
 <a id="sticker-tab"></a>
 ### Karta STICKER
 
-Karta nosi nazwę urządzenia STICKER (jego nazwę z [pliku kluczy](#key-file), na przykład **STICKER · Front door**).
+Karta nosi nazwę urządzenia STICKER (jego nazwę na stronie [Zapisane urządzenia STICKER](#saved-stickers), na
+przykład **STICKER · Front door**).
 Jej strony to **Informacje**, **Polecenia**, **Konfiguracja** i **Narzędzia** (<kbd>Ctrl</kbd>+<kbd>1</kbd> do
 <kbd>Ctrl</kbd>+<kbd>4</kbd>).
 
@@ -97,7 +101,8 @@ czytniku otwiera się we własnej karcie.
   do przejęcia** lub **Nieotwarty do przejęcia**), **Bateria** i **Ostatnia usterka** oraz flagi stanu urządzenia
   STICKER jako etykiety (na przykład **Słaba bateria** lub **Czas nieustawiony**). **Odczytaj ponownie** odczytuje ją
   ponownie; **Zaktualizuj firmware przez J-Link…** otwiera [Aktualizacja firmware STICKER](sticker-firmware.md) w
-  nowej karcie.
+  nowej karcie; **Pokaż na stronie Zapisane urządzenia STICKER** otwiera jego wiersz na stronie
+  [Zapisane urządzenia STICKER](#saved-stickers).
 - **Radio** pokazuje stan łącza LoRaWAN i jego liczniki.
 - **Czujniki** pokazuje wartości po naciśnięciu **Zmierz teraz**. STICKER odczytuje wszystkie czujniki i wysyła
   wartości także przez LoRaWAN.
@@ -166,9 +171,10 @@ kontynuowane, gdy przełączysz się na inną stronę lub kartę.
   odświeżony), z kolumnami **Nazwa**, **Firmware** i **Wynik**. **Zatrzymaj** kończy wsad; **Wyczyść listę** opróżnia
   listę (mieści ona najwyżej 1000 urządzeń STICKER). Podczas wsadu urządzenia STICKER położone na czytniku nie otwierają
   kart.
-  - **Odczytaj** odczytuje każdy STICKER: naciśnij **Rozpocznij skanowanie**, a następnie kładź urządzenia STICKER na
-    czytniku. STICKER, którego nie ma w pliku kluczy, jest wyświetlany, ale jego konfiguracji nie można odczytać.
-    **Eksportuj wszystko…** zapisuje konfiguracje z listy do pliku JSON lub CSV.
+  - **Odczytaj** odczytuje każdy STICKER: naciśnij **Rozpocznij odczyt**, a następnie kładź urządzenia STICKER na
+    czytniku. Każdy odczytany STICKER zostaje dodany do [zapisanych urządzeń STICKER](#saved-stickers). STICKER bez
+    zapisanego klucza jest wyświetlany, ale jego konfiguracji nie można odczytać. **Eksportuj wszystko…** zapisuje
+    konfiguracje z listy do pliku JSON lub CSV (nigdy klucze).
   - **Zmień** zmienia wybrane ustawienia w każdym urządzeniu STICKER. Zaczyna od pustego formularza konfiguracji:
     wypełnij tylko to, co ma się zmienić. Wypełnione ustawienie jest zaznaczone (przełącznik lub wybór wybierasz,
     zaznaczając go); odznacz ustawienie, aby je pominąć. **Wypełnij z szablonu** (z szablonem wybranym obok) i
@@ -176,9 +182,12 @@ kontynuowane, gdy przełączysz się na inną stronę lub kartę.
     we wsadzie, są wymienione jako pominięte. Tabela alarmów to jedno ustawienie: **Zastąp wszystkie alarmy poniższymi
     (N)** zastępuje wszystkie alarmy każdego urządzenia STICKER wymienionymi alarmami, które dodaje się i edytuje tym
     samym kreatorem co na stronie **Konfiguracja**. Adresów czujników 1-Wire i typów slotów nie można wybrać; ustaw je
-    osobno dla każdego urządzenia STICKER narzędziem **Sloty 1-Wire**. Formularz pokazuje **Ustawienia do zmiany w
-    każdym urządzeniu STICKER: N**; **Rozpocznij** uruchamia wsad; po naciśnięciu **Zatrzymaj** przycisk **Zmień wybór**
-    wraca do formularza.
+    osobno dla każdego urządzenia STICKER narzędziem **Sloty 1-Wire**. DevEUI, JoinEUI, DevAddr i cztery klucze
+    LoRaWAN należą do jednego urządzenia STICKER, więc także ich nie ma w formularzu: **Wypełnij z szablonu** i
+    **Wypełnij z pliku…** je pomijają i wymieniają (**Nie przeniesiono, należą do jednego urządzenia STICKER: …**);
+    zmieniaj je osobno dla każdego urządzenia STICKER na stronie **Konfiguracja**. Formularz pokazuje
+    **Ustawienia do zmiany w każdym urządzeniu STICKER: N**; **Rozpocznij** uruchamia wsad; po naciśnięciu
+    **Zatrzymaj** przycisk **Zmień wybór** wraca do formularza.
 
     Następnie kładź urządzenia STICKER na czytniku jedno po drugim, podnosząc każde przed położeniem następnego. Każdy
     STICKER jest najpierw odczytywany i zapisywane są tylko ustawienia, które się różnią; STICKER je zachowuje i
@@ -186,12 +195,16 @@ kontynuowane, gdy przełączysz się na inną stronę lub kartę.
     - **Zmienione ustawienia: N. STICKER uruchamia się ponownie.**
     - **Ma już te ustawienia.** (nic nie zapisano). Połóż STICKER ponownie, aby sprawdzić, czy ma te ustawienia.
     - **Niepotwierdzone — połóż go ponownie, aby sprawdzić.**
-    - Wiersz z niepowodzeniem podaje, co poszło nie tak, i **Co zrobić: …**, na przykład gdy urządzenia STICKER nie ma w
-      pliku kluczy lub klucz jest błędny, ma firmware 1.4 lub nieobsługiwaną wersję konfiguracji albo odrzuca wartość.
+    - Wiersz z niepowodzeniem podaje, co poszło nie tak, i **Co zrobić: …**, na przykład gdy klucz urządzenia STICKER
+      nie jest zapisany lub jest błędny, ma firmware 1.4 lub nieobsługiwaną wersję konfiguracji albo odrzuca wartość.
       Wsad jest kontynuowany z następnym urządzeniem STICKER; zatrzymuje go tylko błąd czytnika.
 
     Liczniki pokazują **Zmieniono N · Już ustawione N · Niepowodzenie N** (niepotwierdzony STICKER liczy się jako
-    niepowodzenie). **Eksportuj raport…** zapisuje plik CSV z numerem seryjnym, nazwą, wynikiem, nazwami zmienionych
+    niepowodzenie). Gdy jest włączony **Dźwięk wsadu** (**Ustawienia › STICKER**, domyślnie wyłączony), każdy wynik
+    odtwarza też krótki dźwięk: jeden, gdy STICKER jest gotowy (zmieniony lub już ustawiony), i inny, gdy wystąpiło
+    niepowodzenie, więc nie musisz patrzeć na ekran. Każdy wynik zostaje zapisany na stronie
+    [Zapisane urządzenia STICKER](#saved-stickers) (ostatni wynik urządzenia STICKER i jego dziennik zmian).
+    **Eksportuj raport…** zapisuje plik CSV z numerem seryjnym, nazwą, wynikiem, nazwami zmienionych
     ustawień, identyfikatorem błędu i czasem każdego urządzenia STICKER; nigdy nie zawiera kluczy ani wartości ustawień.
 - **Zastosuj szablon** zapisuje [szablon](#templates) do urządzenia STICKER leżącego na czytniku w pięciu krokach:
   **Szablon** (wybór szablonu), **Odczyt** (konfiguracji urządzenia STICKER), **Przegląd** (każde ustawienie szablonu,
@@ -218,13 +231,14 @@ kontynuowane, gdy przełączysz się na inną stronę lub kartę.
 - **Zmień klucz tajny** nadaje urządzeniu STICKER nowy klucz tajny; użyj go, gdy obecny klucz mogą znać inne osoby.
 - **Reset producenta** wymazuje wszystko oprócz numeru seryjnego i tokenu producenta, nadaje urządzeniu STICKER nowy
   klucz tajny i je restartuje; użyj go, gdy klucz tajny został utracony lub STICKER trafia do nowego właściciela.
-  Wymaga tokenu producenta urządzenia STICKER w pliku kluczy (`vendor_key`).
+  Wymaga klucza producenta urządzenia STICKER zapisanego na stronie [Zapisane urządzenia STICKER](#saved-stickers).
 
-  Oba kreatory mają kroki **Opis**, **Potwierdzenie**, **Postęp** i **Wynik**. Nowy klucz jest zapisywany do
-  [pliku kluczy](#key-file) **przed** wysłaniem; jeśli nie można zapisać pliku, do urządzenia STICKER nic nie jest
-  wysyłane. Wynik podaje, który klucz jest teraz ważny: nowy, stary lub jeszcze nieznany (plik kluczy zachowuje wtedy
-  oba klucze; **Odczytaj informacje o urządzeniu** sprawdza STICKER). Podczas wysyłania klucza kreatora nie można
-  anulować.
+  Oba kreatory mają kroki **Opis**, **Potwierdzenie**, **Postęp** i **Wynik**. Nowy klucz jest zapisywany na stronie
+  [Zapisane urządzenia STICKER](#saved-stickers) **przed** wysłaniem; jeśli nie można go zapisać, do urządzenia
+  STICKER nic nie jest wysyłane. Wynik podaje, który klucz jest teraz ważny: nowy, stary lub jeszcze nieznany
+  (zapisane urządzenia STICKER zachowują wtedy oba klucze i pokazują **Zmiana klucza niedokończona**; **Odczytaj
+  informacje o urządzeniu** sprawdza STICKER). Podczas wysyłania klucza kreatora nie można anulować. Po zmianie
+  klucza ponownie [wyeksportuj klucze](#backup).
 - **Narzędzia debugowania** są wyświetlane tylko w [trybie](getting-started.md#modes) **Ekspert**. **Otwórz ponownie
   przejęcie** ponownie otwiera okno przejęcia urządzenia STICKER, a **Zapisz kod przejęcia** zapisuje kod przejęcia
   (32 cyfry szesnastkowe); oba najpierw pytają, a STICKER się restartuje. **Surowa konsola NFC** (**Otwórz konsolę**)
@@ -257,18 +271,62 @@ Aby zapisać szablon do urządzenia STICKER, użyj **Zastosuj szablon** na stron
 urządzeń STICKER użyj **Wsad** w trybie **Zmień** z **Wypełnij z szablonu**.
 
 <a id="unknown-sticker"></a>
-### STICKER, którego nie ma w pliku kluczy
+### STICKER bez zapisanego klucza
 
-Bez klucza tajnego karta pokazuje **STICKER N nie ma w pliku kluczy** z przyciskiem **Wybierz plik kluczy…** oraz to,
-co można odczytać bez klucza: **Numer seryjny**, **Firmware**, **Wersja konfiguracji** i **Przejęcie** (z tokenem
-przejęcia, dopóki okno przejęcia jest otwarte). Gdy wybierzesz plik kluczy zawierający ten STICKER, karta otworzy jego
-strony.
+Bez klucza tajnego karta pokazuje **Klucz urządzenia STICKER N nie jest zapisany** oraz to, co można odczytać bez
+klucza: **Numer seryjny**, **Firmware**, **Wersja konfiguracji** i **Przejęcie** (z tokenem przejęcia, dopóki okno
+przejęcia jest otwarte). **Dodaj jego klucz…** otwiera stronę [Zapisane urządzenia STICKER](#saved-stickers) z
+wypełnionym numerem seryjnym; możesz też zaimportować plik zawierający ten STICKER. Następnie **Odczytaj ponownie**
+otwiera strony karty.
 
+<a id="saved-stickers"></a>
 <a id="key-file"></a>
-## Plik kluczy
+## Zapisane urządzenia STICKER
 
-Wszystko poza numerem seryjnym i wersją firmware jest szyfrowane kluczem tajnym urządzenia. Monitor odczytuje klucze z
-pliku CSV w formacie aplikacji HARDWARIO Manager:
+Wszystko poza numerem seryjnym i wersją firmware jest szyfrowane kluczem tajnym urządzenia. HARDWARIO Monitor
+przechowuje odczytane lub dodane przez Ciebie urządzenia STICKER wraz z ich kluczami we własnej bazie na tym
+komputerze. Strona **Zapisane urządzenia STICKER** znajduje się na pasku bocznym (także bez urządzenia STICKER), obok
+**Szablony STICKER**.
+
+- Tabela pokazuje **Nazwa**, **Numer seryjny**, **Etykiety**, **Firmware**, **Ostatnio widziane** i **Klucz**:
+  **Klucz zapisany**, **Brak klucza** lub **Zmiana klucza niedokończona**. Wyszukuj według nazwy, numeru seryjnego lub
+  etykiety; kliknij nagłówek kolumny, aby sortować.
+- Każdy STICKER odczytany w aplikacji, w wierszu poleceń lub przez asystenta AI zostaje dodany, także bez klucza, aby
+  można go było znaleźć i później nadać mu klucz.
+- **Dodaj…** zapisuje STICKER: jego numer seryjny, nazwę, etykiety i klucz tajny (32 cyfry szesnastkowe), opcjonalnie
+  klucz producenta. Klucze są zapisywane zaszyfrowane i nigdy więcej nie są wyświetlane; można je tylko zastąpić.
+- **Zmień nazwę**, **Etykiety** i **Usuń…** zmieniają wybrane urządzenia STICKER. Usunięcie najpierw pyta: klucze
+  również zostają usunięte, a bez klucza urządzenia STICKER nie można konfigurować przez NFC. Jeśli mogą być potrzebne,
+  najpierw je wyeksportuj.
+- **Dziennik zmian** wyświetla, co Monitor odczytał z wybranego urządzenia STICKER lub do niego zapisał: firmware i
+  zmienione ustawienia, nigdy klucze. **Ustawienia › STICKER › Dziennik zmian** określa, jak długo wpisy są
+  przechowywane (**30 dni**, **60 dni**, **90 dni** lub **Wyłączone (bez limitu wieku)**; najwyżej 200 wpisów na
+  urządzenie STICKER).
+
+**Ustawienia › STICKER** pokazuje, ile urządzeń STICKER jest zapisanych i ile z nich ma klucz (**Otwórz** otwiera
+stronę), jak chronione są klucze oraz ostatni eksport z kluczami.
+
+<a id="key-protection"></a>
+### Jak chronione są klucze
+
+Klucze w bazie są szyfrowane jednym kluczem głównym. Monitor przechowuje klucz główny w **systemowym pęku kluczy**
+(Menedżer poświadczeń systemu Windows, pęk kluczy macOS, usługa Secret Service pulpitu systemu Linux, na przykład
+GNOME Keyring lub KWallet). Jeśli przy tworzeniu bazy żaden pęk kluczy nie jest dostępny, przechowuje klucz główny w
+pliku klucza w folderze danych Monitora, który może odczytać tylko Twoje konto użytkownika; Ustawienia i `hwio doctor`
+pokazują wtedy **słabsza ochrona** (w wierszu poleceń **less protected**). **Chroń systemowym pękiem kluczy** w
+**Ustawienia › STICKER** przenosi go do pęku kluczy, gdy tylko jakiś będzie dostępny.
+
+Kluczy można używać tylko tam, gdzie można odczytać klucz główny: w Twojej sesji pulpitu na tym komputerze. W sesji
+SSH lub na innym koncie użytkownika pęk kluczy może być niedostępny; Monitor wtedy zgłasza **Nie można odblokować
+zapisanych kluczy urządzeń STICKER.** i nadal odczytuje to, co nie wymaga klucza. Nowy komputer, ponownie
+zainstalowany system lub usunięty wpis w pęku kluczy sprawiają, że zapisanych kluczy nie da się odczytać: pozostaje
+wtedy tylko Twój eksport ([kopia zapasowa](#backup)).
+
+<a id="import-export"></a>
+### Import i eksport
+
+**Importuj…** wczytuje plik CSV w formacie aplikacji HARDWARIO Manager, na przykład jej eksport lub plik kluczy,
+którego używano wcześniej:
 
 ```csv
 serial,name,secret_key,vendor_key,tags
@@ -276,21 +334,32 @@ serial,name,secret_key,vendor_key,tags
 ```
 
 - `serial` (dziesiętnie) jest wymagany; `name`, `secret_key`, `vendor_key` (każdy po 32 cyfry szesnastkowe; dozwolone
-  są `0x`, spacje, `:` i `-`) oraz `tags` (rozdzielone `;`) są opcjonalne. Pozostałe kolumny są zachowywane.
-- W aplikacji desktopowej wybierz plik w **Ustawienia › STICKER** (**Plik kluczy**, **Przeglądaj…**; wyświetlane w
-  każdym trybie). Sekcja pokazuje **Urządzenia w pliku kluczy: N** oraz wiersze, których nie udało się użyć. HARDWARIO
-  Monitor wczytuje plik ponownie, gdy zmieni się on na dysku; **Wczytaj ponownie** robi to natychmiast.
-- W wierszu poleceń wskaż plik opcją `--keys FILE` lub zmienną środowiskową `HWIO_STICKER_KEYS`.
-- Gdy Monitor zmienia klucz (**Zmień klucz tajny** lub **Reset producenta** na stronie [Narzędzia](#tools),
-  `hwio sticker set-key`, `vendor-reset`), zapisuje plik **przed** wysłaniem polecenia: kopię zapasową `FILE.bak`,
-  nowy klucz w `secret_key` i stary w kolumnie `previous_secret_key`. Poprzedni klucz jest usuwany, gdy tylko
-  STICKER odpowie z nowym kluczem. Jeśli nie można zapisać pliku, polecenie nie jest wysyłane.
+  są `0x`, spacje, `:` i `-`) oraz `tags` (rozdzielone `;`) są opcjonalne. Pozostałe kolumny są ignorowane.
+- Zanim cokolwiek zostanie zmienione, import pokazuje, co by zrobił: **Nowe: N · Zaktualizowane: N · Bez zmian: N ·
+  Pominięte: N**, wiersze, których nie może użyć, i dlaczego, oraz zapisane urządzenia STICKER, dla których plik ma
+  inny klucz. Dla nich wybierz jednorazowo dla całego importu: **Zachowaj zapisane klucze** (wybrane domyślnie) lub
+  **Użyj kluczy z pliku** (zastąpiony klucz zostaje zachowany jako poprzedni klucz). Brak nazwy lub klucza w pliku
+  nigdy nie usuwa zapisanych; etykiety są dodawane.
+- **Eksportuj…** zapisuje plik CSV `saved-stickers-<date>.csv`, który aplikacja Manager może zaimportować: **Bez
+  kluczy** (domyślnie) lub **Z kluczami**, **Klucze producenta** (wyłączone) i **Etykiety** (włączone), wszystkich
+  zapisanych urządzeń STICKER lub wybranych.
+
+Gdy HARDWARIO Monitor 2.1 zostanie uruchomiony po raz pierwszy, a we wcześniejszej wersji był wybrany plik kluczy,
+zaimportuje ten plik jednorazowo do pustej bazy i to zgłosi. Sam plik nie zostaje zmieniony; możesz go usunąć, gdy
+masz eksport z kluczami w bezpiecznym miejscu.
+
+<a id="backup"></a>
+### Kopia zapasowa
+
+Baza jest jedyną kopią kluczy na tym komputerze. Zachowaj kopię: **Eksportuj…** z zaznaczonymi **Z kluczami** i
+**Klucze producenta** oraz wszystkimi zapisanymi urządzeniami STICKER. Ustawienia i `hwio doctor` przypominają, gdy od
+ostatniego takiego eksportu dodano lub zmieniono klucze. Aby przywrócić klucze, zaimportuj plik na nowym komputerze.
 
 <a id="key-file-security"></a>
-**Plik kluczy zawiera klucze tajne w postaci jawnego tekstu.** Każdy, kto ma ten plik, może konfigurować lub resetować
-Twoje urządzenia. Przechowuj go na zaszyfrowanym dysku, nie wysyłaj go e-mailem i przekazuj go tylko osobom, które
-zarządzają urządzeniami. Monitor nigdzie indziej nie zapisuje kluczy: ani w logach, ani w raportach diagnostycznych,
-ani w wyjściu `--json`, ani w narzędziach MCP.
+**Eksport z kluczami zawiera klucze tajne w postaci jawnego tekstu.** Każdy, kto ma ten plik, może konfigurować lub
+resetować Twoje urządzenia. Przechowuj go na zaszyfrowanym dysku, nie wysyłaj go e-mailem i przekazuj go tylko osobom,
+które zarządzają urządzeniami. Monitor nigdzie indziej nie zapisuje kluczy: ani w logach, ani w raportach
+diagnostycznych, ani w dzienniku zmian, ani w wyjściu `--json`, ani w narzędziach MCP.
 
 Ta sama ostrożność dotyczy plików z **Klucze LoRaWAN** (**Eksportuj…**, **Kopiuj**): zawierają klucze LoRaWAN w
 postaci jawnego tekstu. Szablony i eksporty konfiguracji pomijają klucze.
@@ -299,13 +368,21 @@ postaci jawnego tekstu. Szablony i eksporty konfiguracji pomijają klucze.
 ## Wiersz poleceń
 
 ```sh
+hwio sticker db import ~/stickers.csv                    # once: the keys into Saved STICKERs
 hwio sticker basic-info                                  # serial and firmware, no key needed
-hwio sticker info --keys ~/stickers.csv                  # status, battery, alarms
-hwio sticker config get --keys ~/stickers.csv
-hwio sticker config set application.interval_report=900 lorawan.lrw_region=EU868 --save --keys ~/stickers.csv
-hwio sticker history --keys ~/stickers.csv
-hwio sticker command sample --keys ~/stickers.csv
+hwio sticker info                                        # status, battery, alarms
+hwio sticker config get
+hwio sticker config set application.interval_report=900 lorawan.lrw_region=EU868 --save
+hwio sticker history
+hwio sticker command sample
+hwio sticker batch change application.interval_report=900 --report report.csv
+hwio sticker db list                                     # the saved STICKERs, never keys
+hwio sticker db export backup.csv --with-keys --vendor-keys
 ```
+
+Wiersz poleceń używa tych samych [zapisanych urządzeń STICKER](#saved-stickers) co aplikacja. Klucze nigdy nie są
+podawane jako argumenty (zachowałaby je historia powłoki): `hwio sticker db add SERIAL --secret-key-file FILE`
+odczytuje klucz z pliku lub, z `-`, ze standardowego wejścia.
 
 Ustawienia mają nazwy `<section>.<name>` jak w firmware STICKER (`hwio sticker config get` je wyświetla). Bez `--save`
 zmiany pozostają przygotowane do następnego restartu; `--save` je zapisuje, a STICKER się restartuje. Monitor czeka,
@@ -328,5 +405,8 @@ Polecenia, które restartują, resetują lub zmieniają klucze, pytają o potwie
 | The STICKER firmware does not answer. | Firmware 2.0 się zawiesił: wyjmij baterię, włóż ją ponownie i połóż STICKER z powrotem na czytniku. |
 | The STICKER was not lifted and placed back. | Podnieś STICKER, gdy aplikacja lub wiersz poleceń o to poprosi, połóż go z powrotem i spróbuj ponownie. |
 | The STICKER was moved away from the reader. | Pozostaw go na czytniku. Jeśli leżał na nim cały czas, odłącz czytnik i podłącz go ponownie. |
-| The STICKER rejected the command. | Klucz w pliku kluczy nie jest kluczem urządzenia. Sprawdź, czy plik jest aktualny. |
+| The STICKER rejected the command. | Zapisany klucz nie jest kluczem urządzenia. Sprawdź klucz na stronie [Zapisane urządzenia STICKER](#saved-stickers). |
 | The STICKER did not answer. | Spróbuj ponownie; jeśli to się powtarza, sprawdź klucz. |
+| There is no key for this STICKER. | Dodaj jego klucz na stronie [Zapisane urządzenia STICKER](#saved-stickers) lub zaimportuj plik, który go zawiera. |
+| The database of saved STICKERs cannot be opened. | Uruchom `hwio doctor` (**Saved STICKERs**). Przywróć dane z ostatniego [eksportu z kluczami](#backup). |
+| The saved STICKER keys cannot be unlocked. | Uruchom Monitor w swojej sesji pulpitu albo ponownie zaimportuj wyeksportowane klucze ([jak chronione są klucze](#key-protection)). |

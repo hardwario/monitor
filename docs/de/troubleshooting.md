@@ -147,7 +147,7 @@ Fehlercodes: [`ble.adapter_off`](#ble.adapter_off), [`ble.device_not_found`](#bl
 
 ### STICKER über NFC
 
-Die meisten Probleme verursachen das Lesegerät, die Batterie und die Schlüsseldatei; siehe [STICKER über NFC](sticker-nfc.md#trouble).
+Die meisten Probleme verursachen das Lesegerät, die Batterie und die gespeicherten Schlüssel; siehe [STICKER über NFC](sticker-nfc.md#trouble).
 Fehlercodes: [`dependency.pcsc_not_found`](#dependency.pcsc_not_found), [`nfc.no_reader`](#nfc.no_reader),
 [`nfc.no_tag`](#nfc.no_tag), [`sticker.no_power`](#sticker.no_power), [`sticker.rejected`](#sticker.rejected),
 [`sticker.legacy_firmware`](#sticker.legacy_firmware),
@@ -329,6 +329,12 @@ STICKER über NFC braucht sie für die verschlüsselten Befehle; `hwio sticker b
 
 - **Probably:** The database was protected with the system keychain, which is not reachable here (or its entry is gone).
 - **What to do:** Start Monitor in your desktop session; or import your exported keys again.
+
+Die Schlüssel der gespeicherten STICKER sind mit einem Hauptschlüssel verschlüsselt, der im Schlüsselbund des Systems
+aufbewahrt wird. In einer SSH-Sitzung, unter einem anderen Benutzerkonto oder nachdem der Eintrag im Schlüsselbund
+gelöscht wurde, lässt er sich nicht lesen. Funktionen ohne Schlüssel (Grundinformationen, Auflisten der gespeicherten
+STICKER) funktionieren weiterhin. `hwio doctor` zeigt den Zustand als **STICKER key protection** (Schutz der
+STICKER-Schlüssel). Siehe [Wie die Schlüssel geschützt sind](sticker-nfc.md#key-protection).
 
 ### Probe (Exit-Code 5)
 
@@ -870,9 +876,9 @@ Monitor unterscheidet diesen Fehler von [`sticker.legacy_firmware`](#sticker.leg
 **The STICKER rejected the command.**
 
 - **Probably:** Wrong secret key or vendor token, or an old message counter.
-- **What to do:** Check that the key file is current.
+- **What to do:** Check that the saved key of this STICKER is current (Saved STICKERs).
 
-Siehe [Die Schlüsseldatei](sticker-nfc.md#key-file).
+Siehe [Gespeicherte STICKER](sticker-nfc.md#saved-stickers).
 
 <a id="sticker.no_reply"></a>
 #### `sticker.no_reply`
@@ -1213,15 +1219,19 @@ Nur CLI, mit `-o FILE --force`.
 - **Probably:** The file is not a STICKER key file or a line in it is invalid.
 - **What to do:** Fix the file; the format is serial,name,secret_key,vendor_key,tags.
 
-Siehe [Die Schlüsseldatei](sticker-nfc.md#key-file).
+Eine CSV-Datei mit STICKER-Schlüsseln, zum Beispiel eine, die in „Gespeicherte STICKER“ importiert wurde, ließ sich
+nicht lesen. Siehe [Import und Export](sticker-nfc.md#import-export).
 
 <a id="sticker.keys_write_failed"></a>
 #### `sticker.keys_write_failed`
 
-**The new key could not be saved to the key file.**
+**The new key could not be saved, so nothing was sent to the STICKER.**
 
-- **Probably:** The file could not be written. The command was not sent.
-- **What to do:** Make the file writable and try again.
+- **Probably:** The database of saved STICKERs could not be written.
+- **What to do:** Run checks (Doctor) and try again.
+
+Ein Schlüsselwechsel (**Change secret key**, **Vendor reset**, `hwio sticker set-key`) speichert den neuen Schlüssel,
+bevor er gesendet wird. Der STICKER behält seinen alten Schlüssel.
 
 <a id="stickerdb.unavailable"></a>
 #### `stickerdb.unavailable`
@@ -1231,6 +1241,12 @@ Siehe [Die Schlüsseldatei](sticker-nfc.md#key-file).
 - **Probably:** The file is damaged, locked or not writable.
 - **What to do:** Run checks (Doctor). Restore from your last export.
 
+`hwio doctor` (oder **Run checks**, Prüfungen ausführen, in der App) zeigt den Grund als **Saved STICKERs**
+(Gespeicherte STICKER). Monitor ersetzt nie eine beschädigte Datenbank: Verschieben Sie den Ordner `stickers` aus dem
+Datenordner von Monitor, starten Sie Monitor neu und importieren Sie Ihren letzten Export mit Schlüsseln
+([Sicherung](sticker-nfc.md#backup)). Eine Datenbank, die eine neuere Version von HARDWARIO Monitor angelegt hat,
+braucht diese Version.
+
 <a id="stickerdb.import_invalid"></a>
 #### `stickerdb.import_invalid`
 
@@ -1238,6 +1254,8 @@ Siehe [Die Schlüsseldatei](sticker-nfc.md#key-file).
 
 - **Probably:** A line of the file is invalid.
 - **What to do:** Fix the file; the format is serial,name,secret_key,vendor_key,tags.
+
+Siehe [Import und Export](sticker-nfc.md#import-export).
 
 ### Verwendung (Exit-Code 2)
 
@@ -1383,8 +1401,12 @@ MCP-Server (`hwio mcp`). Die Meldung kann den Ordner für Speicherabzüge nennen
 
 **There is no key for this STICKER.**
 
-- **Probably:** Its serial number is not in the key file.
-- **What to do:** Choose the key file that contains this device.
+- **Probably:** It is not among the saved STICKERs, or it was saved without its secret key.
+- **What to do:** Add the key of this STICKER in Saved STICKERs, or import it.
+
+In der App: **Add its key…** (Seinen Schlüssel hinzufügen…) im Tab des STICKER. Auf der Kommandozeile:
+`hwio sticker db add SERIAL --secret-key-file FILE` oder `hwio sticker db import FILE`. Siehe
+[Gespeicherte STICKER](sticker-nfc.md#saved-stickers).
 
 ### Zeitüberschreitung (Exit-Code 9)
 
@@ -1405,6 +1427,8 @@ Eine allgemeine Zeitüberschreitung: zum Beispiel hat sich das Gerät nicht rech
 
 - **Probably:** Another HARDWARIO Monitor process holds it longer than 5 s.
 - **What to do:** Try again.
+
+Die App, `hwio` und `hwio mcp` können die Datenbank gleichzeitig verwenden; jede Änderung belegt sie kurz.
 
 <a id="diag.check_timeout"></a>
 #### `diag.check_timeout`
@@ -1511,4 +1535,4 @@ MCP-Server (`hwio mcp`).
 **The message could not be authenticated.**
 
 - **Probably:** The data was damaged or encrypted with another key.
-- **What to do:** Check that the key file is current and try again.
+- **What to do:** Check that the saved key of this STICKER is current and try again.

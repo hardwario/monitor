@@ -14,6 +14,9 @@ nedá aktualizovať (STICKER na to nemá bootloader); nahrajte ho cez J-Link: po
   kľúče LoRaWAN a zmeny kľúčov, používa šablóny konfigurácie a číta alebo mení viacero zariadení STICKER jedno po
   druhom
   ([Nástroje](#tools), [Šablóny STICKER](#templates)).
+- **Saved STICKERs** (Uložené zariadenia STICKER) uchováva zariadenia STICKER, ktoré Monitor prečítal, a ich tajné
+  kľúče, chránené na tomto počítači; súbory CSV vo formáte aplikácie HARDWARIO Manager ich importujú a exportujú
+  ([Uložené zariadenia STICKER](#saved-stickers)).
 - **Príkazový riadok** (`hwio sticker`, `hwio nfc`) robí to isté z terminálu alebo zo skriptu
   ([Príkazový riadok](#command-line)).
 - **AI asistenti** dostanú nástroje MCP len na čítanie ([MCP server](../en/mcp.md)).
@@ -75,8 +78,8 @@ neskôr, sa otvorí vo vlastnej karte; STICKER, ktorý už kartu má, sa vráti 
 <a id="sticker-tab"></a>
 ### Karta STICKER
 
-Karta sa volá podľa zariadenia STICKER (jeho názov zo [súboru s kľúčmi](#key-file), napríklad **STICKER · Front
-door**). Jej stránky sú **Info** (Informácie), **Commands** (Príkazy), **Configuration** (Konfigurácia) a **Tools**
+Karta sa volá podľa zariadenia STICKER (jeho názov v [uložených zariadeniach STICKER](#saved-stickers), napríklad
+**STICKER · Front door**). Jej stránky sú **Info** (Informácie), **Commands** (Príkazy), **Configuration** (Konfigurácia) a **Tools**
 (Nástroje) (<kbd>Ctrl</kbd>+<kbd>1</kbd> až <kbd>Ctrl</kbd>+<kbd>4</kbd>).
 
 **Lišta zariadenia** v hornej časti zobrazuje čítačku a stav zariadenia STICKER: **On the reader** (Na čítačke),
@@ -100,7 +103,9 @@ vlastnej karte.
   open for claiming** (Nie je otvorené na prevzatie)), **Battery** (Batéria) a **Last fault** (Posledná chyba) a
   stavové príznaky zariadenia STICKER ako štítky (napríklad **Low battery** (Slabá batéria) alebo **Time not set**
   (Čas nie je nastavený)). **Read again** ju prečíta znova; **Update firmware over J-Link…** (Aktualizovať firmvér
-  cez J-Link…) otvorí [Aktualizáciu firmvéru STICKER](sticker-firmware.md) v novej karte.
+  cez J-Link…) otvorí [Aktualizáciu firmvéru STICKER](sticker-firmware.md) v novej karte; **Show in Saved STICKERs**
+  (Zobraziť na stránke Uložené zariadenia STICKER) otvorí jeho riadok na stránke
+  [Uložené zariadenia STICKER](#saved-stickers).
 - **Radio** (Rádio) zobrazuje stav spojenia LoRaWAN a jeho počítadlá.
 - **Sensors** (Senzory) zobrazuje hodnoty po **Measure now** (Zmerať teraz). STICKER prečíta všetky senzory a hodnoty
   zároveň odošle cez LoRaWAN.
@@ -173,9 +178,10 @@ pokračuje, aj keď prepnete na inú stránku alebo kartu.
   znova, jeho riadok sa obnoví), so stĺpcami **Name** (Názov), **Firmware** (Firmvér) a **Result** (Výsledok). **Stop**
   (Zastaviť) dávku ukončí; **Clear list** (Vymazať zoznam) zoznam vyprázdni (zoznam obsahuje najviac 1000 zariadení
   STICKER). Kým dávka beží, zariadenia STICKER položené na čítačku neotvárajú karty.
-  - **Read** prečíta každý STICKER: stlačte **Start scanning** (Spustiť skenovanie) a potom pokladajte zariadenia
-    STICKER na čítačku. STICKER, ktorý nie je v súbore s kľúčmi, sa v zozname zobrazí, ale jeho konfigurácia sa nedá
-    prečítať. **Export all…** (Exportovať všetko…) uloží konfigurácie zo zoznamu do súboru JSON alebo CSV.
+  - **Read** prečíta každý STICKER: stlačte **Start reading** (Začať čítať) a potom pokladajte zariadenia STICKER na
+    čítačku. Každý prečítaný STICKER sa pridá do [uložených zariadení STICKER](#saved-stickers). STICKER bez uloženého
+    kľúča sa v zozname zobrazí, ale jeho konfigurácia sa nedá prečítať. **Export all…** (Exportovať všetko…) uloží
+    konfigurácie zo zoznamu do súboru JSON alebo CSV (nikdy nie kľúče).
   - **Change** zmení vybrané nastavenia v každom zariadení STICKER. Začína prázdnym konfiguračným formulárom: vyplňte
     len to, čo sa má zmeniť. Vyplnené nastavenie je začiarknuté (prepínač alebo voľbu vyberiete začiarknutím); zrušením
     začiarknutia nastavenie vynecháte. **Fill from template** (Vyplniť zo šablóny; so šablónou vybranou vedľa) a **Fill
@@ -183,8 +189,11 @@ pokračuje, aj keď prepnete na inú stránku alebo kartu.
     možné meniť v dávke, sa uvedú ako vynechané. Tabuľka alarmov je jedno nastavenie: **Replace all alarms with the ones
     below (N)** (Nahradiť všetky alarmy tými nižšie) nahradí všetky alarmy každého zariadenia STICKER uvedenými
     alarmami, ktoré sa pridávajú a upravujú rovnakým sprievodcom ako na stránke **Configuration**. Adresy senzorov
-    1-Wire a typy slotov sa vybrať nedajú; nastavte ich pre každý STICKER zvlášť nástrojom **1-Wire slots**. Formulár
-    zobrazuje **Settings to change on every STICKER: N** (Nastavenia na zmenu v každom zariadení STICKER); **Start**
+    1-Wire a typy slotov sa vybrať nedajú; nastavte ich pre každý STICKER zvlášť nástrojom **1-Wire slots**. DevEUI,
+    JoinEUI, DevAddr a štyri kľúče LoRaWAN patria k jednému zariadeniu STICKER, preto vo formulári tiež nie sú: **Fill
+    from template** a **Fill from file…** ich vynechajú a uvedú (**Not taken over, they belong to one STICKER: …**,
+    Nepoužité, patria iba k jednému zariadeniu STICKER: …); zmeňte ich pre každý STICKER zvlášť na stránke
+    **Configuration**. Formulár zobrazuje **Settings to change on every STICKER: N** (Nastavenia na zmenu v každom zariadení STICKER); **Start**
     (Spustiť) dávku spustí; po **Stop** sa **Change the selection** (Zmeniť výber) vráti k formuláru.
 
     Potom pokladajte zariadenia STICKER na čítačku jedno po druhom a každé pred ďalším zdvihnite. Každý STICKER sa
@@ -194,12 +203,16 @@ pokračuje, aj keď prepnete na inú stránku alebo kartu.
     - **Already has these settings.** (Už má tieto nastavenia; nič sa nezapísalo). Opätovným položením zariadenia
       STICKER skontrolujete, že nastavenia má.
     - **Not confirmed — place it again to check.** (Nepotvrdené — na kontrolu ho položte znova.)
-    - Neúspešný riadok uvedie, čo zlyhalo, a **What to do: …** (Čo robiť: …), napríklad keď STICKER nie je v súbore s
-      kľúčmi alebo má zlý kľúč, má firmvér 1.4 alebo nepodporovanú verziu konfigurácie, alebo odmietne hodnotu. Dávka
+    - Neúspešný riadok uvedie, čo zlyhalo, a **What to do: …** (Čo robiť: …), napríklad keď kľúč zariadenia STICKER nie
+      je uložený alebo je zlý, keď STICKER má firmvér 1.4 alebo nepodporovanú verziu konfigurácie, alebo odmietne hodnotu. Dávka
       pokračuje ďalším zariadením STICKER; zastaví ju len chyba čítačky.
 
     Počítadlá zobrazujú **Changed N · Already set N · Failed N** (Zmenené · Už nastavené · Zlyhalo; nepotvrdený STICKER
-    sa počíta ako neúspešný). **Export report…** (Exportovať správu…) uloží súbor CSV so sériovým číslom, názvom,
+    sa počíta ako neúspešný). Keď je zapnutý **Batch sound** (Zvuk dávky; **Settings › STICKER**, Nastavenia ›
+    STICKER, predvolene vypnutý), každý výsledok zahrá aj krátky zvuk, jeden keď je STICKER hotový (zmenený alebo už
+    nastavený) a iný keď zlyhal, takže sa nemusíte pozerať na obrazovku. Každý výsledok sa zaznamená v
+    [uložených zariadeniach STICKER](#saved-stickers) (posledný výsledok zariadenia STICKER a jeho záznam zmien).
+    **Export report…** (Exportovať správu…) uloží súbor CSV so sériovým číslom, názvom,
     výsledkom, názvami zmenených nastavení, identifikátorom chyby a časom každého zariadenia STICKER; nikdy neobsahuje
     kľúče ani hodnoty nastavení.
 - **Apply template** zapíše [šablónu](#templates) do zariadenia STICKER na čítačke v piatich krokoch: **Template**
@@ -228,14 +241,15 @@ pokračuje, aj keď prepnete na inú stránku alebo kartu.
   keď ich odovzdávate svojmu sieťovému serveru ([bezpečnosť kľúčov](#key-file-security)).
 - **Change secret key** dá zariadeniu STICKER nový tajný kľúč; použite ho, keď súčasný kľúč môžu poznať iní.
 - **Vendor reset** vymaže všetko okrem sériového čísla a tokenu výrobcu, dá zariadeniu STICKER nový tajný kľúč a
-  reštartuje ho; použite ho, keď sa tajný kľúč stratil alebo STICKER prechádza k novému vlastníkovi. Potrebuje token
-  výrobcu zariadenia STICKER v súbore s kľúčmi (`vendor_key`).
+  reštartuje ho; použite ho, keď sa tajný kľúč stratil alebo STICKER prechádza k novému vlastníkovi. Potrebuje kľúč
+  výrobcu zariadenia STICKER v [uložených zariadeniach STICKER](#saved-stickers).
 
   Oba sprievodcovia majú kroky **About** (Úvod), **Confirm** (Potvrdenie), **Progress** (Priebeh) a **Result**
-  (Výsledok). Nový kľúč sa zapíše do [súboru s kľúčmi](#key-file) **skôr**, než sa odošle; ak sa súbor nedá zapísať,
-  do zariadenia STICKER sa nič neodošle. Výsledok uvedie, ktorý kľúč teraz platí: nový, starý alebo zatiaľ neznámy
-  (súbor s kľúčmi potom ponechá oba kľúče; **Read device info** (Prečítať informácie o zariadení) STICKER
-  skontroluje). Kým sa kľúč odosiela, sprievodcu nemožno zrušiť.
+  (Výsledok). Nový kľúč sa uloží do [uložených zariadení STICKER](#saved-stickers) **skôr**, než sa odošle; ak sa
+  nedá uložiť, do zariadenia STICKER sa nič neodošle. Výsledok uvedie, ktorý kľúč teraz platí: nový, starý alebo
+  zatiaľ neznámy (uložené zariadenia STICKER potom ponechajú oba kľúče a zobrazia **Key change not finished** (Zmena
+  kľúča nedokončená); **Read device info** (Prečítať informácie o zariadení) STICKER skontroluje). Kým sa kľúč
+  odosiela, sprievodcu nemožno zrušiť. Po zmene kľúča [kľúče znova exportujte](#backup).
 - **Debug tools** sa zobrazujú len v [režime](getting-started.md#modes) **Expert** (Expertný). **Re-arm claim**
   (Znova otvoriť prevzatie) znova otvorí okno na prevzatie zariadenia STICKER a **Write claim code** (Zapísať kód
   na prevzatie) zapíše kód na prevzatie (32 šestnástkových číslic); oba sa najprv opýtajú a STICKER sa reštartuje.
@@ -271,18 +285,64 @@ Na zápis šablóny do zariadenia STICKER použite **Apply template** na stránk
 zariadení STICKER použite **Batch** v režime **Change** s **Fill from template**.
 
 <a id="unknown-sticker"></a>
-### STICKER, ktorý nie je v súbore s kľúčmi
+### STICKER bez uloženého kľúča
 
-Bez tajného kľúča zobrazí karta **STICKER N is not in the key file** (STICKER N nie je v súbore s kľúčmi) s tlačidlom
-**Choose key file…** (Vybrať súbor s kľúčmi…) a to, čo sa dá prečítať bez kľúča: **Serial number**, **Firmware**,
-**Configuration version** a **Claim** (s tokenom na prevzatie, kým je otvorené okno na prevzatie). Keď vyberiete
-súbor s kľúčmi, ktorý tento STICKER obsahuje, karta otvorí svoje stránky.
+Bez tajného kľúča zobrazí karta **No key of STICKER N is saved** (Kľúč zariadenia STICKER N nie je uložený) a to, čo sa
+dá prečítať bez kľúča: **Serial number**, **Firmware**, **Configuration version** a **Claim** (s tokenom na prevzatie,
+kým je otvorené okno na prevzatie). **Add its key…** (Pridať jeho kľúč…) otvorí
+[Uložené zariadenia STICKER](#saved-stickers) s vyplneným sériovým číslom; môžete tiež importovať súbor, ktorý tento
+STICKER obsahuje. Potom **Read again** otvorí stránky karty.
 
+<a id="saved-stickers"></a>
 <a id="key-file"></a>
-## Súbor s kľúčmi
+## Uložené zariadenia STICKER
 
-Všetko okrem sériového čísla a verzie firmvéru je šifrované tajným kľúčom zariadenia. Monitor číta kľúče zo súboru CSV
-vo formáte aplikácie HARDWARIO Manager:
+Všetko okrem sériového čísla a verzie firmvéru je šifrované tajným kľúčom zariadenia. HARDWARIO Monitor uchováva
+zariadenia STICKER, ktoré prečítal alebo ktoré ste pridali, spolu s ich kľúčmi vo vlastnej databáze na tomto
+počítači. Stránka **Saved STICKERs** (Uložené zariadenia STICKER) je v lište vľavo (aj bez zariadenia STICKER), vedľa
+**STICKER templates** (Šablóny STICKER).
+
+- Tabuľka zobrazuje **Name** (Názov), **Serial number** (Sériové číslo), **Tags** (Štítky), **Firmware** (Firmvér),
+  **Last seen** (Naposledy videné) a **Key** (Kľúč): **Key saved** (Kľúč uložený), **No key** (Bez kľúča) alebo
+  **Key change not finished** (Zmena kľúča nedokončená). Hľadajte podľa názvu, sériového čísla alebo štítku;
+  kliknutím na záhlavie stĺpca zoradíte.
+- Každý STICKER prečítaný v aplikácii, v príkazovom riadku alebo AI asistentom sa pridá, aj bez kľúča, aby ste ho
+  mohli nájsť a jeho kľúč doplniť neskôr.
+- **Add…** (Pridať…) uloží STICKER: jeho sériové číslo, názov, štítky a tajný kľúč (32 šestnástkových číslic),
+  voliteľne kľúč výrobcu. Kľúče sa ukladajú zašifrované a už sa nikdy nezobrazia; dajú sa len nahradiť.
+- **Rename** (Premenovať), **Tags** (Štítky) a **Delete…** (Odstrániť…) menia vybrané zariadenia STICKER. Odstránenie
+  sa najprv opýta: odstránia sa aj kľúče a bez kľúča sa STICKER nedá konfigurovať cez NFC. Ak ich môžete
+  potrebovať, najprv ich exportujte.
+- **Change log** (Záznam zmien) uvádza, čo Monitor prečítal z vybraného zariadenia STICKER alebo doň zapísal:
+  firmvér a nastavenia, ktoré sa zmenili, nikdy nie kľúče. **Settings › STICKER › Change log** (Nastavenia ›
+  STICKER › Záznam zmien) určuje, ako dlho sa položky uchovávajú (**30 days** (30 dní), **60 days** (60 dní), **90
+  days** (90 dní) alebo **Off (no age limit)** (Vypnuté (bez obmedzenia veku)); najviac 200 položiek na jeden
+  STICKER).
+
+**Settings › STICKER** (Nastavenia › STICKER) zobrazuje, koľko zariadení STICKER je uložených a koľko z nich má kľúč
+(**Open** (Otvoriť) otvorí stránku), ako sú kľúče chránené a posledný export s kľúčmi.
+
+<a id="key-protection"></a>
+### Ako sú kľúče chránené
+
+Kľúče v databáze sú zašifrované jedným hlavným kľúčom. Monitor uchováva hlavný kľúč v **systémovej kľúčenke**
+(Správca poverení vo Windows, Kľúčenka v macOS, služba Secret Service linuxového desktopu, napríklad GNOME Keyring
+alebo KWallet). Ak pri vytváraní databázy nie je k dispozícii žiadna kľúčenka, uchová hlavný kľúč v súbore s kľúčom v
+priečinku údajov Monitora, ktorý môže čítať len váš používateľský účet; nastavenia a `hwio doctor` potom uvádzajú
+**less protected** (slabšia ochrana). **Protect with the system keychain** (Chrániť systémovou kľúčenkou) v
+**Settings › STICKER** ho presunie do kľúčenky, len čo je nejaká k dispozícii.
+
+Kľúče sa dajú použiť len tam, kde sa dá prečítať hlavný kľúč: vo vašej desktopovej relácii na tomto počítači. V
+relácii SSH alebo v inom používateľskom účte nemusí byť kľúčenka dostupná; Monitor potom hlási **The saved STICKER
+keys cannot be unlocked.** (Uložené kľúče zariadení STICKER nemožno odomknúť.) a naďalej číta to, čo kľúč nepotrebuje.
+Nový počítač, preinštalovaný systém alebo odstránená položka kľúčenky urobia uložené kľúče nečitateľnými: potom vám
+zostane len váš export ([záloha](#backup)).
+
+<a id="import-export"></a>
+### Import a export
+
+**Import…** (Importovať…) načíta súbor CSV vo formáte aplikácie HARDWARIO Manager, napríklad jej export alebo súbor s
+kľúčmi, ktorý ste používali predtým:
 
 ```csv
 serial,name,secret_key,vendor_key,tags
@@ -290,36 +350,55 @@ serial,name,secret_key,vendor_key,tags
 ```
 
 - `serial` (desiatkovo) je povinný; `name`, `secret_key`, `vendor_key` (každý 32 šestnástkových číslic; povolené sú
-  `0x`, medzery, `:` a `-`) a `tags` (oddelené `;`) sú nepovinné. Ostatné stĺpce sa zachovajú.
-- V desktopovej aplikácii vyberte súbor v **Settings › STICKER** (Nastavenia › STICKER; **Key file** (Súbor s
-  kľúčmi), **Browse…** (Prehľadávať…); zobrazuje sa v každom režime). Sekcia zobrazuje **Devices in the key file: N**
-  (Zariadenia v súbore s kľúčmi: N) a riadky, ktoré sa nedali použiť. HARDWARIO Monitor súbor načíta znova, keď sa na
-  disku zmení; **Load again** (Načítať znova) to urobí okamžite.
-- V príkazovom riadku zadajte súbor voľbou `--keys FILE` alebo premennou prostredia `HWIO_STICKER_KEYS`.
-- Keď Monitor mení kľúč (**Change secret key** alebo **Vendor reset** na stránke [Nástroje](#tools),
-  `hwio sticker set-key`, `vendor-reset`), zapíše súbor **skôr**, než odošle príkaz: zálohu `FILE.bak`, nový kľúč do
-  `secret_key` a starý do stĺpca `previous_secret_key`. Predchádzajúci kľúč sa odstráni, len čo STICKER odpovie s
-  novým kľúčom. Ak sa súbor nedá zapísať, príkaz sa neodošle.
+  `0x`, medzery, `:` a `-`) a `tags` (oddelené `;`) sú nepovinné. Ostatné stĺpce sa ignorujú.
+- Skôr než sa čokoľvek zmení, import ukáže, čo by urobil: **New: N · Updated: N · Unchanged: N · Skipped: N** (Nové ·
+  Aktualizované · Bez zmeny · Preskočené), riadky, ktoré nemôže použiť, a prečo, a uložené zariadenia STICKER, pre
+  ktoré má súbor iný kľúč. Pre ne zvoľte raz pre celý import: **Keep the saved keys** (Ponechať uložené kľúče;
+  predvolené) alebo **Use the file's keys** (Použiť kľúče zo súboru; nahradený kľúč sa uchová ako predchádzajúci
+  kľúč). Názov alebo kľúč, ktorý v súbore chýba, nikdy neodstráni uložený; štítky sa pridajú.
+- **Export…** (Exportovať…) zapíše súbor CSV `saved-stickers-<date>.csv`, ktorý aplikácia Manager dokáže importovať:
+  **Without keys** (Bez kľúčov; predvolené) alebo **With keys** (S kľúčmi), **Vendor keys** (Kľúče výrobcu; vypnuté)
+  a **Tags** (Štítky; zapnuté), všetkých uložených zariadení STICKER alebo len vybraných.
+
+Keď sa HARDWARIO Monitor 2.1 spustí prvýkrát a v staršej verzii bol vybraný súbor s kľúčmi, raz tento súbor importuje
+do prázdnej databázy a oznámi to. Samotný súbor sa nezmení; môžete ho odstrániť, keď máte export s kľúčmi na
+bezpečnom mieste.
+
+<a id="backup"></a>
+### Záloha
+
+Databáza je jediná kópia kľúčov na tomto počítači. Uchovávajte si kópiu: **Export…** so začiarknutým **With keys** a
+**Vendor keys** a so všetkými uloženými zariadeniami STICKER. Nastavenia a `hwio doctor` vám pripomenú, keď sa od
+posledného takého exportu pridali alebo zmenili kľúče. Na obnovenie importujte súbor na novom počítači.
 
 <a id="key-file-security"></a>
-**Súbor s kľúčmi obsahuje tajné kľúče ako obyčajný text.** Ktokoľvek, kto má súbor, môže vaše zariadenia konfigurovať
-alebo resetovať. Uchovávajte ho na šifrovanom disku, neposielajte ho e-mailom a dávajte ho len ľuďom, ktorí zariadenia
-spravujú. Monitor kľúče nikam inam nezapisuje: do logov, diagnostických správ, výstupu `--json` ani do nástrojov MCP.
+**Export s kľúčmi obsahuje tajné kľúče v nešifrovanej podobe.** Ktokoľvek, kto má súbor, môže vaše zariadenia
+konfigurovať alebo resetovať. Uchovávajte ho na šifrovanom disku, neposielajte ho e-mailom a dávajte ho len ľuďom,
+ktorí zariadenia spravujú. Monitor kľúče nikam inam nezapisuje: do logov, diagnostických správ, záznamu zmien,
+výstupu `--json` ani do nástrojov MCP.
 
 Rovnaká opatrnosť platí pre súbory z nástroja **LoRaWAN keys** (Kľúče LoRaWAN; **Export…** (Exportovať…),
-**Copy** (Kopírovať)): obsahujú kľúče LoRaWAN ako obyčajný text. Šablóny a exporty konfigurácie kľúče vynechávajú.
+**Copy** (Kopírovať)): obsahujú kľúče LoRaWAN v nešifrovanej podobe. Šablóny a exporty konfigurácie kľúče vynechávajú.
 
 <a id="command-line"></a>
 ## Príkazový riadok
 
 ```sh
+hwio sticker db import ~/stickers.csv                    # once: the keys into Saved STICKERs
 hwio sticker basic-info                                  # serial and firmware, no key needed
-hwio sticker info --keys ~/stickers.csv                  # status, battery, alarms
-hwio sticker config get --keys ~/stickers.csv
-hwio sticker config set application.interval_report=900 lorawan.lrw_region=EU868 --save --keys ~/stickers.csv
-hwio sticker history --keys ~/stickers.csv
-hwio sticker command sample --keys ~/stickers.csv
+hwio sticker info                                        # status, battery, alarms
+hwio sticker config get
+hwio sticker config set application.interval_report=900 lorawan.lrw_region=EU868 --save
+hwio sticker history
+hwio sticker command sample
+hwio sticker batch change application.interval_report=900 --report report.csv
+hwio sticker db list                                     # the saved STICKERs, never keys
+hwio sticker db export backup.csv --with-keys --vendor-keys
 ```
+
+Príkazový riadok používa tie isté [uložené zariadenia STICKER](#saved-stickers) ako aplikácia. Kľúče sa nikdy
+nezadávajú ako argumenty (zostali by v histórii shellu): `hwio sticker db add SERIAL --secret-key-file FILE` načíta
+kľúč zo súboru alebo, s `-`, zo štandardného vstupu.
 
 Nastavenia sa volajú `<section>.<name>` ako vo firmvéri STICKER (`hwio sticker config get` ich vypíše). Bez `--save`
 zostanú zmeny pripravené do ďalšieho reštartu; `--save` ich uloží a STICKER sa reštartuje. Monitor čaká, kým znova
@@ -342,5 +421,8 @@ príkazy opisuje [Príkazový riadok](../en/cli.md#sticker-over-nfc-hwio-sticker
 | The STICKER firmware does not answer. | Firmvér 2.0 zamrzol: vyberte batériu, vložte ju znova a položte STICKER späť na čítačku. |
 | The STICKER was not lifted and placed back. | Zdvihnite STICKER, keď o to aplikácia alebo príkazový riadok požiada, položte ho späť a skúste to znova. |
 | The STICKER was moved away from the reader. | Nechajte ho na čítačke. Ak bol na nej celý čas, odpojte čítačku a znova ju pripojte. |
-| The STICKER rejected the command. | Kľúč v súbore s kľúčmi nie je kľúčom zariadenia. Skontrolujte, či je súbor aktuálny. |
+| The STICKER rejected the command. | Uložený kľúč nie je kľúčom zariadenia. Skontrolujte kľúč na stránke [Uložené zariadenia STICKER](#saved-stickers). |
 | The STICKER did not answer. | Skúste to znova; ak sa to opakuje, skontrolujte kľúč. |
+| There is no key for this STICKER. | Pridajte jeho kľúč na stránke [Uložené zariadenia STICKER](#saved-stickers) alebo importujte súbor, ktorý ho obsahuje. |
+| The database of saved STICKERs cannot be opened. | Spustite `hwio doctor` (**Saved STICKERs**). Obnovte údaje z posledného [exportu s kľúčmi](#backup). |
+| The saved STICKER keys cannot be unlocked. | Spustite Monitor vo svojej desktopovej relácii; alebo znova importujte exportované kľúče ([ako sú kľúče chránené](#key-protection)). |
