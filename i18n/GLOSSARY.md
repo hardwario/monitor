@@ -127,4 +127,4 @@ change a term here should change it in the whole catalog.
 | batch result sound / Batch sound (setting) | zvuk výsledku / Zvuk dávky | Ergebniston / Batch-Ton | dźwięk wyniku / Dźwięk wsadu | zvuk výsledku / Zvuk dávky |
 | STICKER key protection (Doctor check) / less protected (key file) | ochrana klíčů STICKER / slabší ochrana | Schutz der STICKER-Schlüssel / schwächer geschützt | ochrona kluczy STICKER / słabsza ochrona | ochrana kľúčov STICKER / slabšia ochrana |
 | backup (export of the saved STICKERs with keys) | záloha | Sicherung | kopia zapasowa | záloha |
-| Run checks (Doctor) | Spusťte kontroly (Doctor) | Führen Sie die Prüfungen (Doctor) aus | Uruchom testy (Doctor) | Spustite kontroly (Doctor) |
+| Run checks (Doctor) | Spusťte kontroly (Doctor) | Führen Sie die Prüfungen (Doctor) aus | Uruchom sprawdzanie (Doctor) | Spustite kontroly (Doctor) |

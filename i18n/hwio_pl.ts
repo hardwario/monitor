@@ -7660,7 +7660,7 @@
         <location filename="../libs/core/src/error.cpp" line="1838"/>
         <source>Run checks (Doctor). Restore from your last export.</source>
         <comment>stickerdb.unavailable suggestion</comment>
-        <translation>Uruchom testy (Doctor). Przywróć dane z ostatniego eksportu.</translation>
+        <translation>Uruchom sprawdzanie (Doctor). Przywróć dane z ostatniego eksportu.</translation>
     </message>
     <message>
         <location filename="../libs/core/src/error.cpp" line="1844"/>
@@ -7768,7 +7768,7 @@
         <location filename="../libs/core/src/error.cpp" line="1686"/>
         <source>Run checks (Doctor) and try again.</source>
         <comment>sticker.keys_write_failed suggestion</comment>
-        <translation>Uruchom testy (Doctor) i spróbuj ponownie.</translation>
+        <translation>Uruchom sprawdzanie (Doctor) i spróbuj ponownie.</translation>
     </message>
     <message>
         <location filename="../libs/core/src/error.cpp" line="1707"/>
@@ -16683,7 +16683,7 @@ Udostępnianie kończy się po 30 minutach bezczynności lub po 8 godzinach.</tr
     <message>
         <location filename="../libs/stickerdb/src/worker.cpp" line="1457"/>
         <source>Run checks (Doctor) and try again.</source>
-        <translation>Uruchom testy (Doctor) i spróbuj ponownie.</translation>
+        <translation>Uruchom sprawdzanie (Doctor) i spróbuj ponownie.</translation>
     </message>
     <message>
         <location filename="../libs/stickerdb/src/worker.cpp" line="1482"/>

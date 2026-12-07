@@ -242,8 +242,7 @@ export headers. Import is two steps (`plan` → review → `apply` in one transa
   `BUILD_TEST_APPLICATION=OFF`; its install rules excluded (`EXCLUDE_FROM_ALL`); licence (BSD 3-clause) in the
   third-party notices. Linux: build needs `libsecret-1-dev`; deb `Depends: libsecret-1-0` (added by dpkg-shlibdeps);
   the AppImage bundles its own libsecret (decision "Bundle it", 2026-12-07). macOS: the `keychain-access-groups`
-  entitlement in signing — not added in E3, see the implementation notes of E2–E4; QtKeychain uses the login
-  keychain without it. Windows: Credential Manager.
+  entitlement in signing; without it QtKeychain falls back to the file-based keychain. Windows: Credential Manager.
 - Doctor: `sticker-database` (opens, schema, writable), `sticker-key-protection` (keychain / file, reachable).
 
 ## Decisions requiring user confirmation
@@ -320,7 +319,8 @@ Phase E — CLI, checks, packaging, docs
       takes LoRaWAN keys only from `--from FILE`.
 - [x] E2 Doctor checks; error texts; translations cs / de / pl / sk (0 unfinished); glossary.
 - [x] E3 Packaging: Qt SQL + SQLite plugin, Qt Multimedia (ADR-0469), QtKeychain, deb dependencies, macOS entitlement, third-party notices; CI Qt
-      modules and `libsecret-1-dev`.
+      modules and `libsecret-1-dev`. **Open:** the macOS entitlement (not added) and the Qt Multimedia plugins (not
+      shipped) are deviations to confirm, see the implementation notes of E2–E4.
 - [x] E4 Docs in five languages (`sticker-nfc.md`: Batch, Saved STICKERs, import / export, key protection, backup;
       `cli.md`, `mcp.md`, `troubleshooting.md`, `CLAUDE.md` Commands).
 
@@ -670,14 +670,17 @@ Implementation agent, branch `strnad/sticker-support-c12656`, after the E1 merge
   - QtKeychain BSD notice: `licenses.cmake`, deb `copyright`, About › Licenses (11 rows).
   - Qt Multimedia (ADR-0469): `qtmultimedia` in every CI / release Qt install and the Linux Containerfile;
     `HWIO_REQUIRE_SOUND=ON` in the `*-package` presets and the CI / release configure lines (the local `linux-debug`
-    still builds without the module). Only the libraries are shipped, **no multimedia backend plugin and no FFmpeg**:
-    `QSoundEffect` plays without a backend plugin. The deploy step removes `multimedia/` plugins and FFmpeg
+    still builds without the module). CI pulls every LFS object (`git lfs pull`), `*.wav` is already an LFS pattern.
+  - **Deviation — Qt Multimedia plugins not shipped.** The plan says the library and its plugins; only the libraries
+    are shipped, **no multimedia backend plugin and no FFmpeg** (size, FFmpeg licence notices), because
+    `QSoundEffect` falls back to its own audio output without a backend plugin. **Unverified:** Qt Multimedia is not
+    installed on the development machine and CI pins Qt 6.8; to confirm with the user and on each OS. The deploy step removes `multimedia/` plugins and FFmpeg
     libraries after macdeployqt / windeployqt (`--skip-plugin-types … multimedia`). `libpulse0` in the Linux CI and
     Containerfile; the deb gets it through shlibdeps.
   - **Deviation — macOS `keychain-access-groups` entitlement not added.** It is a restricted entitlement that needs a
     team-ID-prefixed value and a provisioning profile; CI signs ad hoc and ADR-0126 / `sign-and-notarize.sh` allow
-    only `disable-library-validation`. QtKeychain uses the login keychain without it. To be decided with the user if
-    the signed app shows a need for it.
+    only `disable-library-validation`. Expected (**unverified**, the plan above says it falls back to the file-based
+    keychain): QtKeychain uses the login keychain without it. To be decided with the user.
   - Windows: nothing extra. No installer manifest or size test exists; the MSI and ZIP come from the installed tree.
 - **E4 docs:** `sticker-nfc.md` and `troubleshooting.md` in all five languages (new anchors `saved-stickers`,
   `key-protection`, `import-export`, `backup`; `key-file` kept); `cli.md` and `mcp.md` are English only by design
@@ -686,6 +689,10 @@ Implementation agent, branch `strnad/sticker-support-c12656`, after the E1 merge
   multimedia plugins), macOS (keychain in the signed app, FFmpeg removal, sound without a backend plugin), the
   AppImage (bundled libsecret, sound through libpulse), the deb (shlibdeps relations, lintian), CI (the qtmultimedia
   install and the `HWIO_REQUIRE_SOUND=ON` configure).
+- **Found by the final checks:** About › Licenses in a development build had no QtKeychain file
+  (`install_paths.cpp` dev list; `tst_update` failed); clang-format and clang-tidy findings in the E1 files
+  (`sticker_commands.cpp`, `sticker_db_commands.cpp`, `sticker_db_e2e_test.cpp`) and in the new Doctor tests, fixed.
+  Polish "Run checks (Doctor)" is now „Uruchom sprawdzanie (Doctor)“ as the button (was „Uruchom testy“).
 
 ## Decisions confirmed during the implementation (2026-12-07, Matej Strnad)
 
