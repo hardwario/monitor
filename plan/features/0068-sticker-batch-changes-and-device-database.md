@@ -1,6 +1,6 @@
 # 0068 — STICKER: batch changes and the database of saved STICKERs
 
-- **Status:** In progress (phases A and B implemented 2026-12-04, phase C 2026-12-07; approved 2026-12-04, Matej
+- **Status:** In progress (phases A and B implemented 2026-12-04, phases C and D 2026-12-07; approved 2026-12-04, Matej
   Strnad: "Approve, start building"; D1–D20 as answered, D21–D25 as recommended)
 - **Milestone:** release **2.1** (with plans 0041–0043 and 0058)
 - **Author:** Claude, for Matej Strnad, 2026-12-04
@@ -305,11 +305,11 @@ Phase C — switch-over
 - [x] C3 All existing tests moved to the overrides; HIL test and plan 0041 step 17 notes updated.
 
 Phase D — GUI
-- [ ] D1 Saved STICKERs global page (table, search, add, rename, tags, delete, change log).
-- [ ] D2 Import review view, export view; Settings → STICKER section; export reminder; unknown-device "Add its key…".
-- [ ] D3 Qt Quick and ViewModel tests (no key ever in a model or QML property; 960 × 600 in Czech).
+- [x] D1 Saved STICKERs global page (table, search, add, rename, tags, delete, change log).
+- [x] D2 Import review view, export view; Settings → STICKER section; export reminder; unknown-device "Add its key…".
+- [x] D3 Qt Quick and ViewModel tests (no key ever in a model or QML property; 960 × 600 in Czech).
 
-- [ ] D4 ADR-0469: the seven per-device settings (DevEUI, JoinEUI, DevAddr, four LoRaWAN keys) refused by
+- [x] D4 ADR-0469: the seven per-device settings (DevEUI, JoinEUI, DevAddr, four LoRaWAN keys) refused by
       `StickerBatchChange`, absent from the blank form, left out (and named) by Fill from template / file; the batch
       result sound through Qt Multimedia (`app/gui` only; two WAV files through Git LFS); tests.
 
@@ -553,3 +553,59 @@ without changes; its baseline `ctest -LE hil` had only the three known failures 
   failed open of the database is not retried in a process; the D22 notice texts avoid plurals ("STICKERs imported:
   N"); the GUI opens the database also for the Settings → STICKER status (its first STICKER use when no STICKER was
   read yet); `db import` refuses (usage error) an import with differing keys without `--keys`.
+
+## Implementation notes (2026-12-07, phase D)
+
+Implementation agent, branch `strnad/sticker-support-c12656` after phase C.
+
+- **D1** Global page "Saved STICKERs" (`sticker-saved`, icon `device`, order 96: the rail row right after "STICKER
+  templates"; `qml/sticker/tools/SavedStickersPage.qml`). `SavedStickersViewModel` + `SavedStickerListModel`
+  (`viewmodels/sticker/saved_stickers_view_model.h`): roles serial, name, tags, firmware, last seen, key state
+  (text and id `saved` / `none` / `unfinished`), selected, current - no key role. Loaded only when the page asks
+  (`refresh()` when it is shown), so the database is not opened because the page exists. Search in the database
+  (debounced 200 ms), sort in the view model (column header click, toggles the direction), bounded by the
+  database's `list` limit (100 000 rows); a ListView (virtualised). A database change (`databaseChanged`) reloads
+  the shown list (500 ms debounce); newer requests replace older ones (generation counters). Actions: Add… (inline
+  view; serial, name, tags, secret key, vendor key - the key fields `PasswordEchoOnEdit`, cleared right after a
+  save, never read back), Rename, Tags, Delete… (D16 title with `%n`, D16 text), Change log of the current row.
+  Add semantics: a secret key is required; for an existing row the name (if given) renames it and the tags are
+  appended; replacing a saved key asks first (ConfirmDialog, then the old key becomes the previous key); a row
+  with an unfinished key change is refused (finish or cancel it in its tab first).
+- **D2** Import… → a review view of the page (file, counts, line reasons - at most 200 lines shown, then "More
+  lines: N" -, the serials whose key differs, one choice for the whole import, "Keep the saved keys" preselected),
+  the file is read and planned on the database thread (`StickerDatabaseHost::planImportFile`). Export… → a view
+  of the page: Without keys (default) / With keys with the plain-text warning, Vendor keys unticked and Tags
+  ticked by default, all or the selection, file name `saved-stickers-<yyyy-MM-dd>.csv`. Settings → STICKER: the
+  count line with Open, where the keys are protected and "Protect with the system keychain" (only while the
+  master key is in a key file), the last export with keys and the keys changed since
+  (D12) with Export… - it opens the export view with keys and vendor keys ticked and no selection, the only
+  export that counts as a complete backup -, change-log retention Off / 30 / 60 / 90 days (setting
+  `sticker/logRetentionDays`, default 90; `setRetention` at once, and `appDatabaseOptions(retention)` at the
+  start - the CLI (E1) should read the same key), batch result sound on / off (`sticker/batchSound`, default off - the setting of phase A).
+  STICKER tab Info page: "Show in Saved STICKERs" opens the page at its row. Unknown-device view: "Add its key…"
+  (opens the Add view with the serial filled in), the CLI wording removed; `sticker.unknown_device` suggestion
+  "Add the key of this STICKER in Saved STICKERs, or import it." (the cause text and `docs/*/troubleshooting.md`
+  are left for E2 / E4).
+- **D3** `saved_stickers_test.cpp` (8 GoogleTest cases, among them `NoKeyInAnyRolePropertyOrLogLine`: every role,
+  every property of the view model, the model and the service, every log line and the export without keys contain
+  no key hex / base64), `tst_saved_stickers.qml` (rail row, Add clears its key fields and keeps no key in the page,
+  search / sort / delete, import and export views, Settings section, layout at 960 × 600 in Czech),
+  `tst_sticker.qml` (Info page link, unknown-device Add its key…), `sticker_tools_test.cpp` (blank batch form
+  without the seven settings, Fill from template note, batch sound through a fake player).
+- **D4** Helper `hwio::sticker::isPerDeviceSetting(const Setting&)` (`hwio/sticker/config_schema.h`): the secret
+  settings plus `radio_deveui`, `lrw_joineui`, `lrw_devaddr`. `StickerBatchChange`: `batchSelectable` excludes
+  them, `validateBatchSelection` refuses them (`invalid_argument`, "%s belongs to one STICKER and cannot be
+  changed in a batch"), `BatchSelectionFromConfig::perDevice` names the ones a template / file had (a subset of
+  `dropped`); the GUI's Fill from template / file says "Not taken over, they belong to one STICKER: …". Result
+  sound: `IResultSound` / `SilentResultSound` (`app/gui/src/sound/result_sound.h`), `QtResultSound`
+  (`result_sound_qt.cpp`, two `QSoundEffect`s, compiled only when `find_package(Qt6 Multimedia)` succeeds;
+  `-DHWIO_REQUIRE_SOUND=ON` makes a missing module a configure error - for the release builds and CI), WAV files
+  `app/gui/assets/sounds/batch-done.wav` / `batch-failed.wav` (generated tones, 22 050 Hz 16-bit mono, Git LFS).
+  `written` / `unchanged` play "done", anything else "failed".
+- **Phase C leftovers:** the test key file (`setTestKeyFile`, `$HWIO_STICKER_TEST_KEYS`) is compiled only with
+  `HWIO_STICKERDB_TEST_KEYS` (PUBLIC define of `hwio_stickerdb` when tests or test overrides are built), so a
+  release package without tests has no such path; new test binary `hwio_stickerdb_app_tests` asserts that
+  `createSystemKeychain()` and `appDatabaseOptions()` refuse in test mode (no real folder, no keychain).
+- **Not verified here:** `result_sound_qt.cpp` (Qt Multimedia is not installed on the development machine; the
+  silent build is what was built and tested). E3 must add Qt Multimedia to CI and the installers.
+

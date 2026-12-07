@@ -115,3 +115,13 @@ change a term here should change it in the whole catalog.
 | Raw NFC console | Přímá konzole NFC | NFC-Rohkonsole | Surowa konsola NFC | Priama konzola NFC |
 | Sample interval / Report interval | Interval měření / Interval odesílání | Messintervall / Berichtsintervall | Interwał próbkowania / Interwał raportowania | Interval merania / Interval odosielania |
 | Save to device / Read from device | Uložit do zařízení / Načíst ze zařízení | Auf Gerät speichern / Vom Gerät lesen | Zapisz w urządzeniu / Odczytaj z urządzenia | Uložiť do zariadenia / Prečítať zo zariadenia |
+| Saved STICKERs (page) / in Saved STICKERs | Uložená zařízení STICKER / na stránce Uložená zařízení STICKER | Gespeicherte STICKER / unter „Gespeicherte STICKER“ | Zapisane urządzenia STICKER / na stronie Zapisane urządzenia STICKER | Uložené zariadenia STICKER / na stránke Uložené zariadenia STICKER |
+| change log (saved STICKER) / entry | záznam změn / položka | Änderungsprotokoll / Eintrag | dziennik zmian / wpis | záznam zmien / položka |
+| tags (labels of a saved STICKER; not NFC tag) | štítky | Tags | etykiety | štítky |
+| vendor key (key file column) | klíč výrobce | Herstellerschlüssel | klucz producenta | kľúč výrobcu |
+| Add its key… | Přidat jeho klíč… | Seinen Schlüssel hinzufügen… | Dodaj jego klucz… | Pridať jeho kľúč… |
+| With keys / Without keys (export) | S klíči / Bez klíčů | Mit Schlüsseln / Ohne Schlüssel | Z kluczami / Bez kluczy | S kľúčmi / Bez kľúčov |
+| Protect with the system keychain | Chránit systémovou klíčenkou | Mit dem Schlüsselbund des Systems schützen | Chroń systemowym pękiem kluczy | Chrániť systémovou kľúčenkou |
+| Key saved / No key / Key change not finished (key state) | Klíč uložen / Bez klíče / Změna klíče nedokončena | Schlüssel gespeichert / Kein Schlüssel / Schlüsselwechsel nicht abgeschlossen | Klucz zapisany / Brak klucza / Zmiana klucza niedokończona | Kľúč uložený / Bez kľúča / Zmena kľúča nedokončená |
+| in plain text (exported keys) | v nešifrované podobě | im Klartext | w postaci niezaszyfrowanej | v nešifrovanej podobe |
+| batch result sound / Batch sound (setting) | zvuk výsledku / Zvuk dávky | Ergebniston / Batch-Ton | dźwięk wyniku / Dźwięk wsadu | zvuk výsledku / Zvuk dávky |

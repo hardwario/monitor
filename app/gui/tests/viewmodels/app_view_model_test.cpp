@@ -325,7 +325,7 @@ TEST_F(AppViewModelTest, PageModelUpdatesTitlesOnly) {
     // Review S9: a language switch changes the titles (dataChanged), not the rows.
     const auto app = makeApp();
     hwio::gui::PageListModel& pages = *app->pages();
-    ASSERT_EQ(pages.rowCount(), 9);
+    ASSERT_EQ(pages.rowCount(), 10);
     QSignalSpy reset(&pages, &QAbstractItemModel::modelReset);
     QSignalSpy changed(&pages, &QAbstractItemModel::dataChanged);
     pages.retranslate();

@@ -114,6 +114,17 @@
     </message>
 </context>
 <context>
+    <name>hwio::gui::SavedStickersViewModel</name>
+    <message numerus="yes">
+        <location filename="../../../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="644"/>
+        <source>Delete %n saved STICKER(s)?</source>
+        <translation>
+            <numerusform>Delete %n saved STICKER?</numerusform>
+            <numerusform>Delete %n saved STICKERs?</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>hwio::remote</name>
     <message numerus="yes">
         <location filename="../../../libs/remote/src/relay_client.cpp" line="57"/>
