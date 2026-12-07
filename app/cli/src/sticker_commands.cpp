@@ -527,6 +527,81 @@ Result<CommandResult> configGet(const Context& context, const ConfigGetOptions& 
         });
 }
 
+// ADR-0469: replace by the shared helper after the merge.
+// The seven per-device LoRaWAN settings - DevEUI, JoinEUI, DevAddr and the four LoRaWAN keys
+// (Setting::secret) - belong to one STICKER: never part of a batch.
+bool isPerDeviceSetting(const sticker::Setting& setting) {
+    if (setting.secret) {
+        return true;
+    }
+    return setting.group == proto::ConfigGroup::Lorawan &&
+           (setting.name == "radio_deveui" || setting.name == "lrw_joineui" ||
+            setting.name == "lrw_devaddr");
+}
+
+// The settings named by KEY=VALUE arguments that match `rule` ("group.name"), checked on the name
+// alone, before any value is parsed (a refused value is never quoted).
+std::vector<std::string> assignedSettings(const std::vector<std::string>& assignments,
+                                          bool (*rule)(const sticker::Setting&)) {
+    std::vector<std::string> names;
+    for (const std::string& assignment : assignments) {
+        const std::size_t equals = assignment.find('=');
+        if (equals == std::string::npos) {
+            continue; // parseAssignments reports it
+        }
+        const sticker::Setting* setting =
+            sticker::findSetting(std::string_view(assignment).substr(0, equals));
+        if (setting != nullptr && rule(*setting)) {
+            names.push_back(sticker::settingKey(*setting));
+        }
+    }
+    return names;
+}
+
+// ADR-0469: a LoRaWAN key is never a command-line argument (the shell history keeps it).
+Status refuseKeyAssignments(const std::vector<std::string>& assignments) {
+    const std::vector<std::string> keys = assignedSettings(
+        assignments, [](const sticker::Setting& setting) { return setting.secret; });
+    if (keys.empty()) {
+        return {};
+    }
+    return std::unexpected(usage(std::format(
+        "{}: a LoRaWAN key is not taken as KEY=VALUE, because the shell history would keep it. "
+        "Put it in a configuration file and give --from FILE.",
+        joined(keys))));
+}
+
+// ADR-0469: the settings of one STICKER are never written to a batch.
+Status refusePerDeviceAssignments(const std::vector<std::string>& assignments) {
+    const std::vector<std::string> names = assignedSettings(assignments, isPerDeviceSetting);
+    if (names.empty()) {
+        return {};
+    }
+    return std::unexpected(usage(std::format(
+        "{} cannot be changed in a batch: DevEUI, JoinEUI, DevAddr and the LoRaWAN keys belong "
+        "to one STICKER. Change them on one STICKER with `hwio sticker config set` (LoRaWAN keys "
+        "only with --from FILE).",
+        joined(names))));
+}
+
+// ADR-0469: takes the per-device settings out of a template's or file's values; their names.
+std::vector<std::string> removePerDeviceSettings(proto::ConfigValues& values) {
+    std::vector<std::string> removed;
+    for (auto& [group, fields] : values.groups) {
+        for (auto it = fields.begin(); it != fields.end();) {
+            const sticker::Setting* setting = sticker::findSetting(group, it->first);
+            if (setting != nullptr && isPerDeviceSetting(*setting)) {
+                removed.push_back(sticker::settingKey(*setting));
+                it = fields.erase(it);
+            } else {
+                ++it;
+            }
+        }
+    }
+    std::erase_if(values.groups, [](const auto& group) { return group.second.empty(); });
+    return removed;
+}
+
 Result<proto::ConfigValues> parseAssignments(const std::vector<std::string>& assignments) {
     proto::ConfigValues changes;
     for (const std::string& assignment : assignments) {
@@ -598,6 +673,9 @@ Result<CommandResult> setParamResult(sticker::StickerClient& client,
 }
 
 Result<CommandResult> configSet(const Context& context, const ConfigSetOptions& options) {
+    if (Status refused = refuseKeyAssignments(options.assignments); !refused) {
+        return std::unexpected(std::move(refused).error());
+    }
     auto assigned = parseAssignments(options.assignments);
     if (!assigned) {
         return std::unexpected(std::move(assigned).error());
@@ -1550,9 +1628,14 @@ struct BatchChangeOptions {
 
 // The selection of `batch change`: the template, then the file, then KEY=VALUE (wins). A setting
 // named with KEY=VALUE that cannot be changed in a batch is an error; one that comes from the
-// template or the file is left out with a note on stderr.
+// template or the file is left out with a note on stderr. ADR-0469: the per-device LoRaWAN
+// settings (DevEUI, JoinEUI, DevAddr, the four keys) as KEY=VALUE are a usage error; from the
+// template or the file they are left out and one stderr line names them.
 Result<device::StickerBatchSelection> batchSelection(const Context& context,
                                                      const BatchChangeOptions& options) {
+    if (Status refused = refusePerDeviceAssignments(options.assignments); !refused) {
+        return std::unexpected(std::move(refused).error());
+    }
     auto assigned = parseAssignments(options.assignments);
     if (!assigned) {
         return std::unexpected(std::move(assigned).error());
@@ -1584,6 +1667,10 @@ Result<device::StickerBatchSelection> batchSelection(const Context& context,
             std::cerr << notes;
         }
         values.merge(file.devices.front().config);
+    }
+    if (const std::vector<std::string> own = removePerDeviceSettings(values); !own.empty()) {
+        // Every output mode: stderr is not the JSON channel.
+        std::cerr << std::format("Not taken over, they belong to one STICKER: {}\n", joined(own));
     }
     device::BatchSelectionFromConfig from = device::batchSelectionFrom(values);
     if (!from.dropped.empty() && context.mode == OutputMode::Human) {
@@ -1940,7 +2027,8 @@ void registerStickerCommands(CLI::App& app, CommandSlot& slot, const GlobalOptio
     CLI::App* set = config->add_subcommand(
         "set", "Change settings (KEY=VALUE, e.g. application.interval_report=900)");
     addNfcOptions(*set, setOptions->nfc);
-    set->add_option("assignments", setOptions->assignments, "KEY=VALUE pairs");
+    set->add_option("assignments", setOptions->assignments,
+                    "KEY=VALUE pairs (LoRaWAN keys only with --from FILE)");
     set->add_option("--from", setOptions->from,
                     "Settings from a config file (Manager export, .json or .csv; KEY=VALUE wins)")
         ->option_text("FILE");
