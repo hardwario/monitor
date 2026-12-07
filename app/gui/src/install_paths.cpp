@@ -35,7 +35,7 @@ QString exe(const QString& name) {
 QString devLicenceFile(const QString& fileName) {
     const QString source = QStringLiteral(HWIO_GUI_DEV_SOURCE_DIR);
     const QString build = QStringLiteral(HWIO_GUI_DEV_BINARY_DIR);
-    const std::array<std::pair<const char*, QString>, 10> files{{
+    const std::array<std::pair<const char*, QString>, 11> files{{
         {"LICENSE", source + QStringLiteral("/LICENSE")},
         {"Qt-SOURCE.txt", build + QStringLiteral("/licenses/Qt-SOURCE.txt")},
         {"THIRD-PARTY-NOTICES.txt", build + QStringLiteral("/licenses/THIRD-PARTY-NOTICES.txt")},
@@ -50,6 +50,8 @@ QString devLicenceFile(const QString& fileName) {
         {"replxx-LICENSE.md",
          source + QStringLiteral("/packaging/common/licenses/replxx-LICENSE.md")},
         {"miniz-MIT.txt", source + QStringLiteral("/packaging/common/licenses/miniz-MIT.txt")},
+        {"QtKeychain-BSD-3-Clause.txt",
+         source + QStringLiteral("/packaging/common/licenses/QtKeychain-BSD-3-Clause.txt")},
     }};
     for (const auto& [name, path] : files) {
         if (fileName == QString::fromLatin1(name)) {
