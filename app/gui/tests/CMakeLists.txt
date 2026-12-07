@@ -19,7 +19,7 @@ target_include_directories(tst_gui PRIVATE
     "${PROJECT_SOURCE_DIR}/libs/firmware/tests")
 target_link_libraries(tst_gui PRIVATE hwio_gui hwio::core_test_support hwio_guiplugin hwio::miniz Qt6::QuickTest Qt6::QuickControls2
     hwio_remote_fake_relay # plan 0044: the fake relay of tst_remote
-    hwio::sticker_fake) # plan 0042: the simulated PC/SC service and STICKER of tst_sticker
+    hwio::sticker_fake hwio::stickerdb_fake) # plan 0042: the simulated PC/SC service and STICKER of tst_sticker
 target_compile_definitions(tst_gui PRIVATE
     "QUICK_TEST_SOURCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\""
     "HWIO_FAKE_JLINK_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink>\"")
@@ -127,7 +127,8 @@ target_include_directories(hwio_gui_tests PRIVATE
     "${PROJECT_SOURCE_DIR}/libs/remote/tests")
 target_link_libraries(hwio_gui_tests PRIVATE hwio_gui hwio::core_test_support hwio::miniz Qt6::Test
     GTest::gmock hwio_remote_fake_relay # plan 0062: the fake relay of mcp_remote_test
-    hwio::sticker_fake) # plan 0042: the simulated PC/SC service and STICKER (never a real reader)
+    hwio::sticker_fake # plan 0042: the simulated PC/SC service and STICKER (never a real reader)
+    hwio::stickerdb_fake) # plan 0068: a temporary database with the fake keychain (never the OS's)
 target_compile_definitions(hwio_gui_tests PRIVATE
     "HWIO_FAKE_JLINK_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink>\""
     "HWIO_FAKE_JLINK_INCOMPLETE_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink_incomplete>\""
@@ -171,7 +172,8 @@ target_include_directories(hwio_gui_hil_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${CMAKE_CURRENT_SOURCE_DIR}/viewmodels")
 target_link_libraries(hwio_gui_hil_tests PRIVATE hwio_gui hwio::core_test_support Qt6::Test GTest::gmock
-    hwio::sticker_fake) # plan 0042: gui_test_support.h's simulated PC/SC service
+    hwio::sticker_fake # plan 0042: gui_test_support.h's simulated PC/SC service
+    hwio::stickerdb_fake) # plan 0068: gui_test_support.h's temporary database
 target_compile_definitions(hwio_gui_hil_tests PRIVATE
     "HWIO_FAKE_JLINK_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink>\"")
 set_target_properties(hwio_gui_hil_tests PROPERTIES AUTOMOC ON)

@@ -247,8 +247,8 @@ qt_add_qml_module(hwio_gui
         src/viewmodels/sticker_config_view_model.h
         src/viewmodels/sticker_info_view_model.cpp
         src/viewmodels/sticker_info_view_model.h
-        src/viewmodels/sticker_key_file.cpp
-        src/viewmodels/sticker_key_file.h
+        src/viewmodels/sticker_database_service.cpp
+        src/viewmodels/sticker_database_service.h
         src/viewmodels/sticker_tab_view_model.cpp
         src/viewmodels/sticker_tab_view_model.h
         src/viewmodels/sticker_texts.cpp
@@ -347,6 +347,7 @@ target_link_libraries(hwio_gui PUBLIC
     hwio::mcp
     hwio::mcp_tools
     hwio::remote
+    hwio::stickerdb
     hwio::update
     Qt6::Core
     Qt6::Gui
@@ -417,7 +418,9 @@ elseif(APPLE)
     set_source_files_properties("${_hwio_icns}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 endif()
 hwio_apply_target_defaults(hwio-monitor)
-target_link_libraries(hwio-monitor PRIVATE hwio_gui hwio_guiplugin)
+# Plan 0068: the database of the process (OS keychain; test builds also the overrides). Only the
+# executable links it: hwio_gui (and so the GUI tests) never contains the keychain adapter.
+target_link_libraries(hwio-monitor PRIVATE hwio_gui hwio_guiplugin hwio::stickerdb_app)
 set_target_properties(hwio-monitor PROPERTIES
     WIN32_EXECUTABLE ON
     MACOSX_BUNDLE ON

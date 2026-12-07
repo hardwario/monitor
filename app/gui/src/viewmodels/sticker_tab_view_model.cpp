@@ -13,7 +13,7 @@
 #include "hwio/sticker/proto/messages.h"
 #include "hwio/sticker/sticker_client.h"
 #include "viewmodels/error_info.h"
-#include "viewmodels/sticker_key_file.h"
+#include "viewmodels/sticker_database_service.h"
 #include "viewmodels/sticker_texts.h"
 #include "workers/nfc_service.h"
 
@@ -43,14 +43,12 @@ StickerTabViewModel::StickerTabViewModel(Hooks hooks, QObject* parent)
         connect(m_hooks.nfc, &NfcService::changed, this, &StickerTabViewModel::onReaders);
     }
     if (m_hooks.keys != nullptr) {
-        connect(m_hooks.keys, &StickerKeyFile::changed, this, [this] {
-            // Another key file: an unknown STICKER may be known now (and the name may change);
-            // looked up again once no operation runs (lookUpKeysAgain()).
+        connect(m_hooks.keys, &StickerDatabaseService::keysChanged, this, [this] {
+            // Keys were added (an import): an unknown STICKER may be known now; looked up again
+            // once no operation runs (lookUpKeysAgain()).
             if (m_basic) {
-                m_name = m_hooks.keys->nameOf(m_basic->serialNumber);
                 m_keysChanged = m_unknown;
                 lookUpKeysAgain();
-                changed(); // signal
             }
         });
     }
@@ -133,7 +131,7 @@ QString StickerTabViewModel::statusText() const {
             return m_error.message();
         }
         if (m_unknown) {
-            return tr("No key for this STICKER in the key file");
+            return tr("No key of this STICKER is saved");
         }
         return m_keyed ? tr("On the reader") : tr("Reading STICKER…");
     case Absent:
@@ -294,6 +292,10 @@ void StickerTabViewModel::onOpened(const Result<sticker::proto::BasicInfo>& basi
         }
         return;
     }
+    if (m_hooks.keys != nullptr) {
+        // ADR-0466: every successful bootstrap is recorded (also of a STICKER without a key).
+        m_hooks.keys->recordRead(basic->serialNumber, *basic, std::nullopt);
+    }
     if (m_hooks.identified) {
         m_hooks.identified(*basic);
     } else {
@@ -323,20 +325,52 @@ void StickerTabViewModel::connectSession() {
 void StickerTabViewModel::accept(const sticker::proto::BasicInfo& basic) {
     m_basic = basic;
     m_keyed = false;
+    m_unknown = false; // not known before the lookup answered ("Reading STICKER…")
     m_claim.clear();
-    std::optional<sticker::DeviceKeys> keys;
-    if (m_hooks.keys != nullptr) {
-        // Plan 0068 A1: the lookup goes through the key provider interface.
-        sticker::IKeyProvider& provider = *m_hooks.keys;
-        keys = provider.find(basic.serialNumber);
-        m_name = m_hooks.keys->nameOf(basic.serialNumber);
-    }
-    m_unknown = !keys || !keys->secretKey;
     m_error = ErrorInfo();
-    qCInfo(lcGui) << "STICKER:" << basic.serialNumber << (m_unknown ? "(no key)" : "(key known)");
     setState(Ready);
+    const std::uint64_t lookup = ++m_lookup;
+    if (m_hooks.keys == nullptr) {
+        onKeys(basic.serialNumber, std::optional<sticker::DeviceKeys>());
+        return;
+    }
+    // Plan 0068: the database answers on its own thread; the GUI thread never waits for it.
+    m_lookingUp = true;
+    m_hooks.keys->findKeys(
+        basic.serialNumber, this,
+        [this, lookup,
+         serial = basic.serialNumber](Result<std::optional<sticker::DeviceKeys>> keys) {
+            if (lookup != m_lookup) {
+                return; // a newer lookup (or another STICKER) replaced this one
+            }
+            m_lookingUp = false;
+            if (!m_session || !m_basic || m_basic->serialNumber != serial || m_state != Ready) {
+                changed(); // signal
+                return;
+            }
+            onKeys(serial, std::move(keys));
+        });
+}
+
+void StickerTabViewModel::onKeys(std::uint32_t serial,
+                                 Result<std::optional<sticker::DeviceKeys>> found) {
+    std::optional<sticker::DeviceKeys> keys;
+    if (found) {
+        keys = std::move(*found);
+    }
+    m_name = keys ? QString::fromStdString(keys->name) : QString();
+    m_unknown = !keys || !keys->secretKey;
+    m_error = found ? ErrorInfo() : ErrorInfo(found.error());
+    qCInfo(lcGui) << "STICKER:" << serial
+                  << (!found      ? "(the saved keys could not be read)"
+                      : m_unknown ? "(no key)"
+                                  : "(key known)");
     if (m_unknown) {
-        readClaimInfo();
+        changed(); // signal
+        if (m_hooks.noKeys) {
+            m_hooks.noKeys(found ? std::nullopt : std::optional<Error>(found.error()));
+        }
+        readClaimInfo(); // works without a key, also when the database failed
         return;
     }
     // The keys go to the worker in a shared_ptr (std::function needs a copyable callable); they
@@ -375,7 +409,7 @@ void StickerTabViewModel::accept(const sticker::proto::BasicInfo& basic) {
 
 void StickerTabViewModel::lookUpKeysAgain() {
     if (m_keysChanged && m_basic && m_session && m_state == Ready && m_unknown &&
-        m_pending.empty() && !m_delivering) {
+        m_pending.empty() && !m_delivering && !m_lookingUp) {
         m_keysChanged = false;
         accept(*m_basic);
     }
@@ -586,6 +620,9 @@ void StickerTabViewModel::recheck() {
             if (basic && m_basic && basic->serialNumber == m_basic->serialNumber) {
                 qCInfo(lcGui) << "STICKER: back on the reader";
                 m_basic = *basic;
+                if (m_hooks.keys != nullptr) {
+                    m_hooks.keys->recordRead(basic->serialNumber, *basic, std::nullopt);
+                }
                 setError(std::nullopt);
                 setState(Ready);
                 resumed(); // signal
@@ -626,12 +663,6 @@ void StickerTabViewModel::readAgain() {
         } else {
             resumed(); // signal: the pages read again
         }
-    }
-}
-
-void StickerTabViewModel::chooseKeyFile(const QUrl& url) const {
-    if (m_hooks.keys != nullptr) {
-        (void)m_hooks.keys->setFile(url); // changed() looks the keys up again
     }
 }
 

@@ -34,7 +34,7 @@
 #include "viewmodels/sticker/sticker_tools_view_model.h"
 #include "viewmodels/sticker/sticker_w1_slots_view_model.h"
 #include "viewmodels/sticker_config_view_model.h"
-#include "viewmodels/sticker_key_file.h"
+#include "viewmodels/sticker_database_service.h"
 #include "viewmodels/sticker_tab_view_model.h"
 #include "viewmodels/ui_mode.h"
 #include "viewmodels/ui_mode_controller.h"
@@ -161,7 +161,8 @@ protected:
                 .nfcApiFactory =
                     [this]() -> hwio::Result<std::shared_ptr<hwio::hw::pcsc::IPcscApi>> {
                     return std::shared_ptr<hwio::hw::pcsc::IPcscApi>(m_api);
-                }});
+                },
+                .stickerDatabase = stickerDatabase()});
             // Never the user's <AppData>/templates.
             EXPECT_TRUE(m_app->settingsStore()->setValue(QStringLiteral("sticker/templatesDir"),
                                                          templatesDir()));
@@ -173,6 +174,12 @@ protected:
     }
     [[nodiscard]] QString templatesDir() const {
         return QString::fromStdU16String((root() / "templates").u16string());
+    }
+
+    // Test builds (ADR-0468): the keys come from the key CSV `url` instead of the database.
+    bool useKeys(const QUrl& url) {
+        app().stickers()->setTestKeyFile(std::filesystem::path(url.toLocalFile().toStdU16String()));
+        return true;
     }
 
     QUrl writeKeys() {
@@ -189,7 +196,7 @@ protected:
 
     // The STICKER on the reader, its tab ready (keys handed over) and its configuration read.
     bool openSticker(std::uint32_t serial = frontDoor, std::uint32_t historyRecords = 3) {
-        EXPECT_TRUE(app().stickerKeys()->setFile(writeKeys()));
+        EXPECT_TRUE(useKeys(writeKeys()));
         DeviceTabViewModel& t = tab();
         t.setTransport(DeviceTabViewModel::nfcTransport());
         NfcPickerViewModel& picker = *t.nfcPicker();
@@ -638,7 +645,7 @@ TEST_F(StickerToolsTest, BatchFailuresAreRowsAndTheRunGoesOnInBothModes) {
         EXPECT_EQ(errorOf(failedRow(backDoor)), hwio::ErrorCode::StickerRejected);
         EXPECT_EQ(batch.failedCount(), 2);
         if (QLatin1String(mode) == QLatin1String("change")) {
-            // Not in the key file: a failed row (Read mode lists it as unknown).
+            // No key saved: a failed row (Read mode lists it as unknown).
             constexpr std::uint32_t stranger = 1234;
             api().setTag(picc, nullptr);
             ASSERT_TRUE(waitFor([&] { return !batch.waitingForRemoval(); }, readWait));
@@ -1069,7 +1076,7 @@ TEST_F(StickerToolsTest, LrwKeysAreMaskedUntilShownAndExportedOnlyOnRequest) {
 
 // ---- step 8: vendor changes ---------------------------------------------------------------------
 
-TEST_F(StickerToolsTest, ChangeKeyWritesTheKeyFileFirstAndTheNewKeyIsValid) {
+TEST_F(StickerToolsTest, ChangeKeySavesTheNewKeyFirstAndTheNewKeyIsValid) {
     ASSERT_TRUE(openSticker());
     const std::string before = sticker().secretKeyHex();
     ASSERT_TRUE(app().launcher()->start(QStringLiteral("sticker-change-key"), -1));
@@ -1078,12 +1085,17 @@ TEST_F(StickerToolsTest, ChangeKeyWritesTheKeyFileFirstAndTheNewKeyIsValid) {
     EXPECT_EQ(wizard->step(), StickerKeyChangeWizard::Step::Explain);
     tab().wizard()->primary(); // -> confirm
     EXPECT_EQ(wizard->step(), StickerKeyChangeWizard::Step::Confirm);
-    EXPECT_TRUE(wizard->confirmText().contains(QStringLiteral("keys.csv")));
-    tab().wizard()->primary(); // the key file, then the command
+    EXPECT_TRUE(wizard->confirmText().contains(QStringLiteral("Monitor's database")));
+    tab().wizard()->primary(); // the saved key (here the test key file), then the command
     EXPECT_EQ(wizard->step(), StickerKeyChangeWizard::Step::Progress);
     EXPECT_FALSE(wizard->canCancel());
+    EXPECT_TRUE(tab().isBusy()); // from the stage on
     // Staged before anything is sent: the key file has the previous key.
-    EXPECT_TRUE(readFile(root() / "keys.csv").contains(QStringLiteral("previous_secret_key")));
+    EXPECT_TRUE(waitFor(
+        [&] {
+            return readFile(root() / "keys.csv").contains(QStringLiteral("previous_secret_key"));
+        },
+        readWait));
     ASSERT_TRUE(
         waitFor([&] { return wizard->step() == StickerKeyChangeWizard::Step::Result; }, readWait));
     EXPECT_TRUE(wizard->succeeded()) << wizard->resultText().toStdString();
@@ -1112,17 +1124,22 @@ TEST_F(StickerToolsTest, VendorResetWithAReadOnlyKeyFileSendsNothing) {
     ASSERT_TRUE(app().launcher()->start(QStringLiteral("sticker-vendor-reset"), -1));
     auto* wizard = qobject_cast<StickerKeyChangeWizard*>(tab().wizard()->wizard());
     ASSERT_NE(wizard, nullptr);
+    // The vendor token is looked up in the database first (asynchronously).
+    ASSERT_TRUE(waitFor([&] { return wizard->canPrimary(); }, readWait));
     EXPECT_FALSE(wizard->missingVendorKey());
     const int sent = api().transceiveCount();
     tab().wizard()->primary();
     tab().wizard()->primary();
+    // The key is saved asynchronously: the wizard ends once the save failed.
+    const bool ended =
+        waitFor([&] { return wizard->step() == StickerKeyChangeWizard::Step::Result; }, readWait);
     QFile::setPermissions(QString::fromStdU16String(root().u16string()),
                           QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
     QFile::setPermissions(keysPath, QFile::ReadOwner | QFile::WriteOwner);
-    ASSERT_EQ(wizard->step(), StickerKeyChangeWizard::Step::Result);
+    ASSERT_TRUE(ended);
     EXPECT_EQ(wizard->resultText(),
-              QStringLiteral("The new key could not be saved to the key file, so nothing was "
-                             "sent to the STICKER."));
+              QStringLiteral("The new key could not be saved, so nothing was sent to the "
+                             "STICKER."));
     EXPECT_EQ(wizard->validKey(), QStringLiteral("old"));
     EXPECT_EQ(api().transceiveCount(), sent); // nothing went to the tag
     EXPECT_EQ(sticker().secretKeyHex(), before);

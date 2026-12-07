@@ -220,7 +220,7 @@ void DeviceTabViewModel::createNfc() {
         StickerTabViewModel::Hooks{
             .registry = m_context.registry,
             .nfc = m_context.nfc,
-            .keys = m_context.stickerKeys,
+            .keys = m_context.stickers,
             .identified =
                 [this](const sticker::proto::BasicInfo& basic) { onStickerIdentified(basic); },
             .openFailed =

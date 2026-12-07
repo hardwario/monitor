@@ -16,6 +16,7 @@
 #include "viewmodels/error_info.h"
 #include "viewmodels/sticker/sticker_files.h"
 #include "viewmodels/sticker_config_view_model.h"
+#include "viewmodels/sticker_database_service.h"
 #include "viewmodels/sticker_tab_view_model.h"
 #include "workers/nfc_service.h"
 
@@ -142,6 +143,25 @@ void StickerBatchDeviceListModel::reset() {
 
 // ---- StickerBatchViewModel ----------------------------------------------------------------------
 
+// ADR-0466: the results of a Change run go to the database of saved STICKERs (not waited for).
+class StickerBatchViewModel::Recorder final : public device::IStickerBatchRecorder {
+public:
+    explicit Recorder(StickerDatabaseService* stickers) : m_stickers(stickers) {}
+    void recordBatchResult(const device::StickerBatchResult& result,
+                           const device::StickerBatchSelection& selection) override {
+        if (m_stickers.isNull()) {
+            return;
+        }
+        if (auto record = device::batchResultRecord(result, selection)) {
+            m_stickers->recordResult(record->serial, std::move(record->resultId),
+                                     std::move(record->written));
+        }
+    }
+
+private:
+    QPointer<StickerDatabaseService> m_stickers;
+};
+
 StickerBatchViewModel::StickerBatchViewModel(DeviceTabViewModel* tab, QString busyPage,
                                              std::function<std::filesystem::path()> templatesDir,
                                              std::function<bool()> sound, QObject* parent)
@@ -154,6 +174,7 @@ StickerBatchViewModel::StickerBatchViewModel(DeviceTabViewModel* tab, QString bu
       // Qt parent ownership: this view model.
       m_devices(new StickerBatchDeviceListModel(*this)) { // NOLINT(cppcoreguidelines-owning-memory)
     connect(m_form, &StickerConfigViewModel::changed, this, &StickerBatchViewModel::changed);
+    m_recorder = std::make_unique<Recorder>(m_sticker ? m_sticker->hooks().keys : nullptr);
     if (m_tab && m_tab->wizard() != nullptr) {
         m_form->setAlarmWizardHost(m_tab->wizard(), QStringLiteral("sticker-batch-alarm"));
     }
@@ -175,7 +196,9 @@ StickerBatchViewModel::StickerBatchViewModel(DeviceTabViewModel* tab, QString bu
                 // reads a placed STICKER on its own (ADR-0459 is the tab's).
                 .watch = false,
                 // Plan 0068: a refused key is a failed row (both modes).
-                .keysRefused = [this](const Error& error) { onKeysRefused(error); }},
+                .keysRefused = [this](const Error& error) { onKeysRefused(error); },
+                // Plan 0068: no saved key, or the database failed: a row too.
+                .noKeys = [this](const std::optional<Error>& error) { onNoKeys(error); }},
             this);
         connect(m_engine, &StickerTabViewModel::ready, this, &StickerBatchViewModel::readCurrent);
         connect(m_engine, &StickerTabViewModel::resumed, this, &StickerBatchViewModel::readCurrent);
@@ -276,8 +299,8 @@ void StickerBatchViewModel::start() {
     if (m_change) {
         auto run = device::StickerBatchChange::create(device::StickerBatchChange::Options{
             .selection = m_form->batchSelection(),
-            .keys = nullptr,       // the engine looks the keys up (StickerTabViewModel)
-            .recorder = nullptr}); // plan 0068 phase C: the database of saved STICKERs
+            .keys = nullptr,                // the engine looks the keys up (StickerTabViewModel)
+            .recorder = m_recorder.get()}); // ADR-0466: the database of saved STICKERs
         if (!run) {
             m_error = ErrorInfo(run.error());
             emit changed();
@@ -333,28 +356,43 @@ void StickerBatchViewModel::onIdentified(const sticker::proto::BasicInfo& basic)
     const int row = rowOf(basic.serialNumber, true);
     if (row < 0) {
         m_status =
-            tr("The list is full (%1 STICKERs). Export it and clear it to go on.").arg(maxDevices);
+            tr("The list is full (limit: %1). Export it and clear it to go on.").arg(maxDevices);
         emit changed();
         return;
     }
     Row& r = m_rows.at(static_cast<std::size_t>(row));
-    r.name = m_engine->name();
     r.firmware = m_engine->firmware();
-    if (m_engine->unknownDevice()) {
-        if (m_change) {
-            finishRow(row,
-                      device::StickerBatchChange::failed(
-                          makeError(ErrorCode::StickerUnknownDevice,
-                                    std::format("serial {}", basic.serialNumber)),
-                          basic.serialNumber, r.name.toStdString(), r.firmware.toStdString()),
-                      true);
-            return;
-        }
-        setRow(row, stateUnknown, tr("Not in the key file: the configuration cannot be read."));
+    setRow(row, stateReading, tr("Reading…"));
+    // The keys are looked up in the database: readCurrent() follows on `ready` (the keys were
+    // handed to the session), onNoKeys() when there is none.
+}
+
+void StickerBatchViewModel::onNoKeys(const std::optional<Error>& error) {
+    const std::optional<std::uint32_t> serial = m_engine->serial();
+    if (!m_scanning || !serial) {
         return;
     }
-    setRow(row, stateReading, tr("Reading…"));
-    // readCurrent() follows on `ready` (the keys were handed to the session).
+    const int row = rowOf(*serial, false);
+    if (row < 0) {
+        return;
+    }
+    Row& r = m_rows.at(static_cast<std::size_t>(row));
+    r.name = m_engine->name();
+    if (m_change || error) {
+        // Out of the engine's delivery: the session may be cancelled.
+        const QPointer<StickerBatchViewModel> self(this);
+        device::StickerBatchResult result = device::StickerBatchChange::failed(
+            error ? *error
+                  : makeError(ErrorCode::StickerUnknownDevice, std::format("serial {}", *serial)),
+            serial, r.name.toStdString(), r.firmware.toStdString());
+        QTimer::singleShot(0, this, [this, self, row, result = std::move(result)]() mutable {
+            if (self && m_scanning) {
+                finishRow(row, std::move(result), m_change);
+            }
+        });
+        return;
+    }
+    setRow(row, stateUnknown, tr("No key saved: the configuration cannot be read."));
 }
 
 void StickerBatchViewModel::onOpenFailed(const Error& error) {
@@ -431,6 +469,7 @@ void StickerBatchViewModel::readCurrent() {
     if (row < 0) {
         return;
     }
+    m_rows.at(static_cast<std::size_t>(row)).name = m_engine->name();
     setRow(row, stateReading, tr("Reading…"));
     if (m_change) {
         changeCurrent(*serial);
@@ -473,6 +512,10 @@ void StickerBatchViewModel::onRead(std::uint32_t serial,
     device.firmware = r.firmware.toStdString();
     if (const auto& basic = m_engine->basicInfo(); basic && basic->serialNumber == serial) {
         device.configVersion = basic->configVersion;
+        if (StickerDatabaseService* stickers = m_sticker ? m_sticker->hooks().keys : nullptr;
+            stickers != nullptr) {
+            stickers->recordRead(serial, *basic, *config); // ADR-0466: with the configuration
+        }
     }
     device.config = std::move(*config);
     r.config = std::move(device);
@@ -552,7 +595,7 @@ void StickerBatchViewModel::finishRow(int row, device::StickerBatchResult result
                   << (result.error ? toQString(idOf(result.error->code)) : QString());
     const QString status = resultText(result);
     if (m_run) {
-        m_run->record(result); // plan 0068 phase C: the database (no recorder yet)
+        m_run->record(result); // ADR-0466: the database of saved STICKERs
     }
     r.result = std::move(result);
     setRow(row, state, status, hint);
@@ -771,8 +814,9 @@ bool StickerBatchViewModel::exportReport(const QUrl& url) {
         emit changed();
         return false;
     }
-    m_status =
-        tr("Report of %1 STICKERs written to %2.").arg(results.size()).arg(files::fileName(path));
+    m_status = tr("The report was written to %1. STICKERs in it: %2.")
+                   .arg(files::fileName(path))
+                   .arg(results.size());
     emit changed();
     return true;
 }

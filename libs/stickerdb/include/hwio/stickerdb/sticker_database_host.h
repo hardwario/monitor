@@ -99,8 +99,9 @@ public:
     StickerDatabaseHost(StickerDatabaseHost&&) = delete;
     StickerDatabaseHost& operator=(StickerDatabaseHost&&) = delete;
 
-    // True when the keys come from a test key CSV ($HWIO_STICKER_TEST_KEYS).
-    [[nodiscard]] bool usesTestKeyFile() const noexcept { return m_usesTestKeyFile; }
+    // Test builds only (the apps call it only with HWIO_TEST_OVERRIDES): from the next request on
+    // the keys come from the key CSV `file`; empty: from the database again.
+    [[nodiscard]] std::future<Status> setTestKeyFile(std::filesystem::path file);
 
     // ---- keys (IKeyProvider semantics, ADR-0344 ordering) ---------------------------------------
     // nullopt: not saved. Errors: those of StickerDatabase::findKeys and of opening the database;
@@ -167,7 +168,6 @@ private:
     [[nodiscard]] static Error unexpectedError();
     void runJobs(const std::stop_token& stop, Access& access);
 
-    bool m_usesTestKeyFile = false;
     BoundedQueue<Job> m_queue{queueCapacity, OverflowPolicy::Reject};
     std::jthread m_thread; // last member: stopped and joined first
 };

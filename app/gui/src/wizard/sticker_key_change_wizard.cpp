@@ -10,13 +10,12 @@
 #include "viewmodels/app_view_model.h"
 #include "viewmodels/device_tab_view_model.h"
 #include "viewmodels/error_info.h"
+#include "viewmodels/sticker_database_service.h"
 #include "viewmodels/sticker_info_view_model.h"
-#include "viewmodels/sticker_key_file.h"
 #include "viewmodels/sticker_tab_view_model.h"
 #include "wizard/wizard.h"
 #include "wizard/wizard_registry.h"
 
-#include <QFileInfo>
 #include <QLoggingCategory>
 #include <QObject>
 #include <QPointer>
@@ -30,6 +29,7 @@
 
 #include <cstdint>
 #include <expected>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -44,7 +44,8 @@ const QString readInfoAction = QStringLiteral("read-device-info");
 
 } // namespace
 
-StickerKeyChangeWizard::StickerKeyChangeWizard(QObject* parent, bool vendor, StickerKeyFile* keys)
+StickerKeyChangeWizard::StickerKeyChangeWizard(QObject* parent, bool vendor,
+                                               StickerDatabaseService* keys)
     : Wizard(parent), m_vendor(vendor), m_keys(keys) {}
 
 QString StickerKeyChangeWizard::id() const {
@@ -58,7 +59,7 @@ QString StickerKeyChangeWizard::title() const {
 bool StickerKeyChangeWizard::prepare(const QVariantMap& arguments, DeviceTabViewModel* tab) {
     if (!arguments.isEmpty() || tab == nullptr || !tab->isNfc() || tab->choosing() ||
         !tab->sticker()->serial() || tab->sticker()->unknownDevice() || !m_keys) {
-        return false; // a STICKER tab whose STICKER is in the key file
+        return false; // a STICKER tab whose STICKER has a saved key
     }
     m_tab = tab;
     return true;
@@ -69,8 +70,14 @@ void StickerKeyChangeWizard::start(const ErrorInfo& context, DeviceTabViewModel*
     (void)tab; // set by prepare()
     if (m_vendor && m_tab && m_keys) {
         if (const std::optional<std::uint32_t> serial = m_tab->sticker()->serial()) {
-            const std::optional<sticker::DeviceKeys> keys = keyProvider()->find(*serial);
-            m_missingVendorKey = !keys || !keys->vendorKey;
+            // The database answers on its thread; Next waits for it.
+            m_checkingKeys = true;
+            m_keys->findKeys(*serial, this,
+                             [this](Result<std::optional<sticker::DeviceKeys>> keys) {
+                                 m_checkingKeys = false;
+                                 m_missingVendorKey = !keys || !*keys || !(*keys)->vendorKey;
+                                 emit changed();
+                             });
         }
     }
     if (m_tab) {
@@ -118,8 +125,8 @@ WizardStep StickerKeyChangeWizard::current() const {
         if (m_vendor) {
             step.heading = tr("Reset the STICKER with the vendor token");
             step.body = m_missingVendorKey
-                            ? tr("The key file has no vendor token for this STICKER, so a vendor "
-                                 "reset is not possible.")
+                            ? tr("No vendor token of this STICKER is saved, so a vendor reset is "
+                                 "not possible.")
                             : tr("A vendor reset wipes everything but the serial number and the "
                                  "vendor token, installs a new secret key and restarts the "
                                  "STICKER. Use it when the secret key is lost or the STICKER goes "
@@ -159,24 +166,15 @@ WizardStep StickerKeyChangeWizard::current() const {
     return step;
 }
 
-sticker::IKeyProvider* StickerKeyChangeWizard::keyProvider() const { return m_keys.data(); }
-
-QString StickerKeyChangeWizard::keyFile() const { return m_keys ? m_keys->path() : QString(); }
-
 QString StickerKeyChangeWizard::confirmText() const {
-    // Plan 0043 "Notable texts" (vendor reset); the owner-channel change says the same of the key.
-    const QString file = QFileInfo(keyFile()).fileName();
+    // Plan 0043 "Notable texts" (vendor reset); plan 0068: the key is saved in the database.
     if (m_vendor) {
-        return tr("A new secret key is created and saved to %1 before it is sent. The old key "
-                  "stops working. Keep the key file safe — without it the STICKER cannot be "
-                  "configured over NFC. Everything but the serial number and the vendor token is "
-                  "wiped.")
-            .arg(file);
+        return tr("A new secret key is created and saved in Monitor's database of saved STICKERs "
+                  "before it is sent. The old key stops working. Everything but the serial "
+                  "number and the vendor token is wiped.");
     }
-    return tr("A new secret key is created and saved to %1 before it is sent. The old key stops "
-              "working. Keep the key file safe — without it the STICKER cannot be configured over "
-              "NFC.")
-        .arg(file);
+    return tr("A new secret key is created and saved in Monitor's database of saved STICKERs "
+              "before it is sent. The old key stops working.");
 }
 
 QString StickerKeyChangeWizard::progressText() const {
@@ -211,9 +209,10 @@ bool StickerKeyChangeWizard::canBack() const { return m_step == Step::Confirm; }
 bool StickerKeyChangeWizard::canPrimary() const {
     switch (m_step) {
     case Step::Explain:
-        return !m_missingVendorKey;
+        return !m_missingVendorKey && !m_checkingKeys;
     case Step::Confirm:
-        return !m_missingVendorKey && m_tab && m_tab->sticker()->canRun();
+        return !m_missingVendorKey && !m_checkingKeys && !m_running && m_tab &&
+               m_tab->sticker()->canRun();
     case Step::Progress:
         return false;
     case Step::Result:
@@ -271,98 +270,131 @@ void StickerKeyChangeWizard::run() {
         return;
     }
     const std::uint32_t serial = *stickerSerial;
-    // ADR-0344: the new key goes to the key file before anything is sent. It lives in C++ only.
+    // ADR-0344 (kept by ADR-0463): the new key is saved in the database before anything is sent.
+    // It lives in C++ only. The tab is busy from now on; the command follows the saved key.
     auto next = std::make_shared<const crypto::SecretKey>(crypto::SecretKey::random());
-    if (const Status staged = keyProvider()->stageNewSecret(serial, *next); !staged) {
-        qCInfo(lcGui) << "Key change: the key file was not written:"
-                      << toQString(idOf(staged.error().code));
-        finish(ValidKey::Old,
-               tr("The new key could not be saved to the key file, so nothing was sent to the "
-                  "STICKER."),
-               staged.error());
-        return;
-    }
-    const bool vendor = m_vendor;
-    const QPointer<StickerKeyChangeWizard> self(this);
-    const bool submitted = m_tab->sticker()->submit<Outcome>(
-        id(),
-        [next, vendor](sticker::StickerClient& client) -> Result<Outcome> {
-            auto restart = vendor ? client.vendorReset(*next) : client.setSecretKey(*next);
-            if (!restart) {
-                return std::unexpected(std::move(restart).error());
-            }
-            Outcome outcome{.backOnline = restart->backOnline, .confirmed = false};
-            if (restart->backOnline) {
-                outcome.confirmed = client.info().has_value(); // encrypted with the new key
-            }
-            return outcome;
-        },
-        [this, self, serial](Result<Outcome> outcome) {
-            if (self) {
-                onDone(serial, std::move(outcome));
-            }
-        });
-    if (!submitted) {
-        // Nothing sent: the staged key goes back.
-        [[maybe_unused]] const Status rolledBack = keyProvider()->rollbackNewSecret(serial);
-        finish(ValidKey::Old, tr("Nothing was sent to the STICKER."),
-               makeError(ErrorCode::NfcTagLost, "no STICKER session"));
-        return;
-    }
     m_running = true;
     setTabBusy(true);
+    emit changed();
+    m_keys->stageNewSecret(serial, next->clone(), this, [this, serial, next](Status staged) {
+        if (!staged) {
+            m_running = false;
+            setTabBusy(false);
+            qCInfo(lcGui) << "Key change: the new key was not saved:"
+                          << toQString(idOf(staged.error().code));
+            finish(ValidKey::Old,
+                   tr("The new key could not be saved, so nothing was sent to the STICKER."),
+                   staged.error());
+            return;
+        }
+        send(serial, next);
+    });
+}
+
+void StickerKeyChangeWizard::send(std::uint32_t serial,
+                                  const std::shared_ptr<const crypto::SecretKey>& next) {
+    const bool vendor = m_vendor;
+    const QPointer<StickerKeyChangeWizard> self(this);
+    const bool submitted =
+        m_tab && m_tab->sticker()->submit<Outcome>(
+                     id(),
+                     [next, vendor](sticker::StickerClient& client) -> Result<Outcome> {
+                         auto restart =
+                             vendor ? client.vendorReset(*next) : client.setSecretKey(*next);
+                         if (!restart) {
+                             return std::unexpected(std::move(restart).error());
+                         }
+                         Outcome outcome{.backOnline = restart->backOnline, .confirmed = false};
+                         if (restart->backOnline) {
+                             // encrypted with the new key
+                             outcome.confirmed = client.info().has_value();
+                         }
+                         return outcome;
+                     },
+                     [this, self, serial](Result<Outcome> outcome) {
+                         if (self) {
+                             onDone(serial, std::move(outcome));
+                         }
+                     });
+    if (!submitted) {
+        // Nothing sent: the saved key goes back.
+        changeSavedKey(serial, false, [this](const Status& /*rolledBack*/) {
+            m_running = false;
+            setTabBusy(false);
+            finish(ValidKey::Old, tr("Nothing was sent to the STICKER."),
+                   makeError(ErrorCode::NfcTagLost, "no STICKER session"));
+        });
+        return;
+    }
     qCInfo(lcGui) << "Key change:" << (vendor ? "vendor reset" : "set secret key") << "sent";
 }
 
+void StickerKeyChangeWizard::changeSavedKey(std::uint32_t serial, bool commit,
+                                            std::function<void(Status)> done) {
+    if (!m_keys) {
+        done(std::unexpected(makeError(ErrorCode::StickerKeysWriteFailed, "no database")));
+        return;
+    }
+    if (commit) {
+        m_keys->commitNewSecret(serial, this, std::move(done));
+    } else {
+        m_keys->rollbackNewSecret(serial, this, std::move(done));
+    }
+}
+
 void StickerKeyChangeWizard::onDone(std::uint32_t serial, Result<Outcome> outcome) {
-    m_running = false;
-    setTabBusy(false);
     if (!outcome) {
         const ErrorCode code = outcome.error().code;
         qCInfo(lcGui) << "Key change failed:" << toQString(idOf(code));
         if (code == ErrorCode::StickerRejected || code == ErrorCode::StickerDeviceError) {
-            // Certainly not applied (as the CLI): the key file goes back to the old key.
-            const Status rolledBack =
-                m_keys ? keyProvider()->rollbackNewSecret(serial)
-                       : Status(std::unexpected(makeError(ErrorCode::StickerKeysWriteFailed, "")));
-            finish(ValidKey::Old,
-                   rolledBack ? tr("The STICKER refused the change. The old key is still valid; "
-                                   "the key file is back to it.")
-                              : tr("The STICKER refused the change. The old key is still valid; "
-                                   "the key file keeps it as the previous key."),
-                   outcome.error());
+            // Certainly not applied (as the CLI): the saved key goes back to the old one.
+            changeSavedKey(serial, false, [this, error = outcome.error()](const Status& back) {
+                m_running = false;
+                setTabBusy(false);
+                finish(ValidKey::Old,
+                       back ? tr("The STICKER refused the change. The old key is still valid and "
+                                 "saved again.")
+                            : tr("The STICKER refused the change. The old key is still valid; "
+                                 "Monitor keeps it as the previous key."),
+                       error);
+            });
             return;
         }
-        // sticker.outcome_unknown, no reply, the tag lost: both keys stay in the key file.
+        // sticker.outcome_unknown, no reply, the tag lost: both keys stay saved.
+        m_running = false;
+        setTabBusy(false);
         finish(ValidKey::Unknown,
-               tr("It is not known whether the STICKER took the new key. The key file keeps both "
+               tr("It is not known whether the STICKER took the new key. Monitor keeps both "
                   "keys, so the STICKER can be read either way: place it on the reader and read "
                   "its device info."),
                outcome.error());
         return;
     }
     if (!outcome->backOnline || !outcome->confirmed) {
+        m_running = false;
+        setTabBusy(false);
         finish(ValidKey::Unknown,
-               tr("The STICKER accepted the new key but has not confirmed it yet. The key file "
-                  "keeps both keys: read its device info to confirm."),
+               tr("The STICKER accepted the new key but has not confirmed it yet. Monitor keeps "
+                  "both keys: read its device info to confirm."),
                std::nullopt);
         return;
     }
-    if (const Status committed =
-            m_keys ? keyProvider()->commitNewSecret(serial)
-                   : Status(std::unexpected(makeError(ErrorCode::StickerKeysWriteFailed, "")));
-        !committed) {
-        finish(ValidKey::New,
-               tr("The STICKER uses the new key. The key file still lists the previous key too; "
-                  "it is used only as a fallback."),
-               committed.error());
-        return;
-    }
-    finish(ValidKey::New, tr("The STICKER uses the new secret key; the key file is updated."),
-           std::nullopt);
-    if (m_tab) {
-        m_tab->sticker()->restarted(); // signal: the pages read again
-    }
+    changeSavedKey(serial, true, [this](const Status& committed) {
+        m_running = false;
+        setTabBusy(false);
+        if (!committed) {
+            finish(ValidKey::New,
+                   tr("The STICKER uses the new key. Monitor still keeps the previous key too; it "
+                      "is used only as a fallback."),
+                   committed.error());
+            return;
+        }
+        finish(ValidKey::New, tr("The STICKER uses the new secret key; it is saved in Monitor."),
+               std::nullopt);
+        if (m_tab) {
+            m_tab->sticker()->restarted(); // signal: the pages read again
+        }
+    });
 }
 
 void StickerKeyChangeWizard::finish(ValidKey valid, const QString& text,
@@ -387,7 +419,7 @@ void StickerKeyChangeWizard::action(const QString& actionId) {
 void StickerKeyChangeWizard::aboutToClose() { setTabBusy(false); }
 
 void registerStickerKeyChangeWizards(AppViewModel& app) {
-    StickerKeyFile* keys = app.stickerKeys();
+    StickerDatabaseService* keys = app.stickers();
     for (const bool vendor : {false, true}) {
         (void)app.wizardRegistry().add(WizardDescriptor{
             .id = vendor ? WizardId::StickerVendorReset : WizardId::StickerChangeKey,

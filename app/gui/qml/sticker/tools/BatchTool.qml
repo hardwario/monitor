@@ -400,7 +400,7 @@ Item {
                 kind: "primary"
                 visible: tool.batch !== null && !tool.batch.scanning
                 enabled: tool.batch !== null && tool.batch.canStart
-                text: tool.changeMode ? qsTr("Start") : qsTr("Start scanning")
+                text: tool.changeMode ? qsTr("Start") : qsTr("Start reading")
                 onClicked: tool.batch.start()
             }
 
@@ -613,7 +613,7 @@ Item {
                     visible: list.count === 0
                     headline: tool.changeMode ? qsTr("No STICKERs changed yet") : qsTr("No STICKERs read yet")
                     text: tool.changeMode ? qsTr("Place the first STICKER on the reader.")
-                                          : qsTr("Start scanning, then place the STICKERs on the reader one after another.")
+                                          : qsTr("Start reading, then place the STICKERs on the reader one after another.")
                 }
             }
         }

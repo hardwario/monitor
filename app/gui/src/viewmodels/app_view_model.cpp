@@ -129,13 +129,6 @@ bool knownView(const QString& viewId) {
     return ids.contains(viewId);
 }
 
-// Plan 0042: registers the STICKER key file's setting (sticker/keysFile), then creates the key
-// file. Qt parent ownership: a child of `parent`.
-StickerKeyFile* createStickerKeys(SettingsStore& settings, QObject* parent) {
-    StickerKeyFile::registerKeys(settings);
-    return new StickerKeyFile(&settings, parent); // NOLINT(cppcoreguidelines-owning-memory)
-}
-
 } // namespace
 
 AppViewModel::AppViewModel(AppOptions options, QObject* parent)
@@ -154,8 +147,9 @@ AppViewModel::AppViewModel(AppOptions options, QObject* parent)
                                                m_options.scanInterval)),
       m_ble(m_options.bluetooth ? std::make_unique<BleService>(m_options.bleApiFactory) : nullptr),
       m_nfc(m_options.nfc ? std::make_unique<NfcService>(m_options.nfcApiFactory) : nullptr),
-      // Plan 0042: the STICKER key file (sticker/keysFile). Qt parent ownership: a child.
-      m_stickerKeys(createStickerKeys(*m_settings, this)),
+      // Plan 0068: the database of saved STICKERs. Qt parent ownership: a child.
+      m_stickers(new StickerDatabaseService( // NOLINT(cppcoreguidelines-owning-memory)
+          m_options.stickerDatabase, this)),
       m_diagWorker(std::make_unique<DiagWorker>()),
       m_globalWizard(new WizardViewModel( // NOLINT(cppcoreguidelines-owning-memory)
           m_wizardRegistry, this,
@@ -217,6 +211,11 @@ AppViewModel::AppViewModel(AppOptions options, QObject* parent)
     if (m_options.registerExtensions) {
         m_options.registerExtensions(*this);
     }
+    // Plan 0068 D22: a key file of plan 0042 still in the settings is imported once (before any
+    // STICKER can be read and recorded).
+    connect(m_stickers, &StickerDatabaseService::noticeShown, this,
+            [this](const QString& text) { showToast(text); });
+    m_stickers->migrateKeyFile(*m_settings);
     // Ctrl+1, Ctrl+2, ... (ADR-0051; ADR-0459: the Nth page the current tab shows, in rail order -
     // "page.1" … "page.9", one per possible position).
     int perTabPages = 0;
@@ -854,7 +853,7 @@ std::unique_ptr<DeviceTabViewModel> AppViewModel::makeTab() {
     context.firmwareCache = m_firmwareCache.get();
     // Plan 0042: NFC and the STICKER tabs.
     context.nfc = m_nfc.get();
-    context.stickerKeys = m_stickerKeys;
+    context.stickers = m_stickers;
     context.tabUsingNfcReader = [this](const QString& reader, const DeviceTabViewModel* self) {
         return tabUsingNfcReader(reader, self);
     };
@@ -1781,7 +1780,7 @@ void AppViewModel::openChainedWizard(const QString& wizardId, DeviceTabViewModel
 
 void AppViewModel::retranslate() {
     m_uiMode->retranslate();
-    m_stickerKeys->retranslate();
+    m_stickers->retranslate();
     m_update->retranslate();
     m_pageList->retranslate();
     m_tabs->retranslate();

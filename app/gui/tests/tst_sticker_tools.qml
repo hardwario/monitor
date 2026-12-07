@@ -75,7 +75,7 @@ TestCase {
     }
 
     function openSticker(serial) {
-        verify(AppViewModel.stickerKeys.setFile(testSupport.stickerKeysFile()));
+        testSupport.useStickerKeys(true);
         const button = visibleOne("transportNfc");
         verify(button !== undefined, "the Connect via switch offers NFC");
         click(button);
@@ -99,7 +99,7 @@ TestCase {
         testSupport.resetTabs();
         AppViewModel.closeGlobal("sticker-templates");
         tab().transport = "jlink";
-        AppViewModel.stickerKeys.clear();
+        testSupport.useStickerKeys(false);
         templates().setDirectory(templatesFolder());
         // Merge 2026-12-02: every test starts without the "Office" template another test saved.
         templates().closeEditor(true);
@@ -378,7 +378,7 @@ TestCase {
         compare(openPopups().length, 0, "a wizard view, not a dialog");
         tab().wizard.primary(); // explain -> confirm
         tryVerify(() => visibleOne("keyChangeConfirm") !== undefined);
-        verify(visibleOne("keyChangeConfirm").text.indexOf("sticker-keys.csv") >= 0);
+        verify(visibleOne("keyChangeConfirm").text.indexOf("Monitor's database") >= 0);
         tab().wizard.cancel(true);
         tryVerify(() => !tab().wizard.open, 5000);
         showTools();

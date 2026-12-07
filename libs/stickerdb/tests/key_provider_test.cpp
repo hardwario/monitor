@@ -185,7 +185,6 @@ TEST_F(KeyProviderTest, HostRemembersAFailedOpen) {
 
 TEST_F(KeyProviderTest, HostWithoutDatabaseRefusesDatabaseRequests) {
     StickerDatabaseHost h(StickerDatabaseHost::Options{});
-    EXPECT_FALSE(h.usesTestKeyFile());
     EXPECT_EQ(get(h.findKeys(1)).error().code, ErrorCode::StickerDbUnavailable);
 }
 
@@ -194,7 +193,6 @@ TEST_F(KeyProviderTest, HostTestKeyFileIsTheKeyProviderAndIsWrittenByAKeyChange)
     writeText(file, "serial,name,secret_key\n2162190413,Front door,"
                     "000102030405060708090a0b0c0d0e0f\n");
     auto h = host(file);
-    EXPECT_TRUE(h->usesTestKeyFile());
     auto found = get(h->findKeys(2162190413));
     ASSERT_TRUE(isOk(found));
     ASSERT_TRUE(found->has_value());
@@ -205,6 +203,10 @@ TEST_F(KeyProviderTest, HostTestKeyFileIsTheKeyProviderAndIsWrittenByAKeyChange)
     EXPECT_TRUE(readFile(file).contains("previous_secret_key"));
     ASSERT_TRUE(isOk(get(h->rollbackNewSecret(2162190413))));
     EXPECT_EQ(hexOf(get(h->findKeys(2162190413)).value()->secretKey), keyA);
+    // Back to the database (empty: not saved).
+    ASSERT_TRUE(isOk(get(h->setTestKeyFile({}))));
+    EXPECT_FALSE(get(h->findKeys(2162190413)).value().has_value());
+    EXPECT_EQ(opens(), 1);
 }
 
 TEST_F(KeyProviderTest, KeyFileIsImportedOnceIntoAnEmptyDatabaseOnly) {

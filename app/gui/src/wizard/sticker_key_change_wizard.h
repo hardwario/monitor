@@ -6,16 +6,17 @@
 // (Vendor reset, vendor token). `hwio sticker set-key` / `vendor-reset` are the behavioural
 // reference.
 //
-// Steps: 1 Explain (Info), 2 Confirm (what happens, the key file named; replaces the
-// ConfirmDialog), 3 Progress (up to the restart window; "Lift the STICKER and place it back." on
-// AwaitingReplace), 4 Result (which key is valid now). The order of ADR-0344, exactly as the CLI:
-// a new random key is staged in the key file first (the current key kept as
-// previous_secret_key); a key file that cannot be written ends the wizard with "The new key could
-// not be saved to the key file, so nothing was sent to the STICKER." Then the command; the STICKER
-// refusing it (sticker.rejected / sticker.device_error) rolls the key file back; back online, the
-// new key is confirmed with get_info and the key file committed; anything else (no reply after the
-// restart, sticker.outcome_unknown) keeps both keys in the file and guides to "Read device info".
-// The secret keys and the vendor token stay in C++ (SecretKey, the key file, the session's
+// Steps: 1 Explain (Info), 2 Confirm (what happens; replaces the ConfirmDialog), 3 Progress (up
+// to the restart window; "Lift the STICKER and place it back." on AwaitingReplace), 4 Result
+// (which key is valid now). The order of ADR-0344 (kept by ADR-0463), exactly as the CLI: a new
+// random key is staged in the database of saved STICKERs first (the current key kept as the
+// previous key; the database answers asynchronously and the command is sent only after it saved
+// the key); a key that cannot be saved ends the wizard with "The new key could not be saved, so
+// nothing was sent to the STICKER." Then the command; the STICKER refusing it (sticker.rejected /
+// sticker.device_error) rolls the saved key back; back online, the new key is confirmed with
+// get_info and committed; anything else (no reply after the restart, sticker.outcome_unknown)
+// keeps both keys and guides to "Read device info". The tab is busy from the stage to the end.
+// The secret keys and the vendor token stay in C++ (SecretKey, the database, the session's
 // client): never in QML, a model or the log. No Cancel while the command runs (a key change is
 // never interrupted halfway).
 //
@@ -24,6 +25,7 @@
 
 #include "hwio/core/error.h"
 #include "hwio/core/result.h"
+#include "hwio/crypto/secret_key.h"
 #include "viewmodels/error_info.h"
 #include "wizard/wizard.h"
 
@@ -34,18 +36,16 @@
 #include <QtQmlIntegration>
 
 #include <cstdint>
+#include <functional>
+#include <memory>
 #include <optional>
 #include <vector>
-
-namespace hwio::sticker {
-class IKeyProvider;
-} // namespace hwio::sticker
 
 namespace hwio::gui {
 
 class AppViewModel;
 class DeviceTabViewModel;
-class StickerKeyFile;
+class StickerDatabaseService;
 
 class StickerKeyChangeWizard : public Wizard {
     Q_OBJECT
@@ -53,9 +53,8 @@ class StickerKeyChangeWizard : public Wizard {
     QML_UNCREATABLE("Created by the wizard registry")
 
     Q_PROPERTY(bool vendor READ vendor CONSTANT)
-    // The confirm step's text (the key file named).
+    // The confirm step's text.
     Q_PROPERTY(QString confirmText READ confirmText NOTIFY changed)
-    Q_PROPERTY(QString keyFile READ keyFile NOTIFY changed)
     Q_PROPERTY(bool running READ running NOTIFY changed)
     Q_PROPERTY(QString progressText READ progressText NOTIFY changed)
     // "new" | "old" | "unknown" | "" (not finished): the key valid now.
@@ -75,7 +74,7 @@ public:
         bool confirmed = false; // get_info answered with the new key
     };
 
-    StickerKeyChangeWizard(QObject* parent, bool vendor, StickerKeyFile* keys);
+    StickerKeyChangeWizard(QObject* parent, bool vendor, StickerDatabaseService* keys);
 
     [[nodiscard]] QString id() const override;
     [[nodiscard]] QString title() const override;
@@ -96,7 +95,6 @@ public:
     [[nodiscard]] Step step() const noexcept { return m_step; }
     [[nodiscard]] bool vendor() const noexcept { return m_vendor; }
     [[nodiscard]] QString confirmText() const;
-    [[nodiscard]] QString keyFile() const;
     [[nodiscard]] bool running() const noexcept { return m_running; }
     [[nodiscard]] QString progressText() const;
     [[nodiscard]] QString validKey() const;
@@ -110,20 +108,23 @@ public:
 
 private:
     void run();
+    // The new key is saved: the command goes to the STICKER.
+    void send(std::uint32_t serial, const std::shared_ptr<const crypto::SecretKey>& next);
+    // Commits (true) or rolls back the saved key change; `done` on the GUI thread.
+    void changeSavedKey(std::uint32_t serial, bool commit, std::function<void(Status)> done);
     void onDone(std::uint32_t serial, Result<Outcome> outcome);
     void finish(ValidKey valid, const QString& text, std::optional<Error> error);
     void setTabBusy(bool busy);
     [[nodiscard]] static WizardStep stepOf(Step step);
-    // The key file as the key provider (plan 0068 A1); null when it is gone.
-    [[nodiscard]] sticker::IKeyProvider* keyProvider() const;
 
     bool m_vendor = false;
-    QPointer<StickerKeyFile> m_keys;
+    QPointer<StickerDatabaseService> m_keys;
     QPointer<DeviceTabViewModel> m_tab;
     Step m_step = Step::Explain;
     bool m_running = false;
     bool m_tabBusy = false;
     bool m_missingVendorKey = false;
+    bool m_checkingKeys = false; // the vendor token is being looked up
     ValidKey m_valid = ValidKey::None;
     QString m_result;
     ErrorInfo m_error;

@@ -130,7 +130,14 @@ McpController::McpController(AppViewModel& app, Options options)
             catalog = services->catalog(*chester);
         }
     }
-    m_tools = std::make_unique<hwio::mcp::tools::ToolsContext>(*m_provider, catalog);
+    // Plan 0068 (ADR-0466): the STICKER tools look keys up in, and record reads to, the
+    // application's database of saved STICKERs - nothing else of it.
+    hwio::mcp::tools::ToolsOptions tools;
+    if (StickerDatabaseService* stickers = app.stickers(); stickers != nullptr) {
+        tools.stickers = stickers->mcpAccess();
+    }
+    m_tools =
+        std::make_unique<hwio::mcp::tools::ToolsContext>(*m_provider, catalog, std::move(tools));
     // Plan 0036 (ADR-0105, ADR-0132): the J-Link firmware update is blocked ("Used by an AI
     // assistant") while an AI operation runs on a tab of the probe. Removed by the destructor.
     if (ProbeFirmwareViewModel* firmware = app.probeFirmware(); firmware != nullptr) {

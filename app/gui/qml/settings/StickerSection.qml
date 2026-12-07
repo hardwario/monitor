@@ -1,6 +1,9 @@
-// Settings → STICKER (plan/features/0042-sticker-nfc-gui-core.md, goal 3 as amended 2026-12-01):
-// the key file (path, status "N devices", warnings). No "Advanced tools" toggle: the STICKER debug
-// tools of plan 0043 are shown in Expert mode (ADR-0455). Keys never appear here.
+// Settings → STICKER (plan/features/0042-sticker-nfc-gui-core.md, goal 3 as amended 2026-12-01;
+// plan 0068 phase C): the database of saved STICKERs - how many are saved, how many with a key and
+// where the keys are protected (the full section with Open, export and retention is plan 0068
+// phase D), the one-time notice of the key-file import, the template folder. No "Advanced tools"
+// toggle: the STICKER debug tools of plan 0043 are shown in Expert mode (ADR-0455). Keys never
+// appear here.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -12,86 +15,56 @@ import HardwarioMonitor
 ColumnLayout {
     id: section
 
-    readonly property StickerKeyFile keys: AppViewModel.stickerKeys
+    readonly property StickerDatabaseService stickers: AppViewModel.stickers
     readonly property StickerTemplatesViewModel templates: AppViewModel.globalPageViewModel("sticker-templates") as StickerTemplatesViewModel
 
     objectName: "stickerSection"
     spacing: Theme.spacingM
 
+    Component.onCompleted: section.stickers.refresh()
+
     SettingsRow {
         Layout.fillWidth: true
-        label: qsTr("Key file")
-        description: qsTr("The CSV file with the secret keys of your STICKERs (as exported by the HARDWARIO Manager app).")
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Theme.spacingS
-
-            TextField {
-                objectName: "stickerKeysPath"
-                Layout.fillWidth: true
-                readOnly: true
-                font: Theme.fontMonoSmall
-                text: section.keys.path
-                placeholderText: qsTr("No key file chosen")
-                Accessible.name: qsTr("Key file path")
-            }
-
-            HButton {
-                objectName: "stickerKeysBrowse"
-                text: qsTr("Browse…")
-                onClicked: keysDialog.open()
-            }
-
-            HButton {
-                objectName: "stickerKeysClear"
-                kind: "ghost"
-                visible: section.keys.path !== ""
-                text: qsTr("Clear")
-                onClicked: section.keys.clear()
-            }
-        }
+        label: qsTr("Saved STICKERs")
+        description: qsTr("Monitor keeps the STICKERs it has read and their keys in its own database.")
 
         Label {
             textFormat: Text.PlainText
-            objectName: "stickerKeysStatus"
+            objectName: "stickerDatabaseStatus"
             Layout.fillWidth: true
-            text: section.keys.statusText
-            font: Theme.fontUiSmall
-            color: section.keys.error.valid ? Theme.error : Theme.textMuted
+            text: section.stickers.statusText
+            color: section.stickers.error.valid ? Theme.error : Theme.text
             wrapMode: Text.Wrap
         }
 
         Label {
             textFormat: Text.PlainText
-            objectName: "stickerKeysWarnings"
+            objectName: "stickerKeyProtection"
             Layout.fillWidth: true
-            visible: section.keys.warningCount > 0
-            text: qsTr("Lines of the file that were not used: %1").arg(section.keys.warningCount)
-                  + "\n" + section.keys.warnings.join("\n")
+            visible: text !== ""
+            text: section.stickers.protectionText
             font: Theme.fontUiSmall
-            color: Theme.warning
+            color: section.stickers.lessProtected ? Theme.warning : Theme.textMuted
             wrapMode: Text.Wrap
         }
 
-        Flow {
+        Label {
+            textFormat: Text.PlainText
+            objectName: "stickerImportNotice"
             Layout.fillWidth: true
-            spacing: Theme.spacingS
+            visible: text !== ""
+            text: section.stickers.notice
+            font: Theme.fontUiSmall
+            color: Theme.text
+            wrapMode: Text.Wrap
+        }
 
-            HButton {
-                objectName: "stickerKeysReload"
-                kind: "ghost"
-                visible: section.keys.path !== ""
-                text: qsTr("Load again")
-                onClicked: section.keys.reload()
-            }
-
-            HButton {
-                objectName: "stickerKeysHelp"
-                kind: "ghost"
-                text: qsTr("About the key file ↗")
-                onClicked: Qt.openUrlExternally(AppViewModel.docsLink("sticker-nfc-key-file"))
-            }
+        HButton {
+            objectName: "stickerImportNoticeDismiss"
+            kind: "ghost"
+            visible: section.stickers.notice !== ""
+            text: qsTr("Dismiss")
+            onClicked: section.stickers.dismissNotice()
         }
     }
 
@@ -136,14 +109,5 @@ ColumnLayout {
 
         title: qsTr("Choose the template folder")
         onAccepted: section.templates.setDirectory(templatesDialog.selectedFolder)
-    }
-
-    FileDialog {
-        id: keysDialog
-
-        title: qsTr("Choose the STICKER key file")
-        fileMode: FileDialog.OpenFile
-        nameFilters: [qsTr("Key files (*.csv)"), qsTr("All files (*)")]
-        onAccepted: section.keys.setFile(keysDialog.selectedFile)
     }
 }

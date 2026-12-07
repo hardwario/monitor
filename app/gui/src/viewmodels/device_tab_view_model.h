@@ -111,7 +111,7 @@ class PageRegistry;
 class ProbeFirmwareViewModel;
 class ProbeScanner;
 class SettingsStore;
-class StickerKeyFile;
+class StickerDatabaseService;
 class WizardRegistry;
 
 // What a tab needs from the application (AppViewModel; tests build their own).
@@ -148,8 +148,8 @@ struct TabContext {
     // Plan 0044: the firmware cache of remote flash requests (AppViewModel's); may be null.
     firmware::FirmwareCache* firmwareCache = nullptr; // outlives the tabs
     // Plan 0042: NFC (may be null: no NFC view) and the STICKER key file (may be null).
-    NfcService* nfc = nullptr;             // outlives the tabs
-    StickerKeyFile* stickerKeys = nullptr; // outlives the tabs
+    NfcService* nfc = nullptr;                  // outlives the tabs
+    StickerDatabaseService* stickers = nullptr; // outlives the tabs
     // The 0-based index of another tab whose STICKER session uses this reader, -1 = none.
     std::function<int(const QString& reader, const DeviceTabViewModel* self)> tabUsingNfcReader;
     // Plan 0043 (merge 2026-12-02): a tool of any tab (batch scan, raw NFC console) holds `reader`

@@ -5,6 +5,7 @@
 // so the user's files are never touched), the built-in pages plus the contract test page
 // (qml/TestPage.qml), the fake J-Link library with two probes, and a LanguageManager.
 
+#include "fake/fake_keychain.h"
 #include "fake/fake_st25dv.h"
 #include "fake_relay.h"
 #include "fake_usb_probe_scanner.h"
@@ -27,6 +28,8 @@
 #include "hwio/mcp/tools/device_provider.h"
 #include "hwio/remote/session_code.h"
 #include "hwio/remote/tunnel.h"
+#include "hwio/stickerdb/sticker_database.h"
+#include "hwio/stickerdb/sticker_database_host.h"
 #include "language_manager.h"
 #include "mcp/activity_model.h"
 #include "mcp/gui_device_provider.h"
@@ -340,6 +343,13 @@ public:
         options.serial = static_cast<std::uint32_t>(serial);
         options.rebootReads = 4;
         m_nfc->setTag(nfcReader, std::make_shared<hwio::sticker::fake::FakeSt25dv>(options));
+    }
+    // Plan 0068 (ADR-0468, test builds): the keys of the STICKERs come from stickerKeysFile()
+    // (`use` true) or from the application's (temporary) database again.
+    Q_INVOKABLE void useStickerKeys(bool use) const {
+        m_app->stickers()->setTestKeyFile(
+            use ? std::filesystem::path(stickerKeysFile().toLocalFile().toStdU16String())
+                : std::filesystem::path());
     }
     // A key file with STICKER 2162190413 ("Front door").
     Q_INVOKABLE [[nodiscard]] QUrl stickerKeysFile() const {
@@ -1296,7 +1306,22 @@ public slots:
                 .nfcApiFactory =
                     [nfc = m_nfc]() -> hwio::Result<std::shared_ptr<hwio::hw::pcsc::IPcscApi>> {
                     return std::shared_ptr<hwio::hw::pcsc::IPcscApi>(nfc);
-                }},
+                },
+                // Plan 0068 (D18): a temporary database with the fake keychain (reporting none).
+                .stickerDatabase =
+                    [directory = root / "stickers"] {
+                        hwio::stickerdb::StickerDatabaseHost::Options options;
+                        options.open = [directory] {
+                            auto store = std::make_shared<hwio::stickerdb::FakeKeychainStore>();
+                            store->setAvailable(false);
+                            hwio::stickerdb::StickerDatabase::Options db;
+                            db.directory = directory;
+                            db.keychain =
+                                std::make_unique<hwio::stickerdb::FakeKeychain>(std::move(store));
+                            return hwio::stickerdb::StickerDatabase::open(std::move(db));
+                        };
+                        return options;
+                    }},
             QCoreApplication::instance());
         m_languageManager.emplace(m_app->settingsStore());
         m_app->setLanguageManager(&*m_languageManager);

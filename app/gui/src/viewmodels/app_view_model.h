@@ -32,7 +32,7 @@
 #include "viewmodels/probe_firmware_view_model.h"
 #include "viewmodels/probe_picker_view_model.h"
 #include "viewmodels/shortcut_registry.h"
-#include "viewmodels/sticker_key_file.h"
+#include "viewmodels/sticker_database_service.h"
 #include "viewmodels/ui_mode_controller.h"
 #include "viewmodels/update_view_model.h"
 #include "wizard/report_view_model.h"
@@ -95,6 +95,11 @@ struct AppOptions {
     // backend on first use (tests: a FakePcscApi).
     bool nfc = true;
     NfcService::ApiFactory nfcApiFactory = device::createPcscApi;
+    // Plan 0068 (ADR-0463, ADR-0468): the options of the database of saved STICKERs
+    // (main(): stickerdb::appDatabaseOptions - <AppData>/stickers with the OS keychain; tests: a
+    // temporary database with the fake keychain). Null: no database in this run. hwio_gui itself
+    // never links the OS keychain adapter.
+    StickerDatabaseService::HostOptions stickerDatabase{};
 };
 
 class AppViewModel : public QObject {
@@ -151,8 +156,8 @@ class AppViewModel : public QObject {
     Q_PROPERTY(hwio::gui::ProbeFirmwareViewModel* probeFirmware READ probeFirmware CONSTANT)
     // Plan 0045 (ADR-0359): the user mode Basic / Advanced / Expert and the first-start choice.
     Q_PROPERTY(hwio::gui::UiModeController* uiMode READ uiMode CONSTANT)
-    // Plan 0042: the STICKER key file (Settings → STICKER, the unknown-device view).
-    Q_PROPERTY(hwio::gui::StickerKeyFile* stickerKeys READ stickerKeys CONSTANT)
+    // Plan 0068: the database of saved STICKERs (Settings → STICKER, the unknown-device view).
+    Q_PROPERTY(hwio::gui::StickerDatabaseService* stickers READ stickers CONSTANT)
 
 public:
     static constexpr int railBreakpoint = 1100; // ADR-0061
@@ -344,7 +349,7 @@ public:
     void refreshCrashNotice();
 
     [[nodiscard]] UpdateViewModel* update() const noexcept { return m_update; }
-    [[nodiscard]] StickerKeyFile* stickerKeys() const noexcept { return m_stickerKeys; }
+    [[nodiscard]] StickerDatabaseService* stickers() const noexcept { return m_stickers; }
     // Plan 0042: nullptr when AppOptions::nfc is off.
     [[nodiscard]] NfcService* nfcService() { return m_nfc.get(); }
     [[nodiscard]] ProbeFirmwareViewModel* probeFirmware() const noexcept { return m_probeFirmware; }
@@ -452,7 +457,7 @@ private:
     // Plan 0042: the PC/SC backend and reader monitor (lazy); destroyed after the tabs (their
     // STICKER sessions use its backend), before the registry.
     std::unique_ptr<NfcService> m_nfc;
-    StickerKeyFile* m_stickerKeys = nullptr; // child (plan 0042)
+    StickerDatabaseService* m_stickers = nullptr; // child (plan 0068)
     // M4: filled by registerExtensions; the worker is joined before the registry goes away.
     WizardRegistry m_wizardRegistry;
     std::unique_ptr<DiagWorker> m_diagWorker;

@@ -90,7 +90,7 @@ TestCase {
         testSupport.nfcPlaceSticker(0);
         testSupport.resetTabs();
         tab().transport = "jlink"; // the remembered last transport of an earlier test
-        AppViewModel.stickerKeys.clear();
+        testSupport.useStickerKeys(false);
         window.width = 1280;
         window.height = 800;
         waitForRendering(window.contentItem);
@@ -122,7 +122,7 @@ TestCase {
     }
 
     function test_placingAStickerOpensItsTab() {
-        verify(AppViewModel.stickerKeys.setFile(testSupport.stickerKeysFile()));
+        testSupport.useStickerKeys(true);
         openSticker(2162190413);
         tryCompare(tab(), "title", "STICKER · Front door");
         const titles = railTitles();
@@ -144,7 +144,7 @@ TestCase {
     }
 
     function test_commandConfirmation() {
-        verify(AppViewModel.stickerKeys.setFile(testSupport.stickerKeysFile()));
+        testSupport.useStickerKeys(true);
         openSticker(2162190413);
         AppViewModel.showPage("sticker-commands");
         tryVerify(() => visibleOne("stickerCommandsPage") !== undefined);
@@ -170,7 +170,7 @@ TestCase {
     // ADR-0459 (amendment 2026-12-01 point 5): the device bar's [Read again] and [Choose another
     // device].
     function test_deviceBarActions() {
-        verify(AppViewModel.stickerKeys.setFile(testSupport.stickerKeysFile()));
+        testSupport.useStickerKeys(true);
         openSticker(2162190413);
         tryVerify(() => visibleAll("stickerReadAgain").length === 1 && visibleOne("stickerReadAgain").enabled, 20000);
         verify(visibleOne("stickerChooseAnother").enabled);
@@ -184,7 +184,7 @@ TestCase {
 
     // ADR-0459 (point 6): Ctrl+1-9 select the Nth page the STICKER tab shows; the rail hints follow.
     function test_pageShortcuts() {
-        verify(AppViewModel.stickerKeys.setFile(testSupport.stickerKeysFile()));
+        testSupport.useStickerKeys(true);
         openSticker(2162190413);
         keyClick(Qt.Key_2, Qt.ControlModifier);
         tryCompare(tab(), "currentPage", "sticker-commands");
@@ -199,7 +199,7 @@ TestCase {
     // Plan 0058 C4: the Info page's [Update firmware over J-Link…] opens a new tab on Connect via
     // J-Link with STICKER preselected; this tab stays.
     function test_updateOverJLinkLink() {
-        verify(AppViewModel.stickerKeys.setFile(testSupport.stickerKeysFile()));
+        testSupport.useStickerKeys(true);
         openSticker(2162190413);
         const stickerTab = tab();
         tryVerify(() => visibleAll("infoUpdateOverJLink").length === 1);
@@ -214,11 +214,11 @@ TestCase {
     function test_unknownSticker() {
         openSticker(2162190413);
         tryVerify(() => visibleAll("unknownSticker").length === 1, 10000);
-        compare(visibleOne("unknownStickerTitle").text, "STICKER 2162190413 is not in the key file");
-        verify(visibleOne("chooseKeyFile") !== undefined);
+        compare(visibleOne("unknownStickerTitle").text, "No key of STICKER 2162190413 is saved");
+        verify(visibleOne("unknownReadAgain") !== undefined);
         compare(visibleAll("stickerInfoPage").length, 0, "the view replaces the pages");
-        // A key file chosen meanwhile (Settings) makes it known.
-        verify(AppViewModel.stickerKeys.setFile(testSupport.stickerKeysFile()));
+        // Keys added meanwhile (an import; here the test key file) make it known.
+        testSupport.useStickerKeys(true);
         tryVerify(() => visibleAll("unknownSticker").length === 0, 20000);
         tryVerify(() => visibleOne("stickerInfoPage") !== undefined, 5000,
                   "the pages again (current page: " + tab().currentPage + ")");
@@ -227,9 +227,10 @@ TestCase {
     function test_settingsSection() {
         AppViewModel.openSettings("sticker");
         tryVerify(() => visibleOne("stickerSection") !== undefined, 5000);
-        compare(visibleOne("stickerKeysStatus").text, "No key file chosen.");
-        verify(AppViewModel.stickerKeys.setFile(testSupport.stickerKeysFile()));
-        tryCompare(visibleOne("stickerKeysStatus"), "text", "Devices in the key file: 1");
+        // Plan 0068: the saved STICKERs and where their keys are protected; no key file row.
+        tryVerify(() => visibleOne("stickerDatabaseStatus").text.indexOf("Saved STICKERs: ") === 0, 5000);
+        verify(visibleOne("stickerKeyProtection").text.indexOf("less protected") >= 0);
+        compare(findAll(visibleOne("stickerSection"), "stickerKeysPath").length, 0);
         // Amendment 2026-12-01 (ADR-0455): no "Advanced tools" toggle.
         const section = visibleOne("stickerSection");
         const switches = findAll(section, "stickerAdvancedTools");
@@ -276,7 +277,7 @@ TestCase {
 
     // The STICKER's tab on the Configuration page with the configuration read.
     function openConfig() {
-        verify(AppViewModel.stickerKeys.setFile(testSupport.stickerKeysFile()));
+        testSupport.useStickerKeys(true);
         openSticker(2162190413);
         tryVerify(() => config() !== undefined && config().hasForm && config().canRead, 20000);
         AppViewModel.showPage("sticker-config");

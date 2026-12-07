@@ -1,16 +1,17 @@
 // Plan 0042 steps 1-4: STICKER over NFC in the GUI against the simulated PC/SC service and STICKER
 // (FakePcscApi + FakeSt25dv of plan 0041; never this machine's smart-card service). The NFC picker
 // (reader list, SAM slot hidden, preselection, no reader, PC/SC missing), the STICKER tab (placing
-// a STICKER opens it, title, page filtering, unknown device and [Choose key file], the tag leaving
-// and coming back, a second STICKER opening another tab and the first coming back to its own tab),
-// the Info page, the Commands page (groups, confirmations, reboot window, Cancel, the
-// AwaitingReplace text of amendment 2026-12-01) and Settings → STICKER (key file status, no
+// a STICKER opens it, title, page filtering, unknown device (plan 0068: no key saved), the tag
+// leaving and coming back, a second STICKER opening another tab and the first coming back to its
+// own tab), the Info page, the Commands page (groups, confirmations, reboot window, Cancel, the
+// AwaitingReplace text of amendment 2026-12-01) and Settings → STICKER (saved STICKERs, no
 // "Advanced tools" setting, ADR-0455).
 
 #include "fake/fake_st25dv.h"
 #include "gui_test_support.h"
 #include "hwio/core/error.h"
 #include "hwio/core/result.h"
+#include "hwio/core/settings.h"
 #include "hwio/hw/pcsc/fake_pcsc_api.h"
 #include "hwio/hw/pcsc/pcsc_api.h"
 #include "hwio/sticker/config_schema.h"
@@ -28,8 +29,8 @@
 #include "viewmodels/probe_picker_view_model.h"
 #include "viewmodels/sticker_commands_view_model.h"
 #include "viewmodels/sticker_config_view_model.h"
+#include "viewmodels/sticker_database_service.h"
 #include "viewmodels/sticker_info_view_model.h"
-#include "viewmodels/sticker_key_file.h"
 #include "viewmodels/sticker_tab_view_model.h"
 #include "viewmodels/ui_mode.h"
 #include "wizard/connect_wizard.h"
@@ -41,6 +42,8 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QIODevice>
+#include <QMetaObject>
+#include <QMetaProperty>
 #include <QModelIndex>
 #include <QObject>
 #include <QSet>
@@ -134,9 +137,16 @@ protected:
                         return std::unexpected(hwio::makeError(*serviceError, "test"));
                     }
                     return std::shared_ptr<hwio::hw::pcsc::IPcscApi>(m_api);
-                }});
+                },
+                .stickerDatabase = stickerDatabase()});
         }
         return *m_app;
+    }
+
+    // Test builds (ADR-0468): the keys come from the key CSV `url` instead of the database.
+    bool useKeys(const QUrl& url) {
+        app().stickers()->setTestKeyFile(std::filesystem::path(url.toLocalFile().toStdU16String()));
+        return true;
     }
     DeviceTabViewModel& tab(int index = -1) {
         return index < 0 ? *app().currentTabViewModel() : *app().tabs()->at(index);
@@ -184,7 +194,7 @@ protected:
     // Plan 0042 step 5: the STICKER on the reader, its tab on the Configuration page and the
     // configuration read (automatically once the keys were handed over).
     StickerConfigViewModel* openConfig() {
-        EXPECT_TRUE(app().stickerKeys()->setFile(writeKeys()));
+        EXPECT_TRUE(useKeys(writeKeys()));
         NfcPickerViewModel& picker = activePicker(tab());
         m_sticker = makeSticker(frontDoor);
         m_api->setTag(picc, m_sticker);
@@ -277,8 +287,7 @@ TEST_F(StickerGuiTest, MissingPcscServiceIsShownAsTheError) {
 }
 
 TEST_F(StickerGuiTest, PlacingAStickerOpensItsTabWithTheStickerPages) {
-    ASSERT_TRUE(app().stickerKeys()->setFile(writeKeys()));
-    EXPECT_EQ(app().stickerKeys()->deviceCount(), 1);
+    ASSERT_TRUE(useKeys(writeKeys()));
     ASSERT_TRUE(openSticker());
     DeviceTabViewModel& t = tab();
     EXPECT_TRUE(t.isNfc());
@@ -326,7 +335,7 @@ TEST_F(StickerGuiTest, PlacingAStickerOpensItsTabWithTheStickerPages) {
     EXPECT_EQ(other.selectedRow(), -1);
 }
 
-TEST_F(StickerGuiTest, AStickerWithoutAKeyShowsTheUnknownDeviceViewUntilAKeyFileIsChosen) {
+TEST_F(StickerGuiTest, AStickerWithoutAKeyShowsTheUnknownDeviceViewUntilItsKeyIsSaved) {
     ASSERT_TRUE(openSticker());
     StickerTabViewModel& sticker = *tab().sticker();
     EXPECT_TRUE(sticker.unknownDevice());
@@ -336,14 +345,15 @@ TEST_F(StickerGuiTest, AStickerWithoutAKeyShowsTheUnknownDeviceViewUntilAKeyFile
         waitFor([&] { return sticker.claimInfo().value(QStringLiteral("available")).toBool(); }));
     EXPECT_FALSE(sticker.claimInfo().value(QStringLiteral("token")).toString().isEmpty());
 
-    sticker.chooseKeyFile(writeKeys());
+    // Keys added meanwhile (an import; here the test key file): looked up again.
+    ASSERT_TRUE(useKeys(writeKeys()));
     EXPECT_TRUE(waitFor([&] { return sticker.canRun(); }, readWait));
     EXPECT_FALSE(sticker.unknownDevice());
     EXPECT_EQ(sticker.name(), QStringLiteral("Front door"));
 }
 
 TEST_F(StickerGuiTest, TheTagLeavingKeepsTheDataAndTheSameStickerContinues) {
-    ASSERT_TRUE(app().stickerKeys()->setFile(writeKeys()));
+    ASSERT_TRUE(useKeys(writeKeys()));
     ASSERT_TRUE(openSticker());
     auto* info =
         qobject_cast<StickerInfoViewModel*>(tab().pageViewModel(QStringLiteral("sticker-info")));
@@ -367,7 +377,7 @@ TEST_F(StickerGuiTest, TheTagLeavingKeepsTheDataAndTheSameStickerContinues) {
 }
 
 TEST_F(StickerGuiTest, ASecondStickerOpensAnotherTabAndTheFirstComesBackToItsOwn) {
-    ASSERT_TRUE(app().stickerKeys()->setFile(writeKeys(true)));
+    ASSERT_TRUE(useKeys(writeKeys(true)));
     ASSERT_TRUE(openSticker());
     DeviceTabViewModel* first = &tab();
     api().setTag(picc, nullptr);
@@ -426,7 +436,7 @@ TEST_F(StickerGuiTest, CommandsAreGroupedAndTheDestructiveOnesCarryTheirConseque
 }
 
 TEST_F(StickerGuiTest, ARebootShowsTheRebootWindowAndTheTabIsBusyUntilTheStickerIsBack) {
-    ASSERT_TRUE(app().stickerKeys()->setFile(writeKeys()));
+    ASSERT_TRUE(useKeys(writeKeys()));
     ASSERT_TRUE(openSticker());
     auto* commands = qobject_cast<StickerCommandsViewModel*>(
         tab().pageViewModel(QStringLiteral("sticker-commands")));
@@ -459,7 +469,7 @@ TEST_F(StickerGuiTest, ARebootShowsTheRebootWindowAndTheTabIsBusyUntilTheSticker
 }
 
 TEST_F(StickerGuiTest, CancelInTheRebootWindowClosesTheSession) {
-    ASSERT_TRUE(app().stickerKeys()->setFile(writeKeys()));
+    ASSERT_TRUE(useKeys(writeKeys()));
     NfcPickerViewModel& picker = activePicker(tab());
     api().setTag(picc, makeSticker(frontDoor, 100000)); // never back within the test
     ASSERT_TRUE(waitFor([&] { return tab().sticker()->canRun(); }, readWait));
@@ -506,7 +516,7 @@ TEST_F(StickerGuiTest, AReaderWithoutFieldRecoveryAsksToLiftAndReplaceTheSticker
     api().addReader(acr1581);
     api().setRfKillsReader(acr1581, true);
     api().setUserReplaces(acr1581, 300ms);
-    ASSERT_TRUE(app().stickerKeys()->setFile(writeKeys()));
+    ASSERT_TRUE(useKeys(writeKeys()));
     NfcPickerViewModel& picker = activePicker(tab());
     api().setTag(acr1581, makeSticker(frontDoor, 20));
     ASSERT_TRUE(waitFor([&] { return !tab().choosing() && tab().sticker()->canRun(); }, readWait));
@@ -528,29 +538,92 @@ TEST_F(StickerGuiTest, AReaderWithoutFieldRecoveryAsksToLiftAndReplaceTheSticker
     EXPECT_EQ(api().rfObjectCount(), 0);
 }
 
-TEST_F(StickerGuiTest, SettingsHaveTheKeyFileSectionAndNoAdvancedToolsSetting) {
+TEST_F(StickerGuiTest, SettingsShowTheSavedStickersAndHaveNoKeyFileSetting) {
     AppViewModel& application = app();
     const hwio::gui::SettingsSectionDescriptor* section =
         application.pageRegistry().findSettingsSection(QStringLiteral("sticker"));
     ASSERT_NE(section, nullptr);
     EXPECT_EQ(section->minimumMode, hwio::gui::UiMode::Basic);
-    EXPECT_TRUE(application.settingsStore()->isRegistered(QStringLiteral("sticker/keysFile")));
+    // Plan 0068: the key file is gone (ADR-0468).
+    EXPECT_FALSE(application.settingsStore()->isRegistered(QStringLiteral("sticker/keysFile")));
     EXPECT_FALSE(
         application.settingsStore()->isRegistered(QStringLiteral("sticker/advancedTools")));
 
-    hwio::gui::StickerKeyFile& keys = *application.stickerKeys();
-    EXPECT_EQ(keys.statusText(), QStringLiteral("No key file chosen."));
-    ASSERT_TRUE(keys.setFile(writeKeys(true)));
-    EXPECT_EQ(keys.deviceCount(), 2);
-    EXPECT_EQ(keys.statusText(), QStringLiteral("Devices in the key file: 2"));
-    EXPECT_EQ(application.settingsStore()->value(QStringLiteral("sticker/keysFile")).toString(),
-              keys.path());
-    EXPECT_FALSE(keys.find(frontDoor) == std::nullopt);
-    EXPECT_EQ(keys.nameOf(backDoor), QStringLiteral("Back door"));
-    keys.clear();
-    EXPECT_FALSE(keys.loaded());
-    EXPECT_TRUE(keys.path().isEmpty());
-    EXPECT_FALSE(keys.setFile(QUrl(QStringLiteral("https://example.com/keys.csv"))));
+    hwio::gui::StickerDatabaseService& stickers = *application.stickers();
+    stickers.refresh();
+    ASSERT_TRUE(waitFor([&] { return !stickers.statusText().isEmpty(); }, readWait));
+    EXPECT_EQ(stickers.statusText(), QStringLiteral("Saved STICKERs: 0 (with a key: 0)"));
+    EXPECT_TRUE(stickers.lessProtected()); // the test's fake keychain reports none
+    EXPECT_TRUE(stickers.protectionText().contains(QStringLiteral("less protected")));
+    EXPECT_TRUE(stickers.notice().isEmpty());
+}
+
+// D23, ADR-0466: every STICKER read is recorded, also one without a key.
+TEST_F(StickerGuiTest, AReadIsRecordedAlsoWithoutAKey) {
+    ASSERT_TRUE(openSticker());
+    StickerTabViewModel& sticker = *tab().sticker();
+    EXPECT_TRUE(sticker.unknownDevice());
+    EXPECT_EQ(sticker.statusText(), QStringLiteral("No key of this STICKER is saved"));
+    hwio::gui::StickerDatabaseService& stickers = *app().stickers();
+    ASSERT_TRUE(waitFor([&] { return stickers.pendingCount() == 0; }, readWait));
+    stickers.refresh();
+    EXPECT_TRUE(waitFor(
+        [&] {
+            return stickers.statusText() == QStringLiteral("Saved STICKERs: 1 (with a key: 0)");
+        },
+        readWait))
+        << stickers.statusText().toStdString();
+}
+
+// Plan 0068 D22: a key file of plan 0042 still in the settings is imported once at the start.
+TEST_F(StickerGuiTest, AConfiguredKeyFileIsImportedOnceWithANotice) {
+    const QUrl keys = writeKeys(true);
+    {
+        auto settings = openSettings();
+        ASSERT_TRUE(settings);
+        ASSERT_TRUE(settings->set(
+            hwio::SettingKey<std::filesystem::path>{.path = "sticker/keysFile", .defaultValue = {}},
+            std::filesystem::path(keys.toLocalFile().toStdU16String())));
+        ASSERT_TRUE(settings->sync());
+    }
+    hwio::gui::StickerDatabaseService& stickers = *app().stickers();
+    ASSERT_TRUE(waitFor([&] { return !stickers.notice().isEmpty(); }, readWait));
+    EXPECT_TRUE(stickers.notice().contains(QStringLiteral("STICKERs imported: 2")))
+        << stickers.notice().toStdString();
+    EXPECT_TRUE(stickers.notice().contains(QStringLiteral("The file was not changed.")));
+    EXPECT_TRUE(waitFor(
+        [&] { return app().toasts().join(QLatin1Char('\n')).contains(QStringLiteral("imported")); },
+        readWait));
+    // The setting is removed (said once); the file is untouched.
+    auto settings = openSettings();
+    ASSERT_TRUE(settings);
+    EXPECT_TRUE(settings
+                    ->get(hwio::SettingKey<std::filesystem::path>{.path = "sticker/keysFile",
+                                                                  .defaultValue = {}})
+                    .empty());
+    // The STICKER is known from the database now.
+    ASSERT_TRUE(openSticker());
+    EXPECT_TRUE(waitFor([&] { return tab().sticker()->canRun(); }, readWait));
+    EXPECT_EQ(tab().sticker()->name(), QStringLiteral("Front door"));
+    stickers.dismissNotice();
+    EXPECT_TRUE(stickers.notice().isEmpty());
+}
+
+// No key, name or tag of the database is ever a property QML can read.
+TEST_F(StickerGuiTest, NoKeyIsAPropertyOfTheDatabaseService) {
+    ASSERT_TRUE(useKeys(writeKeys()));
+    ASSERT_TRUE(openSticker());
+    ASSERT_TRUE(waitFor([&] { return tab().sticker()->canRun(); }, readWait));
+    hwio::gui::StickerDatabaseService& stickers = *app().stickers();
+    stickers.refresh();
+    ASSERT_TRUE(waitFor([&] { return !stickers.statusText().isEmpty(); }, readWait));
+    const QMetaObject* meta = stickers.metaObject();
+    for (int i = meta->propertyOffset(); i < meta->propertyCount(); ++i) {
+        const QString value = meta->property(i).read(&stickers).toString();
+        EXPECT_FALSE(
+            value.contains(QStringLiteral("000102030405060708090a0b0c0d0e0f"), Qt::CaseInsensitive))
+            << meta->property(i).name();
+    }
 }
 
 TEST_F(StickerGuiTest, PagesAreFilteredByTransportAndNewTabsOpenInTheLastTransport) {
@@ -1133,7 +1206,7 @@ TEST_F(StickerGuiTest, LegacyFirmwareOffersTheUpdateOverJLink) {
 }
 
 TEST_F(StickerGuiTest, InfoPageLinkOpensTheUpdateOverJLink) {
-    ASSERT_TRUE(app().stickerKeys()->setFile(writeKeys()));
+    ASSERT_TRUE(useKeys(writeKeys()));
     ASSERT_TRUE(openSticker());
     DeviceTabViewModel* nfcTab = &tab();
     EXPECT_TRUE(nfcTab->sticker()->errorActionText().isEmpty());
@@ -1173,7 +1246,7 @@ TEST_F(StickerGuiTest, DeviceBarReadAgainAndChooseAnotherDeviceThroughTheGuard) 
 }
 
 TEST_F(StickerGuiTest, ChooseAnotherDeviceWithoutChangesGoesBackAtOnce) {
-    ASSERT_TRUE(app().stickerKeys()->setFile(writeKeys()));
+    ASSERT_TRUE(useKeys(writeKeys()));
     ASSERT_TRUE(openSticker());
     QSignalSpy asked(&tab(), &DeviceTabViewModel::chooseAnotherConfirmationNeeded);
     tab().chooseAnotherDevice();
@@ -1184,7 +1257,7 @@ TEST_F(StickerGuiTest, ChooseAnotherDeviceWithoutChangesGoesBackAtOnce) {
 // Point 6: Ctrl+1-9 select the Nth page the current tab shows (rail order); a CHESTER tab keeps
 // Console / Flash.
 TEST_F(StickerGuiTest, PageShortcutsNumberThePagesTheTabShows) {
-    ASSERT_TRUE(app().stickerKeys()->setFile(writeKeys()));
+    ASSERT_TRUE(useKeys(writeKeys()));
     ASSERT_TRUE(openSticker());
     EXPECT_EQ(app().shortcuts()->portableText(QStringLiteral("page.1")), QStringLiteral("Ctrl+1"));
     EXPECT_TRUE(app().shortcuts()->portableText(QStringLiteral("page.console")).isEmpty());
@@ -1214,7 +1287,7 @@ TEST_F(StickerGuiTest, PageShortcutsNumberThePagesTheTabShows) {
 // Point 7: after Cancel the tab reads its STICKER again when it is placed on the reader again
 // (not while it still lies there).
 TEST_F(StickerGuiTest, AutomaticReReadAfterCancel) {
-    ASSERT_TRUE(app().stickerKeys()->setFile(writeKeys()));
+    ASSERT_TRUE(useKeys(writeKeys()));
     NfcPickerViewModel& picker = activePicker(tab());
     api().setTag(picc, makeSticker(frontDoor, 100000)); // never back within the test
     ASSERT_TRUE(waitFor([&] { return tab().sticker()->canRun(); }, readWait));
@@ -1246,7 +1319,7 @@ TEST_F(StickerGuiTest, AutomaticReReadAfterCancel) {
 // Point 7: after its session was handed to another tab, and that tab was closed, the tab reads its
 // STICKER again when it is placed on the reader (the other STICKER lying there is not read).
 TEST_F(StickerGuiTest, AutomaticReReadAfterHandOff) {
-    ASSERT_TRUE(app().stickerKeys()->setFile(writeKeys(true)));
+    ASSERT_TRUE(useKeys(writeKeys(true)));
     ASSERT_TRUE(openSticker());
     DeviceTabViewModel* first = &tab();
     api().setTag(picc, nullptr);

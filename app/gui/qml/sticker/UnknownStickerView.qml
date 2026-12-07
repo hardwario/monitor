@@ -1,12 +1,13 @@
-// The unknown-device view of a STICKER tab (plan/features/0042-sticker-nfc-gui-core.md, goal 4): the
-// STICKER's serial is not in the key file. A view of the tab's page area (plan 0052, ADR-0387), not
-// a dialog: what happened, [Choose key file…] (Settings → STICKER holds the same file) and what can
-// be read without a key - the basic info and the claim info (plain channel).
+// The unknown-device view of a STICKER tab (plan/features/0042-sticker-nfc-gui-core.md, goal 4):
+// no key of the STICKER is saved in Monitor's database (plan 0068), or the saved keys cannot be
+// read (the error). A view of the tab's page area (plan 0052, ADR-0387), not a dialog: what
+// happened, how a key gets in (phase C of plan 0068: `hwio sticker db import`; "Add its key…"
+// follows in phase D) and what can be read without a key - the basic info and the claim info
+// (plain channel).
 pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Dialogs
 import QtQuick.Layouts
 import HardwarioMonitor
 
@@ -36,7 +37,7 @@ Item {
                 textFormat: Text.PlainText
                 objectName: "unknownStickerTitle"
                 Layout.fillWidth: true
-                text: qsTr("STICKER %1 is not in the key file").arg(view.sticker.serialText)
+                text: qsTr("No key of STICKER %1 is saved").arg(view.sticker.serialText)
                 font: Theme.fontTitle
                 color: Theme.text
                 wrapMode: Text.Wrap
@@ -46,7 +47,7 @@ Item {
 
             Label {
                 Layout.fillWidth: true
-                text: qsTr("Its configuration and commands need its secret key. Choose the key file that contains this STICKER (a CSV file with the columns serial, name, secret_key, vendor_key and tags).")
+                text: qsTr("Its configuration and commands need its secret key. Import the key file that contains this STICKER (a CSV file with the columns serial, name, secret_key, vendor_key and tags) into Monitor's database of saved STICKERs with the command hwio sticker db import FILE, then read the STICKER again.")
                 color: Theme.text
                 wrapMode: Text.Wrap
             }
@@ -55,11 +56,10 @@ Item {
                 textFormat: Text.PlainText
                 objectName: "unknownKeyFileStatus"
                 Layout.fillWidth: true
-                text: AppViewModel.stickerKeys.path !== ""
-                      ? qsTr("Key file: %1 — %2").arg(AppViewModel.stickerKeys.path).arg(AppViewModel.stickerKeys.statusText)
-                      : AppViewModel.stickerKeys.statusText
-                color: AppViewModel.stickerKeys.error.valid ? Theme.error : Theme.textMuted
-                wrapMode: Text.WrapAnywhere
+                visible: text !== ""
+                text: view.sticker.error.valid ? view.sticker.error.message : ""
+                color: Theme.error
+                wrapMode: Text.Wrap
             }
 
             Flow {
@@ -67,10 +67,11 @@ Item {
                 spacing: Theme.spacingS
 
                 HButton {
-                    objectName: "chooseKeyFile"
+                    objectName: "unknownReadAgain"
                     kind: "primary"
-                    text: qsTr("Choose key file…")
-                    onClicked: keyFileDialog.open()
+                    text: qsTr("Read again")
+                    enabled: view.sticker.canReadAgain
+                    onClicked: view.sticker.readAgain()
                 }
 
                 HButton {
@@ -150,14 +151,5 @@ Item {
                 implicitHeight: Theme.spacingS
             }
         }
-    }
-
-    FileDialog {
-        id: keyFileDialog
-
-        title: qsTr("Choose the STICKER key file")
-        fileMode: FileDialog.OpenFile
-        nameFilters: [qsTr("Key files (*.csv)"), qsTr("All files (*)")]
-        onAccepted: view.sticker.chooseKeyFile(keyFileDialog.selectedFile)
     }
 }

@@ -61,6 +61,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -231,6 +232,7 @@ private:
     void onIdentified(const sticker::proto::BasicInfo& basic);
     void onOpenFailed(const Error& error);
     void onKeysRefused(const Error& error);
+    void onNoKeys(const std::optional<Error>& error);
     void readCurrent();
     void onRead(std::uint32_t serial, Result<sticker::proto::ConfigValues> config);
     void changeCurrent(std::uint32_t serial);
@@ -264,7 +266,9 @@ private:
     std::function<bool()> m_sound;
     StickerBatchDeviceListModel* m_devices = nullptr; // child
     std::vector<Row> m_rows;                          // ≤ maxDevices, in the order first read
-    std::optional<device::StickerBatchChange> m_run;  // Change mode: the engine of the run
+    class Recorder;
+    std::unique_ptr<Recorder> m_recorder;            // outlives m_run (declared first)
+    std::optional<device::StickerBatchChange> m_run; // Change mode: the engine of the run
     QString m_reader;
     bool m_change = false; // Change mode
     bool m_scanning = false;

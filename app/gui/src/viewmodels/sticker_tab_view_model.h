@@ -4,10 +4,11 @@
 // (plan/features/0042-sticker-nfc-gui-core.md; ADR-0345, ADR-0348; amendment 2026-12-01 point 3).
 //
 // Owns the tab's device::StickerSession (one per reader, the card is held exclusively; never a
-// ConsoleSession), its state, the basic info, the key lookup (StickerKeyFile) and the hand-over of
-// the keys to the session's worker thread. The keys never leave C++: they go from the key file to
-// the worker as sticker::DeviceKeys (SecretKey clones) in a shared_ptr and are set on the
-// StickerClient there.
+// ConsoleSession), its state, the basic info, the key lookup in the database of saved STICKERs
+// (StickerDatabaseService, plan 0068: asynchronous - "Reading STICKER…" until it answered) and the
+// hand-over of the keys to the session's worker thread. Every successful bootstrap is recorded in
+// the database (ADR-0466). The keys never leave C++: they go from the database to the worker as
+// sticker::DeviceKeys (SecretKey clones) in a shared_ptr and are set on the StickerClient there.
 //
 // Lifecycle:
 // - openOn(reader): a new session waits for the tag and bootstraps ("Reading STICKER…"); the
@@ -70,7 +71,7 @@ class SessionRegistry;
 namespace hwio::gui {
 
 class NfcService;
-class StickerKeyFile;
+class StickerDatabaseService;
 
 class StickerTabViewModel : public QObject {
     Q_OBJECT
@@ -124,7 +125,7 @@ public:
     struct Hooks {
         device::SessionRegistry* registry = nullptr; // outlives the tabs
         NfcService* nfc = nullptr;                   // outlives the tabs; may be null
-        StickerKeyFile* keys = nullptr;              // outlives the tabs; may be null
+        StickerDatabaseService* keys = nullptr;      // outlives the tabs; may be null
         // A session opened by openOn() read this STICKER: the tab keeps it (accept()) or hands it
         // on (takeSession()). Called on the GUI thread.
         std::function<void(const sticker::proto::BasicInfo& basic)> identified;
@@ -144,6 +145,9 @@ public:
         // Plan 0068 A3: the STICKER accepted neither key of the provider (sticker.rejected, set
         // as error() too); the Batch tool makes it a failed row.
         std::function<void(const Error& error)> keysRefused;
+        // Plan 0068: the key lookup found no secret key (nullopt) or the database failed (its
+        // error, set as error() too); the Batch tool makes it a failed row.
+        std::function<void(const std::optional<Error>& error)> noKeys{};
     };
 
     StickerTabViewModel(Hooks hooks, QObject* parent);
@@ -208,8 +212,6 @@ public:
     // Reads the STICKER again: a new session on the same reader when none is open, else the basic
     // info and the keys again.
     Q_INVOKABLE void readAgain();
-    // The unknown-device view: [Choose key file] (a local file URL); the keys are looked up again.
-    Q_INVOKABLE void chooseKeyFile(const QUrl& url) const;
     Q_INVOKABLE void dismissError();
     // Stops the session without blocking (Cancel of a running operation): pending operations end
     // with `cancelled`; the state is Stopped.
@@ -303,6 +305,8 @@ private:
     void releaseNfc();
     void readClaimInfo();
     void lookUpKeysAgain();
+    // The key lookup of accept() answered.
+    void onKeys(std::uint32_t serial, Result<std::optional<sticker::DeviceKeys>> found);
     void recheck();
     void setState(State state);
     void setError(std::optional<Error> error);
@@ -325,7 +329,9 @@ private:
     bool m_watchHeld = false;   // ADR-0459: a reference held for the watch
     bool m_armed = false;       // ADR-0459: the reader was seen without a tag since the watch began
     bool m_rechecking = false;  // the tag came back: reading its basic info
-    bool m_keysChanged = false; // another key file while the STICKER is unknown
+    bool m_keysChanged = false; // keys were added while the STICKER is unknown
+    bool m_lookingUp = false;   // a key lookup of the database runs
+    std::uint64_t m_lookup = 0; // the current key lookup (a newer one replaces it)
     bool m_delivering = false;
     bool m_deliverAgain = false; // a delivery was asked for while one ran
     bool m_deliveryScheduled = false;

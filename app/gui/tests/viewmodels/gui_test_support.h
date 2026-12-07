@@ -4,18 +4,22 @@
 // locks, the J-Link library copies and console files; the fake J-Link library with a scenario; an
 // AppViewModel factory.
 
+#include "fake/fake_keychain.h"
 #include "fake_usb_probe_scanner.h"
 #include "hwio/core/result.h"
 #include "hwio/core/settings.h"
 #include "hwio/device/session_registry.h"
 #include "hwio/hw/pcsc/fake_pcsc_api.h"
 #include "hwio/hw/pcsc/pcsc_api.h"
+#include "hwio/stickerdb/sticker_database.h"
+#include "hwio/stickerdb/sticker_database_host.h"
 #include "pages/builtin_pages.h"
 #include "support/fake_jlink_scenario.h"
 #include "support/test_page_view_model.h"
 #include "viewmodels/app_view_model.h"
 #include "viewmodels/device_tab_list_model.h"
 #include "viewmodels/device_tab_view_model.h"
+#include "viewmodels/sticker_database_service.h"
 #include "wizard/wizard_view_model.h"
 
 #include <QCoreApplication>
@@ -105,6 +109,24 @@ protected:
     // never this machine's smart-card service (tests that use NFC pass their own FakePcscApi).
     static Result<std::shared_ptr<hw::pcsc::IPcscApi>> noNfcReaders() {
         return std::shared_ptr<hw::pcsc::IPcscApi>(std::make_shared<hw::pcsc::FakePcscApi>());
+    }
+
+    // Plan 0068 (D18): the database of saved STICKERs of the tests' applications - a temporary
+    // folder with the fake keychain (reporting no keychain: the master key goes to a key file
+    // there), never the user's database or the OS keychain.
+    [[nodiscard]] StickerDatabaseService::HostOptions stickerDatabase() const {
+        return [directory = root() / "stickers"] {
+            stickerdb::StickerDatabaseHost::Options options;
+            options.open = [directory] {
+                auto store = std::make_shared<stickerdb::FakeKeychainStore>();
+                store->setAvailable(false);
+                stickerdb::StickerDatabase::Options db;
+                db.directory = directory;
+                db.keychain = std::make_unique<stickerdb::FakeKeychain>(std::move(store));
+                return stickerdb::StickerDatabase::open(std::move(db));
+            };
+            return options;
+        };
     }
 
     // An AppViewModel with the built-in pages and the contract test page.

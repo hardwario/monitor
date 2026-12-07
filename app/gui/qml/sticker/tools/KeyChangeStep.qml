@@ -1,6 +1,6 @@
 // The Embedded steps "sticker-key-change" of the wizards "Change secret key" and "Vendor reset"
-// (plan/features/0043-sticker-nfc-gui-tools.md step 8; ADR-0457 point 3, ADR-0344): the confirm
-// text naming the key file, the progress (the restart window, "Lift the STICKER and place it
+// (plan/features/0043-sticker-nfc-gui-tools.md step 8; ADR-0457 point 3, ADR-0344; plan 0068: the
+// keys are in Monitor's database of saved STICKERs): the confirm text, the progress (the restart window, "Lift the STICKER and place it
 // back."), the result naming the key that is valid now, and the error. Bound to
 // StickerKeyChangeWizard (`vm`); presentation only. No key ever reaches this control.
 pragma ComponentBehavior: Bound
@@ -30,17 +30,6 @@ ColumnLayout {
         text: step.vm ? step.vm.confirmText : ""
         color: Theme.text
         wrapMode: Text.Wrap
-    }
-
-    Label {
-        objectName: "keyChangeFile"
-        textFormat: Text.PlainText
-        Layout.fillWidth: true
-        visible: step.vm !== null && step.vm.validKey === "" && !step.vm.running
-        text: step.vm ? qsTr("Key file: %1").arg(step.vm.keyFile) : ""
-        font: Theme.fontMonoSmall
-        color: Theme.textMuted
-        wrapMode: Text.WrapAnywhere
     }
 
     // Progress.
@@ -85,9 +74,9 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: text !== ""
         text: step.vm === null ? ""
-              : step.vm.validKey === "new" ? qsTr("Valid now: the new key (in the key file).")
-              : step.vm.validKey === "old" ? qsTr("Valid now: the old key (in the key file).")
-              : step.vm.validKey === "unknown" ? qsTr("Valid now: not known yet; the key file keeps both keys.")
+              : step.vm.validKey === "new" ? qsTr("Valid now: the new key (saved in Monitor).")
+              : step.vm.validKey === "old" ? qsTr("Valid now: the old key (saved in Monitor).")
+              : step.vm.validKey === "unknown" ? qsTr("Valid now: not known yet; Monitor keeps both keys.")
               : ""
         font: Theme.fontUiStrong
         color: Theme.text

@@ -26,6 +26,7 @@
 #include "hwio/core/settings.h"
 #include "hwio/core/version.h"
 #include "hwio/device/session_registry.h"
+#include "hwio/stickerdb/app_database.h"
 #include "language_manager.h"
 #include "pages/builtin_pages.h"
 #include "platform.h"
@@ -202,13 +203,18 @@ int run(int& argc, char** argv) {
     // QML singleton factory finds it (QObject::findChild); it is destroyed before `app`, which
     // removes it from the parent's children. The language manager is destroyed first.
     hwio::gui::AppViewModel appViewModel(
-        hwio::gui::AppOptions{.settings = std::move(settings),
-                              .registry = hwio::device::RegistryOptions::defaults(),
-                              .scanInterval = hwio::gui::ProbeScanner::defaultInterval,
-                              .registerExtensions = &hwio::gui::registerBuiltInPages,
-                              // The self-test shows no crash notice (and acknowledges nothing).
-                              .crashDirectory = selfTest ? std::filesystem::path()
-                                                         : hwio::crash::defaultDirectory()},
+        hwio::gui::AppOptions{
+            .settings = std::move(settings),
+            .registry = hwio::device::RegistryOptions::defaults(),
+            .scanInterval = hwio::gui::ProbeScanner::defaultInterval,
+            .registerExtensions = &hwio::gui::registerBuiltInPages,
+            // The self-test shows no crash notice (and acknowledges nothing).
+            .crashDirectory = selfTest ? std::filesystem::path() : hwio::crash::defaultDirectory(),
+            // Plan 0068: the database of saved STICKERs (none in the self-test).
+            .stickerDatabase = selfTest ? hwio::gui::StickerDatabaseService::HostOptions()
+                                        : hwio::gui::StickerDatabaseService::HostOptions([] {
+                                              return hwio::stickerdb::appDatabaseOptions();
+                                          })},
         &app);
     hwio::gui::LanguageManager languageManager(appViewModel.settingsStore());
     appViewModel.setLanguageManager(&languageManager);

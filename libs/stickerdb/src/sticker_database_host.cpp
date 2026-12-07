@@ -80,8 +80,7 @@ Result<StickerDatabase*> StickerDatabaseHost::Access::database() {
     return m_opened->value().get();
 }
 
-StickerDatabaseHost::StickerDatabaseHost(Options options)
-    : m_usesTestKeyFile(!options.testKeyFile.empty()) {
+StickerDatabaseHost::StickerDatabaseHost(Options options) {
     m_thread = std::jthread(
         [this, open = std::move(options.open),
          testKeyFile = std::move(options.testKeyFile)](const std::stop_token& stop) mutable {
@@ -121,6 +120,13 @@ Error StickerDatabaseHost::closedError() {
 
 Error StickerDatabaseHost::unexpectedError() {
     return makeError(ErrorCode::InternalUnexpected, "stickerdb host");
+}
+
+std::future<Status> StickerDatabaseHost::setTestKeyFile(std::filesystem::path file) {
+    return post<void>([file = std::move(file)](Access& access) -> Status {
+        access.m_testKeyFile = file;
+        return {};
+    });
 }
 
 std::future<Result<std::optional<sticker::DeviceKeys>>>
