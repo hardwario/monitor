@@ -4,7 +4,7 @@
   Strnad: "Approve, start building"; D1–D20 as answered, D21–D25 as recommended)
 - **Milestone:** release **2.1** (with plans 0041–0043 and 0058)
 - **Author:** Claude, for Matej Strnad, 2026-12-04
-- **Related ADRs:** ADR-0463 … ADR-0468 (Accepted 2026-12-04). Superseded or amended by them: ADR-0344 (key CSV — superseded),
+- **Related ADRs:** ADR-0463 … ADR-0468 (Accepted 2026-12-04), ADR-0469 (Accepted 2026-12-07). Superseded or amended by them: ADR-0344 (key CSV — superseded),
   ADR-0004 (Qt modules of the backend — amended), ADR-0346 (CLI `hwio sticker` — amended), ADR-0347 (MCP read-only —
   amended), ADR-0350 (Manager-compatible files — kept), ADR-0457 (tools are pages — kept). Also ADR-0022, ADR-0024,
   ADR-0027, ADR-0031, ADR-0127 (test overrides), ADR-0342 (OpenSSL), ADR-0359 (user modes), ADR-0386 / ADR-0387.
@@ -274,6 +274,9 @@ export headers. Import is two steps (`plan` → review → `apply` in one transa
 | D23 | A failed row in a batch, an unknown STICKER | an unknown STICKER is still saved (without a key) so it can be found and given a key | ADR-0466 |
 | D24 | Key entry on the command line | only from a file or stdin, never as an argument | ADR-0468 |
 | D25 | Order of delivery | phase A (batch change on today's key CSV) first, then the database; both in 2.1 | — |
+| D26 | DevEUI, JoinEUI, DevAddr in a batch (2026-12-07) | not selectable: they belong to one STICKER | ADR-0469 |
+| D27 | LoRaWAN keys in a batch and on the command line (2026-12-07) | `batch change` refuses them; `config set` takes them only from `--from FILE` | ADR-0469 |
+| D28 | Batch result sound (2026-12-07) | Qt Multimedia in the GUI; two short sounds; setting default off | ADR-0469 |
 
 ## Implementation steps
 
@@ -306,10 +309,16 @@ Phase D — GUI
 - [ ] D2 Import review view, export view; Settings → STICKER section; export reminder; unknown-device "Add its key…".
 - [ ] D3 Qt Quick and ViewModel tests (no key ever in a model or QML property; 960 × 600 in Czech).
 
+- [ ] D4 ADR-0469: the seven per-device settings (DevEUI, JoinEUI, DevAddr, four LoRaWAN keys) refused by
+      `StickerBatchChange`, absent from the blank form, left out (and named) by Fill from template / file; the batch
+      result sound through Qt Multimedia (`app/gui` only; two WAV files through Git LFS); tests.
+
 Phase E — CLI, checks, packaging, docs
-- [ ] E1 `hwio sticker db …`; end-to-end tests (`--json` never contains a key).
+- [ ] E1 `hwio sticker db …`; end-to-end tests (`--json` never contains a key). ADR-0469 in the CLI: `batch change`
+      refuses the seven per-device settings as KEY=VALUE and leaves them out of `--from` / `--template`; `config set`
+      takes LoRaWAN keys only from `--from FILE`.
 - [ ] E2 Doctor checks; error texts; translations cs / de / pl / sk (0 unfinished); glossary.
-- [ ] E3 Packaging: Qt SQL + SQLite plugin, QtKeychain, deb dependencies, macOS entitlement, third-party notices; CI Qt
+- [ ] E3 Packaging: Qt SQL + SQLite plugin, Qt Multimedia (ADR-0469), QtKeychain, deb dependencies, macOS entitlement, third-party notices; CI Qt
       modules and `libsecret-1-dev`.
 - [ ] E4 Docs in five languages (`sticker-nfc.md`: Batch, Saved STICKERs, import / export, key protection, backup;
       `cli.md`, `mcp.md`, `troubleshooting.md`, `CLAUDE.md` Commands).
