@@ -68,9 +68,10 @@ void registerStickerToolPages(AppViewModel& app) {
                                      .toBool();
                              },
                          // ADR-0469: the result sound (a no-op without Qt Multimedia).
-                         .playSound = [&app](const QString& kind) {
-                             app.resultSound().play(resultSoundKindOf(kind));
-                         }});
+                         .playSound =
+                             [&app](const QString& kind) {
+                                 app.resultSound().play(resultSoundKindOf(kind));
+                             }});
             QObject::connect(&app, &AppViewModel::languageChanged, vm,
                              &StickerToolsViewModel::retranslate);
             return vm;

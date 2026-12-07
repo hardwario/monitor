@@ -64,8 +64,8 @@ QStringList forbiddenSpellings(const QStringList& keys) {
         out << key << key.toUpper();
         const QByteArray bytes = QByteArray::fromHex(key.toLatin1());
         out << QString::fromLatin1(bytes.toBase64())
-            << QString::fromLatin1(bytes.toBase64(QByteArray::Base64UrlEncoding |
-                                                  QByteArray::OmitTrailingEquals));
+            << QString::fromLatin1(
+                   bytes.toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals));
     }
     return out;
 }
@@ -199,8 +199,7 @@ protected:
 
     QVariant role(std::uint32_t serial, int role) {
         const int row = rowOf(serial);
-        return row < 0 ? QVariant()
-                       : vm().stickers()->data(vm().stickers()->index(row), role);
+        return row < 0 ? QVariant() : vm().stickers()->data(vm().stickers()->index(row), role);
     }
 
     // The saved secret key of `serial` as hex ("" = none), through the service (C++ only).
@@ -271,7 +270,8 @@ TEST_F(SavedStickersTest, AddRenameTagsSearchSortAndDelete) {
               QStringLiteral("Key saved"));
     EXPECT_EQ(role(frontDoor, SavedStickerListModel::KeyStateIdRole).toString(),
               QStringLiteral("saved"));
-    EXPECT_EQ(role(frontDoor, SavedStickerListModel::TagsRole).toString(), QStringLiteral("office"));
+    EXPECT_EQ(role(frontDoor, SavedStickerListModel::TagsRole).toString(),
+              QStringLiteral("office"));
     EXPECT_EQ(role(frontDoor, SavedStickerListModel::LastSeenRole).toString(),
               QStringLiteral("Never"));
     EXPECT_EQ(savedKeyHex(frontDoor), frontKey.toStdString());
@@ -334,12 +334,13 @@ TEST_F(SavedStickersTest, AddRenameTagsSearchSortAndDelete) {
 
 TEST_F(SavedStickersTest, AddItsKeyKeepsTheRowAReadRecorded) {
     // D23: a STICKER read without a key is saved without one; "Add its key…" fills it in.
-    db().recordRead(backDoor, hwio::sticker::proto::BasicInfo{.serialNumber = backDoor,
-                                                               .nonceCounter = 0,
-                                                               .configVersion = 3,
-                                                               .fwMajor = 2,
-                                                               .fwMinor = 0,
-                                                               .fwPatch = 1},
+    db().recordRead(backDoor,
+                    hwio::sticker::proto::BasicInfo{.serialNumber = backDoor,
+                                                    .nonceCounter = 0,
+                                                    .configVersion = 3,
+                                                    .fwMajor = 2,
+                                                    .fwMinor = 0,
+                                                    .fwPatch = 1},
                     std::nullopt);
     ASSERT_TRUE(waitFor([&] { return db().pendingCount() == 0; }));
     ASSERT_TRUE(reload());
@@ -363,7 +364,8 @@ TEST_F(SavedStickersTest, AddItsKeyKeepsTheRowAReadRecorded) {
 
 TEST_F(SavedStickersTest, TheChangeLogOfTheCurrentRow) {
     hwio::sticker::proto::ConfigValues config;
-    const hwio::sticker::Setting* report = hwio::sticker::findSetting("application.interval_report");
+    const hwio::sticker::Setting* report =
+        hwio::sticker::findSetting("application.interval_report");
     ASSERT_NE(report, nullptr);
     config.set(report->group.value_or(hwio::sticker::proto::ConfigGroup{}), report->field,
                std::uint32_t{900});
@@ -394,15 +396,15 @@ TEST_F(SavedStickersTest, TheChangeLogOfTheCurrentRow) {
 TEST_F(SavedStickersTest, ImportReviewWithTheKeyChoiceForTheWholeImport) {
     ASSERT_TRUE(reload());
     ASSERT_TRUE(addSticker(frontDoor, QStringLiteral("Front door"), frontKey));
-    const std::filesystem::path file = writeFile(
-        "import.csv", QByteArray("serial,name,secret_key,vendor_key,tags\n"
-                                 "2162190413,Front door,") +
-                          frontKey2.toLatin1() +
-                          ",,office\n"
-                          "2162190414,Back door," +
-                          backKey.toLatin1() +
-                          ",,\n"
-                          "abc,Broken,,,\n");
+    const std::filesystem::path file =
+        writeFile("import.csv", QByteArray("serial,name,secret_key,vendor_key,tags\n"
+                                           "2162190413,Front door,") +
+                                    frontKey2.toLatin1() +
+                                    ",,office\n"
+                                    "2162190414,Back door," +
+                                    backKey.toLatin1() +
+                                    ",,\n"
+                                    "abc,Broken,,,\n");
     vm().importFile(urlOf(file));
     EXPECT_EQ(vm().view(), QStringLiteral("import"));
     ASSERT_TRUE(waitFor([&] { return vm().importReady(); }));
@@ -473,7 +475,8 @@ TEST_F(SavedStickersTest, ExportWithAndWithoutKeysAndTheReminder) {
     const QString plainText = QString::fromUtf8(plain.readAll());
     EXPECT_TRUE(plainText.contains(QStringLiteral("2162190413")));
     expectNoKeys(QStringLiteral("export without keys"), plainText, {frontKey, vendorKey, backKey});
-    EXPECT_TRUE(vm().statusText().startsWith(QStringLiteral("Exported STICKERs: 2 (with a secret key: 0)")))
+    EXPECT_TRUE(
+        vm().statusText().startsWith(QStringLiteral("Exported STICKERs: 2 (with a secret key: 0)")))
         << vm().statusText().toStdString();
 
     // With keys, the selection only: the secret key, no vendor key; not a complete backup.

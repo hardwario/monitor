@@ -196,7 +196,9 @@ public:
     [[nodiscard]] const std::vector<stickerdb::StickerSummary>& rows() const noexcept {
         return m_rows;
     }
-    [[nodiscard]] bool isSelected(std::uint32_t serial) const { return m_selected.contains(serial); }
+    [[nodiscard]] bool isSelected(std::uint32_t serial) const {
+        return m_selected.contains(serial);
+    }
     [[nodiscard]] bool isCurrent(std::uint32_t serial) const {
         return m_current && *m_current == serial;
     }

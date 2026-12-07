@@ -343,9 +343,8 @@ TEST_F(StickerBatchChangeTest, OneWireSettingsCannotBeSelected) {
 // refuses a selection with any of them; a template / file leaves them out and names them.
 TEST_F(StickerBatchChangeTest, PerDeviceSettingsAreRefusedAndLeftOutOfATemplate) {
     const std::vector<const char*> perDevice{
-        "lorawan.radio_deveui", "lorawan.lrw_joineui",  "lorawan.lrw_devaddr",
-        "lorawan.lrw_nwkkey",   "lorawan.radio_appkey", "lorawan.lrw_nwkskey",
-        "lorawan.lrw_appskey"};
+        "lorawan.radio_deveui", "lorawan.lrw_joineui", "lorawan.lrw_devaddr", "lorawan.lrw_nwkkey",
+        "lorawan.radio_appkey", "lorawan.lrw_nwkskey", "lorawan.lrw_appskey"};
     std::size_t counted = 0;
     for (const sticker::Setting& s : sticker::settings()) {
         counted += sticker::isPerDeviceSetting(s) ? 1U : 0U;

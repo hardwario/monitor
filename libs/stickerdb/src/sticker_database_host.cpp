@@ -93,8 +93,8 @@ StickerDatabaseHost::StickerDatabaseHost(Options options) {
             runJobs(stop, access);
         });
 #else
-    m_thread = std::jthread(
-        [this, open = std::move(options.open)](const std::stop_token& stop) mutable {
+    m_thread =
+        std::jthread([this, open = std::move(options.open)](const std::stop_token& stop) mutable {
             // Access (and with it the database) lives and dies on this thread.
             Access access(std::move(open));
             runJobs(stop, access);
@@ -271,8 +271,7 @@ StickerDatabaseHost::importKeyFileOnce(std::filesystem::path file) {
 std::future<Result<std::shared_ptr<const ImportPlan>>>
 StickerDatabaseHost::planImportFile(std::filesystem::path file) {
     return run<std::shared_ptr<const ImportPlan>>(
-        [file = std::move(file)](
-            StickerDatabase& db) -> Result<std::shared_ptr<const ImportPlan>> {
+        [file = std::move(file)](StickerDatabase& db) -> Result<std::shared_ptr<const ImportPlan>> {
             Result<std::string> text = readImportFile(file);
             if (!text) {
                 return std::unexpected(std::move(text).error());

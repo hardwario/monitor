@@ -225,12 +225,11 @@ int run(int& argc, char** argv) {
             // The self-test shows no crash notice (and acknowledges nothing).
             .crashDirectory = selfTest ? std::filesystem::path() : hwio::crash::defaultDirectory(),
             // Plan 0068: the database of saved STICKERs (none in the self-test).
-            .stickerDatabase = selfTest ? hwio::gui::StickerDatabaseService::HostOptions()
-                                        : hwio::gui::StickerDatabaseService::HostOptions(
-                                              [retention] {
-                                                  return hwio::stickerdb::appDatabaseOptions(
-                                                      retention);
-                                              })},
+            .stickerDatabase = selfTest
+                                   ? hwio::gui::StickerDatabaseService::HostOptions()
+                                   : hwio::gui::StickerDatabaseService::HostOptions([retention] {
+                                         return hwio::stickerdb::appDatabaseOptions(retention);
+                                     })},
         &app);
     if (!selfTest) {
         // Plan 0068 D4 (ADR-0469): the batch result sound (silent in the self-test and in a

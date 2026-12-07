@@ -86,10 +86,10 @@ QString changesText(const std::string& json) {
         const QString label =
             setting != nullptr ? sticker_config_texts::settingLabel(*setting) : it.key();
         const QJsonValue value = it.value();
-        const QString text = value.isString() ? value.toString()
-                             : value.isBool() ? (value.toBool() ? QStringLiteral("true")
-                                                                : QStringLiteral("false"))
-                                              : value.toVariant().toString();
+        const QString text =
+            value.isString() ? value.toString()
+            : value.isBool() ? (value.toBool() ? QStringLiteral("true") : QStringLiteral("false"))
+                             : value.toVariant().toString();
         parts.append(QStringLiteral("%1: %2").arg(label, text));
     }
     return parts.join(QStringLiteral("; "));
@@ -107,11 +107,9 @@ int SavedStickerListModel::rowCount(const QModelIndex& parent) const {
 }
 
 QHash<int, QByteArray> SavedStickerListModel::roleNames() const {
-    return {{SerialRole, "serial"},         {NameRole, "name"},
-            {TagsRole, "tags"},             {FirmwareRole, "firmware"},
-            {LastSeenRole, "lastSeen"},     {KeyStateRole, "keyState"},
-            {KeyStateIdRole, "keyStateId"}, {SelectedRole, "selected"},
-            {CurrentRole, "current"}};
+    return {{SerialRole, "serial"},         {NameRole, "name"},         {TagsRole, "tags"},
+            {FirmwareRole, "firmware"},     {LastSeenRole, "lastSeen"}, {KeyStateRole, "keyState"},
+            {KeyStateIdRole, "keyStateId"}, {SelectedRole, "selected"}, {CurrentRole, "current"}};
 }
 
 QVariant SavedStickerListModel::data(const QModelIndex& index, int role) const {
@@ -253,32 +251,31 @@ void SavedStickersViewModel::load() {
     const std::uint64_t generation = ++m_generation;
     m_loading = true;
     emit changed();
-    m_database.list(
-        stickerdb::ListQuery{.text = m_search.trimmed().toStdString(), .tag = {}}, this,
-        [this, generation](Result<std::vector<stickerdb::StickerSummary>> rows) {
-            if (generation != m_generation) {
-                return; // a newer request was posted
-            }
-            m_loading = false;
-            m_loaded = true;
-            if (!rows) {
-                setError(rows.error());
-                m_rows.clear();
-            } else {
-                m_rows = std::move(*rows);
-                sortRows();
-                QSet<std::uint32_t> kept;
-                for (const stickerdb::StickerSummary& s : m_rows) {
-                    if (m_selected.contains(s.serial)) {
-                        kept.insert(s.serial);
-                    }
-                }
-                m_selected = std::move(kept);
-            }
-            m_list->reset();
-            emit changed();
-            loadChangeLog();
-        });
+    m_database.list(stickerdb::ListQuery{.text = m_search.trimmed().toStdString(), .tag = {}}, this,
+                    [this, generation](Result<std::vector<stickerdb::StickerSummary>> rows) {
+                        if (generation != m_generation) {
+                            return; // a newer request was posted
+                        }
+                        m_loading = false;
+                        m_loaded = true;
+                        if (!rows) {
+                            setError(rows.error());
+                            m_rows.clear();
+                        } else {
+                            m_rows = std::move(*rows);
+                            sortRows();
+                            QSet<std::uint32_t> kept;
+                            for (const stickerdb::StickerSummary& s : m_rows) {
+                                if (m_selected.contains(s.serial)) {
+                                    kept.insert(s.serial);
+                                }
+                            }
+                            m_selected = std::move(kept);
+                        }
+                        m_list->reset();
+                        emit changed();
+                        loadChangeLog();
+                    });
 }
 
 void SavedStickersViewModel::sortRows() {
@@ -322,9 +319,8 @@ void SavedStickersViewModel::sortRows() {
     if (m_sortAscending) {
         std::ranges::stable_sort(m_rows, less);
     } else {
-        std::ranges::stable_sort(m_rows, [&less](const auto& a, const auto& b) {
-            return less(b, a);
-        });
+        std::ranges::stable_sort(m_rows,
+                                 [&less](const auto& a, const auto& b) { return less(b, a); });
     }
 }
 
@@ -431,8 +427,7 @@ void SavedStickersViewModel::loadChangeLog() {
     }
     m_changeLogLoading = true;
     m_database.changeLog(
-        *m_current, this,
-        [this, generation](Result<std::vector<stickerdb::LogEntry>> entries) {
+        *m_current, this, [this, generation](Result<std::vector<stickerdb::LogEntry>> entries) {
             if (generation != m_logGeneration) {
                 return;
             }
@@ -455,11 +450,11 @@ void SavedStickersViewModel::loadChangeLog() {
                     const QString firmware = tr("Firmware %1").arg(utf8(e.firmware));
                     text = text.isEmpty() ? firmware : firmware + QStringLiteral(" · ") + text;
                 }
-                m_changeLog.append(QVariantMap{
-                    {QStringLiteral("when"), timeText(e.at)},
-                    {QStringLiteral("kind"),
-                     e.kind == "write" ? tr("Written by a batch") : tr("Read")},
-                    {QStringLiteral("text"), text}});
+                m_changeLog.append(
+                    QVariantMap{{QStringLiteral("when"), timeText(e.at)},
+                                {QStringLiteral("kind"),
+                                 e.kind == "write" ? tr("Written by a batch") : tr("Read")},
+                                {QStringLiteral("text"), text}});
             }
             emit changed();
         });
@@ -548,8 +543,7 @@ void SavedStickersViewModel::showAdd(const QString& serial) {
 }
 
 bool SavedStickersViewModel::add(const QString& serial, const QString& name, const QString& tags,
-                                 const QString& secretKey, const QString& vendorKey,
-                                 bool replace) {
+                                 const QString& secretKey, const QString& vendorKey, bool replace) {
     const std::optional<std::uint32_t> parsed = parseSerial(serial);
     if (m_busy || !parsed || !keyError(secretKey, true).isEmpty() ||
         !keyError(vendorKey, false).isEmpty() || !nameError(name).isEmpty() ||
@@ -573,30 +567,29 @@ bool SavedStickersViewModel::add(const QString& serial, const QString& name, con
     m_status.clear();
     emit changed();
     const std::uint32_t target = *parsed;
-    m_database.addSticker(
-        std::move(request), this,
-        [this, target](Result<StickerDatabaseService::AddOutcome> outcome) {
-            m_busy = false;
-            if (!outcome) {
-                setError(outcome.error());
-                emit changed();
-                return;
-            }
-            if (*outcome == StickerDatabaseService::AddOutcome::KeyExists) {
-                emit changed();
-                emit replaceKeyConfirmationNeeded(
-                    tr("Replace the saved key of STICKER %1?").arg(target));
-                return;
-            }
-            qCInfo(lcGui) << "Saved STICKERs: saved" << target;
-            m_status = tr("Saved: STICKER %1.").arg(target);
-            m_current = target;
-            m_addSerial.clear();
-            emit added(); // the form clears its fields (the keys first)
-            setView(QStringLiteral("list"));
-            emit changed();
-            load();
-        });
+    m_database.addSticker(std::move(request), this,
+                          [this, target](Result<StickerDatabaseService::AddOutcome> outcome) {
+                              m_busy = false;
+                              if (!outcome) {
+                                  setError(outcome.error());
+                                  emit changed();
+                                  return;
+                              }
+                              if (*outcome == StickerDatabaseService::AddOutcome::KeyExists) {
+                                  emit changed();
+                                  emit replaceKeyConfirmationNeeded(
+                                      tr("Replace the saved key of STICKER %1?").arg(target));
+                                  return;
+                              }
+                              qCInfo(lcGui) << "Saved STICKERs: saved" << target;
+                              m_status = tr("Saved: STICKER %1.").arg(target);
+                              m_current = target;
+                              m_addSerial.clear();
+                              emit added(); // the form clears its fields (the keys first)
+                              setView(QStringLiteral("list"));
+                              emit changed();
+                              load();
+                          });
     return true;
 }
 
@@ -687,19 +680,19 @@ void SavedStickersViewModel::importFile(const QUrl& url) {
     m_busy = true;
     setView(QStringLiteral("import"));
     emit changed();
-    m_database.planImport(
-        std::filesystem::path(path.toStdU16String()), this,
-        [this](Result<std::shared_ptr<const stickerdb::ImportPlan>> plan) {
-            m_busy = false;
-            if (!plan) {
-                setError(plan.error());
-                return;
-            }
-            m_plan = std::move(*plan);
-            qCInfo(lcGui) << "Saved STICKERs: import review" << m_plan->counts().newRows
-                          << m_plan->counts().updated << m_plan->counts().skipped;
-            emit changed();
-        });
+    m_database.planImport(std::filesystem::path(path.toStdU16String()), this,
+                          [this](Result<std::shared_ptr<const stickerdb::ImportPlan>> plan) {
+                              m_busy = false;
+                              if (!plan) {
+                                  setError(plan.error());
+                                  return;
+                              }
+                              m_plan = std::move(*plan);
+                              qCInfo(lcGui)
+                                  << "Saved STICKERs: import review" << m_plan->counts().newRows
+                                  << m_plan->counts().updated << m_plan->counts().skipped;
+                              emit changed();
+                          });
 }
 
 QString SavedStickersViewModel::importSummary() const {
@@ -726,9 +719,8 @@ QStringList SavedStickersViewModel::importIssues() const {
                 tr("More lines: %1").arg(static_cast<qulonglong>(issues.size() - maxImportLines)));
             break;
         }
-        const QString text = tr("Line %1: %2")
-                                 .arg(static_cast<qulonglong>(issue.line))
-                                 .arg(utf8(issue.reason));
+        const QString text =
+            tr("Line %1: %2").arg(static_cast<qulonglong>(issue.line)).arg(utf8(issue.reason));
         lines.append(issue.skipped ? tr("%1 (skipped)").arg(text) : text);
     }
     return lines;
@@ -746,14 +738,13 @@ QStringList SavedStickersViewModel::importConflicts() const {
         }
         ++total;
         if (std::cmp_less(lines.size(), maxImportLines)) {
-            lines.append(r.name.empty()
-                             ? tr("STICKER %1, line %2")
-                                   .arg(r.serial)
-                                   .arg(static_cast<qulonglong>(r.line))
-                             : tr("STICKER %1 (%2), line %3")
-                                   .arg(r.serial)
-                                   .arg(utf8(r.name))
-                                   .arg(static_cast<qulonglong>(r.line)));
+            lines.append(
+                r.name.empty()
+                    ? tr("STICKER %1, line %2").arg(r.serial).arg(static_cast<qulonglong>(r.line))
+                    : tr("STICKER %1 (%2), line %3")
+                          .arg(r.serial)
+                          .arg(utf8(r.name))
+                          .arg(static_cast<qulonglong>(r.line)));
         }
     }
     if (total > maxImportLines) {
