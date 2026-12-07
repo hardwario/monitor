@@ -28,7 +28,7 @@ hook but Monitor had no sound output.
    files are our own, small WAV files committed through Git LFS. Qt Multimedia joins the Qt modules of the CI jobs and
    of the three installers (LGPLv3, dynamic, as the other Qt modules - ADR-0002).
 
-How the rule is applied (implementation reading, to be confirmed by the user with the report):
+How the rule is applied (confirmed by the user, 2026-12-07: "Leave out, name them"):
 - The engine (`StickerBatchChange`) refuses a selection that contains one of the seven settings (`invalid_argument`),
   so no caller can get around the form.
 - `KEY=VALUE` with one of them in `batch change` is a usage error (exit 2) that says why.
