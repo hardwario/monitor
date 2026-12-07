@@ -322,6 +322,14 @@ Zobacz [Czytnik NFC](sticker-nfc.md#nfc-reader).
 
 STICKER przez NFC potrzebuje jej do szyfrowanych poleceń; `hwio sticker basic-info` działa bez niej.
 
+<a id="stickerdb.key_unavailable"></a>
+#### `stickerdb.key_unavailable`
+
+**The saved STICKER keys cannot be unlocked.**
+
+- **Probably:** The database was protected with the system keychain, which is not reachable here (or its entry is gone).
+- **What to do:** Start Monitor in your desktop session; or import your exported keys again.
+
 ### Sonda (kod wyjścia 5)
 
 <a id="probe.not_found"></a>
@@ -1215,6 +1223,22 @@ Zobacz [Plik kluczy](sticker-nfc.md#key-file).
 - **Probably:** The file could not be written. The command was not sent.
 - **What to do:** Make the file writable and try again.
 
+<a id="stickerdb.unavailable"></a>
+#### `stickerdb.unavailable`
+
+**The database of saved STICKERs cannot be opened.**
+
+- **Probably:** The file is damaged, locked or not writable.
+- **What to do:** Run checks (Doctor). Restore from your last export.
+
+<a id="stickerdb.import_invalid"></a>
+#### `stickerdb.import_invalid`
+
+**The file could not be imported.**
+
+- **Probably:** A line of the file is invalid.
+- **What to do:** Fix the file; the format is serial,name,secret_key,vendor_key,tags.
+
 ### Użycie (kod wyjścia 2)
 
 <a id="usage.invalid_argument"></a>
@@ -1373,6 +1397,14 @@ Serwer MCP (`hwio mcp`). Komunikat może podawać folder zrzutów. Zobacz [Secur
 - **What to do:** Try it again.
 
 Ogólne przekroczenie czasu: na przykład urządzenie nie połączyło się na czas („The device did not connect in time.”), wgrywanie lub kasowanie trwało zbyt długo albo nRF Util nie zakończył działania. `hwio chester app info` używa własnych tekstów, gdy firmware nie odpowiada na `info show`.
+
+<a id="stickerdb.busy"></a>
+#### `stickerdb.busy`
+
+**The database of saved STICKERs is busy.**
+
+- **Probably:** Another HARDWARIO Monitor process holds it longer than 5 s.
+- **What to do:** Try again.
 
 <a id="diag.check_timeout"></a>
 #### `diag.check_timeout`

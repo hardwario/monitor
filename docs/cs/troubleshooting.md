@@ -321,6 +321,14 @@ Viz [Čtečka NFC](sticker-nfc.md#nfc-reader).
 
 STICKER přes NFC ji potřebuje pro šifrované příkazy; `hwio sticker basic-info` funguje i bez ní.
 
+<a id="stickerdb.key_unavailable"></a>
+#### `stickerdb.key_unavailable`
+
+**Uložené klíče zařízení STICKER nelze odemknout.**
+
+- **Pravděpodobně:** Databáze byla chráněna systémovou klíčenkou, která zde není dostupná (nebo její položka chybí).
+- **Co dělat:** Spusťte Monitor ve svém přihlášení k ploše; nebo znovu importujte exportované klíče.
+
 ### Sonda (návratový kód 5)
 
 <a id="probe.not_found"></a>
@@ -1219,6 +1227,22 @@ Viz [Soubor s klíči](sticker-nfc.md#key-file).
 - **Pravděpodobně:** Soubor nelze zapsat. Příkaz nebyl odeslán.
 - **Co dělat:** Povolte zápis do souboru a zkuste to znovu.
 
+<a id="stickerdb.unavailable"></a>
+#### `stickerdb.unavailable`
+
+**Databázi uložených zařízení STICKER nelze otevřít.**
+
+- **Pravděpodobně:** Soubor je poškozený, zamčený nebo do něj nelze zapisovat.
+- **Co dělat:** Spusťte kontroly (Doctor). Obnovte data z posledního exportu.
+
+<a id="stickerdb.import_invalid"></a>
+#### `stickerdb.import_invalid`
+
+**Soubor nelze importovat.**
+
+- **Pravděpodobně:** Řádek souboru je neplatný.
+- **Co dělat:** Opravte soubor; formát je serial,name,secret_key,vendor_key,tags.
+
 ### Použití (návratový kód 2)
 
 <a id="usage.invalid_argument"></a>
@@ -1377,6 +1401,14 @@ Server MCP (`hwio mcp`). Zpráva může uvádět složku výpisů. Viz [Security
 - **Co dělat:** Zkuste to znovu.
 
 Obecné vypršení časového limitu: například se zařízení nepřipojilo včas („Zařízení se nepřipojilo včas.“), flashování nebo mazání trvalo příliš dlouho, nebo nRF Util nedoběhl. `hwio chester app info` používá vlastní texty, když firmware neodpoví na `info show`.
+
+<a id="stickerdb.busy"></a>
+#### `stickerdb.busy`
+
+**Databáze uložených zařízení STICKER je zaneprázdněná.**
+
+- **Pravděpodobně:** Jiný proces HARDWARIO Monitor ji drží déle než 5 s.
+- **Co dělat:** Zkuste to znovu.
 
 <a id="diag.check_timeout"></a>
 #### `diag.check_timeout`

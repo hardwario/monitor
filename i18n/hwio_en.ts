@@ -97,7 +97,7 @@
 <context>
     <name>hwio::gui::McpController</name>
     <message numerus="yes">
-        <location filename="../../../app/gui/src/mcp/mcp_controller.cpp" line="458"/>
+        <location filename="../../../app/gui/src/mcp/mcp_controller.cpp" line="465"/>
         <source>Listening · %n client(s)</source>
         <translation>
             <numerusform>Listening · %n client</numerusform>
@@ -105,7 +105,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../../../app/gui/src/mcp/mcp_controller.cpp" line="475"/>
+        <location filename="../../../app/gui/src/mcp/mcp_controller.cpp" line="482"/>
         <source>AI assistants: listening on port %1, %n client(s)</source>
         <translation>
             <numerusform>AI assistants: listening on port %1, %n client</numerusform>

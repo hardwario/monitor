@@ -94,7 +94,11 @@ change a term here should change it in the whole catalog.
 | template (STICKER configuration, plans 0043 / 0058) | šablona | Vorlage | szablon | šablóna |
 | Apply template | Použít šablonu | Vorlage anwenden | Zastosuj szablon | Použiť šablónu |
 | STICKER templates (page) | Šablony STICKER | STICKER-Vorlagen | Szablony STICKER | Šablóny STICKER |
-| Scan many (batch scan) | Hromadné načtení | Mehrere scannen | Skanuj wiele | Hromadné skenovanie |
+| Batch (STICKER tool, plan 0068; replaces "Scan many") | Dávka | Batch | Wsad | Dávka |
+| Read / Change (Batch modes) | Načíst / Změnit | Lesen / Ändern | Odczytaj / Zmień | Prečítať / Zmeniť |
+| report (Batch result CSV) | zpráva | Bericht | raport | správa |
+| saved STICKERs / database of saved STICKERs (plan 0068) | uložená zařízení STICKER / databáze uložených zařízení STICKER | gespeicherte STICKER / Datenbank der gespeicherten STICKER | zapisane urządzenia STICKER / baza zapisanych urządzeń STICKER | uložené zariadenia STICKER / databáza uložených zariadení STICKER |
+| system keychain | systémová klíčenka | Schlüsselbund des Systems | systemowy pęk kluczy | systémová kľúčenka |
 | Tools (STICKER page) / Debug tools | Nástroje / Ladicí nástroje | Werkzeuge / Debug-Werkzeuge | Narzędzia / Narzędzia debugowania | Nástroje / Ladiace nástroje |
 | history (STICKER measurement history) | historie | Verlauf | historia | história |
 | 1-Wire slot | slot 1-Wire | 1-Wire-Slot | slot 1-Wire | slot 1-Wire |

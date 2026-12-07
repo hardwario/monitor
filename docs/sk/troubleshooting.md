@@ -321,6 +321,14 @@ Pozrite si [Čítačka NFC](sticker-nfc.md#nfc-reader).
 
 STICKER cez NFC ju potrebuje na šifrované príkazy; `hwio sticker basic-info` funguje aj bez nej.
 
+<a id="stickerdb.key_unavailable"></a>
+#### `stickerdb.key_unavailable`
+
+**The saved STICKER keys cannot be unlocked.**
+
+- **Probably:** The database was protected with the system keychain, which is not reachable here (or its entry is gone).
+- **What to do:** Start Monitor in your desktop session; or import your exported keys again.
+
 ### Sonda (návratový kód 5)
 
 <a id="probe.not_found"></a>
@@ -1220,6 +1228,22 @@ Pozrite si [Súbor s kľúčmi](sticker-nfc.md#key-file).
 - **Probably:** The file could not be written. The command was not sent.
 - **What to do:** Make the file writable and try again.
 
+<a id="stickerdb.unavailable"></a>
+#### `stickerdb.unavailable`
+
+**The database of saved STICKERs cannot be opened.**
+
+- **Probably:** The file is damaged, locked or not writable.
+- **What to do:** Run checks (Doctor). Restore from your last export.
+
+<a id="stickerdb.import_invalid"></a>
+#### `stickerdb.import_invalid`
+
+**The file could not be imported.**
+
+- **Probably:** A line of the file is invalid.
+- **What to do:** Fix the file; the format is serial,name,secret_key,vendor_key,tags.
+
 ### Použitie (návratový kód 2)
 
 <a id="usage.invalid_argument"></a>
@@ -1378,6 +1402,14 @@ MCP server (`hwio mcp`). Správa môže uvádzať priečinok pre výpisy. Pozrit
 - **What to do:** Try it again.
 
 Všeobecné vypršanie časového limitu: napríklad zariadenie sa nepripojilo včas ("The device did not connect in time."), nahrávanie alebo vymazávanie trvalo príliš dlho, alebo nRF Util neskončil. `hwio chester app info` používa vlastné texty, keď firmvér neodpovedá na `info show`.
+
+<a id="stickerdb.busy"></a>
+#### `stickerdb.busy`
+
+**The database of saved STICKERs is busy.**
+
+- **Probably:** Another HARDWARIO Monitor process holds it longer than 5 s.
+- **What to do:** Try again.
 
 <a id="diag.check_timeout"></a>
 #### `diag.check_timeout`

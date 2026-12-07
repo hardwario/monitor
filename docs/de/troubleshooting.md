@@ -322,6 +322,14 @@ Siehe [Das NFC-Lesegerät](sticker-nfc.md#nfc-reader).
 
 STICKER über NFC braucht sie für die verschlüsselten Befehle; `hwio sticker basic-info` funktioniert auch ohne sie.
 
+<a id="stickerdb.key_unavailable"></a>
+#### `stickerdb.key_unavailable`
+
+**The saved STICKER keys cannot be unlocked.**
+
+- **Probably:** The database was protected with the system keychain, which is not reachable here (or its entry is gone).
+- **What to do:** Start Monitor in your desktop session; or import your exported keys again.
+
 ### Probe (Exit-Code 5)
 
 <a id="probe.not_found"></a>
@@ -1215,6 +1223,22 @@ Siehe [Die Schlüsseldatei](sticker-nfc.md#key-file).
 - **Probably:** The file could not be written. The command was not sent.
 - **What to do:** Make the file writable and try again.
 
+<a id="stickerdb.unavailable"></a>
+#### `stickerdb.unavailable`
+
+**The database of saved STICKERs cannot be opened.**
+
+- **Probably:** The file is damaged, locked or not writable.
+- **What to do:** Run checks (Doctor). Restore from your last export.
+
+<a id="stickerdb.import_invalid"></a>
+#### `stickerdb.import_invalid`
+
+**The file could not be imported.**
+
+- **Probably:** A line of the file is invalid.
+- **What to do:** Fix the file; the format is serial,name,secret_key,vendor_key,tags.
+
 ### Verwendung (Exit-Code 2)
 
 <a id="usage.invalid_argument"></a>
@@ -1373,6 +1397,14 @@ MCP-Server (`hwio mcp`). Die Meldung kann den Ordner für Speicherabzüge nennen
 - **What to do:** Try it again.
 
 Eine allgemeine Zeitüberschreitung: zum Beispiel hat sich das Gerät nicht rechtzeitig verbunden („The device did not connect in time.“), Flashen oder Löschen dauerte zu lange, oder nRF Util wurde nicht fertig. `hwio chester app info` verwendet eigene Texte, wenn die Firmware nicht auf `info show` antwortet.
+
+<a id="stickerdb.busy"></a>
+#### `stickerdb.busy`
+
+**The database of saved STICKERs is busy.**
+
+- **Probably:** Another HARDWARIO Monitor process holds it longer than 5 s.
+- **What to do:** Try again.
 
 <a id="diag.check_timeout"></a>
 #### `diag.check_timeout`
