@@ -3,6 +3,9 @@
 // only) and the scenarios in tests/nfc_scenarios. Human and --json output.
 
 #include "cli_process.h"
+#include "hwio/core/result.h"
+#include "hwio/stickerdb/sticker_database.h"
+#include "hwio/stickerdb/types.h"
 
 #include <QByteArray>
 #include <QDir>
@@ -21,9 +24,12 @@
 #include <gtest/gtest.h>
 
 #include <chrono>
+#include <filesystem>
+#include <memory>
 #include <qcontainerfwd.h>
 #include <qnamespace.h>
 #include <string>
+#include <utility>
 
 namespace {
 
@@ -31,6 +37,11 @@ using hwio::cli::test::CliProcess;
 using hwio::cli::test::RunResult;
 
 const QString keys = QStringLiteral(HWIO_NFC_SCENARIOS_DIR "/keys.csv");
+
+QString readText(const QString& path) {
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
+}
 
 QJsonObject lastEnvelope(const std::string& out) {
     QJsonObject last;
@@ -58,11 +69,32 @@ class FakeNfcCli : public CliProcess {
 protected:
     [[nodiscard]] RunResult hwio(const char* scenario, const QStringList& args,
                                  const QByteArray& input = {}) const {
+        return run(args, scenarioEnvironment(scenario), input);
+    }
+
+    // Test builds only (ADR-0468): the keys come from a key CSV instead of the database.
+    [[nodiscard]] RunResult withKeys(const char* scenario, const QStringList& args,
+                                     const QString& keyFile = keys) const {
+        QProcessEnvironment env = scenarioEnvironment(scenario);
+        env.insert(QStringLiteral("HWIO_STICKER_TEST_KEYS"), keyFile);
+        return run(args, env);
+    }
+
+    // The private database of the children (cli_process.h; key file `master.key`: the fake
+    // keychain of the test builds reports no keychain).
+    [[nodiscard]] hwio::Result<std::unique_ptr<hwio::stickerdb::StickerDatabase>>
+    openDatabase() const {
+        hwio::stickerdb::StickerDatabase::Options options;
+        options.directory =
+            std::filesystem::path((home() + QStringLiteral("/stickerdb")).toStdU16String());
+        return hwio::stickerdb::StickerDatabase::open(std::move(options));
+    }
+
+    [[nodiscard]] QProcessEnvironment scenarioEnvironment(const char* scenario) const {
         QProcessEnvironment env = environment();
         env.insert(QStringLiteral("HWIO_FAKE_NFC_SCENARIO"),
                    QStringLiteral(HWIO_NFC_SCENARIOS_DIR "/") + QString::fromLatin1(scenario));
-        env.remove(QStringLiteral("HWIO_STICKER_KEYS"));
-        return run(args, env, input);
+        return env;
     }
 };
 
@@ -100,33 +132,164 @@ TEST_F(FakeNfcCli, BasicInfoNeedsNoKey) {
 }
 
 TEST_F(FakeNfcCli, InfoWithTheKeyFile) {
-    const RunResult human = hwio("sticker.json", {QStringLiteral("sticker"), QStringLiteral("info"),
-                                                  QStringLiteral("--keys"), keys});
+    const RunResult human =
+        withKeys("sticker.json", {QStringLiteral("sticker"), QStringLiteral("info")});
     ASSERT_EQ(human.exitCode, 0) << human.err;
     EXPECT_NE(human.out.find("2162190413  (Front door)"), std::string::npos) << human.out;
     EXPECT_NE(human.out.find("claim-active"), std::string::npos);
     const RunResult json =
-        hwio("sticker.json", {QStringLiteral("--json"), QStringLiteral("sticker"),
-                              QStringLiteral("info"), QStringLiteral("--keys"), keys});
+        withKeys("sticker.json",
+                 {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("info")});
     ASSERT_EQ(json.exitCode, 0) << json.err;
     EXPECT_EQ(data(json).value(QStringLiteral("batteryMv")).toInt(), 3012);
     // Keys never appear in the output.
     EXPECT_EQ(json.out.find("000102030405060708090a0b0c0d0e0f"), std::string::npos);
 }
 
-TEST_F(FakeNfcCli, EncryptedCommandsNeedAKeyFile) {
+TEST_F(FakeNfcCli, EncryptedCommandsNeedASavedKey) {
     const RunResult result =
         hwio("sticker.json",
              {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("info")});
     EXPECT_NE(result.exitCode, 0);
-    EXPECT_EQ(errorCode(result), QStringLiteral("usage.invalid_argument"));
+    EXPECT_EQ(errorCode(result), QStringLiteral("sticker.unknown_device")) << result.out;
+    // D23: the STICKER read without a key is saved without one.
+    const auto db = openDatabase();
+    ASSERT_TRUE(db);
+    const auto row = (*db)->find(2162190413).get();
+    ASSERT_TRUE(row && row->has_value());
+    EXPECT_EQ((*row)->firmware, "2.0.0");
+    EXPECT_EQ((*row)->keyState, hwio::stickerdb::KeyState::NoKey);
 }
+
+// ADR-0468: release builds have no key-file option; the keys come from the database.
+TEST_F(FakeNfcCli, TheKeyFileOptionsAreGone) {
+    const RunResult info =
+        hwio("sticker.json", {QStringLiteral("--json"), QStringLiteral("sticker"),
+                              QStringLiteral("info"), QStringLiteral("--keys"), keys});
+    EXPECT_EQ(info.exitCode, 2) << info.out;
+    const RunResult mcp =
+        hwio("sticker.json", {QStringLiteral("mcp"), QStringLiteral("--sticker-keys"), keys});
+    EXPECT_EQ(mcp.exitCode, 2) << mcp.out;
+    // $HWIO_STICKER_KEYS is not read any more; the run says how to import the file.
+    QProcessEnvironment env = scenarioEnvironment("sticker.json");
+    env.insert(QStringLiteral("HWIO_STICKER_KEYS"), keys);
+    const RunResult old =
+        run({QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("info")}, env);
+    EXPECT_EQ(errorCode(old), QStringLiteral("sticker.unknown_device")) << old.out;
+    EXPECT_NE(old.err.find("$HWIO_STICKER_KEYS is no longer used"), std::string::npos) << old.err;
+}
+
+TEST_F(FakeNfcCli, ImportedKeysAreUsedAndNeverPrinted) {
+    const RunResult refused =
+        hwio("sticker.json", {QStringLiteral("--json"), QStringLiteral("sticker"),
+                              QStringLiteral("db"), QStringLiteral("import"), keys});
+    EXPECT_EQ(errorCode(refused), QStringLiteral("usage.confirmation_required")) << refused.out;
+    const RunResult imported = hwio(
+        "sticker.json", {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("db"),
+                         QStringLiteral("import"), keys, QStringLiteral("--yes")});
+    ASSERT_EQ(imported.exitCode, 0) << imported.err << imported.out;
+    EXPECT_EQ(data(imported).value(QStringLiteral("added")).toInt(), 1);
+    EXPECT_EQ(imported.out.find("000102030405060708090a0b0c0d0e0f"), std::string::npos);
+    EXPECT_EQ(imported.out.find("101112131415161718191a1b1c1d1e1f"), std::string::npos);
+    const RunResult info =
+        hwio("sticker.json", {QStringLiteral("sticker"), QStringLiteral("info")});
+    ASSERT_EQ(info.exitCode, 0) << info.err << info.out;
+    EXPECT_NE(info.out.find("2162190413  (Front door)"), std::string::npos) << info.out;
+    EXPECT_EQ(info.out.find("000102030405060708090a0b0c0d0e0f"), std::string::npos);
+
+    // Other keys for a saved STICKER: refused without --keys; --keys keep keeps the saved one.
+    QTemporaryDir dir;
+    const QString other = dir.filePath(QStringLiteral("other.csv"));
+    QFile file(other);
+    ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+    file.write("serial,name,secret_key\n2162190413,Front door,abcdef0123456789abcdef0123456789\n");
+    file.close();
+    const RunResult conflict = hwio(
+        "sticker.json", {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("db"),
+                         QStringLiteral("import"), other, QStringLiteral("--yes")});
+    EXPECT_EQ(errorCode(conflict), QStringLiteral("usage.invalid_argument")) << conflict.out;
+    const RunResult kept = hwio(
+        "sticker.json", {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("db"),
+                         QStringLiteral("import"), other, QStringLiteral("--keys"),
+                         QStringLiteral("keep"), QStringLiteral("--yes")});
+    ASSERT_EQ(kept.exitCode, 0) << kept.err << kept.out;
+    EXPECT_EQ(kept.out.find("abcdef0123456789abcdef0123456789"), std::string::npos);
+    const RunResult still =
+        hwio("sticker.json", {QStringLiteral("sticker"), QStringLiteral("info")});
+    EXPECT_EQ(still.exitCode, 0) << still.err << still.out;
+}
+
+TEST_F(FakeNfcCli, SetKeySavesTheNewKeyInTheDatabaseFirst) {
+    ASSERT_EQ(hwio("sticker.json", {QStringLiteral("sticker"), QStringLiteral("db"),
+                                    QStringLiteral("import"), keys, QStringLiteral("--yes")})
+                  .exitCode,
+              0);
+    const RunResult result =
+        hwio("sticker.json", {QStringLiteral("--json"), QStringLiteral("sticker"),
+                              QStringLiteral("set-key"), QStringLiteral("--yes")});
+    ASSERT_EQ(result.exitCode, 0) << result.err << result.out;
+    EXPECT_TRUE(data(result).value(QStringLiteral("confirmed")).toBool());
+    const auto db = openDatabase();
+    ASSERT_TRUE(db);
+    const auto saved = (*db)->findKeys(2162190413).get();
+    ASSERT_TRUE(saved && saved->has_value());
+    ASSERT_TRUE((*saved)->secretKey);
+    const std::string newKey = (*saved)->secretKey->toHexForStorage();
+    EXPECT_NE(newKey, "000102030405060708090a0b0c0d0e0f"); // replaced
+    EXPECT_FALSE((*saved)->previousSecretKey);             // committed
+    ASSERT_TRUE((*saved)->vendorKey);
+    EXPECT_EQ((*saved)->vendorKey->toHexForStorage(), "101112131415161718191a1b1c1d1e1f");
+    EXPECT_EQ(result.out.find(newKey), std::string::npos); // never printed
+}
+
+// D22: a key file still set in Monitor's settings is imported once into the empty database.
+#ifdef __linux__ // elsewhere QSettings does not take the test's XDG_CONFIG_HOME
+TEST_F(FakeNfcCli, AConfiguredKeyFileIsImportedOnce) {
+    ASSERT_TRUE(QDir().mkpath(home() + QStringLiteral("/config/HARDWARIO")));
+    const QString ini = home() + QStringLiteral("/config/HARDWARIO/Monitor.ini");
+    {
+        QFile file(ini);
+        ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+        file.write(("[meta]\nschemaVersion=3\n[sticker]\nkeysFile=" + keys + "\n").toUtf8());
+    }
+    const RunResult first =
+        hwio("sticker.json", {QStringLiteral("sticker"), QStringLiteral("info")});
+    ASSERT_EQ(first.exitCode, 0) << first.err << first.out;
+    EXPECT_NE(first.err.find("was imported into Monitor's database of saved STICKERs. STICKERs "
+                             "imported: 1. The file was not changed."),
+              std::string::npos)
+        << first.err;
+    EXPECT_FALSE(readText(ini).contains(QStringLiteral("keysFile")));
+    const RunResult second =
+        hwio("sticker.json", {QStringLiteral("sticker"), QStringLiteral("info")});
+    ASSERT_EQ(second.exitCode, 0) << second.err;
+    EXPECT_EQ(second.err.find("imported"), std::string::npos) << second.err;
+}
+
+TEST_F(FakeNfcCli, AConfiguredKeyFileIsNotImportedIntoADatabaseInUse) {
+    // A first read saves the STICKER (without a key): the database is not empty any more.
+    (void)hwio("sticker.json", {QStringLiteral("sticker"), QStringLiteral("basic-info")});
+    ASSERT_TRUE(QDir().mkpath(home() + QStringLiteral("/config/HARDWARIO")));
+    const QString ini = home() + QStringLiteral("/config/HARDWARIO/Monitor.ini");
+    {
+        QFile file(ini);
+        ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+        file.write(("[meta]\nschemaVersion=3\n[sticker]\nkeysFile=" + keys + "\n").toUtf8());
+    }
+    const RunResult run1 =
+        hwio("sticker.json", {QStringLiteral("sticker"), QStringLiteral("basic-info")});
+    EXPECT_NE(run1.err.find("was not imported: the database of saved STICKERs is not empty"),
+              std::string::npos)
+        << run1.err;
+    EXPECT_FALSE(readText(ini).contains(QStringLiteral("keysFile"))); // said once
+}
+#endif
 
 TEST_F(FakeNfcCli, ErrorsOfTheScenarios) {
     const auto code = [this](const char* scenario) {
-        return errorCode(hwio(scenario, {QStringLiteral("--json"), QStringLiteral("sticker"),
-                                         QStringLiteral("info"), QStringLiteral("--keys"), keys,
-                                         QStringLiteral("--wait"), QStringLiteral("1")}));
+        return errorCode(withKeys(scenario, {QStringLiteral("--json"), QStringLiteral("sticker"),
+                                             QStringLiteral("info"), QStringLiteral("--wait"),
+                                             QStringLiteral("1")}));
     };
     EXPECT_EQ(code("wrong_key.json"), QStringLiteral("sticker.rejected"));
     EXPECT_EQ(code("legacy.json"), QStringLiteral("sticker.legacy_firmware"));
@@ -138,9 +301,9 @@ TEST_F(FakeNfcCli, ErrorsOfTheScenarios) {
 }
 
 TEST_F(FakeNfcCli, ConfigGetAndSet) {
-    const RunResult get = hwio("sticker.json", {QStringLiteral("--json"), QStringLiteral("sticker"),
-                                                QStringLiteral("config"), QStringLiteral("get"),
-                                                QStringLiteral("--keys"), keys});
+    const RunResult get =
+        withKeys("sticker.json", {QStringLiteral("--json"), QStringLiteral("sticker"),
+                                  QStringLiteral("config"), QStringLiteral("get")});
     ASSERT_EQ(get.exitCode, 0) << get.err;
     EXPECT_EQ(data(get)
                   .value(QStringLiteral("application"))
@@ -150,22 +313,22 @@ TEST_F(FakeNfcCli, ConfigGetAndSet) {
               QStringLiteral("900"));
     // --save without --yes in a non-interactive run is refused before anything is sent.
     const RunResult refused =
-        hwio("sticker.json",
-             {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("config"),
-              QStringLiteral("set"), QStringLiteral("application.interval_report=600"),
-              QStringLiteral("--save"), QStringLiteral("--keys"), keys});
+        withKeys("sticker.json",
+                 {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("config"),
+                  QStringLiteral("set"), QStringLiteral("application.interval_report=600"),
+                  QStringLiteral("--save")});
     EXPECT_EQ(errorCode(refused), QStringLiteral("usage.confirmation_required"));
-    const RunResult set = hwio(
+    const RunResult set = withKeys(
         "reboot.json", {QStringLiteral("sticker"), QStringLiteral("config"), QStringLiteral("set"),
                         QStringLiteral("application.interval_report=600"), QStringLiteral("--save"),
-                        QStringLiteral("--yes"), QStringLiteral("--keys"), keys});
+                        QStringLiteral("--yes")});
     ASSERT_EQ(set.exitCode, 0) << set.err;
     EXPECT_NE(set.out.find("Changed 1 setting. Saved."), std::string::npos) << set.out;
     EXPECT_NE(set.out.find("restarted and answers again"), std::string::npos) << set.out;
-    const RunResult bad = hwio("sticker.json", {QStringLiteral("--json"), QStringLiteral("sticker"),
-                                                QStringLiteral("config"), QStringLiteral("set"),
-                                                QStringLiteral("application.interval_report=5"),
-                                                QStringLiteral("--keys"), keys});
+    const RunResult bad =
+        withKeys("sticker.json",
+                 {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("config"),
+                  QStringLiteral("set"), QStringLiteral("application.interval_report=5")});
     EXPECT_EQ(errorCode(bad), QStringLiteral("usage.invalid_argument"));
 }
 
@@ -174,10 +337,10 @@ TEST_F(FakeNfcCli, SetKeyWritesTheKeyFileFirst) {
     const QString copy = dir.filePath(QStringLiteral("keys.csv"));
     ASSERT_TRUE(QFile::copy(keys, copy));
     QFile::setPermissions(copy, QFile::ReadOwner | QFile::WriteOwner);
-    const RunResult result =
-        hwio("sticker.json",
-             {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("set-key"),
-              QStringLiteral("--yes"), QStringLiteral("--keys"), copy});
+    const RunResult result = withKeys("sticker.json",
+                                      {QStringLiteral("--json"), QStringLiteral("sticker"),
+                                       QStringLiteral("set-key"), QStringLiteral("--yes")},
+                                      copy);
     ASSERT_EQ(result.exitCode, 0) << result.err << result.out;
     EXPECT_TRUE(data(result).value(QStringLiteral("confirmed")).toBool());
     QFile file(copy);
@@ -197,27 +360,25 @@ TEST_F(FakeNfcCli, SetKeyWritesTheKeyFileFirst) {
 
 TEST_F(FakeNfcCli, DestructiveCommandsNeedYes) {
     const RunResult result =
-        hwio("sticker.json",
-             {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("command"),
-              QStringLiteral("factory-reset"), QStringLiteral("--keys"), keys});
+        withKeys("sticker.json", {QStringLiteral("--json"), QStringLiteral("sticker"),
+                                  QStringLiteral("command"), QStringLiteral("factory-reset")});
     EXPECT_EQ(errorCode(result), QStringLiteral("usage.confirmation_required"));
     const RunResult sample =
-        hwio("sticker.json",
-             {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("command"),
-              QStringLiteral("sample"), QStringLiteral("--keys"), keys});
+        withKeys("sticker.json", {QStringLiteral("--json"), QStringLiteral("sticker"),
+                                  QStringLiteral("command"), QStringLiteral("sample")});
     ASSERT_EQ(sample.exitCode, 0) << sample.err;
     EXPECT_EQ(data(sample).value(QStringLiteral("temperature")).toInt(), 2215);
 }
 
 TEST_F(FakeNfcCli, HistoryAndW1) {
     const RunResult history =
-        hwio("sticker.json", {QStringLiteral("--json"), QStringLiteral("sticker"),
-                              QStringLiteral("history"), QStringLiteral("--keys"), keys});
+        withKeys("sticker.json",
+                 {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("history")});
     ASSERT_EQ(history.exitCode, 0) << history.err;
     EXPECT_EQ(data(history).value(QStringLiteral("pages")).toArray().size(), 3);
-    const RunResult w1 = hwio("sticker.json", {QStringLiteral("--json"), QStringLiteral("sticker"),
-                                               QStringLiteral("w1"), QStringLiteral("scan"),
-                                               QStringLiteral("--keys"), keys});
+    const RunResult w1 =
+        withKeys("sticker.json", {QStringLiteral("--json"), QStringLiteral("sticker"),
+                                  QStringLiteral("w1"), QStringLiteral("scan")});
     ASSERT_EQ(w1.exitCode, 0) << w1.err;
     EXPECT_EQ(data(w1).value(QStringLiteral("roms")).toArray().at(0).toString(),
               QStringLiteral("28ff641e8516036c"));
@@ -236,20 +397,19 @@ TEST_F(FakeNfcCli, ConsoleSendsFramesAndRefusesLocks) {
 TEST_F(FakeNfcCli, ConfigExportAndImportFiles) {
     QTemporaryDir dir;
     const QString json = dir.filePath(QStringLiteral("config.json"));
-    const RunResult out = hwio("sticker.json", {QStringLiteral("sticker"), QStringLiteral("config"),
-                                                QStringLiteral("get"), QStringLiteral("--out"),
-                                                json, QStringLiteral("--keys"), keys});
+    const RunResult out =
+        withKeys("sticker.json", {QStringLiteral("sticker"), QStringLiteral("config"),
+                                  QStringLiteral("get"), QStringLiteral("--out"), json});
     ASSERT_EQ(out.exitCode, 0) << out.err;
     QFile file(json);
     ASSERT_TRUE(file.open(QIODevice::ReadOnly));
     const QByteArray exported = file.readAll();
     EXPECT_TRUE(exported.contains("com.hardwario.sticker.config-export"));
     EXPECT_FALSE(exported.contains("2B7E151628AED2A6")); // LoRaWAN keys are never exported
-    const RunResult in =
-        hwio("sticker.json",
-             {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("config"),
-              QStringLiteral("set"), QStringLiteral("--from"), json,
-              QStringLiteral("application.interval_report=1200"), QStringLiteral("--keys"), keys});
+    const RunResult in = withKeys(
+        "sticker.json", {QStringLiteral("--json"), QStringLiteral("sticker"),
+                         QStringLiteral("config"), QStringLiteral("set"), QStringLiteral("--from"),
+                         json, QStringLiteral("application.interval_report=1200")});
     ASSERT_EQ(in.exitCode, 0) << in.err << in.out;
     EXPECT_GT(data(in).value(QStringLiteral("changed")).toInt(), 5);
 }
@@ -258,9 +418,9 @@ TEST_F(FakeNfcCli, TemplatesAndBatch) {
     QTemporaryDir dir;
     const QString folder = dir.filePath(QStringLiteral("templates"));
     const RunResult save =
-        hwio("sticker.json", {QStringLiteral("sticker"), QStringLiteral("template"),
-                              QStringLiteral("save"), QStringLiteral("field"),
-                              QStringLiteral("--dir"), folder, QStringLiteral("--keys"), keys});
+        withKeys("sticker.json",
+                 {QStringLiteral("sticker"), QStringLiteral("template"), QStringLiteral("save"),
+                  QStringLiteral("field"), QStringLiteral("--dir"), folder});
     ASSERT_EQ(save.exitCode, 0) << save.err;
     const RunResult list =
         hwio("sticker.json",
@@ -270,37 +430,30 @@ TEST_F(FakeNfcCli, TemplatesAndBatch) {
     EXPECT_EQ(data(list).value(QStringLiteral("templates")).toArray().at(0).toString(),
               QStringLiteral("field"));
     const RunResult apply =
-        hwio("sticker.json", {QStringLiteral("sticker"), QStringLiteral("template"),
-                              QStringLiteral("apply"), QStringLiteral("field"),
-                              QStringLiteral("--dir"), folder, QStringLiteral("--keys"), keys});
+        withKeys("sticker.json",
+                 {QStringLiteral("sticker"), QStringLiteral("template"), QStringLiteral("apply"),
+                  QStringLiteral("field"), QStringLiteral("--dir"), folder});
     ASSERT_EQ(apply.exitCode, 0) << apply.err;
     const QString batchFile = dir.filePath(QStringLiteral("batch.csv"));
-    const RunResult batch = hwio(
+    const RunResult batch = withKeys(
         "sticker.json", {QStringLiteral("sticker"), QStringLiteral("batch"), QStringLiteral("scan"),
                          QStringLiteral("--count"), QStringLiteral("1"), QStringLiteral("--format"),
-                         QStringLiteral("csv"), QStringLiteral("--out"), batchFile,
-                         QStringLiteral("--keys"), keys});
+                         QStringLiteral("csv"), QStringLiteral("--out"), batchFile});
     ASSERT_EQ(batch.exitCode, 0) << batch.err;
     EXPECT_TRUE(QFile::exists(batchFile));
 }
 
 // ---- plan 0068 A4: hwio sticker batch change (ADR-0465, ADR-0468) ------------------------------
 
-QString readText(const QString& path) {
-    QFile file(path);
-    return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
-}
-
 TEST_F(FakeNfcCli, BatchChangeWritesOnlyTheDifferencesAndReportsEachSticker) {
     QTemporaryDir dir;
     const QString report = dir.filePath(QStringLiteral("report.csv"));
-    const RunResult changed =
-        hwio("sticker.json",
-             {QStringLiteral("sticker"), QStringLiteral("batch"), QStringLiteral("change"),
-              QStringLiteral("application.interval_report=600"),
-              QStringLiteral("application.interval_sample=60"), QStringLiteral("--count"),
-              QStringLiteral("1"), QStringLiteral("--report"), report, QStringLiteral("--yes"),
-              QStringLiteral("--keys"), keys});
+    const RunResult changed = withKeys(
+        "sticker.json",
+        {QStringLiteral("sticker"), QStringLiteral("batch"), QStringLiteral("change"),
+         QStringLiteral("application.interval_report=600"),
+         QStringLiteral("application.interval_sample=60"), QStringLiteral("--count"),
+         QStringLiteral("1"), QStringLiteral("--report"), report, QStringLiteral("--yes")});
     ASSERT_EQ(changed.exitCode, 0) << changed.err << changed.out;
     EXPECT_NE(changed.out.find("2162190413  (Front door)  changed: application.interval_report; "
                                "the STICKER restarts"),
@@ -319,11 +472,10 @@ TEST_F(FakeNfcCli, BatchChangeWritesOnlyTheDifferencesAndReportsEachSticker) {
 
     // The fake's own value: already set, nothing written (each run is a new fake STICKER).
     const RunResult json =
-        hwio("sticker.json",
-             {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("batch"),
-              QStringLiteral("change"), QStringLiteral("application.interval_report=900"),
-              QStringLiteral("--count"), QStringLiteral("1"), QStringLiteral("--yes"),
-              QStringLiteral("--keys"), keys});
+        withKeys("sticker.json",
+                 {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("batch"),
+                  QStringLiteral("change"), QStringLiteral("application.interval_report=900"),
+                  QStringLiteral("--count"), QStringLiteral("1"), QStringLiteral("--yes")});
     ASSERT_EQ(json.exitCode, 0) << json.err << json.out;
     const QList<QByteArray> lines = QByteArray::fromStdString(json.out).trimmed().split('\n');
     ASSERT_EQ(lines.size(), 2) << json.out;
@@ -340,28 +492,26 @@ TEST_F(FakeNfcCli, BatchChangeFromATemplateOfTheStickerChangesNothing) {
     QTemporaryDir dir;
     const QString folder = dir.filePath(QStringLiteral("templates"));
     const RunResult save =
-        hwio("sticker.json", {QStringLiteral("sticker"), QStringLiteral("template"),
-                              QStringLiteral("save"), QStringLiteral("field"),
-                              QStringLiteral("--dir"), folder, QStringLiteral("--keys"), keys});
+        withKeys("sticker.json",
+                 {QStringLiteral("sticker"), QStringLiteral("template"), QStringLiteral("save"),
+                  QStringLiteral("field"), QStringLiteral("--dir"), folder});
     ASSERT_EQ(save.exitCode, 0) << save.err;
     const RunResult batch =
-        hwio("sticker.json",
-             {QStringLiteral("sticker"), QStringLiteral("batch"), QStringLiteral("change"),
-              QStringLiteral("--template"), QStringLiteral("field"), QStringLiteral("--dir"),
-              folder, QStringLiteral("--count"), QStringLiteral("1"), QStringLiteral("--yes"),
-              QStringLiteral("--keys"), keys});
+        withKeys("sticker.json",
+                 {QStringLiteral("sticker"), QStringLiteral("batch"), QStringLiteral("change"),
+                  QStringLiteral("--template"), QStringLiteral("field"), QStringLiteral("--dir"),
+                  folder, QStringLiteral("--count"), QStringLiteral("1"), QStringLiteral("--yes")});
     ASSERT_EQ(batch.exitCode, 0) << batch.err << batch.out;
     EXPECT_NE(batch.out.find("already has these settings"), std::string::npos) << batch.out;
 }
 
 TEST_F(FakeNfcCli, BatchChangeFailuresAreRowsAndTheExitCodeIsTheWorstOne) {
     const auto run = [this](const char* scenario) {
-        return hwio(scenario,
-                    {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("batch"),
-                     QStringLiteral("change"), QStringLiteral("application.interval_report=600"),
-                     QStringLiteral("--count"), QStringLiteral("1"), QStringLiteral("--yes"),
-                     QStringLiteral("--wait"), QStringLiteral("2"), QStringLiteral("--keys"),
-                     keys});
+        return withKeys(
+            scenario, {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("batch"),
+                       QStringLiteral("change"), QStringLiteral("application.interval_report=600"),
+                       QStringLiteral("--count"), QStringLiteral("1"), QStringLiteral("--yes"),
+                       QStringLiteral("--wait"), QStringLiteral("2")});
     };
     const RunResult legacy = run("legacy.json");
     EXPECT_EQ(legacy.exitCode, 6) << legacy.out;
@@ -377,22 +527,21 @@ TEST_F(FakeNfcCli, BatchChangeFailuresAreRowsAndTheExitCodeIsTheWorstOne) {
 
 TEST_F(FakeNfcCli, BatchChangeRefusesOneWireSlotsAndAsksFirst) {
     const RunResult w1 =
-        hwio("sticker.json",
-             {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("batch"),
-              QStringLiteral("change"), QStringLiteral("sensors.sensor1_rom=28ff641e8516036c"),
-              QStringLiteral("--yes"), QStringLiteral("--keys"), keys});
+        withKeys("sticker.json",
+                 {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("batch"),
+                  QStringLiteral("change"), QStringLiteral("sensors.sensor1_rom=28ff641e8516036c"),
+                  QStringLiteral("--yes")});
     EXPECT_EQ(w1.exitCode, 2);
     EXPECT_EQ(errorCode(w1), QStringLiteral("usage.invalid_argument"));
     const RunResult nothing =
-        hwio("sticker.json",
-             {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("batch"),
-              QStringLiteral("change"), QStringLiteral("--yes"), QStringLiteral("--keys"), keys});
+        withKeys("sticker.json",
+                 {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("batch"),
+                  QStringLiteral("change"), QStringLiteral("--yes")});
     EXPECT_EQ(nothing.exitCode, 2);
     const RunResult unconfirmed =
-        hwio("sticker.json",
-             {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("batch"),
-              QStringLiteral("change"), QStringLiteral("application.interval_report=600"),
-              QStringLiteral("--keys"), keys});
+        withKeys("sticker.json",
+                 {QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("batch"),
+                  QStringLiteral("change"), QStringLiteral("application.interval_report=600")});
     EXPECT_EQ(unconfirmed.exitCode, 2);
     EXPECT_EQ(errorCode(unconfirmed), QStringLiteral("usage.confirmation_required"));
 }
@@ -451,10 +600,10 @@ TEST_F(FakeNfcCli, Acr1581BasicInfoWithoutRfOffOn) {
 
 TEST_F(FakeNfcCli, Acr1581SaveAsksToLiftTheStickerAndComesBack) {
     const RunResult set =
-        hwio("acr1581_rf_kills.json",
-             {QStringLiteral("sticker"), QStringLiteral("config"), QStringLiteral("set"),
-              QStringLiteral("application.interval_report=600"), QStringLiteral("--save"),
-              QStringLiteral("--yes"), QStringLiteral("--keys"), keys});
+        withKeys("acr1581_rf_kills.json",
+                 {QStringLiteral("sticker"), QStringLiteral("config"), QStringLiteral("set"),
+                  QStringLiteral("application.interval_report=600"), QStringLiteral("--save"),
+                  QStringLiteral("--yes")});
     ASSERT_EQ(set.exitCode, 0) << set.err << set.out;
     EXPECT_NE(set.out.find("restarted and answers again"), std::string::npos) << set.out;
     EXPECT_NE(set.err.find("Lift the STICKER and place it back."), std::string::npos) << set.err;
@@ -520,13 +669,13 @@ TEST_F(FakeNfcCli, CtrlCWhileWaitingForTheLiftEndsTheCommand) {
     file.close();
     QProcessEnvironment env = environment();
     env.insert(QStringLiteral("HWIO_FAKE_NFC_SCENARIO"), scenario);
-    env.remove(QStringLiteral("HWIO_STICKER_KEYS"));
+    env.insert(QStringLiteral("HWIO_STICKER_TEST_KEYS"), keys);
     QProcess process;
     process.setProcessEnvironment(env);
     process.start(QStringLiteral(HWIO_CLI_EXECUTABLE),
                   {QStringLiteral("sticker"), QStringLiteral("config"), QStringLiteral("set"),
                    QStringLiteral("application.interval_report=600"), QStringLiteral("--save"),
-                   QStringLiteral("--yes"), QStringLiteral("--keys"), keys});
+                   QStringLiteral("--yes")});
     ASSERT_TRUE(process.waitForStarted(10000));
     QByteArray err;
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);

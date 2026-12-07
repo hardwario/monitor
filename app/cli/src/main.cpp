@@ -11,8 +11,10 @@
 #include "hwio/core/json.h"
 #include "hwio/core/log.h"
 #include "hwio/core/version.h"
+#include "hwio/stickerdb/app_database.h"
 #include "output.h"
 #include "signals.h"
+#include "sticker_store.h"
 
 #include <QCoreApplication>
 #include <QJsonObject>
@@ -95,10 +97,13 @@ int run(int& argc, char** argv) {
 
     std::stop_source stop;
     const hwio::cli::SignalGuard signalGuard(stop);
+    // Plan 0068: the one database of saved STICKERs of this process (opened on first use).
+    hwio::cli::StickerStore stickers([] { return hwio::stickerdb::appDatabaseOptions(); });
     const hwio::cli::Context context{.mode = mode,
                                      .stop = stop.get_token(),
                                      .output = &output,
-                                     .logFile = (*logging)->currentFile()};
+                                     .logFile = (*logging)->currentFile(),
+                                     .stickers = &stickers};
     auto result = cli.run(context);
     if (!result) {
         hwio::Error error = std::move(result).error();

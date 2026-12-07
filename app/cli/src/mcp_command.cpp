@@ -22,9 +22,11 @@
 #include "hwio/mcp/token.h"
 #include "hwio/mcp/tools/register_tools.h"
 #include "hwio/mcp/tools/tools_context.h"
+#include "hwio/sticker/proto/messages.h"
 #include "jlink_commands.h"
 #include "operation_runner.h"
 #include "stdin_line_source.h"
+#include "sticker_store.h"
 
 #include <QCoreApplication>
 #include <QFile>
@@ -105,8 +107,7 @@ struct McpOptions {
     bool autoReconnect = false;
     std::string consoleFileDir;
     bool consoleFileDirGiven = false;
-    std::string dumpDir;     // ADR-0182: read_memory to_file
-    std::string stickerKeys; // plan 0041: the key file of the read-only STICKER tools
+    std::string dumpDir; // ADR-0182: read_memory to_file
     bool dumpDirGiven = false;
 };
 
@@ -273,15 +274,6 @@ Result<Prepared> prepare(const GlobalOptions& globals, const McpOptions& options
     if (!globals.nrfutil.empty()) {
         prepared.provider.nrfUtil = toPath(globals.nrfutil);
     }
-    // Plan 0041 (ADR-0347): --sticker-keys, else $HWIO_STICKER_KEYS (read when a tool runs).
-    prepared.tools.stickerKeys = [keys = options.stickerKeys]() -> std::optional<fs::path> {
-        if (!keys.empty()) {
-            return toPath(keys);
-        }
-        const QString env = qEnvironmentVariable("HWIO_STICKER_KEYS");
-        return env.isEmpty() ? std::nullopt
-                             : std::optional<fs::path>(fs::path(env.toStdU16String()));
-    };
     if (options.http) {
         auto resolved = resolveToken(options);
         if (!resolved) {
@@ -316,6 +308,19 @@ Result<CommandResult> runMcp(const Context& context, const GlobalOptions& global
                                  .transferTimeout = std::chrono::seconds(60),
                                  .maxBodyBytes = 32ULL * 1024 * 1024},
         &cache);
+    if (context.stickers != nullptr) {
+        // Plan 0068 (ADR-0466): key lookup and recording a read, nothing else of the database.
+        StickerStore* store = context.stickers;
+        prepared->tools.stickers =
+            std::make_shared<hwio::mcp::tools::StickerKeyAccess>(hwio::mcp::tools::StickerKeyAccess{
+                .findKeys =
+                    [store](std::uint32_t serial) { return store->host().findKeys(serial); },
+                .recordRead =
+                    [store](const sticker::proto::BasicInfo& basic) {
+                        store->keep(
+                            store->host().recordRead(basic.serialNumber, basic, std::nullopt));
+                    }});
+    }
     hwio::mcp::tools::ToolsContext tools(provider, &catalog, std::move(prepared->tools));
     hwio::mcp::Registry registry;
     if (const Status registered = hwio::mcp::tools::registerTools(registry, tools); !registered) {
@@ -510,9 +515,6 @@ void registerMcpCommand(CLI::App& app, CommandSlot& slot, const GlobalOptions& g
                         "Directory where read_memory to_file writes (must exist; default: the "
                         "cache folder)")
             ->option_text("DIR");
-    mcp->add_option("--sticker-keys", options->stickerKeys,
-                    "STICKER key file of the sticker_* tools (default $HWIO_STICKER_KEYS)")
-        ->option_text("FILE");
     mcp->callback([&slot, &globals, options, tokenFile, speed, consoleFileDir, dumpDir] {
         options->tokenFileGiven = tokenFile->count() > 0;
         options->speedGiven = speed->count() > 0;

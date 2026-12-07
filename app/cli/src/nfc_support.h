@@ -1,8 +1,9 @@
 #pragma once
 
 // Shared plumbing of `hwio nfc …` and `hwio sticker …` (plan 0041, ADR-0346): the PC/SC backend,
-// the reader choice (--reader, else the only reader with a tag), the STICKER session and the key
-// file (--keys / $HWIO_STICKER_KEYS). English only (ADR-0027). The CLI holds no STICKER logic:
+// the reader choice (--reader, else the only reader with a tag), the STICKER session and its keys
+// from the database of saved STICKERs (plan 0068, ADR-0468: no key-file option). English only
+// (ADR-0027). The CLI holds no STICKER logic:
 // everything runs in libs/sticker through device::StickerSession.
 
 #include "cli_app.h"
@@ -14,6 +15,7 @@
 #include "hwio/sticker/key_provider.h"
 #include "hwio/sticker/proto/messages.h"
 #include "hwio/sticker/sticker_client.h"
+#include "hwio/stickerdb/sticker_database_host.h"
 
 #include <CLI/App.hpp>
 
@@ -32,12 +34,11 @@ namespace hwio::cli {
 
 struct NfcOptions {
     std::string reader;                  // --reader (substring of the PC/SC name)
-    std::string keys;                    // --keys (else $HWIO_STICKER_KEYS)
     std::optional<std::uint32_t> serial; // --serial
     double waitSeconds = 25.0;           // --wait
 };
 
-// Adds --reader, --keys, --serial, --wait.
+// Adds --reader, --serial, --wait.
 void addNfcOptions(CLI::App& command, NfcOptions& options);
 
 // The readers of the backend. Errors: dependency.pcsc_not_found, ...
@@ -48,22 +49,16 @@ void addNfcOptions(CLI::App& command, NfcOptions& options);
 [[nodiscard]] Result<std::string> chooseReader(const std::vector<hw::pcsc::ReaderInfo>& readers,
                                                const std::string& wanted);
 
-// The keys (plan 0068 A1: an IKeyProvider): the key file --keys, else $HWIO_STICKER_KEYS.
-struct LoadedKeys {
-    std::unique_ptr<sticker::IKeyProvider> provider; // null when neither is set
-    std::string source;                              // the file, for messages
-};
-[[nodiscard]] Result<LoadedKeys> loadKeys(const NfcOptions& options);
-
 // An open STICKER: backend, registry and session (owned for the command's run).
 struct StickerContext {
     std::shared_ptr<hw::pcsc::IPcscApi> api;
     std::unique_ptr<device::SessionRegistry> registry;
     std::unique_ptr<device::StickerSession> session;
     sticker::proto::BasicInfo basic;
-    std::unique_ptr<sticker::IKeyProvider> keys; // null: no key file
-    std::string keysSource;                      // the key file, for messages
-    std::optional<sticker::DeviceKeys> device;   // this STICKER's row of the key file
+    // The database (plan 0068) as the key provider of key changes; null: the command needs no
+    // key, or the process has no database (Context::stickers null).
+    std::unique_ptr<stickerdb::HostKeyProvider> keys;
+    std::optional<sticker::DeviceKeys> device; // this STICKER's saved keys
     std::string reader;
     std::stop_token stop; // Ctrl+C: runOnSticker() closes the session (e.g. a wait for the user)
 };
@@ -75,9 +70,12 @@ enum class KeyNeed : std::uint8_t {
     Any,    // keys loaded when available
 };
 
-// Opens the STICKER: chooses the reader, waits for a tag, bootstraps, finds its keys (`need`),
-// hands the keys to the client and picks the current / previous secret key. Errors: those of the
-// steps, sticker.unknown_device (no key for the serial).
+// Opens the STICKER: chooses the reader, waits for a tag, bootstraps, records the read in the
+// database of saved STICKERs (ADR-0466; a failed record never fails the command), finds its keys
+// (`need`), hands the keys to the client and picks the current / previous secret key. Errors:
+// those of the steps, sticker.unknown_device (no key saved for the serial), and with
+// KeyNeed::Owner / Vendor the database's (stickerdb.unavailable, stickerdb.key_unavailable, ...);
+// KeyNeed::Any goes on without keys when the database cannot give them.
 [[nodiscard]] Result<StickerContext> openSticker(const Context& context, const NfcOptions& options,
                                                  KeyNeed need);
 

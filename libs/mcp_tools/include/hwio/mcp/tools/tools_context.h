@@ -19,13 +19,17 @@
 #include "hwio/device/console_line.h"
 #include "hwio/hw/pcsc/pcsc_api.h"
 #include "hwio/mcp/tools/device_provider.h"
+#include "hwio/sticker/key_provider.h"
+#include "hwio/sticker/proto/messages.h"
 
 #include <QList>
 #include <QObject>
 #include <QPointer>
 
+#include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <future>
 #include <memory>
 #include <optional>
 #include <string>
@@ -50,6 +54,19 @@ class RemoteCommands;
 struct ResourceWatch;
 } // namespace detail
 
+// Plan 0068 (ADR-0466, amends ADR-0347): everything the MCP tools may do with the database of
+// saved STICKERs - look up the keys of a STICKER being read and record that read. There is no
+// listing, reading or changing of the database over MCP, and no reply carries its content. Both
+// functions may be called from the tools' thread and must not block it (the GUI's MCP runs on the
+// GUI thread): `findKeys` returns a future the tool polls; `recordRead` returns at once.
+struct StickerKeyAccess {
+    // nullopt: not saved. Errors: the database's (stickerdb.*).
+    std::function<std::future<hwio::Result<std::optional<hwio::sticker::DeviceKeys>>>(
+        std::uint32_t serial)>
+        findKeys;
+    std::function<void(const hwio::sticker::proto::BasicInfo& basic)> recordRead;
+};
+
 struct ToolsOptions {
     // read_memory `to_file` (a plain file name) writes only into this directory (ADR-0182; the
     // CLI's `hwio mcp --dump-dir`, which must exist and is never created); empty =
@@ -57,11 +74,12 @@ struct ToolsOptions {
     std::filesystem::path memoryDumpDirectory;
 
     // Plan 0041 (ADR-0347): the read-only STICKER tools. `pcscApi` creates the PC/SC backend
-    // (empty = hwio::device::createPcscApi()); `stickerKeys` returns the key file the CLI / GUI
-    // configured (nullopt = none: only sticker_basic_info works); `registry` counts the short-lived
-    // NFC sessions of the tools (nullptr = a registry of the context).
+    // (empty = hwio::device::createPcscApi()); `stickers` is the tools' only access to the
+    // database of saved STICKERs of the CLI / GUI (null = none: only the tools without a key
+    // work); `registry` counts the short-lived NFC sessions of the tools (nullptr = a registry of
+    // the context).
     std::function<hwio::Result<std::shared_ptr<hwio::hw::pcsc::IPcscApi>>()> pcscApi;
-    std::function<std::optional<std::filesystem::path>()> stickerKeys;
+    std::shared_ptr<StickerKeyAccess> stickers;
     hwio::device::SessionRegistry* registry = nullptr;
 };
 

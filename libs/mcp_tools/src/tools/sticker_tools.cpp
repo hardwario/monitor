@@ -177,24 +177,6 @@ private:
         if (isCancelled()) {
             return;
         }
-        if (m_needsKey) {
-            const std::optional<std::filesystem::path> path =
-                m_tools.options().stickerKeys ? m_tools.options().stickerKeys() : std::nullopt;
-            if (!path) {
-                Error error = hwio::makeError(hwio::ErrorCode::StickerUnknownDevice,
-                                              "no key file configured");
-                hwio::setUntranslatedText(error, hwio::ErrorText::Message,
-                                          "No STICKER key file is configured for MCP.");
-                fail(error);
-                return;
-            }
-            auto keys = hwio::sticker::KeyStore::load(*path);
-            if (!keys) {
-                fail(std::move(keys).error());
-                return;
-            }
-            m_keys = std::make_unique<hwio::sticker::KeyStore>(std::move(*keys));
-        }
         auto api = pcscApi(m_tools);
         if (!api) {
             fail(std::move(api).error());
@@ -232,18 +214,49 @@ private:
         }
         m_basic = *basic;
         setDeviceId(std::format("nfc:{}/{}", m_reader, m_basic.serialNumber));
-        std::optional<hwio::sticker::DeviceKeys> device;
-        if (m_keys) {
-            device = m_keys->find(m_basic.serialNumber);
+        const std::shared_ptr<StickerKeyAccess>& stickers = m_tools.options().stickers;
+        if (stickers && stickers->recordRead) {
+            stickers->recordRead(m_basic); // ADR-0466: a local side effect, never in the reply
         }
-        if (m_needsKey && (!device || !device->secretKey)) {
-            Error error = hwio::makeError(hwio::ErrorCode::StickerUnknownDevice,
-                                          std::format("serial {}", m_basic.serialNumber));
-            error.message =
-                std::format("No key for STICKER {} in the key file.", m_basic.serialNumber);
-            fail(error);
+        if (!m_needsKey) {
+            start(std::nullopt);
             return;
         }
+        if (!stickers || !stickers->findKeys) {
+            fail(noKeyError("no database of saved STICKERs"));
+            return;
+        }
+        m_lookup = stickers->findKeys(m_basic.serialNumber); // poll() continues
+    }
+
+    // The key lookup finished: checks the key and starts the operation.
+    void onKeys() {
+        hwio::Result<std::optional<hwio::sticker::DeviceKeys>> found =
+            std::unexpected(hwio::makeError(hwio::ErrorCode::Cancelled, "lookup dropped"));
+        try {
+            found = m_lookup.get();
+        } catch (const std::future_error&) { // the database closed
+        }
+        if (!found) {
+            fail(found.error()); // stickerdb.*: the database's error, not "unknown device"
+            return;
+        }
+        if (!*found || !(*found)->secretKey) {
+            fail(noKeyError(std::format("serial {}", m_basic.serialNumber)));
+            return;
+        }
+        start(std::move(*found));
+    }
+
+    [[nodiscard]] Error noKeyError(std::string detail) const {
+        Error error = hwio::makeError(hwio::ErrorCode::StickerUnknownDevice, std::move(detail));
+        error.message = std::format("No key of STICKER {} is saved in HARDWARIO Monitor.",
+                                    m_basic.serialNumber);
+        return error;
+    }
+
+    // Runs the operation with the keys (if any) handed to the client on the worker.
+    void start(std::optional<hwio::sticker::DeviceKeys> device) {
         auto shared = std::make_shared<std::optional<hwio::sticker::DeviceKeys>>(std::move(device));
         const proto::BasicInfo basicInfo = m_basic;
         Operation op = m_operation;
@@ -271,6 +284,12 @@ private:
             }
             return;
         }
+        if (m_lookup.valid()) {
+            if (m_lookup.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready) {
+                onKeys();
+            }
+            return;
+        }
         if (!m_running.valid() ||
             m_running.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready) {
             return;
@@ -292,9 +311,9 @@ private:
     Operation m_operation;
     std::string m_reader;
     std::optional<std::uint32_t> m_serial;
-    std::unique_ptr<hwio::sticker::IKeyProvider> m_keys; // plan 0068 A1; null: no key needed
     std::unique_ptr<hwio::device::StickerSession> m_session;
     std::future<hwio::Result<proto::BasicInfo>> m_opening;
+    std::future<hwio::Result<std::optional<hwio::sticker::DeviceKeys>>> m_lookup;
     std::future<hwio::Result<QJsonObject>> m_running;
     proto::BasicInfo m_basic;
     QTimer m_timer;

@@ -1,7 +1,9 @@
 #include "nfc_support.h"
 
 #include "cli_app.h"
+#include "cli_log.h"
 #include "hwio/core/error.h"
+#include "hwio/core/json.h"
 #include "hwio/core/localized_text.h"
 #include "hwio/core/result.h"
 #include "hwio/device/nfc_backend.h"
@@ -10,11 +12,12 @@
 #include "hwio/hw/pcsc/pcsc_api.h"
 #include "hwio/hw/pcsc/reader_monitor.h"
 #include "hwio/hw/pcsc/types.h"
-#include "hwio/sticker/key_store.h"
 #include "hwio/sticker/mailbox_session.h"
 #include "hwio/sticker/proto/messages.h"
 #include "hwio/sticker/sticker_client.h"
+#include "hwio/stickerdb/sticker_database_host.h"
 #include "output.h"
+#include "sticker_store.h"
 
 #include <QString>
 #include <QtEnvironmentVariables>
@@ -57,11 +60,6 @@ void addNfcOptions(CLI::App& command, NfcOptions& options) {
         .add_option("--reader", options.reader,
                     "NFC reader (part of its name; default: the only reader with a tag)")
         ->option_text("NAME");
-    command
-        .add_option("--keys", options.keys,
-                    "Key file (CSV: serial,name,secret_key,vendor_key,tags; default "
-                    "$HWIO_STICKER_KEYS)")
-        ->option_text("FILE");
     command
         .add_option("--serial", options.serial,
                     "Expected STICKER serial number (refuse another device)")
@@ -127,23 +125,6 @@ Result<std::string> chooseReader(const std::vector<hw::pcsc::ReaderInfo>& reader
     }
     return std::unexpected(usage("More than one NFC reader can be used. Choose one with --reader "
                                  "(see `hwio nfc readers`)."));
-}
-
-Result<LoadedKeys> loadKeys(const NfcOptions& options) {
-    std::filesystem::path path;
-    if (!options.keys.empty()) {
-        path = std::filesystem::path(options.keys);
-    } else if (const QString env = qEnvironmentVariable("HWIO_STICKER_KEYS"); !env.isEmpty()) {
-        path = std::filesystem::path(env.toStdU16String());
-    } else {
-        return LoadedKeys{};
-    }
-    auto store = sticker::KeyStore::load(path);
-    if (!store) {
-        return std::unexpected(std::move(store).error());
-    }
-    return LoadedKeys{.provider = std::make_unique<sticker::KeyStore>(std::move(*store)),
-                      .source = path.string()};
 }
 
 std::string firmwareText(const sticker::proto::BasicInfo& basic) {
@@ -217,22 +198,50 @@ Status bootstrapSticker(const Context& context, StickerContext& sticker) {
     return {};
 }
 
-// sticker.unknown_device when the key file has no key the command needs.
+// sticker.unknown_device when the database has no key the command needs.
 Status checkKeyNeed(const StickerContext& sticker, KeyNeed need) {
     const bool haveOwner = sticker.device && sticker.device->secretKey;
     const bool haveVendor = sticker.device && sticker.device->vendorKey;
     if ((need == KeyNeed::Owner && !haveOwner) || (need == KeyNeed::Vendor && !haveVendor)) {
-        // Owner and Vendor need a key file (checked before the STICKER is opened).
-        const std::string& keyFile = sticker.keysSource;
-        Error error =
-            makeError(ErrorCode::StickerUnknownDevice,
-                      std::format("serial {} in {}", sticker.basic.serialNumber, keyFile));
+        Error error = makeError(ErrorCode::StickerUnknownDevice,
+                                std::format("serial {}", sticker.basic.serialNumber));
         setUntranslatedText(error, ErrorText::Message,
-                            std::format("No {} for STICKER {} in the key file.",
+                            std::format("No {} of STICKER {} is saved in Monitor's database of "
+                                        "saved STICKERs.",
                                         need == KeyNeed::Vendor ? "vendor token" : "secret key",
                                         sticker.basic.serialNumber));
+        setUntranslatedText(error, ErrorText::Suggestion,
+                            "Import the key file of the STICKER once with `hwio sticker db "
+                            "import FILE`.");
         return std::unexpected(std::move(error));
     }
+    return {};
+}
+
+// ADR-0466: the read is recorded (not waited for; StickerStore waits before the process ends),
+// then the keys are looked up when the command may use them.
+Status findStickerKeys(const Context& context, StickerContext& sticker, KeyNeed need) {
+    if (context.stickers == nullptr) {
+        return {};
+    }
+    stickerdb::StickerDatabaseHost& host = context.stickers->host();
+    context.stickers->keep(
+        host.recordRead(sticker.basic.serialNumber, sticker.basic, std::nullopt));
+    if (need == KeyNeed::None) {
+        return {};
+    }
+    sticker.keys = std::make_unique<stickerdb::HostKeyProvider>(host);
+    auto found = sticker.keys->lookup(sticker.basic.serialNumber);
+    if (!found) {
+        if (need == KeyNeed::Owner || need == KeyNeed::Vendor) {
+            return std::unexpected(std::move(found).error());
+        }
+        qCWarning(lcCli).noquote()
+            << "Saved STICKERs: no keys:" << toQString(idOf(found.error().code))
+            << toQString(found.error().detail);
+        return {};
+    }
+    sticker.device = std::move(*found);
     return {};
 }
 
@@ -256,8 +265,8 @@ Result<CommandResult> applyKeys(const sticker::DeviceKeys& device, sticker::Stic
     }
     CommandResult result;
     if (*selected == sticker::OwnerKeyChoice::Previous) {
-        result.humanText = "The STICKER still uses the previous secret key of the key file "
-                           "(the last key change was not confirmed).\n";
+        result.humanText = "The STICKER still uses its previous secret key (the last key change "
+                           "was not confirmed).\n";
     }
     return result;
 }
@@ -268,17 +277,9 @@ Result<StickerContext> openSticker(const Context& context, const NfcOptions& opt
                                    KeyNeed need) {
     StickerContext sticker;
     sticker.stop = context.stop;
-    auto keys = loadKeys(options);
-    if (!keys) {
-        return std::unexpected(std::move(keys).error());
-    }
-    sticker.keys = std::move(keys->provider);
-    sticker.keysSource = std::move(keys->source);
-    if (!sticker.keys && (need == KeyNeed::Owner || need == KeyNeed::Vendor)) {
-        return std::unexpected(
-            usage("This command needs the key file of the STICKER. Give it with --keys FILE or "
-                  "$HWIO_STICKER_KEYS.",
-                  "no key file"));
+    if (context.stickers != nullptr) {
+        // Created before the STICKER is opened: the one-time notices come first.
+        (void)context.stickers->host();
     }
     if (auto connected = connectSticker(sticker, options); !connected) {
         return std::unexpected(std::move(connected).error());
@@ -286,8 +287,8 @@ Result<StickerContext> openSticker(const Context& context, const NfcOptions& opt
     if (auto opened = bootstrapSticker(context, sticker); !opened) {
         return std::unexpected(std::move(opened).error());
     }
-    if (sticker.keys) {
-        sticker.device = sticker.keys->find(sticker.basic.serialNumber);
+    if (auto found = findStickerKeys(context, sticker, need); !found) {
+        return std::unexpected(std::move(found).error());
     }
     if (auto checked = checkKeyNeed(sticker, need); !checked) {
         return std::unexpected(std::move(checked).error());

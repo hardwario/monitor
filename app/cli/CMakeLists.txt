@@ -16,6 +16,10 @@ add_library(hwio_cli_impl STATIC
     src/nfc_support.h
     src/sticker_commands.cpp
     src/sticker_commands.h
+    src/sticker_db_commands.cpp
+    src/sticker_db_commands.h
+    src/sticker_store.cpp
+    src/sticker_store.h
     src/sticker_app_commands.cpp
     src/sticker_app_commands.h
     src/cli_app.cpp
@@ -80,8 +84,8 @@ add_library(hwio_cli_impl STATIC
 hwio_apply_target_defaults(hwio_cli_impl)
 target_include_directories(hwio_cli_impl PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(hwio_cli_impl PUBLIC
-    hwio::core hwio::device hwio::sticker hwio::diag hwio::mcp hwio::mcp_tools hwio::remote hwio::update
-    Qt6::Core CLI11::CLI11)
+    hwio::core hwio::device hwio::sticker hwio::stickerdb hwio::diag hwio::mcp hwio::mcp_tools
+    hwio::remote hwio::update Qt6::Core CLI11::CLI11)
 # replxx (ADR-0033) only for the interactive console; the backend never links it.
 target_link_libraries(hwio_cli_impl PRIVATE replxx::replxx)
 if(WIN32)
@@ -103,7 +107,9 @@ if(WIN32)
     target_sources(hwio PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/hwio.rc")
 endif()
 hwio_apply_target_defaults(hwio)
-target_link_libraries(hwio PRIVATE hwio_cli_impl)
+# Plan 0068: the database of the process (OS keychain; test builds also the overrides). Only the
+# executable links it: hwio_cli_impl (and so hwio_cli_tests) never contains the keychain adapter.
+target_link_libraries(hwio PRIVATE hwio_cli_impl hwio::stickerdb_app)
 # A console application on every OS (no WIN32_EXECUTABLE, no MACOSX_BUNDLE).
 set_target_properties(hwio PROPERTIES WIN32_EXECUTABLE OFF MACOSX_BUNDLE OFF)
 # ADR-0086: macOS needs NSBluetoothAlwaysUsageDescription before CoreBluetooth may be used; the

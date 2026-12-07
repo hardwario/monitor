@@ -1,12 +1,18 @@
 // The read-only STICKER tools (plan 0041 step 12, ADR-0347) on the simulated PC/SC service with
-// the fake STICKER: only read tools are registered, LoRaWAN keys are redacted, the key file is the
-// configured one, no key material in any result.
+// the fake STICKER: only read tools are registered, LoRaWAN keys are redacted, the keys come from
+// the database of saved STICKERs (plan 0068, ADR-0466: lookup and recordRead only - a temporary
+// database with the fake keychain), no key material and no database content in any result.
 
+#include "fake/fake_keychain.h"
 #include "fake/fake_st25dv.h"
 #include "hwio/core/result.h"
+#include "hwio/crypto/crypto_library.h"
+#include "hwio/crypto/secret_key.h"
 #include "hwio/hw/pcsc/fake_pcsc_api.h"
 #include "hwio/hw/pcsc/pcsc_api.h"
 #include "hwio/mcp/tools/tools_context.h"
+#include "hwio/stickerdb/sticker_database.h"
+#include "hwio/stickerdb/sticker_database_host.h"
 #include "tools_test_support.h"
 
 #include <QFile>
@@ -19,12 +25,14 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <cstdint>
 #include <filesystem>
 #include <memory>
 #include <optional>
 #include <qcontainerfwd.h>
 #include <qhashfunctions.h>
 #include <string>
+#include <utility>
 
 namespace hwio::mcp::tools {
 namespace {
@@ -41,31 +49,75 @@ protected:
         m_api = std::make_shared<hwio::hw::pcsc::FakePcscApi>();
         m_api->addReader(reader);
         m_api->setTag(reader, std::make_shared<hwio::sticker::fake::FakeSt25dv>());
-        m_keys = std::filesystem::path(m_dir.path().toStdString()) / "keys.csv";
-        QFile file(QString::fromStdString(m_keys.string()));
-        ASSERT_TRUE(file.open(QIODevice::WriteOnly));
-        file.write("serial,name,secret_key,vendor_key\n2162190413,Front door,"
-                   "000102030405060708090a0b0c0d0e0f,101112131415161718191a1b1c1d1e1f\n");
+        if (!hwio::crypto::CryptoLibrary::instance()) {
+            GTEST_SKIP() << "libcrypto 3 is not installed";
+        }
+        hwio::stickerdb::StickerDatabaseHost::Options host;
+        host.open = [directory = std::filesystem::path(m_dir.path().toStdString()) / "stickers"] {
+            hwio::stickerdb::StickerDatabase::Options db;
+            db.directory = directory;
+            db.keychain = std::make_unique<hwio::stickerdb::FakeKeychain>(
+                std::make_shared<hwio::stickerdb::FakeKeychainStore>());
+            return hwio::stickerdb::StickerDatabase::open(std::move(db));
+        };
+        m_host = std::make_unique<hwio::stickerdb::StickerDatabaseHost>(std::move(host));
     }
 
-    ToolsOptions options(bool withKeys = true) {
+    // The fake STICKER's keys, name and a tag saved in the database.
+    void saveKeys() {
+        auto saved = hwio::stickerdb::takeResult(
+            m_host->run<void>([](hwio::stickerdb::StickerDatabase& db) -> hwio::Status {
+                hwio::stickerdb::NewSticker sticker;
+                sticker.serial = 2162190413;
+                sticker.name = "Front door";
+                sticker.tags = {"warehouse-7"};
+                if (auto added = db.add(sticker).get(); !added) {
+                    return added;
+                }
+                return db
+                    .setKeys(2162190413,
+                             *hwio::crypto::SecretKey::fromHex("000102030405060708090a0b0c0d0e0f"),
+                             *hwio::crypto::SecretKey::fromHex("101112131415161718191a1b1c1d1e1f"))
+                    .get();
+            }));
+        ASSERT_TRUE(saved) << saved.error().detail;
+    }
+
+    ToolsOptions options(bool withDatabase = true) {
         ToolsOptions o;
         o.pcscApi = [this]() -> hwio::Result<std::shared_ptr<hwio::hw::pcsc::IPcscApi>> {
             return m_api;
         };
-        if (withKeys) {
-            o.stickerKeys = [this]() -> std::optional<std::filesystem::path> { return m_keys; };
+        if (withDatabase) {
+            hwio::stickerdb::StickerDatabaseHost* host = m_host.get();
+            o.stickers = std::make_shared<StickerKeyAccess>(StickerKeyAccess{
+                .findKeys = [host](std::uint32_t serial) { return host->findKeys(serial); },
+                .recordRead =
+                    [this, host](const hwio::sticker::proto::BasicInfo& basic) {
+                        ++m_recorded;
+                        (void)host->recordRead(basic.serialNumber, basic, std::nullopt);
+                    }});
         }
         return o;
     }
 
+    // The saved row of the fake STICKER (nullopt when it is not saved).
+    std::optional<hwio::stickerdb::StickerSummary> savedRow() {
+        auto row =
+            hwio::stickerdb::takeResult(m_host->run<std::optional<hwio::stickerdb::StickerSummary>>(
+                [](hwio::stickerdb::StickerDatabase& db) { return db.find(2162190413).get(); }));
+        return row ? *row : std::nullopt;
+    }
+
+    [[nodiscard]] int recorded() const { return m_recorded; }
     NiceMock<MockDeviceProvider>& provider() { return m_provider; }
 
 private:
     QTemporaryDir m_dir;
-    std::filesystem::path m_keys;
     std::shared_ptr<hwio::hw::pcsc::FakePcscApi> m_api;
     NiceMock<MockDeviceProvider> m_provider;
+    std::unique_ptr<hwio::stickerdb::StickerDatabaseHost> m_host;
+    int m_recorded = 0;
 };
 
 TEST_F(StickerToolsTest, OnlyReadOnlyStickerToolsAreRegistered) {
@@ -107,6 +159,7 @@ TEST_F(StickerToolsTest, ListReadersAndBasicInfo) {
 }
 
 TEST_F(StickerToolsTest, ConfigRedactsTheLorawanKeys) {
+    saveKeys();
     Harness harness(provider(), {}, nullptr, options());
     auto config = harness.call(QStringLiteral("sticker_config"));
     ASSERT_FALSE(config.isError()) << config.errorCode() << config.errorDetail();
@@ -126,6 +179,7 @@ TEST_F(StickerToolsTest, ConfigRedactsTheLorawanKeys) {
 }
 
 TEST_F(StickerToolsTest, InfoRadioAndHistory) {
+    saveKeys();
     Harness harness(provider(), {}, nullptr, options());
     auto info = harness.call(QStringLiteral("sticker_info"));
     ASSERT_FALSE(info.isError()) << info.errorCode();
@@ -144,11 +198,54 @@ TEST_F(StickerToolsTest, InfoRadioAndHistory) {
     EXPECT_TRUE(history.structured().value(QStringLiteral("has_more")).toBool());
 }
 
-TEST_F(StickerToolsTest, EncryptedToolsNeedTheConfiguredKeyFile) {
-    Harness harness(provider(), {}, nullptr, options(false));
+TEST_F(StickerToolsTest, EncryptedToolsNeedASavedKey) {
+    {
+        Harness harness(provider(), {}, nullptr, options(false));
+        auto info = harness.call(QStringLiteral("sticker_info"));
+        ASSERT_TRUE(info.isError());
+        EXPECT_EQ(info.errorCode(), "sticker.unknown_device");
+    }
+    // The database knows the STICKER only from a read, without a key (D23).
+    Harness harness(provider(), {}, nullptr, options());
     auto info = harness.call(QStringLiteral("sticker_info"));
     ASSERT_TRUE(info.isError());
     EXPECT_EQ(info.errorCode(), "sticker.unknown_device");
+    EXPECT_EQ(recorded(), 1);
+    const auto row = savedRow();
+    ASSERT_TRUE(row);
+    EXPECT_EQ(row->firmware, "2.0.0");
+}
+
+// Plan 0068 (ADR-0466, amends ADR-0347): the tools look keys up and record the read; no tool or
+// resource lists, reads or changes the database, and no reply carries its content or a key.
+TEST_F(StickerToolsTest, NoToolResourceOrReplyExposesTheDatabase) {
+    saveKeys();
+    Harness harness(provider(), {}, nullptr, options());
+    const QJsonObject tools = harness.rpc(QStringLiteral("tools/list"));
+    const QJsonObject resources = harness.rpc(QStringLiteral("resources/list"));
+    const QJsonObject templates = harness.rpc(QStringLiteral("resources/templates/list"));
+    const QJsonObject prompts = harness.rpc(QStringLiteral("prompts/list"));
+    for (const QJsonObject& listing : {tools, resources, templates, prompts}) {
+        const QByteArray text = QJsonDocument(listing).toJson().toLower();
+        for (const char* word : {"saved sticker", "sticker_db", "stickerdb", "database", "import",
+                                 "export", "secret_key", "vendor_key"}) {
+            EXPECT_FALSE(text.contains(word)) << word;
+        }
+    }
+    QByteArray replies;
+    for (const char* tool : {"nfc_list_readers", "sticker_basic_info", "sticker_info",
+                             "sticker_config", "sticker_radio_state", "sticker_history"}) {
+        auto result = harness.call(QString::fromLatin1(tool));
+        ASSERT_FALSE(result.isError()) << tool << " " << result.errorCode();
+        replies += QJsonDocument(result.result()).toJson();
+    }
+    EXPECT_EQ(recorded(), 5); // every tool but the reader list opened the STICKER
+    for (const char* secret :
+         {"000102030405060708090a0b0c0d0e0f", "101112131415161718191a1b1c1d1e1f",
+          "AAECAwQFBgcICQoLDA0ODw", "Front door", "warehouse-7", "keyState", "key_state",
+          "lastSeen", "last_seen", "firstSeen", "databaseId", "lastResult"}) {
+        EXPECT_FALSE(replies.contains(secret)) << secret;
+    }
 }
 
 } // namespace

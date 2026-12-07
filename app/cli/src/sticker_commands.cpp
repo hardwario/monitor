@@ -23,9 +23,12 @@
 #include "hwio/sticker/key_provider.h"
 #include "hwio/sticker/proto/messages.h"
 #include "hwio/sticker/sticker_client.h"
+#include "hwio/stickerdb/sticker_database_host.h"
 #include "nfc_support.h"
 #include "output.h"
 #include "sticker_app_commands.h"
+#include "sticker_db_commands.h"
+#include "sticker_store.h"
 
 #include <QIODevice>
 #include <QJsonArray>
@@ -1025,17 +1028,16 @@ Result<CommandResult> namedCommand(const Context& context, const CommandOptions&
     });
 }
 
-// set-key / vendor-reset (ADR-0344): new random key -> key file (staged, previous kept) -> command
-// -> confirmed with the new key -> key file committed. If the file cannot be written, the command
-// is not sent.
+// set-key / vendor-reset (ADR-0344, kept by ADR-0463): new random key -> database of saved
+// STICKERs (staged, previous kept) -> command -> confirmed with the new key -> committed. If the
+// database cannot be written, the command is not sent.
 Result<CommandResult> changeKey(const Context& context, const KeyOptions& options, bool vendor) {
     if (Status confirmed = confirmDestructive(
             context, options.yes,
-            vendor
-                ? "vendor-reset wipes everything but the serial number and the vendor token, "
-                  "installs a new secret key and restarts the STICKER. Continue? [y/N] "
-                : "The STICKER gets a new secret key (saved to the key file first) and restarts. "
-                  "Continue? [y/N] ");
+            vendor ? "vendor-reset wipes everything but the serial number and the vendor token, "
+                     "installs a new secret key and restarts the STICKER. Continue? [y/N] "
+                   : "The STICKER gets a new secret key (saved in Monitor's database first) and "
+                     "restarts. Continue? [y/N] ");
         !confirmed) {
         return std::unexpected(std::move(confirmed).error());
     }
@@ -1045,12 +1047,13 @@ Result<CommandResult> changeKey(const Context& context, const KeyOptions& option
     }
     const std::uint32_t serial = sticker->basic.serialNumber;
     const crypto::SecretKey next = crypto::SecretKey::random();
-    if (!sticker->keys) { // not reached: KeyNeed::Owner / Vendor need the key file
-        return std::unexpected(makeError(ErrorCode::StickerUnknownDevice, "no key file"));
+    if (!sticker->keys) { // the process has no database of saved STICKERs
+        return std::unexpected(
+            makeError(ErrorCode::StickerDbUnavailable, "no database of saved STICKERs"));
     }
     sticker::IKeyProvider& keys = *sticker->keys;
     if (Status staged = keys.stageNewSecret(serial, next); !staged) {
-        return std::unexpected(std::move(staged).error()); // sticker.keys_write_failed: not sent
+        return std::unexpected(std::move(staged).error()); // nothing was sent
     }
     return runOnSticker(
         *sticker, vendor ? "vendor-reset" : "set-key",
@@ -1070,9 +1073,8 @@ Result<CommandResult> changeKey(const Context& context, const KeyOptions& option
                 return CommandResult{
                     .data = data,
                     .humanText =
-                        "The command was accepted, but the STICKER did not answer again yet. The "
-                        "key file keeps both keys (previous_secret_key); run `hwio sticker info` "
-                        "to confirm.\n",
+                        "The command was accepted, but the STICKER did not answer again yet. "
+                        "Monitor keeps both keys; run `hwio sticker info` to confirm.\n",
                     .streamed = false};
             }
             // Confirm with the new key (encrypted get_info), then drop the previous key.
@@ -1081,8 +1083,8 @@ Result<CommandResult> changeKey(const Context& context, const KeyOptions& option
                 data[QStringLiteral("confirmed")] = false;
                 return CommandResult{.data = data,
                                      .humanText =
-                                         "The STICKER is back but did not confirm the new key; the "
-                                         "key file keeps both keys.\n",
+                                         "The STICKER is back but did not confirm the new key; "
+                                         "Monitor keeps both keys.\n",
                                      .failure = std::move(confirmed).error()};
             }
             if (Status committed = keys.commitNewSecret(serial); !committed) {
@@ -1091,7 +1093,8 @@ Result<CommandResult> changeKey(const Context& context, const KeyOptions& option
             data[QStringLiteral("confirmed")] = true;
             return CommandResult{
                 .data = data,
-                .humanText = "The STICKER uses the new secret key; the key file is updated.\n",
+                .humanText = "The STICKER uses the new secret key; it is saved in Monitor's "
+                             "database.\n",
                 .streamed = false};
         });
 }
@@ -1464,6 +1467,10 @@ void readBatchConfig(const Context& context, StickerContext& sticker,
     QJsonObject event;
     event[QStringLiteral("serial")] = static_cast<qint64>(serial);
     if (read) {
+        if (context.stickers != nullptr) { // ADR-0466: the read with its configuration
+            context.stickers->keep(
+                context.stickers->host().recordRead(serial, sticker.basic, config));
+        }
         devices.push_back(deviceConfig(sticker.basic, sticker.device, std::move(config)));
         seen.push_back(serial);
         event[QStringLiteral("ok")] = true;
@@ -1718,22 +1725,34 @@ std::optional<Error> worstFailure(const std::vector<device::StickerBatchResult>&
 Result<CommandResult> batchSummary(const std::vector<device::StickerBatchResult>& rows,
                                    const std::string& report);
 
-// The engine of `batch change`: the selection, the key file and the confirmation.
-Result<device::StickerBatchChange>
-batchEngine(const Context& context, const BatchChangeOptions& options, LoadedKeys& keys) {
+// ADR-0466: every result of `batch change` is recorded in the database (not waited for).
+class CliBatchRecorder final : public device::IStickerBatchRecorder {
+public:
+    explicit CliBatchRecorder(StickerStore& store) : m_store(&store) {}
+    void recordBatchResult(const device::StickerBatchResult& result,
+                           const device::StickerBatchSelection& selection) override {
+        if (auto record = device::batchResultRecord(result, selection)) {
+            m_store->keep(m_store->host().recordResult(record->serial, std::move(record->resultId),
+                                                       std::move(record->written)));
+        }
+    }
+
+private:
+    StickerStore* m_store;
+};
+
+// The keys and the recorder of a `batch change` run (the database of saved STICKERs).
+struct BatchKeys {
+    std::unique_ptr<stickerdb::HostKeyProvider> provider; // null: no database in this process
+    std::unique_ptr<CliBatchRecorder> recorder;
+};
+
+// The engine of `batch change`: the selection, the database and the confirmation.
+Result<device::StickerBatchChange> batchEngine(const Context& context,
+                                               const BatchChangeOptions& options, BatchKeys& keys) {
     auto selection = batchSelection(context, options);
     if (!selection) {
         return std::unexpected(std::move(selection).error());
-    }
-    auto loaded = loadKeys(options.nfc);
-    if (!loaded) {
-        return std::unexpected(std::move(loaded).error());
-    }
-    if (!loaded->provider) {
-        return std::unexpected(
-            usage("This command needs the key file of the STICKERs. Give it with --keys FILE or "
-                  "$HWIO_STICKER_KEYS.",
-                  "no key file"));
     }
     if (Status confirmed = confirmDestructive(
             context, options.yes,
@@ -1743,15 +1762,18 @@ batchEngine(const Context& context, const BatchChangeOptions& options, LoadedKey
         !confirmed) {
         return std::unexpected(std::move(confirmed).error());
     }
-    keys = std::move(*loaded);
+    if (context.stickers != nullptr) {
+        keys.provider = std::make_unique<stickerdb::HostKeyProvider>(context.stickers->host());
+        keys.recorder = std::make_unique<CliBatchRecorder>(*context.stickers);
+    }
     return device::StickerBatchChange::create(
         device::StickerBatchChange::Options{.selection = std::move(*selection),
                                             .keys = keys.provider.get(),
-                                            .recorder = nullptr}); // plan 0068 phase C
+                                            .recorder = keys.recorder.get()});
 }
 
 Result<CommandResult> batchChange(const Context& context, const BatchChangeOptions& options) {
-    LoadedKeys keys;
+    BatchKeys keys;
     auto engine = batchEngine(context, options, keys);
     if (!engine) {
         return std::unexpected(std::move(engine).error());
@@ -1783,7 +1805,19 @@ Result<CommandResult> batchChange(const Context& context, const BatchChangeOptio
             return std::unexpected(std::move(session).error());
         }
         std::optional<device::StickerBatchResult> row;
-        if (basic) {
+        if (basic && context.stickers != nullptr) { // ADR-0466
+            context.stickers->keep(
+                context.stickers->host().recordRead(basic->serialNumber, *basic, std::nullopt));
+        }
+        if (basic && keys.provider) {
+            // A database error (keys locked, busy) is the row's error, not "no key".
+            if (auto looked = keys.provider->lookup(basic->serialNumber); !looked) {
+                row = device::StickerBatchChange::failed(std::move(looked).error(),
+                                                         basic->serialNumber, {},
+                                                         device::stickerFirmwareText(*basic));
+            }
+        }
+        if (basic && !row) {
             row = changeOnSticker(context, *engine, **session, *basic);
         } else if (device::classifyBatchOpenError(basic.error().code) ==
                    device::BatchOpenError::Device) {
@@ -1974,7 +2008,7 @@ void registerStickerCommands(CLI::App& app, CommandSlot& slot, const GlobalOptio
 
     auto keyOptions = std::make_shared<KeyOptions>();
     CLI::App* setKey = sticker->add_subcommand(
-        "set-key", "Give the STICKER a new random secret key (key file updated)");
+        "set-key", "Give the STICKER a new random secret key (saved in Monitor's database)");
     addNfcOptions(*setKey, keyOptions->nfc);
     setKey->add_flag("-y,--yes", keyOptions->yes, "Do not ask");
     setKey->callback([&slot, keyOptions] {
@@ -1983,7 +2017,8 @@ void registerStickerCommands(CLI::App& app, CommandSlot& slot, const GlobalOptio
     auto vendorOptions = std::make_shared<KeyOptions>();
     CLI::App* vendorReset = sticker->add_subcommand(
         "vendor-reset",
-        "Vendor reset with the vendor token and a new random secret key (key file updated)");
+        "Vendor reset with the vendor token and a new random secret key (saved in Monitor's "
+        "database)");
     addNfcOptions(*vendorReset, vendorOptions->nfc);
     vendorReset->add_flag("-y,--yes", vendorOptions->yes, "Do not ask");
     vendorReset->callback([&slot, vendorOptions] {
@@ -2100,6 +2135,9 @@ void registerStickerCommands(CLI::App& app, CommandSlot& slot, const GlobalOptio
         ->option_text("FILE");
     changeBatch->add_flag("-y,--yes", changeOptions->yes, "Do not ask before starting");
     onCommand(changeBatch, slot, changeOptions, batchChange);
+
+    // Plan 0068: the database of saved STICKERs (phase C: import).
+    registerStickerDbCommands(*sticker, slot);
 
     // Plan 0058 (ADR-0409): the J-Link target `app` (no NFC reader is used by these).
     registerStickerAppCommands(*sticker, slot, globals);

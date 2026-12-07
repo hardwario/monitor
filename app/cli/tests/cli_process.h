@@ -38,6 +38,12 @@ protected:
         env.insert(QStringLiteral("APPDATA"), root + QStringLiteral("/appdata"));
         env.insert(QStringLiteral("LOCALAPPDATA"), root + QStringLiteral("/localappdata"));
         env.remove(QStringLiteral("NO_COLOR"));
+        // Plan 0068 (D18, ADR-0468): every child uses a private database of saved STICKERs with
+        // the fake keychain - never the user's database or the OS keychain (the child does not
+        // run in QStandardPaths' test mode, so this variable is what keeps it away).
+        env.insert(QStringLiteral("HWIO_STICKER_TEST_DB"), root + QStringLiteral("/stickerdb"));
+        env.remove(QStringLiteral("HWIO_STICKER_TEST_KEYS"));
+        env.remove(QStringLiteral("HWIO_STICKER_KEYS"));
         // Plan 0047: the J-Link USB scan (no probe listed) reads this private sysfs tree, never the
         // machine's /sys (test builds only; empty: no SEGGER device unless a test adds one).
         QDir().mkpath(root + QStringLiteral("/sys/bus/usb/devices"));

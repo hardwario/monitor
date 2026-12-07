@@ -25,11 +25,16 @@
 
 namespace hwio::cli {
 
+class StickerStore;
+
 struct Context {
     OutputMode mode = OutputMode::Human;
     std::stop_token stop;
     Output* output = nullptr;      // non-owning, for streaming commands; outlives the run
     std::filesystem::path logFile; // empty when logging to stderr only
+    // Plan 0068: the database of saved STICKERs of this process (non-owning, main()); null: none
+    // (unit tests of the commands).
+    StickerStore* stickers = nullptr;
 };
 
 struct CommandResult {
