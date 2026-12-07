@@ -97,6 +97,7 @@ add_executable(hwio_gui_tests
     viewmodels/page_registry_test.cpp
     viewmodels/probe_firmware_view_model_test.cpp
     viewmodels/probe_picker_test.cpp
+    viewmodels/saved_stickers_test.cpp
     viewmodels/settings_store_test.cpp
     viewmodels/settings_view_model_test.cpp
     viewmodels/shortcut_registry_test.cpp

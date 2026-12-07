@@ -1626,9 +1626,9 @@ constexpr std::array defaultTexts{
                                       "sticker.unknown_device message"),
         .cause = QT_TRANSLATE_NOOP3("hwio::core", "Its serial number is not in the key file.",
                                     "sticker.unknown_device cause"),
-        .suggestion =
-            QT_TRANSLATE_NOOP3("hwio::core", "Choose the key file that contains this device.",
-                               "sticker.unknown_device suggestion"),
+        .suggestion = QT_TRANSLATE_NOOP3(
+            "hwio::core", "Add the key of this STICKER in Saved STICKERs, or import it.",
+            "sticker.unknown_device suggestion"),
     },
     DefaultTexts{
         .code = ErrorCode::StickerRejected,

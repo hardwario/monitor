@@ -15,14 +15,17 @@
 #include "settings_store.h"
 #include "viewmodels/error_info.h"
 
+#include <QDateTime>
 #include <QDir>
 #include <QLoggingCategory>
 #include <QObject>
 #include <QPointer>
 #include <QString>
 #include <QStringLiteral>
+#include <QVariant>
 #include <QtTypes>
 
+#include <array>
 #include <chrono>
 #include <cstdint>
 #include <expected>
@@ -139,6 +142,316 @@ QString StickerDatabaseService::protectionText() const {
         break;
     }
     return {};
+}
+
+bool StickerDatabaseService::canProtectWithKeychain() const {
+    return m_info && m_info->keySource == stickerdb::KeySource::File && !m_protecting;
+}
+
+QString StickerDatabaseService::lastExportText() const {
+    if (!m_info || m_info->stickers == 0) {
+        return {};
+    }
+    if (!m_info->lastExportWithKeys) {
+        return tr("No export with keys yet. Export the saved STICKERs with their keys and keep "
+                  "the file safe: without it, a lost database means lost keys.");
+    }
+    const QString date =
+        QDateTime::fromSecsSinceEpoch(std::chrono::duration_cast<std::chrono::seconds>(
+                                          m_info->lastExportWithKeys->time_since_epoch())
+                                          .count())
+            .toLocalTime()
+            .toString(QStringLiteral("yyyy-MM-dd"));
+    if (m_info->keysChangedSinceExport == 0) {
+        return tr("Last export with keys: %1").arg(date);
+    }
+    return tr("Last export with keys: %1 — keys added or changed since: %2")
+        .arg(date)
+        .arg(static_cast<qulonglong>(m_info->keysChangedSinceExport));
+}
+
+bool StickerDatabaseService::exportReminder() const {
+    return m_info && m_info->withKey > 0 &&
+           (!m_info->lastExportWithKeys || m_info->keysChangedSinceExport > 0);
+}
+
+stickerdb::Retention StickerDatabaseService::retentionOf(int days) noexcept {
+    switch (days) {
+    case 0:
+        return stickerdb::Retention::Off;
+    case 30:
+        return stickerdb::Retention::Days30;
+    case 60:
+        return stickerdb::Retention::Days60;
+    default:
+        return stickerdb::Retention::Days90;
+    }
+}
+
+void StickerDatabaseService::registerKeys(SettingsStore& store) {
+    const std::array keys{
+        SettingKey{.path = QString::fromLatin1(retentionKey),
+                   .type = QMetaType::Int,
+                   .defaultValue = defaultRetentionDays,
+                   .validator = [](const QVariant& value) {
+                       const int days = value.toInt();
+                       return days == 0 || days == 30 || days == 60 || days == 90;
+                   }}};
+    store.registerKeys(keys);
+}
+
+void StickerDatabaseService::setSettings(SettingsStore* store) {
+    m_settings = store;
+    changed(); // signal
+}
+
+int StickerDatabaseService::retentionDays() const {
+    if (!m_settings || !m_settings->isRegistered(QString::fromLatin1(retentionKey))) {
+        return defaultRetentionDays;
+    }
+    return m_settings->value(QString::fromLatin1(retentionKey)).toInt();
+}
+
+void StickerDatabaseService::setRetentionDays(int days) {
+    if (days != 0 && days != 30 && days != 60 && days != 90) {
+        return;
+    }
+    if (m_settings) {
+        if (Status saved = m_settings->setValue(QString::fromLatin1(retentionKey), days); !saved) {
+            logFailure("saving the change-log retention", saved);
+            return;
+        }
+    }
+    // The database prunes every change log at once (ADR-0466).
+    const stickerdb::Retention retention = retentionOf(days);
+    track<void>(m_host->run<void>([retention](stickerdb::StickerDatabase& db) {
+        return stickerdb::takeResult(db.setRetention(retention));
+    }),
+                this, [this](const Status& status) {
+                    logFailure("setting the change-log retention", status);
+                    if (status) {
+                        databaseChanged(); // signal
+                    }
+                });
+    changed(); // signal
+}
+
+bool StickerDatabaseService::batchSound() const {
+    // sticker/batchSound is registered by StickerBatchViewModel::registerKeys.
+    constexpr const char* key = "sticker/batchSound";
+    return m_settings && m_settings->isRegistered(QString::fromLatin1(key)) &&
+           m_settings->value(QString::fromLatin1(key)).toBool();
+}
+
+void StickerDatabaseService::setBatchSound(bool on) {
+    constexpr const char* key = "sticker/batchSound";
+    if (m_settings && on != batchSound()) {
+        logFailure("saving the batch sound", m_settings->setValue(QString::fromLatin1(key), on));
+        changed(); // signal
+    }
+}
+
+void StickerDatabaseService::protectWithKeychain() {
+    if (!canProtectWithKeychain()) {
+        return;
+    }
+    m_protecting = true;
+    changed(); // signal
+    track<void>(m_host->run<void>([](stickerdb::StickerDatabase& db) {
+        return stickerdb::takeResult(db.protectWithKeychain());
+    }),
+                this, [this](const Status& status) {
+                    m_protecting = false;
+                    if (status) {
+                        toastRequested(tr("The saved keys are now protected by the system "
+                                          "keychain.")); // signal
+                        afterChange(false);
+                    } else {
+                        logFailure("protecting with the keychain", status);
+                        toastRequested(ErrorInfo(status.error()).message()); // signal
+                        refresh();
+                    }
+                });
+}
+
+void StickerDatabaseService::afterChange(bool keys) {
+    refresh();
+    databaseChanged(); // signal
+    if (keys) {
+        keysChanged(); // signal
+    }
+}
+
+void StickerDatabaseService::list(stickerdb::ListQuery query, QObject* context, ListDone done) {
+    track<std::vector<stickerdb::StickerSummary>>(
+        m_host->run<std::vector<stickerdb::StickerSummary>>(
+            [query = std::move(query)](stickerdb::StickerDatabase& db) {
+                return stickerdb::takeResult(db.list(query));
+            }),
+        context, std::move(done));
+}
+
+void StickerDatabaseService::addSticker(AddRequest request, QObject* context,
+                                        std::function<void(Result<AddOutcome>)> done) {
+    auto shared = std::make_shared<AddRequest>(std::move(request));
+    track<AddOutcome>(
+        m_host->run<AddOutcome>([shared](stickerdb::StickerDatabase& db) -> Result<AddOutcome> {
+            AddRequest& r = *shared;
+            Result<std::optional<stickerdb::StickerSummary>> found =
+                stickerdb::takeResult(db.find(r.serial));
+            if (!found) {
+                return std::unexpected(std::move(found).error());
+            }
+            const bool keys = r.secretKey.has_value() || r.vendorKey.has_value();
+            if (*found && keys &&
+                (*found)->keyState == stickerdb::KeyState::KeyChangeNotFinished) {
+                return std::unexpected(makeError(
+                    ErrorCode::UsageInvalidArgument,
+                    "the key change of this STICKER is not finished: its keys are not replaced"));
+            }
+            if (*found && r.secretKey && (*found)->keyState == stickerdb::KeyState::KeySaved &&
+                !r.replaceKey) {
+                return AddOutcome::KeyExists;
+            }
+            if (!*found) {
+                if (Status added = stickerdb::takeResult(db.add(stickerdb::NewSticker{
+                        .serial = r.serial, .name = r.name, .tags = r.tags}));
+                    !added) {
+                    return std::unexpected(std::move(added).error());
+                }
+            } else {
+                if (!r.name.empty()) {
+                    if (Status renamed = stickerdb::takeResult(db.rename(r.serial, r.name));
+                        !renamed) {
+                        return std::unexpected(std::move(renamed).error());
+                    }
+                }
+                if (!r.tags.empty()) {
+                    std::vector<std::string> tags = (*found)->tags;
+                    tags.insert(tags.end(), r.tags.begin(), r.tags.end());
+                    if (Status tagged =
+                            stickerdb::takeResult(db.setTags(r.serial, std::move(tags)));
+                        !tagged) {
+                        return std::unexpected(std::move(tagged).error());
+                    }
+                }
+            }
+            if (keys) {
+                if (Status set = stickerdb::takeResult(
+                        db.setKeys(r.serial, std::move(r.secretKey), std::move(r.vendorKey)));
+                    !set) {
+                    return std::unexpected(std::move(set).error());
+                }
+            }
+            return *found ? AddOutcome::Updated : AddOutcome::Added;
+        }),
+        context, [this, done = std::move(done)](Result<AddOutcome> outcome) {
+            if (outcome && *outcome != AddOutcome::KeyExists) {
+                afterChange(true);
+            }
+            if (done) {
+                done(std::move(outcome));
+            }
+        });
+}
+
+void StickerDatabaseService::rename(std::uint32_t serial, std::string name, QObject* context,
+                                    StatusDone done) {
+    track<void>(m_host->run<void>([serial, name = std::move(name)](stickerdb::StickerDatabase& db) {
+        return stickerdb::takeResult(db.rename(serial, name));
+    }),
+                context, [this, done = std::move(done)](const Status& status) {
+                    if (status) {
+                        afterChange(false);
+                    }
+                    if (done) {
+                        done(status);
+                    }
+                });
+}
+
+void StickerDatabaseService::setTags(std::uint32_t serial, std::vector<std::string> tags,
+                                     QObject* context, StatusDone done) {
+    track<void>(
+        m_host->run<void>([serial, tags = std::move(tags)](stickerdb::StickerDatabase& db) {
+            return stickerdb::takeResult(db.setTags(serial, tags));
+        }),
+        context, [this, done = std::move(done)](const Status& status) {
+            if (status) {
+                afterChange(false);
+            }
+            if (done) {
+                done(status);
+            }
+        });
+}
+
+void StickerDatabaseService::remove(std::vector<std::uint32_t> serials, QObject* context,
+                                    std::function<void(Result<std::size_t>)> done) {
+    track<std::size_t>(m_host->run<std::size_t>(
+                           [serials = std::move(serials)](stickerdb::StickerDatabase& db) {
+                               return stickerdb::takeResult(db.remove(serials));
+                           }),
+                       context, [this, done = std::move(done)](Result<std::size_t> removed) {
+                           if (removed) {
+                               afterChange(false);
+                           }
+                           if (done) {
+                               done(std::move(removed));
+                           }
+                       });
+}
+
+void StickerDatabaseService::changeLog(
+    std::uint32_t serial, QObject* context,
+    std::function<void(Result<std::vector<stickerdb::LogEntry>>)> done) {
+    track<std::vector<stickerdb::LogEntry>>(
+        m_host->run<std::vector<stickerdb::LogEntry>>([serial](stickerdb::StickerDatabase& db) {
+            return stickerdb::takeResult(db.changeLog(serial));
+        }),
+        context, std::move(done));
+}
+
+void StickerDatabaseService::planImport(std::filesystem::path file, QObject* context,
+                                        PlanDone done) {
+    track<std::shared_ptr<const stickerdb::ImportPlan>>(m_host->planImportFile(std::move(file)),
+                                                        context, std::move(done));
+}
+
+void StickerDatabaseService::applyImport(
+    std::shared_ptr<const stickerdb::ImportPlan> plan, stickerdb::KeyConflictChoice choice,
+    QObject* context, std::function<void(Result<stickerdb::ImportResult>)> done) {
+    track<stickerdb::ImportResult>(
+        m_host->run<stickerdb::ImportResult>(
+            [plan = std::move(plan), choice](stickerdb::StickerDatabase& db) {
+                return stickerdb::takeResult(db.applyImport(plan, choice));
+            }),
+        context, [this, done = std::move(done)](Result<stickerdb::ImportResult> result) {
+            if (result) {
+                afterChange(true);
+            }
+            if (done) {
+                done(std::move(result));
+            }
+        });
+}
+
+void StickerDatabaseService::exportCsv(
+    std::filesystem::path file, stickerdb::ExportOptions options, QObject* context,
+    std::function<void(Result<stickerdb::ExportResult>)> done) {
+    track<stickerdb::ExportResult>(
+        m_host->run<stickerdb::ExportResult>([file = std::move(file), options = std::move(options)](
+                                                 stickerdb::StickerDatabase& db) {
+            return stickerdb::takeResult(db.exportCsv(file, options));
+        }),
+        context, [this, done = std::move(done)](Result<stickerdb::ExportResult> result) {
+            if (result) {
+                refresh(); // the "last export with keys" line
+            }
+            if (done) {
+                done(std::move(result));
+            }
+        });
 }
 
 bool StickerDatabaseService::lessProtected() const {

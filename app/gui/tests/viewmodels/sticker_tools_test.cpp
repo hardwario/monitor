@@ -21,6 +21,7 @@
 #include "hwio/sticker/proto/messages.h"
 #include "pages/builtin_pages.h"
 #include "settings_store.h"
+#include "sound/result_sound.h"
 #include "viewmodels/app_view_model.h"
 #include "viewmodels/device_tab_list_model.h"
 #include "viewmodels/device_tab_view_model.h"
@@ -558,6 +559,56 @@ TEST_F(StickerToolsTest, BatchFormIsBlankAndSelectsOnlyWhatIsFilledIn) {
     EXPECT_EQ(form.alarmCount(), 1);
     EXPECT_EQ(form.batchSelection().alarmRules.fieldCount(), 1U);
     EXPECT_TRUE(batch.canStart());
+}
+
+// ADR-0469: the batch result sound - the player is asked for "done" (written / already set) or
+// "failed" (failed / not confirmed), only while the setting sticker/batchSound is on. A fake
+// player: the test checks "asked to play kind X" only.
+class FakeResultSound final : public hwio::gui::IResultSound {
+public:
+    explicit FakeResultSound(std::shared_ptr<std::vector<hwio::gui::ResultSoundKind>> played)
+        : m_played(std::move(played)) {}
+    void play(hwio::gui::ResultSoundKind kind) override { m_played->push_back(kind); }
+
+private:
+    std::shared_ptr<std::vector<hwio::gui::ResultSoundKind>> m_played;
+};
+
+TEST_F(StickerToolsTest, BatchResultSoundAsksThePlayerOnlyWhileTheSettingIsOn) {
+    using hwio::gui::ResultSoundKind;
+    auto played = std::make_shared<std::vector<ResultSoundKind>>();
+    ASSERT_TRUE(openSticker());
+    app().setResultSound(std::make_unique<FakeResultSound>(played));
+    EXPECT_EQ(hwio::gui::resultSoundKindOf(QStringLiteral("written")), ResultSoundKind::Done);
+    EXPECT_EQ(hwio::gui::resultSoundKindOf(QStringLiteral("unchanged")), ResultSoundKind::Done);
+    EXPECT_EQ(hwio::gui::resultSoundKindOf(QStringLiteral("failed")), ResultSoundKind::Failed);
+    EXPECT_EQ(hwio::gui::resultSoundKindOf(QStringLiteral("not_confirmed")),
+              ResultSoundKind::Failed);
+
+    StickerBatchViewModel& batch = *tools()->batch();
+    batch.setMode(QStringLiteral("change"));
+    auto [measurement, report] = batchRow(*batch.form(), "interval_report");
+    ASSERT_NE(measurement, nullptr);
+    measurement->setValue(report, QStringLiteral("600"));
+    // Off (the default): a result plays nothing.
+    batch.start();
+    ASSERT_TRUE(waitFor([&] { return batch.changedCount() == 1; }, readWait));
+    EXPECT_TRUE(played->empty());
+
+    // On: a written STICKER is "done", one without a key "failed".
+    ASSERT_TRUE(app().settingsStore()->setValue(QStringLiteral("sticker/batchSound"), true));
+    api().setTag(picc, nullptr);
+    ASSERT_TRUE(waitFor([&] { return !batch.waitingForRemoval(); }, readWait));
+    api().setTag(picc, makeSticker(backDoor));
+    ASSERT_TRUE(waitFor([&] { return batch.changedCount() == 2; }, readWait));
+    ASSERT_EQ(played->size(), 1U);
+    EXPECT_EQ(played->front(), ResultSoundKind::Done);
+    api().setTag(picc, nullptr);
+    ASSERT_TRUE(waitFor([&] { return !batch.waitingForRemoval(); }, readWait));
+    api().setTag(picc, makeSticker(2162190499)); // no key saved
+    ASSERT_TRUE(waitFor([&] { return played->size() == 2; }, readWait));
+    EXPECT_EQ(played->back(), ResultSoundKind::Failed);
+    batch.stop();
 }
 
 TEST_F(StickerToolsTest, BatchChangeWritesOnlyTheDifferencesAndAStickerPlacedAgainIsAlreadySet) {

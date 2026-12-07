@@ -49,7 +49,7 @@ class DeviceTabListModel : public QAbstractListModel {
 
 public:
     static constexpr std::size_t maxTabs = device::SessionRegistry::maxSessions;
-    static constexpr std::size_t maxGlobalRows = 4; // plan 0043: Settings, STICKER templates
+    static constexpr std::size_t maxGlobalRows = 4; // Settings, STICKER templates, Saved STICKERs
 
     // Unscoped: Qt model roles are ints.
     enum Roles : quint16 {          // NOLINT(cppcoreguidelines-use-enum-class)

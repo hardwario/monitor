@@ -27,12 +27,14 @@
 #include "hwio/core/version.h"
 #include "hwio/device/session_registry.h"
 #include "hwio/stickerdb/app_database.h"
+#include "hwio/stickerdb/types.h"
 #include "language_manager.h"
 #include "pages/builtin_pages.h"
 #include "platform.h"
 #include "quit_signals.h"
 #include "settings_store.h"
 #include "single_instance.h"
+#include "sound/result_sound.h"
 #include "startup_check.h"
 #include "viewmodels/app_view_model.h"
 #include "viewmodels/sticker_database_service.h"
@@ -64,6 +66,7 @@
 #include <filesystem>
 #include <format>
 #include <iostream>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -200,6 +203,16 @@ int run(int& argc, char** argv) {
             << hwio::toQString(opened.error().message) << hwio::toQString(opened.error().detail);
     }
 
+    // Plan 0068 phase D: the change-log retention of Settings → STICKER (the database prunes on
+    // append with the process's retention; a change in Settings applies it at once).
+    const int retentionDays =
+        settings ? settings->get(hwio::SettingKey<int>{
+                       .path = hwio::gui::StickerDatabaseService::retentionKey,
+                       .defaultValue = hwio::gui::StickerDatabaseService::defaultRetentionDays})
+                 : hwio::gui::StickerDatabaseService::defaultRetentionDays;
+    const hwio::stickerdb::Retention retention =
+        hwio::gui::StickerDatabaseService::retentionOf(retentionDays);
+
     // Ownership: stack objects. The application is AppViewModel's QObject parent only so that the
     // QML singleton factory finds it (QObject::findChild); it is destroyed before `app`, which
     // removes it from the parent's children. The language manager is destroyed first.
@@ -213,10 +226,17 @@ int run(int& argc, char** argv) {
             .crashDirectory = selfTest ? std::filesystem::path() : hwio::crash::defaultDirectory(),
             // Plan 0068: the database of saved STICKERs (none in the self-test).
             .stickerDatabase = selfTest ? hwio::gui::StickerDatabaseService::HostOptions()
-                                        : hwio::gui::StickerDatabaseService::HostOptions([] {
-                                              return hwio::stickerdb::appDatabaseOptions();
-                                          })},
+                                        : hwio::gui::StickerDatabaseService::HostOptions(
+                                              [retention] {
+                                                  return hwio::stickerdb::appDatabaseOptions(
+                                                      retention);
+                                              })},
         &app);
+    if (!selfTest) {
+        // Plan 0068 D4 (ADR-0469): the batch result sound (silent in the self-test and in a
+        // build without Qt Multimedia).
+        appViewModel.setResultSound(hwio::gui::createResultSound());
+    }
     hwio::gui::LanguageManager languageManager(appViewModel.settingsStore());
     appViewModel.setLanguageManager(&languageManager);
     QObject::connect(&instance, &hwio::gui::SingleInstance::activationRequested, &appViewModel,

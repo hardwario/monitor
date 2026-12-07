@@ -66,6 +66,19 @@ class StickerDatabaseService : public QObject {
     Q_PROPERTY(hwio::gui::ErrorInfo error READ error NOTIFY changed)
     // D22: the one-time notice of the key-file import ("" when there is none).
     Q_PROPERTY(QString notice READ notice NOTIFY changed)
+    // Plan 0068 phase D, Settings → STICKER:
+    // "Protect with the system keychain" is offered (the keys are in the key file).
+    Q_PROPERTY(bool canProtectWithKeychain READ canProtectWithKeychain NOTIFY changed)
+    // D12: "Last export with keys: 2026-11-30 — keys added or changed since: 5" / "No export
+    // with keys yet." / "" (no database).
+    Q_PROPERTY(QString lastExportText READ lastExportText NOTIFY changed)
+    // True when keys were added or changed since the last export with keys (or none was made).
+    Q_PROPERTY(bool exportReminder READ exportReminder NOTIFY changed)
+    // Change-log retention in days: 0 (Off: no age limit), 30, 60, 90 (setting
+    // sticker/logRetentionDays, default 90).
+    Q_PROPERTY(int retentionDays READ retentionDays WRITE setRetentionDays NOTIFY changed)
+    // ADR-0469: the batch result sound (setting sticker/batchSound, default off).
+    Q_PROPERTY(bool batchSound READ batchSound WRITE setBatchSound NOTIFY changed)
 
 public:
     static constexpr std::chrono::milliseconds pollInterval{15};
@@ -74,6 +87,14 @@ public:
     static constexpr std::size_t maxPending = 256;
 
     using HostOptions = std::function<stickerdb::StickerDatabaseHost::Options()>;
+
+    // Plan 0068 phase D: the change-log retention (0 = Off, 30, 60, 90 days). The CLI reads the
+    // same key of the shared settings file.
+    static constexpr const char* retentionKey = "sticker/logRetentionDays";
+    static constexpr int defaultRetentionDays = 90;
+    [[nodiscard]] static stickerdb::Retention retentionOf(int days) noexcept;
+    // The keys sticker/logRetentionDays (and, with StickerBatchViewModel, sticker/batchSound).
+    static void registerKeys(SettingsStore& store);
 
     // `options` null: no database in this process (every request fails with
     // stickerdb.unavailable) - tests of other parts.
@@ -89,10 +110,27 @@ public:
     [[nodiscard]] bool lessProtected() const;
     [[nodiscard]] ErrorInfo error() const { return m_error; }
     [[nodiscard]] QString notice() const { return m_notice; }
+    [[nodiscard]] bool canProtectWithKeychain() const;
+    [[nodiscard]] QString lastExportText() const;
+    [[nodiscard]] bool exportReminder() const;
+    [[nodiscard]] const std::optional<stickerdb::DatabaseInfo>& info() const noexcept {
+        return m_info;
+    }
+    [[nodiscard]] int retentionDays() const;
+    void setRetentionDays(int days);
+    [[nodiscard]] bool batchSound() const;
+    void setBatchSound(bool on);
+
+    // The settings the section reads and writes (sticker_pages.cpp; null in tests of other
+    // parts: the defaults).
+    void setSettings(SettingsStore* store);
 
     // Reads the counts and the key protection again (Settings → STICKER).
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void dismissNotice();
+    // ADR-0464: re-encrypts the keys under a new master key in the system keychain; the result
+    // is a toast (toastRequested) and the protection line.
+    Q_INVOKABLE void protectWithKeychain();
 
     // D22, at the start of the application.
     void migrateKeyFile(SettingsStore& settings);
@@ -111,6 +149,42 @@ public:
                     std::optional<sticker::proto::ConfigValues> config);
     void recordResult(std::uint32_t serial, std::string resultId,
                       std::optional<sticker::proto::ConfigValues> written);
+
+    // ---- the Saved STICKERs page (plan 0068 D1, D2) ---------------------------------------------
+    // Every mutating request that succeeds refresh()es and emits databaseChanged(); keysChanged()
+    // too when keys may have been added.
+    using ListDone = std::function<void(Result<std::vector<stickerdb::StickerSummary>>)>;
+    void list(stickerdb::ListQuery query, QObject* context, ListDone done);
+    // Add… / "Add its key…": the row is created when missing (an existing row, such as one a
+    // read recorded without a key, is kept); a non-empty name and the tags are set, and the keys
+    // given. A secret key that would replace a saved one needs `replaceKey` (else
+    // AddOutcome::KeyExists, nothing changed); an unfinished key change is never touched
+    // (usage.invalid_argument).
+    enum class AddOutcome : std::uint8_t { Added, Updated, KeyExists };
+    struct AddRequest {
+        std::uint32_t serial = 0;
+        std::string name;
+        std::vector<std::string> tags;
+        std::optional<crypto::SecretKey> secretKey;
+        std::optional<crypto::SecretKey> vendorKey;
+        bool replaceKey = false;
+    };
+    void addSticker(AddRequest request, QObject* context,
+                    std::function<void(Result<AddOutcome>)> done);
+    void rename(std::uint32_t serial, std::string name, QObject* context, StatusDone done);
+    void setTags(std::uint32_t serial, std::vector<std::string> tags, QObject* context,
+                 StatusDone done);
+    void remove(std::vector<std::uint32_t> serials, QObject* context,
+                std::function<void(Result<std::size_t>)> done);
+    void changeLog(std::uint32_t serial, QObject* context,
+                   std::function<void(Result<std::vector<stickerdb::LogEntry>>)> done);
+    using PlanDone = std::function<void(Result<std::shared_ptr<const stickerdb::ImportPlan>>)>;
+    void planImport(std::filesystem::path file, QObject* context, PlanDone done);
+    void applyImport(std::shared_ptr<const stickerdb::ImportPlan> plan,
+                     stickerdb::KeyConflictChoice choice, QObject* context,
+                     std::function<void(Result<stickerdb::ImportResult>)> done);
+    void exportCsv(std::filesystem::path file, stickerdb::ExportOptions options, QObject* context,
+                   std::function<void(Result<stickerdb::ExportResult>)> done);
 
     // The MCP tools' only access (ADR-0466): key lookup and recordRead, both thread-safe.
     [[nodiscard]] std::shared_ptr<mcp::tools::StickerKeyAccess> mcpAccess();
@@ -133,6 +207,10 @@ signals:
     // D22: the one-time notice, once (AppViewModel shows it as a toast; `notice` keeps it for
     // Settings → STICKER until dismissed).
     void noticeShown(const QString& text);
+    // A row, a key or the change log may have changed (the Saved STICKERs page reloads).
+    void databaseChanged();
+    // A short result for the user (AppViewModel shows it as a toast).
+    void toastRequested(const QString& text);
 
 private:
     struct Pending {
@@ -145,6 +223,8 @@ private:
                std::function<void(Result<T>)> done);
     void poll();
     void onInfo(Result<stickerdb::DatabaseInfo> info);
+    // After a mutating request: refresh(), databaseChanged() (and keysChanged() when `keys`).
+    void afterChange(bool keys);
 
     // Shared with the MCP tools' access (mcpAccess()), so a tool call that outlives the service
     // never reaches a destroyed host.
@@ -158,6 +238,8 @@ private:
     // D22 notice, kept to translate again.
     std::optional<stickerdb::KeyFileImport> m_imported;
     QString m_importedFile;
+    QPointer<SettingsStore> m_settings;
+    bool m_protecting = false;
 };
 
 } // namespace hwio::gui

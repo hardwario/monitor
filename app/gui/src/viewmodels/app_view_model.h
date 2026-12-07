@@ -23,6 +23,7 @@
 #include "hwio/hw/ble/ble_host.h"
 #include "hwio/hw/jlink/library_locator.h"
 #include "settings_store.h"
+#include "sound/result_sound.h"
 #include "update_service.h"
 #include "viewmodels/device_tab_list_model.h"
 #include "viewmodels/device_tab_view_model.h"
@@ -350,6 +351,10 @@ public:
 
     [[nodiscard]] UpdateViewModel* update() const noexcept { return m_update; }
     [[nodiscard]] StickerDatabaseService* stickers() const noexcept { return m_stickers; }
+    // ADR-0469: the batch result sound player (never null; silent until main() sets
+    // createResultSound() - Qt Multimedia when built with it; tests set a fake player).
+    [[nodiscard]] IResultSound& resultSound() const noexcept { return *m_resultSound; }
+    void setResultSound(std::unique_ptr<IResultSound> sound);
     // Plan 0042: nullptr when AppOptions::nfc is off.
     [[nodiscard]] NfcService* nfcService() { return m_nfc.get(); }
     [[nodiscard]] ProbeFirmwareViewModel* probeFirmware() const noexcept { return m_probeFirmware; }
@@ -460,6 +465,7 @@ private:
     StickerDatabaseService* m_stickers = nullptr; // child (plan 0068)
     // M4: filled by registerExtensions; the worker is joined before the registry goes away.
     WizardRegistry m_wizardRegistry;
+    std::unique_ptr<IResultSound> m_resultSound; // never null
     std::unique_ptr<DiagWorker> m_diagWorker;
     // Plan 0052: the global wizards' host (per-tab ones are the tabs'); child, deleted first by
     // the destructor.

@@ -43,6 +43,10 @@ StickerToolsViewModel::StickerToolsViewModel(DeviceTabViewModel* tab, Services s
     m_lrwKeys = new StickerLrwKeysViewModel(tab, m_services.copy, this);
     m_debug = new StickerDebugToolsViewModel(tab, busyPage, this);
     // NOLINTEND(cppcoreguidelines-owning-memory)
+    if (m_services.playSound) {
+        connect(m_batch, &StickerBatchViewModel::soundRequested, this,
+                [this](const QString& state) { m_services.playSound(state); });
+    }
     if (m_services.mode != nullptr) {
         connect(m_services.mode, &UiModeController::modeChanged, this, [this] {
             if (m_current == debugTool && !debugToolsShown()) {

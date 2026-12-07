@@ -1,9 +1,9 @@
 // The unknown-device view of a STICKER tab (plan/features/0042-sticker-nfc-gui-core.md, goal 4):
 // no key of the STICKER is saved in Monitor's database (plan 0068), or the saved keys cannot be
 // read (the error). A view of the tab's page area (plan 0052, ADR-0387), not a dialog: what
-// happened, how a key gets in (phase C of plan 0068: `hwio sticker db import`; "Add its key…"
-// follows in phase D) and what can be read without a key - the basic info and the claim info
-// (plain channel).
+// happened, how a key gets in (plan 0068 D2: "Add its key…" opens the Add form of the global page
+// "Saved STICKERs" with the serial filled in; "Import…" its import) and what can be read without a
+// key - the basic info and the claim info (plain channel).
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -46,8 +46,9 @@ Item {
             }
 
             Label {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
-                text: qsTr("Its configuration and commands need its secret key. Import the key file that contains this STICKER (a CSV file with the columns serial, name, secret_key, vendor_key and tags) into Monitor's database of saved STICKERs with the command hwio sticker db import FILE, then read the STICKER again.")
+                text: qsTr("Its configuration and commands need its secret key. Add its key in Saved STICKERs, or import a key file that contains this STICKER, then read the STICKER again.")
                 color: Theme.text
                 wrapMode: Text.Wrap
             }
@@ -67,8 +68,19 @@ Item {
                 spacing: Theme.spacingS
 
                 HButton {
-                    objectName: "unknownReadAgain"
+                    objectName: "unknownAddKey"
                     kind: "primary"
+                    text: qsTr("Add its key…")
+                    enabled: view.sticker.serialText !== ""
+                    onClicked: {
+                        const saved = AppViewModel.globalPageViewModel("sticker-saved") as SavedStickersViewModel;
+                        AppViewModel.openGlobalPage("sticker-saved");
+                        saved.showAdd(view.sticker.serialText);
+                    }
+                }
+
+                HButton {
+                    objectName: "unknownReadAgain"
                     text: qsTr("Read again")
                     enabled: view.sticker.canReadAgain
                     onClicked: view.sticker.readAgain()

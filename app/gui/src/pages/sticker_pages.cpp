@@ -3,11 +3,13 @@
 #include "viewmodels/app_view_model.h"
 #include "viewmodels/device_tab_view_model.h"
 #include "viewmodels/page_registry.h"
+#include "viewmodels/sticker/saved_stickers_view_model.h"
 #include "viewmodels/sticker/sticker_batch_view_model.h"
 #include "viewmodels/sticker/sticker_templates_view_model.h"
 #include "viewmodels/sticker/sticker_tools_view_model.h"
 #include "viewmodels/sticker_commands_view_model.h"
 #include "viewmodels/sticker_config_view_model.h"
+#include "viewmodels/sticker_database_service.h"
 #include "viewmodels/sticker_info_view_model.h"
 #include "viewmodels/ui_mode.h"
 #include "wizard/sticker_alarm_wizard.h"
@@ -36,6 +38,8 @@ void registerStickerToolPages(AppViewModel& app) {
     PageRegistry& pages = app.pageRegistry();
     StickerTemplatesViewModel::registerKeys(*app.settingsStore()); // sticker/templatesDir
     StickerBatchViewModel::registerKeys(*app.settingsStore());     // sticker/batchSound
+    StickerDatabaseService::registerKeys(*app.settingsStore());    // sticker/logRetentionDays
+    app.stickers()->setSettings(app.settingsStore());
     const auto folder = [&app] {
         return StickerTemplatesViewModel::directoryOf(app.settingsStore());
     };
@@ -62,7 +66,11 @@ void registerStickerToolPages(AppViewModel& app) {
                                  return app.settingsStore()
                                      ->value(QString::fromLatin1(StickerBatchViewModel::soundKey))
                                      .toBool();
-                             }});
+                             },
+                         // ADR-0469: the result sound (a no-op without Qt Multimedia).
+                         .playSound = [&app](const QString& kind) {
+                             app.resultSound().play(resultSoundKindOf(kind));
+                         }});
             QObject::connect(&app, &AppViewModel::languageChanged, vm,
                              &StickerToolsViewModel::retranslate);
             return vm;
@@ -83,6 +91,23 @@ void registerStickerToolPages(AppViewModel& app) {
                                  auto* vm = new StickerTemplatesViewModel(app);
                                  QObject::connect(&app, &AppViewModel::languageChanged, vm,
                                                   &StickerTemplatesViewModel::retranslate);
+                                 return vm;
+                             },
+                             .transports = {}});
+    // Plan 0068 D1 (ADR-0457, ADR-0467): the global page "Saved STICKERs", next to the templates.
+    pages.add(PageDescriptor{.id = QString::fromLatin1(SavedStickersViewModel::pageId),
+                             .titleSourceText = QT_TRANSLATE_NOOP("Pages", "Saved STICKERs"),
+                             .icon = QStringLiteral("device"),
+                             .qml = qmlUrl("sticker/tools/SavedStickersPage.qml"),
+                             .order = 96,
+                             .global = true,
+                             .needsOperations = false,
+                             .createViewModel = [&app](DeviceTabViewModel* /*tab*/) -> QObject* {
+                                 // Qt parent ownership: the application view model.
+                                 // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
+                                 auto* vm = new SavedStickersViewModel(*app.stickers(), &app);
+                                 QObject::connect(&app, &AppViewModel::languageChanged, vm,
+                                                  &SavedStickersViewModel::retranslate);
                                  return vm;
                              },
                              .transports = {}});

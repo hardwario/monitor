@@ -211,12 +211,39 @@ TestCase {
         compare(stickerTab.transport, "nfc");
     }
 
+    // Plan 0068 D2: the Info page links to the STICKER's row in Saved STICKERs (the read was
+    // recorded in the test database).
+    function test_infoShowsTheSavedRow() {
+        testSupport.useStickerKeys(true);
+        openSticker(2162190413);
+        tryVerify(() => visibleAll("infoShowSaved").length === 1 && visibleOne("infoShowSaved").enabled, 10000);
+        click(visibleOne("infoShowSaved"));
+        tryCompare(AppViewModel, "globalPage", "sticker-saved");
+        const saved = AppViewModel.globalPageViewModel("sticker-saved");
+        compare(saved.search, "2162190413");
+        compare(saved.current, "2162190413");
+        tryVerify(() => visibleOne("savedRow_2162190413") !== undefined, 10000);
+        saved.search = "";
+        saved.setCurrent("");
+        AppViewModel.closeGlobal("sticker-saved");
+        tryCompare(AppViewModel, "globalPage", "");
+    }
+
     function test_unknownSticker() {
         openSticker(2162190413);
         tryVerify(() => visibleAll("unknownSticker").length === 1, 10000);
         compare(visibleOne("unknownStickerTitle").text, "No key of STICKER 2162190413 is saved");
         verify(visibleOne("unknownReadAgain") !== undefined);
         compare(visibleAll("stickerInfoPage").length, 0, "the view replaces the pages");
+        // Plan 0068 D2: "Add its key…" opens the Add form of Saved STICKERs with the serial.
+        click(visibleOne("unknownAddKey"));
+        tryCompare(AppViewModel, "globalPage", "sticker-saved");
+        tryVerify(() => visibleOne("savedAddView") !== undefined, 5000);
+        compare(visibleOne("savedAddSerial").text, "2162190413");
+        AppViewModel.globalPageViewModel("sticker-saved").showList();
+        AppViewModel.closeGlobal("sticker-saved");
+        tryCompare(AppViewModel, "globalPage", "");
+        tryVerify(() => visibleAll("unknownSticker").length === 1, 10000);
         // Keys added meanwhile (an import; here the test key file) make it known.
         testSupport.useStickerKeys(true);
         tryVerify(() => visibleAll("unknownSticker").length === 0, 20000);

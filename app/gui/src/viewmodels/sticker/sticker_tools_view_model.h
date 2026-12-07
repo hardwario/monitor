@@ -61,6 +61,9 @@ public:
         std::function<void(const QString& text, const QString& toast)> copy;
         // Plan 0068: the setting sticker/batchSound (empty: off).
         std::function<bool()> batchSound;
+        // ADR-0469: plays the sound of a batch row state ("written", "unchanged", "failed",
+        // ...) - StickerBatchViewModel::soundRequested. Empty: silent.
+        std::function<void(const QString& state)> playSound;
     };
 
     StickerToolsViewModel(DeviceTabViewModel* tab, Services services);

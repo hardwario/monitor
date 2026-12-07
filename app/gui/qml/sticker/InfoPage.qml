@@ -162,6 +162,19 @@ Item {
                         onClicked: page.tab.updateStickerOverJLink()
                     }
 
+                    // Plan 0068 D2: its row on the global page "Saved STICKERs".
+                    HButton {
+                        objectName: "infoShowSaved"
+                        kind: "ghost"
+                        text: qsTr("Show in Saved STICKERs")
+                        enabled: page.tab !== null && page.tab.sticker !== null && page.tab.sticker.serialText !== ""
+                        onClicked: {
+                            const saved = AppViewModel.globalPageViewModel("sticker-saved") as SavedStickersViewModel;
+                            AppViewModel.openGlobalPage("sticker-saved");
+                            saved.showSerial(page.tab.sticker.serialText);
+                        }
+                    }
+
                     Item {
                         Layout.fillWidth: true
                     }

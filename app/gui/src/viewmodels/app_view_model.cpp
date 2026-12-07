@@ -150,6 +150,7 @@ AppViewModel::AppViewModel(AppOptions options, QObject* parent)
       // Plan 0068: the database of saved STICKERs. Qt parent ownership: a child.
       m_stickers(new StickerDatabaseService( // NOLINT(cppcoreguidelines-owning-memory)
           m_options.stickerDatabase, this)),
+      m_resultSound(std::make_unique<SilentResultSound>()),
       m_diagWorker(std::make_unique<DiagWorker>()),
       m_globalWizard(new WizardViewModel( // NOLINT(cppcoreguidelines-owning-memory)
           m_wizardRegistry, this,
@@ -214,6 +215,8 @@ AppViewModel::AppViewModel(AppOptions options, QObject* parent)
     // Plan 0068 D22: a key file of plan 0042 still in the settings is imported once (before any
     // STICKER can be read and recorded).
     connect(m_stickers, &StickerDatabaseService::noticeShown, this,
+            [this](const QString& text) { showToast(text); });
+    connect(m_stickers, &StickerDatabaseService::toastRequested, this,
             [this](const QString& text) { showToast(text); });
     m_stickers->migrateKeyFile(*m_settings);
     // Ctrl+1, Ctrl+2, ... (ADR-0051; ADR-0459: the Nth page the current tab shows, in rail order -
@@ -1789,6 +1792,10 @@ void AppViewModel::retranslate() {
     for (int i = 0; i < m_tabs->count(); ++i) {
         m_tabs->at(i)->retranslate();
     }
+}
+
+void AppViewModel::setResultSound(std::unique_ptr<IResultSound> sound) {
+    m_resultSound = sound ? std::move(sound) : std::make_unique<SilentResultSound>();
 }
 
 } // namespace hwio::gui

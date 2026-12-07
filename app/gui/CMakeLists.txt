@@ -10,6 +10,20 @@
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Gui Network Qml Quick QuickControls2 QuickTest Test)
 
+# Plan 0068 D4 (ADR-0469): the batch result sound plays through Qt Multimedia (QSoundEffect), in
+# app/gui only. Optional for a local build (no module: a silent player, src/sound/result_sound.h);
+# CI and the installers configure with HWIO_REQUIRE_SOUND=ON, which makes a missing module an
+# error.
+option(HWIO_REQUIRE_SOUND "Fail the configure run when Qt Multimedia (batch result sound) is missing"
+       OFF)
+find_package(Qt6 6.8 QUIET COMPONENTS Multimedia)
+if(HWIO_REQUIRE_SOUND AND NOT Qt6Multimedia_FOUND)
+    message(FATAL_ERROR
+        "HWIO_REQUIRE_SOUND=ON but Qt Multimedia (Qt6::Multimedia) was not found: install the Qt "
+        "Multimedia module of Qt ${Qt6_VERSION}, or configure with -DHWIO_REQUIRE_SOUND=OFF for a "
+        "build without the batch result sound.")
+endif()
+
 set(HWIO_GUI_QML_FILES
     qml/AlreadyRunningDialog.qml
     qml/Main.qml
@@ -108,6 +122,7 @@ set(HWIO_GUI_QML_FILES
     qml/sticker/tools/KeyChangeStep.qml
     qml/sticker/tools/LrwKeysTool.qml
     qml/sticker/tools/TemplateEditor.qml
+    qml/sticker/tools/SavedStickersPage.qml
     qml/sticker/tools/TemplatesPage.qml
     qml/sticker/tools/ToolsPage.qml
     qml/sticker/tools/W1Tool.qml
@@ -253,6 +268,8 @@ qt_add_qml_module(hwio_gui
         src/viewmodels/sticker_tab_view_model.h
         src/viewmodels/sticker_texts.cpp
         src/viewmodels/sticker_texts.h
+        src/viewmodels/sticker/saved_stickers_view_model.cpp
+        src/viewmodels/sticker/saved_stickers_view_model.h
         src/viewmodels/sticker/sticker_batch_view_model.cpp
         src/viewmodels/sticker/sticker_batch_view_model.h
         src/viewmodels/sticker/sticker_debug_tools_view_model.cpp
@@ -279,6 +296,8 @@ qt_add_qml_module(hwio_gui
         src/viewmodels/ui_mode_controller.h
         src/viewmodels/update_view_model.cpp
         src/viewmodels/update_view_model.h
+        src/sound/result_sound.cpp
+        src/sound/result_sound.h
         src/wizard/check_list_model.cpp
         src/wizard/check_list_model.h
         src/wizard/connect_wizard.cpp
@@ -335,6 +354,7 @@ target_include_directories(hwio_gui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_include_directories(hwio_gui PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src/mcp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/pages"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/sound"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/viewmodels"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/viewmodels/sticker"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/wizard"
@@ -371,6 +391,21 @@ else()
     target_sources(hwio_gui PRIVATE src/platform_default.cpp)
 endif()
 
+# ADR-0469: the Qt Multimedia player and its two sounds (Git LFS) under :/sounds.
+set(_hwio_gui_sound_targets "")
+if(Qt6Multimedia_FOUND)
+    target_sources(hwio_gui PRIVATE src/sound/result_sound_qt.cpp)
+    target_compile_definitions(hwio_gui PRIVATE HWIO_HAVE_QT_MULTIMEDIA)
+    target_link_libraries(hwio_gui PRIVATE Qt6::Multimedia)
+    qt_add_resources(hwio_gui "hwio_gui_sounds"
+        PREFIX "/sounds"
+        BASE "assets/sounds"
+        FILES
+            assets/sounds/batch-done.wav
+            assets/sounds/batch-failed.wav
+        OUTPUT_TARGETS _hwio_gui_sound_targets)
+endif()
+
 # ADR-0044: Material, Dense variant (read by QQuickStyle from :/qtquickcontrols2.conf).
 # ADR-0048: the bundled fonts (Git LFS) under :/fonts.
 qt_add_resources(hwio_gui "hwio_gui_style"
@@ -400,7 +435,8 @@ qt_add_resources(hwio_gui "hwio_gui_app_icon"
         "${PROJECT_SOURCE_DIR}/packaging/common/icons/hwio-monitor-256.png"
     OUTPUT_TARGETS _hwio_gui_app_icon_targets)
 # Generated only: the qt_add_qml_module resource init objects and the resources above.
-hwio_skip_linting(${_hwio_gui_qml_targets} ${_hwio_gui_style_targets} ${_hwio_gui_font_targets} ${_hwio_gui_app_icon_targets})
+hwio_skip_linting(${_hwio_gui_qml_targets} ${_hwio_gui_style_targets} ${_hwio_gui_font_targets} ${_hwio_gui_app_icon_targets}
+    ${_hwio_gui_sound_targets})
 hwio_skip_linting_generated_sources(hwio_gui hwio_guiplugin)
 
 qt_add_executable(hwio-monitor src/main.cpp)
