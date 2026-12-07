@@ -9,6 +9,8 @@
 #include "hwio/crypto/secret_key.h"
 #include "hwio/diag/check.h"
 #include "hwio/diag/environment.h"
+#include "hwio/stickerdb/csv_transfer.h"
+#include "hwio/stickerdb/keychain.h"
 #include "hwio/stickerdb/sticker_database.h"
 #include "hwio/stickerdb/sticker_database_host.h"
 #include "hwio/stickerdb/types.h"
@@ -230,8 +232,8 @@ TEST_F(StickerChecks, AnUnreachableKeychainIsAWarning) {
     EXPECT_EQ(find(results, "sticker-database").status, CheckStatus::Ok);
     const CheckResult& keys = find(results, "sticker-key-protection");
     EXPECT_EQ(keys.status, CheckStatus::Warning);
-    ASSERT_TRUE(keys.error);
-    EXPECT_EQ(keys.error->code, ErrorCode::StickerDbKeyUnavailable);
+    ASSERT_TRUE(keys.error.has_value());
+    EXPECT_EQ(keys.error.value_or(hwio::Error{}).code, ErrorCode::StickerDbKeyUnavailable);
     expectNoStickerData(results);
     // Reachable again: the next run unlocks the keys (no second master key).
     keychain()->failReads(std::nullopt);
@@ -253,8 +255,8 @@ TEST_F(StickerChecks, ADamagedFileIsAWarningAndIsKept) {
     const auto results = run(host());
     const CheckResult& database = find(results, "sticker-database");
     EXPECT_EQ(database.status, CheckStatus::Warning);
-    ASSERT_TRUE(database.error);
-    EXPECT_EQ(database.error->code, ErrorCode::StickerDbUnavailable);
+    ASSERT_TRUE(database.error.has_value());
+    EXPECT_EQ(database.error.value_or(hwio::Error{}).code, ErrorCode::StickerDbUnavailable);
     EXPECT_EQ(find(results, "sticker-key-protection").status, CheckStatus::Skipped);
     QFile file(QString::fromStdU16String(StickerDatabase::databaseFile(directory()).u16string()));
     ASSERT_TRUE(file.open(QIODevice::ReadOnly));
@@ -273,8 +275,8 @@ TEST_F(StickerChecks, AReadOnlyFolderIsAWarning) {
     fs::permissions(directory(), fs::perms::owner_all, fs::perm_options::replace);
     const CheckResult& database = find(results, "sticker-database");
     EXPECT_EQ(database.status, CheckStatus::Warning);
-    ASSERT_TRUE(database.error);
-    EXPECT_EQ(database.error->code, ErrorCode::StickerDbUnavailable);
+    ASSERT_TRUE(database.error.has_value());
+    EXPECT_EQ(database.error.value_or(hwio::Error{}).code, ErrorCode::StickerDbUnavailable);
 }
 #endif
 

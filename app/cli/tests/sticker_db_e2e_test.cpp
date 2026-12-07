@@ -26,9 +26,12 @@
 #include <QString>
 #include <QStringList>
 #include <QTemporaryDir>
+#include <QtContainerFwd>
+#include <QtCore/qnamespace.h>
 
 #include <gtest/gtest.h>
 
+#include <cstdint>
 #include <filesystem>
 #include <memory>
 #include <optional>
@@ -578,9 +581,10 @@ TEST_F(StickerDbCli, ExportWithKeysAndImportRoundTrip) {
     EXPECT_EQ(hexOf(front.vendorKey), vendorHex);
     EXPECT_EQ(hexOf(savedKeys(777).secretKey), otherSecretHex);
     const auto garage = saved(777);
-    ASSERT_TRUE(garage);
-    EXPECT_EQ(garage->name, "Garage");
-    EXPECT_EQ(garage->tags, std::vector<std::string>{"north"});
+    ASSERT_TRUE(garage.has_value());
+    EXPECT_EQ(garage.value_or(hwio::stickerdb::StickerSummary{}).name, "Garage");
+    EXPECT_EQ(garage.value_or(hwio::stickerdb::StickerSummary{}).tags,
+              std::vector<std::string>{"north"});
     const RunResult info = hwio({QStringLiteral("sticker"), QStringLiteral("info")});
     EXPECT_EQ(info.exitCode, 0) << info.err << info.out;
 }

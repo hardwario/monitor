@@ -22,6 +22,7 @@
 #include <QJsonParseError>
 #include <QJsonValue>
 #include <QString>
+#include <QtCore/qnamespace.h>
 #include <QtTypes>
 
 #include <CLI/CLI.hpp>
@@ -33,6 +34,7 @@
 #include <expected>
 #include <filesystem>
 #include <format>
+#include <functional>
 #include <iostream>
 #include <memory>
 #include <optional>
@@ -40,6 +42,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -577,7 +580,8 @@ Result<CommandResult> addNew(db::StickerDatabaseHost& host, const AddOptions& op
     if (Status saved = setKeys(host, options.serial, std::move(keys)); !saved) {
         // No row without the keys the user gave: take the new row back.
         const std::uint32_t serial = options.serial;
-        (void)onDatabase<std::size_t>(
+        // Best effort: the key error is what the user needs to see.
+        std::ignore = onDatabase<std::size_t>(
             host, [serial](db::StickerDatabase& d) { return d.remove({serial}).get(); });
         return std::unexpected(std::move(saved).error());
     }
