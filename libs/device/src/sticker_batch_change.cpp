@@ -304,8 +304,30 @@ StickerBatchResult StickerBatchChange::failed(Error error, std::optional<std::ui
 
 void StickerBatchChange::record(const StickerBatchResult& result) const {
     if (m_options.recorder != nullptr) {
-        m_options.recorder->recordBatchResult(result);
+        m_options.recorder->recordBatchResult(result, m_options.selection);
     }
+}
+
+std::optional<BatchResultRecord> batchResultRecord(const StickerBatchResult& result,
+                                                   const StickerBatchSelection& selection) {
+    if (!result.serial) {
+        return std::nullopt;
+    }
+    BatchResultRecord record;
+    record.serial = *result.serial;
+    if (result.outcome == StickerBatchOutcome::Failed && result.error) {
+        record.resultId = std::string(idOf(result.error->code));
+    } else {
+        record.resultId = std::string(batchOutcomeId(result.outcome));
+    }
+    if (result.outcome == StickerBatchOutcome::Written) {
+        sticker::proto::ConfigValues written = selection.settings;
+        if (selection.replaceAlarms) {
+            written.merge(selection.alarmRules);
+        }
+        record.written = std::move(written);
+    }
+    return record;
 }
 
 std::string buildBatchReportCsv(std::span<const StickerBatchResult> results) {

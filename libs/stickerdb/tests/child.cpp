@@ -5,8 +5,11 @@
 //   hwio_stickerdb_test_child stage-and-crash DIR SERIAL HEX
 //       stages HEX as the new secret key of SERIAL and ends the process at once, without
 //       commitNewSecret and without closing the database (a crash between stage and commit)
+//   hwio_stickerdb_test_child provider-stage-and-crash DIR SERIAL HEX
+//       the same through DatabaseKeyProvider (the IKeyProvider adapter of plan 0068 step B4)
 
 #include "hwio/crypto/secret_key.h"
+#include "hwio/stickerdb/database_key_provider.h"
 #include "hwio/stickerdb/sticker_database.h"
 #include "hwio/stickerdb/types.h"
 
@@ -71,6 +74,17 @@ int main(int argc, char** argv) {
             return fail("stage: " + staged.error().detail);
         }
         std::_Exit(3); // no commit, no close: the process "crashes" here
+    }
+    if (args.at(1) == QStringLiteral("provider-stage-and-crash") && args.size() == 5) {
+        auto key = hwio::crypto::SecretKey::fromHex(args.at(4).toStdString());
+        if (!key) {
+            return fail("key");
+        }
+        hwio::stickerdb::DatabaseKeyProvider provider(**db);
+        if (auto staged = provider.stageNewSecret(args.at(3).toUInt(), *key); !staged) {
+            return fail("stage: " + staged.error().detail);
+        }
+        std::_Exit(3); // the command would be sent now; the process "crashes" instead
     }
     return fail("unknown mode");
 }

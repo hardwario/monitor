@@ -7,16 +7,20 @@
 
 hwio_add_backend_library(hwio_stickerdb
     include/hwio/stickerdb/csv_transfer.h
+    include/hwio/stickerdb/database_key_provider.h
     include/hwio/stickerdb/keychain.h
     include/hwio/stickerdb/sticker_database.h
+    include/hwio/stickerdb/sticker_database_host.h
     include/hwio/stickerdb/types.h
     src/change_log.cpp
     src/change_log.h
+    src/database_key_provider.cpp
     src/key_vault.cpp
     src/key_vault.h
     src/sql.cpp
     src/sql.h
     src/sticker_database.cpp
+    src/sticker_database_host.cpp
     src/text_rules.cpp
     src/text_rules.h
     src/worker.cpp
@@ -48,6 +52,19 @@ if(HWIO_BUILD_TESTS OR HWIO_TEST_OVERRIDES)
     add_library(hwio::stickerdb_fake ALIAS hwio_stickerdb_fake)
     target_include_directories(hwio_stickerdb_fake PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
     target_link_libraries(hwio_stickerdb_fake PUBLIC hwio::stickerdb)
+endif()
+
+# Plan 0068 phase C: the database of an application process (app_database.h): <AppData>/stickers
+# with the OS keychain; in test-override builds also $HWIO_STICKER_TEST_DB / _KEYS with the fake
+# keychain. Only the apps (GUI, CLI) link it; no test does (D18).
+hwio_add_backend_library(hwio_stickerdb_app
+    include/hwio/stickerdb/app_database.h
+    src/app_database.cpp)
+add_library(hwio::stickerdb_app ALIAS hwio_stickerdb_app)
+target_compile_definitions(hwio_stickerdb_app PRIVATE ${HWIO_TEST_OVERRIDES_DEFINE})
+target_link_libraries(hwio_stickerdb_app PUBLIC hwio::stickerdb PRIVATE hwio::stickerdb_keychain)
+if(HWIO_TEST_OVERRIDES)
+    target_link_libraries(hwio_stickerdb_app PRIVATE hwio::stickerdb_fake)
 endif()
 
 if(HWIO_BUILD_TESTS)

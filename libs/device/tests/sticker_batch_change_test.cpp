@@ -355,5 +355,35 @@ TEST_F(StickerBatchChangeTest, TheReportHasNoKeysAndNoValues) {
     EXPECT_EQ(csv.find("600"), std::string::npos);
 }
 
+// Plan 0068 phase C: what the database records of a result.
+TEST_F(StickerBatchChangeTest, ResultRecordsCarryTheIdAndTheWrittenSettings) {
+    const StickerBatchSelection selection = reportEvery(600);
+    StickerBatchResult written;
+    written.serial = 7;
+    written.outcome = StickerBatchOutcome::Written;
+    written.changed = {"application.interval_report"};
+    const auto record = batchResultRecord(written, selection);
+    ASSERT_TRUE(record);
+    EXPECT_EQ(record->serial, 7U);
+    EXPECT_EQ(record->resultId, "written");
+    ASSERT_TRUE(record->written);
+    EXPECT_EQ(*record->written, selection.settings);
+
+    StickerBatchResult unchanged = written;
+    unchanged.outcome = StickerBatchOutcome::Unchanged;
+    EXPECT_EQ(batchResultRecord(unchanged, selection)->resultId, "unchanged");
+    EXPECT_FALSE(batchResultRecord(unchanged, selection)->written);
+
+    const StickerBatchResult failed = StickerBatchChange::failed(
+        makeError(ErrorCode::StickerUnknownDevice, "no key"), std::uint32_t{8});
+    EXPECT_EQ(batchResultRecord(failed, selection)->resultId, "sticker.unknown_device");
+    EXPECT_FALSE(batchResultRecord(failed, selection)->written);
+
+    // No serial: nothing to record.
+    EXPECT_FALSE(batchResultRecord(
+        StickerBatchChange::failed(makeError(ErrorCode::StickerLegacyFirmware, "registers")),
+        selection));
+}
+
 } // namespace
 } // namespace hwio::device

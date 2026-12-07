@@ -136,12 +136,27 @@ enum class BatchOpenError : std::uint8_t {
 [[nodiscard]] StickerBatchResult changeSticker(sticker::StickerClient& client,
                                                const StickerBatchSelection& selection);
 
-// Plan 0068 phase C: "record result" - every result of a run is offered here (owner thread), so
-// the database of saved STICKERs can keep the last result and the change log. Unused in phase A.
+// Plan 0068 phase C (ADR-0466): what the database of saved STICKERs records of a result
+// (StickerDatabase::recordResult): the result id - "unchanged", "written", "not_confirmed" or the
+// error id of a failure (sticker.unknown_device, ...) - and, for a written STICKER, the selected
+// settings (its values now; the alarm table included when it was selected). nullopt for a result
+// without a serial (the STICKER failed before its basic info).
+struct BatchResultRecord {
+    std::uint32_t serial = 0;
+    std::string resultId;
+    std::optional<sticker::proto::ConfigValues> written;
+};
+[[nodiscard]] std::optional<BatchResultRecord>
+batchResultRecord(const StickerBatchResult& result, const StickerBatchSelection& selection);
+
+// "Record result" - every result of a run is offered here (owner thread) with the run's
+// selection, so the database of saved STICKERs can keep the last result and the change log
+// (batchResultRecord()). Implementations must not block the owner thread.
 class IStickerBatchRecorder {
 public:
     virtual ~IStickerBatchRecorder() = default;
-    virtual void recordBatchResult(const StickerBatchResult& result) = 0;
+    virtual void recordBatchResult(const StickerBatchResult& result,
+                                   const StickerBatchSelection& selection) = 0;
 
 protected:
     IStickerBatchRecorder() = default;
@@ -158,7 +173,7 @@ public:
         // Owner thread only (IKeyProvider is not thread-safe); outlives the engine. Null: every
         // STICKER fails with sticker.unknown_device.
         sticker::IKeyProvider* keys = nullptr;
-        IStickerBatchRecorder* recorder = nullptr; // phase C; null in phase A
+        IStickerBatchRecorder* recorder = nullptr; // null: results are not recorded
     };
 
     // Errors: those of validateBatchSelection().

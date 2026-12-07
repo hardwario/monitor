@@ -1,4 +1,4 @@
-# Unit tests of libs/stickerdb (plan 0068 steps B2, B3, B5 and the key API). Every test uses a
+# Unit tests of libs/stickerdb (plan 0068 steps B2, B3, B4, B5 and the key API). Every test uses a
 # temporary folder and FakeKeychain: this target never links hwio_stickerdb_keychain (the
 # QtKeychain adapter), so the OS keychain cannot be reached from it (D18). Needs the system
 # libcrypto 3 and the Qt SQLite driver.
@@ -11,6 +11,7 @@ target_link_libraries(hwio_stickerdb_test_child PRIVATE hwio::stickerdb)
 add_executable(hwio_stickerdb_tests
     csv_test.cpp
     database_test.cpp
+    key_provider_test.cpp
     keys_test.cpp
     main.cpp
     test_support.h)
