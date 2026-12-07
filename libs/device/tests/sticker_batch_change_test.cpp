@@ -339,6 +339,44 @@ TEST_F(StickerBatchChangeTest, OneWireSettingsCannotBeSelected) {
     EXPECT_TRUE(validateBatchSelection(from.selection));
 }
 
+// ADR-0469: DevEUI, JoinEUI, DevAddr and the four LoRaWAN keys belong to one STICKER: the engine
+// refuses a selection with any of them; a template / file leaves them out and names them.
+TEST_F(StickerBatchChangeTest, PerDeviceSettingsAreRefusedAndLeftOutOfATemplate) {
+    const std::vector<const char*> perDevice{
+        "lorawan.radio_deveui", "lorawan.lrw_joineui",  "lorawan.lrw_devaddr",
+        "lorawan.lrw_nwkkey",   "lorawan.radio_appkey", "lorawan.lrw_nwkskey",
+        "lorawan.lrw_appskey"};
+    std::size_t counted = 0;
+    for (const sticker::Setting& s : sticker::settings()) {
+        counted += sticker::isPerDeviceSetting(s) ? 1U : 0U;
+    }
+    EXPECT_EQ(counted, perDevice.size());
+    sticker::proto::ConfigValues config = reportEvery(600).settings;
+    for (const char* key : perDevice) {
+        const sticker::Setting& s = setting(key);
+        EXPECT_TRUE(sticker::isPerDeviceSetting(s)) << key;
+        EXPECT_FALSE(batchSelectable(s)) << key;
+        StickerBatchSelection selection = reportEvery(600);
+        const sticker::proto::FieldValue value = sticker::proto::Bytes(s.size, std::byte{0x11});
+        selection.settings.set(s.group.value_or(ConfigGroup{}), s.field, value);
+        config.set(s.group.value_or(ConfigGroup{}), s.field, value);
+        auto refused = StickerBatchChange::create(StickerBatchChange::Options{
+            .selection = selection, .keys = &keys(), .recorder = nullptr});
+        ASSERT_FALSE(refused) << key;
+        EXPECT_EQ(refused.error().code, ErrorCode::UsageInvalidArgument) << key;
+        EXPECT_NE(refused.error().detail.find("belongs to one STICKER"), std::string::npos)
+            << refused.error().detail;
+    }
+    EXPECT_FALSE(sticker::isPerDeviceSetting(setting("lorawan.lrw_region")));
+    EXPECT_TRUE(batchSelectable(setting("lorawan.lrw_region")));
+
+    const BatchSelectionFromConfig from = batchSelectionFrom(config);
+    EXPECT_EQ(from.perDevice.size(), perDevice.size());
+    EXPECT_EQ(from.dropped, from.perDevice);
+    EXPECT_EQ(from.selection.count(), 1U); // only interval_report is taken over
+    EXPECT_TRUE(validateBatchSelection(from.selection));
+}
+
 TEST_F(StickerBatchChangeTest, TheReportHasNoKeysAndNoValues) {
     const StickerBatchResult written = run(reportEvery(600));
     StickerBatchResult failed =

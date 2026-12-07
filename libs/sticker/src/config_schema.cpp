@@ -1592,6 +1592,17 @@ std::string settingKey(const Setting& setting) {
     return std::format("{}.{}", group, setting.name);
 }
 
+bool isPerDeviceSetting(const Setting& setting) noexcept {
+    if (setting.secret) {
+        return true;
+    }
+    if (setting.group != proto::ConfigGroup::Lorawan) {
+        return false;
+    }
+    return setting.name == "radio_deveui" || setting.name == "lrw_joineui" ||
+           setting.name == "lrw_devaddr";
+}
+
 const Setting* findSetting(std::string_view key) noexcept {
     const std::size_t dot = key.find('.');
     if (dot == std::string_view::npos) {

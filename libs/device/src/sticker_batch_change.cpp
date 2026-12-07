@@ -74,7 +74,7 @@ bool isAlarmRule(const Setting& setting) {
 
 bool batchSelectable(const Setting& setting) {
     return setting.group.has_value() && setting.onWire && setting.nfcWritable &&
-           !isW1Slot(setting) && !isAlarmRule(setting);
+           !isW1Slot(setting) && !sticker::isPerDeviceSetting(setting) && !isAlarmRule(setting);
 }
 
 Status validateBatchSelection(const StickerBatchSelection& selection) {
@@ -84,6 +84,12 @@ Status validateBatchSelection(const StickerBatchSelection& selection) {
     for (const auto& [group, fields] : selection.settings.groups) {
         for (const auto& [field, value] : fields) {
             const Setting* setting = sticker::findSetting(group, field);
+            if (setting != nullptr && sticker::isPerDeviceSetting(*setting)) {
+                // ADR-0469: the same value on every STICKER would be wrong.
+                return std::unexpected(invalid(
+                    std::format("{} belongs to one STICKER and cannot be changed in a batch",
+                                fieldName(group, field))));
+            }
             if (setting == nullptr || !batchSelectable(*setting)) {
                 return std::unexpected(invalid(
                     std::format("{} cannot be changed in a batch", fieldName(group, field))));
@@ -123,6 +129,9 @@ BatchSelectionFromConfig batchSelectionFrom(const ConfigValues& config) {
                 out.selection.settings.set(group, field, value);
             } else {
                 out.dropped.push_back(fieldName(group, field));
+                if (setting != nullptr && sticker::isPerDeviceSetting(*setting)) {
+                    out.perDevice.push_back(fieldName(group, field));
+                }
             }
         }
     }

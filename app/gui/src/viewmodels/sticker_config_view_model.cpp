@@ -1585,14 +1585,26 @@ int StickerConfigViewModel::fillFrom(const sticker::proto::ConfigValues& config,
         m_replaceAlarms = true;
     }
     m_fillNotes = notes.mid(0, static_cast<qsizetype>(maxImportNotes));
-    if (!from.dropped.empty()) {
-        QStringList names;
-        for (const std::string& name : from.dropped) {
-            names.append(utf8(name));
+    // ADR-0469: the settings of one STICKER (DevEUI, JoinEUI, DevAddr, LoRaWAN keys) by their
+    // labels; the other left-out settings by name.
+    QStringList perDevice;
+    QStringList others;
+    for (const std::string& name : from.dropped) {
+        const Setting* setting = sticker::findSetting(name);
+        if (setting != nullptr && sticker::isPerDeviceSetting(*setting)) {
+            perDevice.append(texts::settingLabel(*setting));
+        } else {
+            others.append(utf8(name));
         }
+    }
+    if (!perDevice.isEmpty()) {
+        m_fillNotes.append(tr("Not taken over, they belong to one STICKER: %1")
+                               .arg(perDevice.join(QStringLiteral(", "))));
+    }
+    if (!others.isEmpty()) {
         m_fillNotes.append(tr("Left out (1-Wire slots and settings that cannot be changed in a "
                               "batch): %1")
-                               .arg(names.join(QStringLiteral(", "))));
+                               .arg(others.join(QStringLiteral(", "))));
     }
     m_status.clear();
     refreshAll();

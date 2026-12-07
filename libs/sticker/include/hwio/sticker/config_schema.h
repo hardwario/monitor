@@ -65,6 +65,13 @@ struct Setting {
 // "lorawan.lrw_region"; "root.secret_key" for the root fields.
 [[nodiscard]] std::string settingKey(const Setting& setting);
 
+// ADR-0469: a setting that belongs to one STICKER and is never written to many at once - the
+// LoRaWAN identity (lorawan.radio_deveui, lorawan.lrw_joineui, lorawan.lrw_devaddr) and the four
+// LoRaWAN keys (Setting::secret: lrw_nwkkey, radio_appkey, lrw_nwkskey, lrw_appskey). A batch
+// selection (GUI Batch tool, `hwio sticker batch change`) never contains one; a template or file
+// used for a batch leaves them out and names them.
+[[nodiscard]] bool isPerDeviceSetting(const Setting& setting) noexcept;
+
 // Parses a value as the CLI, templates and config files write it: bool
 // true/false/1/0/yes/no/on/off; integers decimal (or 0x hex); enums by name or shell spelling
 // (case-insensitive) or number; bytes as hex (spaces, ':' and '-' allowed). Checks the range /

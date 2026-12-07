@@ -68,23 +68,27 @@ struct StickerBatchSelection {
 };
 
 // A setting a batch may change: on the wire, writable over NFC, not a 1-Wire sensor address or
-// slot type (sensorN_rom, sensorN_type) and not an alarm rule (those go as the table).
+// slot type (sensorN_rom, sensorN_type), not one of the seven settings that belong to one STICKER
+// (sticker::isPerDeviceSetting(): DevEUI, JoinEUI, DevAddr and the four LoRaWAN keys, ADR-0469)
+// and not an alarm rule (those go as the table).
 [[nodiscard]] bool batchSelectable(const sticker::Setting& setting);
 // The alarm rule fields alarm_0..15.
 [[nodiscard]] bool isAlarmRule(const sticker::Setting& setting);
 
 // Errors (usage.invalid_argument, the setting in the detail): nothing selected, a setting that is
-// not batchSelectable(), an invalid value, alarm rules in `settings` or other fields in
-// `alarmRules`.
+// not batchSelectable() (a per-device setting: "... belongs to one STICKER"), an invalid value,
+// alarm rules in `settings` or other fields in `alarmRules`.
 [[nodiscard]] Status validateBatchSelection(const StickerBatchSelection& selection);
 
 // A configuration (a template, a config file's entry) as a selection: every batchSelectable()
 // setting it has; its alarm rules make the alarm table selected when it has any rule field.
-// Settings that cannot be selected (1-Wire, not NFC-writable) are left out and named in
-// `dropped` ("sensors.sensor1_rom").
+// Settings that cannot be selected (1-Wire, not NFC-writable, per-device) are left out and named
+// in `dropped` ("sensors.sensor1_rom"); the per-device ones (ADR-0469) are named in `perDevice`
+// as well, so a caller can say "Not taken over, they belong to one STICKER: ...".
 struct BatchSelectionFromConfig {
     StickerBatchSelection selection;
-    std::vector<std::string> dropped;
+    std::vector<std::string> dropped;   // every setting left out, in the configuration's order
+    std::vector<std::string> perDevice; // the subset of `dropped` that isPerDeviceSetting()
 };
 [[nodiscard]] BatchSelectionFromConfig
 batchSelectionFrom(const sticker::proto::ConfigValues& config);

@@ -472,6 +472,32 @@ TEST_F(StickerToolsTest, BatchFormIsBlankAndSelectsOnlyWhatIsFilledIn) {
     EXPECT_EQ(batchRow(form, "sensor1_rom").second, -1);
     EXPECT_EQ(batchRow(form, "sensor2_type").second, -1);
     ASSERT_GE(batchRow(form, "cap_w1_sensors").second, 0);
+    // ADR-0469: nor the settings of one STICKER (DevEUI, JoinEUI, DevAddr, the LoRaWAN keys).
+    for (const char* name : {"radio_deveui", "lrw_joineui", "lrw_devaddr", "lrw_nwkkey",
+                             "radio_appkey", "lrw_nwkskey", "lrw_appskey"}) {
+        EXPECT_EQ(batchRow(form, name).second, -1) << name;
+    }
+    ASSERT_GE(batchRow(form, "lrw_region").second, 0);
+    {
+        // Fill from a configuration that has them: left out and named.
+        hwio::sticker::proto::ConfigValues config;
+        const hwio::sticker::Setting* deveui = hwio::sticker::findSetting("lorawan.radio_deveui");
+        const hwio::sticker::Setting* appkey = hwio::sticker::findSetting("lorawan.radio_appkey");
+        ASSERT_NE(deveui, nullptr);
+        ASSERT_NE(appkey, nullptr);
+        config.set(hwio::sticker::proto::ConfigGroup::Lorawan, deveui->field,
+                   hwio::sticker::proto::Bytes(deveui->size, std::byte{0x01}));
+        config.set(hwio::sticker::proto::ConfigGroup::Lorawan, appkey->field,
+                   hwio::sticker::proto::Bytes(appkey->size, std::byte{0x02}));
+        EXPECT_EQ(form.fillFrom(config), 0);
+        ASSERT_EQ(form.fillNotes().size(), 1);
+        EXPECT_TRUE(form.fillNotes().front().startsWith(
+            QStringLiteral("Not taken over, they belong to one STICKER: ")))
+            << form.fillNotes().front().toStdString();
+        EXPECT_FALSE(form.fillNotes().front().contains(QStringLiteral("0202")));
+        EXPECT_EQ(form.selectedCount(), 0);
+        form.dismissFillNotes();
+    }
 
     // A filled-in number is selected; an emptied one is not.
     auto [measurement, report] = batchRow(form, "interval_report");
