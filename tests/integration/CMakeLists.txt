@@ -11,7 +11,8 @@
 #   afterwards) or HWIO_HIL_DESTRUCTIVE=1 (the board is left without an application; plan 0060 A1)
 #   Plan 0021 phase 2 (hil_test.cpp): Hil.InfoShowAndCommandTreeThroughSilentQueries (HWIO_HIL_SN)
 #   Plan 0041 (hil_sticker_test.cpp): an NFC reader with a STICKER on FW 2.0; HWIO_HIL_NFC_READER,
-#   HWIO_HIL_STICKER_KEYS (key CSV), HWIO_HIL_DESTRUCTIVE=1 (save + restart, set-key round trip)
+#   HWIO_HIL_STICKER_KEYS (key CSV, imported into a temporary database of saved STICKERs with the
+#   fake keychain, plan 0068), HWIO_HIL_DESTRUCTIVE=1 (save + restart, set-key round trip)
 # Run: ctest --preset linux-debug -L hil --output-on-failure   (with HWIO_HIL=1 exported)
 
 add_executable(hwio_hil_tests
@@ -20,7 +21,8 @@ add_executable(hwio_hil_tests
     hil_test.cpp
     main.cpp)
 hwio_apply_target_defaults(hwio_hil_tests)
-target_link_libraries(hwio_hil_tests PRIVATE hwio::device GTest::gmock)
+target_link_libraries(hwio_hil_tests PRIVATE hwio::device hwio::stickerdb hwio::stickerdb_fake
+    GTest::gmock)
 
 gtest_discover_tests(hwio_hil_tests
     DISCOVERY_TIMEOUT 60

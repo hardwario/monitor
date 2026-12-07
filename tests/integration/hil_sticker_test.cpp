@@ -3,10 +3,16 @@
 //   HWIO_HIL=1                         run them
 //   HWIO_HIL_NFC_READER=SUBSTRING      the reader (default: the only reader with a tag)
 //   HWIO_HIL_STICKER_KEYS=FILE         the key CSV with the STICKER's secret key (the encrypted
-//                                      tests are skipped without it); set-key writes this file
+//                                      tests are skipped without it). Plan 0068: it is imported
+//                                      into a temporary database of saved STICKERs (fake keychain,
+//                                      never the user's database or keychain), whose provider the
+//                                      tests use; set-key exports that database with its keys back
+//                                      to FILE after the stage and after the commit, so the bench
+//                                      file always has the valid key
 //   HWIO_HIL_DESTRUCTIVE=1             also run save + restart and the set-key round trip
 // The STICKER must lie still on the reader for the whole run.
 
+#include "fake/fake_keychain.h"
 #include "hwio/core/error.h"
 #include "hwio/core/result.h"
 #include "hwio/crypto/secret_key.h"
@@ -20,8 +26,14 @@
 #include "hwio/sticker/proto/messages.h"
 #include "hwio/sticker/proto/wire.h"
 #include "hwio/sticker/sticker_client.h"
+#include "hwio/stickerdb/csv_transfer.h"
+#include "hwio/stickerdb/database_key_provider.h"
+#include "hwio/stickerdb/sticker_database.h"
 
+#include <QFile>
+#include <QIODevice>
 #include <QString>
+#include <QTemporaryDir>
 #include <QtEnvironmentVariables>
 
 #include <gtest/gtest.h>
@@ -81,12 +93,41 @@ protected:
         m_basic = *basic;
         const QString keys = qEnvironmentVariable("HWIO_HIL_STICKER_KEYS");
         if (!keys.isEmpty()) {
-            auto store =
-                hwio::sticker::KeyStore::load(std::filesystem::path(keys.toStdU16String()));
-            ASSERT_TRUE(store) << store.error().detail;
-            m_keys = std::move(*store);
+            m_keyFile = std::filesystem::path(keys.toStdU16String());
+            importKeyFile();
             m_device = m_keys->find(m_basic.serialNumber);
         }
+    }
+
+    // Plan 0068 (ADR-0468): the key CSV goes into a temporary database (fake keychain reporting
+    // none: the master key is a file in the temporary folder).
+    void importKeyFile() {
+        ASSERT_TRUE(m_dbDir.isValid());
+        auto store = std::make_shared<hwio::stickerdb::FakeKeychainStore>();
+        store->setAvailable(false);
+        hwio::stickerdb::StickerDatabase::Options options;
+        options.directory = std::filesystem::path(m_dbDir.path().toStdU16String());
+        options.keychain = std::make_unique<hwio::stickerdb::FakeKeychain>(std::move(store));
+        auto db = hwio::stickerdb::StickerDatabase::open(std::move(options));
+        ASSERT_TRUE(db) << db.error().detail;
+        m_db = std::move(*db);
+        QFile file(QString::fromStdU16String(m_keyFile.u16string()));
+        ASSERT_TRUE(file.open(QIODevice::ReadOnly)) << m_keyFile.string();
+        auto plan = m_db->planImport(file.readAll().toStdString()).get();
+        ASSERT_TRUE(plan) << plan.error().detail;
+        auto applied =
+            m_db->applyImport(*plan, hwio::stickerdb::KeyConflictChoice::UseFileKeys).get();
+        ASSERT_TRUE(applied) << applied.error().detail;
+        m_keys.emplace(*m_db);
+    }
+
+    // The database with its keys back to the bench's key file (the valid key is never lost).
+    void exportKeyFile() {
+        hwio::stickerdb::ExportOptions options;
+        options.withKeys = true;
+        options.vendorKeys = true;
+        auto exported = m_db->exportCsv(m_keyFile, options).get();
+        ASSERT_TRUE(exported) << exported.error().detail;
     }
 
     void needKey() {
@@ -115,8 +156,10 @@ protected:
 
     [[nodiscard]] const proto::BasicInfo& basic() const { return m_basic; }
     hwio::device::StickerSession& session() { return *m_session; }
-    // The key file (HWIO_HIL_STICKER_KEYS), nullptr without one; needKey() implies one.
-    hwio::sticker::KeyStore* keys() { return m_keys ? &*m_keys : nullptr; }
+    // The database of the key file (HWIO_HIL_STICKER_KEYS), nullptr without one; needKey()
+    // implies one.
+    hwio::stickerdb::DatabaseKeyProvider* keys() { return m_keys ? &*m_keys : nullptr; }
+    [[nodiscard]] const std::filesystem::path& keyFile() const { return m_keyFile; }
 
 private:
     hwio::device::SessionRegistry m_registry;
@@ -124,7 +167,10 @@ private:
     std::string m_reader;
     std::unique_ptr<hwio::device::StickerSession> m_session;
     proto::BasicInfo m_basic;
-    std::optional<hwio::sticker::KeyStore> m_keys;
+    QTemporaryDir m_dbDir;
+    std::filesystem::path m_keyFile;
+    std::unique_ptr<hwio::stickerdb::StickerDatabase> m_db;
+    std::optional<hwio::stickerdb::DatabaseKeyProvider> m_keys; // over m_db
     std::optional<hwio::sticker::DeviceKeys> m_device;
 };
 
@@ -232,6 +278,7 @@ TEST_F(HilSticker, SetKeyRoundTrip) {
     const hwio::crypto::SecretKey next = hwio::crypto::SecretKey::random();
     ASSERT_NE(keys(), nullptr);
     ASSERT_TRUE(keys()->stageNewSecret(basic().serialNumber, next));
+    exportKeyFile(); // both keys in the bench file before anything is sent
     auto restart =
         run<hwio::sticker::RestartResult>([&next](auto& c) { return c.setSecretKey(next); });
     ASSERT_TRUE(restart) << restart.error().detail;
@@ -240,7 +287,12 @@ TEST_F(HilSticker, SetKeyRoundTrip) {
         run<proto::Info>([](auto& c) { return c.info(); }); // the client uses `next` now
     ASSERT_TRUE(confirmed) << confirmed.error().detail;
     ASSERT_TRUE(keys()->commitNewSecret(basic().serialNumber));
-    auto reloaded = hwio::sticker::KeyStore::load(keys()->path());
+    exportKeyFile();
+    const auto saved = keys()->find(basic().serialNumber);
+    ASSERT_TRUE(saved && saved->secretKey);
+    EXPECT_TRUE(saved->secretKey->equals(next));
+    EXPECT_FALSE(saved->previousSecretKey.has_value());
+    auto reloaded = hwio::sticker::KeyStore::load(keyFile());
     ASSERT_TRUE(reloaded);
     auto row = reloaded->find(basic().serialNumber);
     ASSERT_TRUE(row.has_value());

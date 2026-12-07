@@ -64,7 +64,7 @@ Then ask, for example: *"Connect to the CHESTER, show its firmware version and t
 
 ```sh
 hwio mcp [--http] [--port N] [--token-file PATH] [--allow LIST] [--jlink-speed K] [--auto-reconnect]
-         [--console-file-dir DIR] [--dump-dir DIR] [--sticker-keys FILE]
+         [--console-file-dir DIR] [--dump-dir DIR]
 ```
 
 | Option | Meaning |
@@ -77,7 +77,6 @@ hwio mcp [--http] [--port N] [--token-file PATH] [--allow LIST] [--jlink-speed K
 | `--auto-reconnect` | `connect` keeps attaching again after the link drops |
 | `--console-file-dir DIR` | Folder for the console files of the sessions (it must exist; default: the [console folder](console.md#console-files)) |
 | `--dump-dir DIR` | Folder where `read_memory` writes files (it must exist; default: the `mcp` folder in the cache) |
-| `--sticker-keys FILE` | The STICKER [key file](sticker-nfc.md#key-file) of the `sticker_*` tools (default: `HWIO_STICKER_KEYS`) |
 
 Over stdio, the server ends when its input is closed; a tool call still running then is cancelled (a running flash
 is stopped).
@@ -189,7 +188,9 @@ J-Link)
 | `sticker_history` | History pages (`max_pages` up to 50; continue with `start_ord` = `next_ord`) |
 
 `device` of these tools is `nfc:<reader>/<serial>` or left out (the only reader with a STICKER); `reader` is a part of
-the reader name. There are no STICKER tools that change the device, and keys are never accepted or returned.
+the reader name. There are no STICKER tools that change the device, and keys are never accepted or returned. The tools
+take the keys from Monitor's database of saved STICKERs (import them with `hwio sticker db import FILE`) and save each
+STICKER they read there; no tool or resource lists, reads or changes that database.
 
 **STICKER over J-Link** (`connect` with `profile: "sticker"`, target `app`): `stm32_info`, `flash` (without a file:
 the STICKER 2.0.0 release; or a `.hex`) or

@@ -124,9 +124,11 @@ build/linux-debug/app/cli/hwio chester app console   # RTT console; `chester app
 HWIO_JLINK_LIBRARY=build/linux-debug/tests/fake_jlink/libhwio_fake_jlink.so \
   HWIO_FAKE_JLINK_SCENARIO=scenario.json build/linux-debug/app/cli/hwio chester app console
 build/linux-debug/app/cli/hwio nfc readers     # PC/SC NFC readers (Linux: pcscd + libccid)
-build/linux-debug/app/cli/hwio sticker info --keys keys.csv   # STICKER over NFC (key CSV, or $HWIO_STICKER_KEYS)
-HWIO_FAKE_NFC_SCENARIO=tests/nfc_scenarios/sticker.json build/linux-debug/app/cli/hwio sticker info \
-  --keys tests/nfc_scenarios/keys.csv          # fake PC/SC reader + STICKER (test builds)
+build/linux-debug/app/cli/hwio sticker db import keys.csv     # keys into the database of saved STICKERs (once)
+build/linux-debug/app/cli/hwio sticker info                    # STICKER over NFC (keys from the database)
+HWIO_FAKE_NFC_SCENARIO=tests/nfc_scenarios/sticker.json HWIO_STICKER_TEST_DB=$(mktemp -d) \
+  HWIO_STICKER_TEST_KEYS=tests/nfc_scenarios/keys.csv build/linux-debug/app/cli/hwio sticker info
+                                               # fake PC/SC reader + STICKER, test database / keys (test builds)
 HWIO_HIL=1 ctest --preset linux-debug -L hil --output-on-failure   # hardware-in-the-loop (CHESTER + J-Link)
 ```
 

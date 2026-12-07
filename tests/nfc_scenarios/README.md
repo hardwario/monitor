@@ -3,11 +3,14 @@
 JSON scenarios of the simulated PC/SC service (`hwio::hw::pcsc::FakePcscApi`) with simulated
 STICKERs (`hwio::sticker::fake::FakeSt25dv`), loaded by `hwio::device::createPcscApi()` when
 `$HWIO_FAKE_NFC_SCENARIO` names a file — in builds with `HWIO_TEST_OVERRIDES` only (ADR-0087,
-ADR-0127). `keys.csv` holds the keys of the fake STICKER (serial 2162190413):
+ADR-0127). `keys.csv` holds the keys of the fake STICKER (serial 2162190413); test builds take it as the key
+provider with `$HWIO_STICKER_TEST_KEYS`, and `$HWIO_STICKER_TEST_DB` keeps the database of saved STICKERs in a
+temporary folder with the fake keychain (plan 0068, ADR-0468; never the user's database or keychain):
 
 ```sh
 HWIO_FAKE_NFC_SCENARIO=tests/nfc_scenarios/sticker.json build/linux-debug/app/cli/hwio nfc readers
-HWIO_FAKE_NFC_SCENARIO=tests/nfc_scenarios/sticker.json build/linux-debug/app/cli/hwio sticker info --keys tests/nfc_scenarios/keys.csv
+HWIO_FAKE_NFC_SCENARIO=tests/nfc_scenarios/sticker.json HWIO_STICKER_TEST_DB=$(mktemp -d) \
+  HWIO_STICKER_TEST_KEYS=tests/nfc_scenarios/keys.csv build/linux-debug/app/cli/hwio sticker info
 ```
 
 Top level: `serviceError` (an error id such as `dependency.pcsc_not_found`), `readers` (list).

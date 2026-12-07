@@ -408,9 +408,12 @@ them. See [Remote support](remote-support.md).
 
 The STICKER on an NFC reader ([STICKER over NFC](sticker-nfc.md)). Its firmware is updated over J-Link with
 [`hwio sticker app`](#sticker-app). Common options of every command: `--reader NAME`
-(a part of the reader name; default: the only reader with a tag), `--keys FILE` (the key file; default
-`$HWIO_STICKER_KEYS`), `--serial N` (refuse another STICKER), `--wait S` (seconds to wait for a STICKER, default 25).
-Commands marked * ask before they run (`--yes` in scripts).
+(a part of the reader name; default: the only reader with a tag), `--serial N` (refuse another STICKER), `--wait S`
+(seconds to wait for a STICKER, default 25). Commands marked * ask before they run (`--yes` in scripts).
+
+The keys come from Monitor's database of saved STICKERs, shared with the HARDWARIO Monitor application (there is no
+key-file option). Import your key file once with `hwio sticker db import FILE`. Every STICKER that is read is saved
+there (without a key if none is known); keys are never printed, also not with `--json`.
 
 | Command | Does |
 |---|---|
@@ -428,8 +431,9 @@ Commands marked * ask before they run (`--yes` in scripts).
 | `hwio sticker w1 assign SLOT ROM` / `w1 clear SLOT` | Assigns / clears a 1-Wire slot (1–4)*; saved, the STICKER restarts |
 | `hwio sticker lrw-keys [--out FILE]` | LoRaWAN identity and keys from the configuration; `--out` writes them (`.json`, `.csv` or `.txt`, Manager format) |
 | `hwio sticker command NAME` | `sample`, `clock-sync`, `join`, `buzzer [--kind K] [--repeat S]`; and* `save`, `reboot`, `reset-counters`, `calibration`, `device-reset`, `lrw-reset`, `factory-reset` |
-| `hwio sticker set-key` | A new random secret key*: written to the key file first, then sent, confirmed with the new key |
-| `hwio sticker vendor-reset` | Vendor reset with the vendor token and a new random secret key* (key file as `set-key`) |
+| `hwio sticker set-key` | A new random secret key*: saved in Monitor's database first, then sent, confirmed with the new key |
+| `hwio sticker vendor-reset` | Vendor reset with the vendor token and a new random secret key* (saved as with `set-key`) |
+| `hwio sticker db import FILE [--keys file\|keep]` | Imports a key file (CSV `serial,name,secret_key,vendor_key,tags`, the HARDWARIO Manager export) into Monitor's database*: shows how many STICKERs are new, updated, unchanged and skipped and the lines not used; when a saved STICKER has another key in the file, `--keys file` uses the file's keys (the saved key is kept as the previous one) and `--keys keep` keeps the saved ones (without `--keys` such an import is refused) |
 | `hwio sticker claim-active [--token HEX]` | Opens the claim window again*, optionally with a new claim token |
 | `hwio sticker template list` / `show NAME [--hex]` / `delete NAME` | Configuration templates (one file each, Manager format) in the template folder (`--dir DIR`; default: in the application data); `--hex` prints the hex share string |
 | `hwio sticker template save NAME` | Saves the configuration of the STICKER as a template |
@@ -440,7 +444,7 @@ Commands marked * ask before they run (`--yes` in scripts).
 
 Restarting commands wait until the STICKER answers again (up to about 2 minutes); JSON has `restarted`, `backOnline`.
 Exit codes: no reader or reader errors 5, STICKER errors (no power, rejected, no answer, legacy firmware) 6, missing
-PC/SC service or encryption library 4, key file problems 3, a STICKER that is not in the key file 2.
+PC/SC service, encryption library or locked saved keys 4, database or key file problems 3, a STICKER without a saved key 2.
 
 ## Other commands
 
@@ -533,7 +537,6 @@ The codes are part of the public interface and do not change between versions.
 |---|---|
 | `HWIO_JLINK_LIBRARY` | The J-Link library (below `--jlink-library`, above the setting) |
 | `HWIO_NRFUTIL` | nRF Util (below `--nrfutil`, above the setting) |
-| `HWIO_STICKER_KEYS` | The STICKER key file of `hwio sticker` and the MCP STICKER tools (below `--keys` / `--sticker-keys`) |
 | `HWIO_MCP_TOKEN` | The bearer token of `hwio mcp --http` ([MCP server](mcp.md#security)) |
 | `HWIO_NO_CRASH_HANDLER=1` | No crash reports |
 | `NO_COLOR` | No colours in the output |
