@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace hwio::stickerdb {
@@ -51,6 +52,24 @@ enum class KeyState : std::uint8_t {
 // Manager's retention 0); the 200-entry bound applies always.
 enum class Retention : std::uint8_t { Off, Days30, Days60, Days90 };
 
+// The retention setting of the shared settings file, read by the GUI (Settings → STICKER) and the
+// CLI when they open the database (plan 0068 phase D, step E1 follow-up): days, 0 = Off, 30, 60,
+// 90; any other value is the default.
+inline constexpr std::string_view retentionSettingKey = "sticker/logRetentionDays";
+inline constexpr int defaultRetentionDays = 90;
+[[nodiscard]] constexpr Retention retentionFromDays(int days) noexcept {
+    switch (days) {
+    case 0:
+        return Retention::Off;
+    case 30:
+        return Retention::Days30;
+    case 60:
+        return Retention::Days60;
+    default:
+        return Retention::Days90;
+    }
+}
+
 struct StickerSummary {
     std::uint32_t serial = 0;
     std::string name;
@@ -82,6 +101,12 @@ struct DatabaseInfo {
     std::optional<TimePoint> lastExportWithKeys;
     std::uint64_t keysChangedSinceExport = 0;
 };
+
+// D12 (ADR-0467): remind the user to export the keys - some keys are saved and there was no export
+// with keys yet, or keys were added or changed since. Settings → STICKER and Doctor use this rule.
+[[nodiscard]] inline bool exportReminderDue(const DatabaseInfo& info) noexcept {
+    return info.withKey > 0 && (!info.lastExportWithKeys || info.keysChangedSinceExport > 0);
+}
 
 // One change-log entry (ADR-0466). `changesJson` is a JSON object of non-secret settings
 // ("lorawan.lrw_region": "EU868", keys as hwio::sticker::settingKey, values as

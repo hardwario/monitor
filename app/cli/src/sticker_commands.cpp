@@ -527,18 +527,6 @@ Result<CommandResult> configGet(const Context& context, const ConfigGetOptions& 
         });
 }
 
-// ADR-0469: replace by the shared helper after the merge.
-// The seven per-device LoRaWAN settings - DevEUI, JoinEUI, DevAddr and the four LoRaWAN keys
-// (Setting::secret) - belong to one STICKER: never part of a batch.
-bool isPerDeviceSetting(const sticker::Setting& setting) {
-    if (setting.secret) {
-        return true;
-    }
-    return setting.group == proto::ConfigGroup::Lorawan &&
-           (setting.name == "radio_deveui" || setting.name == "lrw_joineui" ||
-            setting.name == "lrw_devaddr");
-}
-
 // The settings named by KEY=VALUE arguments that match `rule` ("group.name"), checked on the name
 // alone, before any value is parsed (a refused value is never quoted).
 std::vector<std::string> assignedSettings(const std::vector<std::string>& assignments,
@@ -573,7 +561,8 @@ Status refuseKeyAssignments(const std::vector<std::string>& assignments) {
 
 // ADR-0469: the settings of one STICKER are never written to a batch.
 Status refusePerDeviceAssignments(const std::vector<std::string>& assignments) {
-    const std::vector<std::string> names = assignedSettings(assignments, isPerDeviceSetting);
+    const std::vector<std::string> names = assignedSettings(
+        assignments, [](const sticker::Setting& setting) { return sticker::isPerDeviceSetting(setting); });
     if (names.empty()) {
         return {};
     }
@@ -582,24 +571,6 @@ Status refusePerDeviceAssignments(const std::vector<std::string>& assignments) {
         "to one STICKER. Change them on one STICKER with `hwio sticker config set` (LoRaWAN keys "
         "only with --from FILE).",
         joined(names))));
-}
-
-// ADR-0469: takes the per-device settings out of a template's or file's values; their names.
-std::vector<std::string> removePerDeviceSettings(proto::ConfigValues& values) {
-    std::vector<std::string> removed;
-    for (auto& [group, fields] : values.groups) {
-        for (auto it = fields.begin(); it != fields.end();) {
-            const sticker::Setting* setting = sticker::findSetting(group, it->first);
-            if (setting != nullptr && isPerDeviceSetting(*setting)) {
-                removed.push_back(sticker::settingKey(*setting));
-                it = fields.erase(it);
-            } else {
-                ++it;
-            }
-        }
-    }
-    std::erase_if(values.groups, [](const auto& group) { return group.second.empty(); });
-    return removed;
 }
 
 Result<proto::ConfigValues> parseAssignments(const std::vector<std::string>& assignments) {
@@ -1668,14 +1639,20 @@ Result<device::StickerBatchSelection> batchSelection(const Context& context,
         }
         values.merge(file.devices.front().config);
     }
-    if (const std::vector<std::string> own = removePerDeviceSettings(values); !own.empty()) {
-        // Every output mode: stderr is not the JSON channel.
-        std::cerr << std::format("Not taken over, they belong to one STICKER: {}\n", joined(own));
-    }
     device::BatchSelectionFromConfig from = device::batchSelectionFrom(values);
-    if (!from.dropped.empty() && context.mode == OutputMode::Human) {
+    if (!from.perDevice.empty()) {
+        // Every output mode: stderr is not the JSON channel. The engine's list, so the GUI's Fill
+        // from template / file and the CLI name the same settings (ADR-0469).
+        std::cerr << std::format("Not taken over, they belong to one STICKER: {}\n",
+                                 joined(from.perDevice));
+    }
+    std::vector<std::string> otherDropped = from.dropped;
+    std::erase_if(otherDropped, [&from](const std::string& name) {
+        return std::ranges::find(from.perDevice, name) != from.perDevice.end();
+    });
+    if (!otherDropped.empty() && context.mode == OutputMode::Human) {
         std::cerr << std::format("Left out (cannot be changed in a batch): {}\n",
-                                 joined(from.dropped));
+                                 joined(otherDropped));
     }
     device::BatchSelectionFromConfig direct = device::batchSelectionFrom(*assigned);
     if (!direct.dropped.empty()) {

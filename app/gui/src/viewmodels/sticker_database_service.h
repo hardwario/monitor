@@ -89,9 +89,9 @@ public:
     using HostOptions = std::function<stickerdb::StickerDatabaseHost::Options()>;
 
     // Plan 0068 phase D: the change-log retention (0 = Off, 30, 60, 90 days). The CLI reads the
-    // same key of the shared settings file.
-    static constexpr const char* retentionKey = "sticker/logRetentionDays";
-    static constexpr int defaultRetentionDays = 90;
+    // same key of the shared settings file (stickerdb::retentionSettingKey).
+    static constexpr const char* retentionKey = stickerdb::retentionSettingKey.data();
+    static constexpr int defaultRetentionDays = stickerdb::defaultRetentionDays;
     [[nodiscard]] static stickerdb::Retention retentionOf(int days) noexcept;
     // The keys sticker/logRetentionDays (and, with StickerBatchViewModel, sticker/batchSound).
     static void registerKeys(SettingsStore& store);

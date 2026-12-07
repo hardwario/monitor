@@ -22,6 +22,7 @@
 
 #include "hwio/core/result.h"
 #include "hwio/stickerdb/sticker_database_host.h"
+#include "hwio/stickerdb/types.h"
 
 #include <cstddef>
 #include <functional>
@@ -44,6 +45,11 @@ public:
     StickerStore& operator=(const StickerStore&) = delete;
     StickerStore(StickerStore&&) = delete;
     StickerStore& operator=(StickerStore&&) = delete;
+
+    // The change-log retention of the shared settings file (stickerdb::retentionSettingKey, the
+    // GUI's Settings → STICKER), the default when it cannot be read: main() passes it to
+    // stickerdb::appDatabaseOptions so the CLI prunes the change log as the GUI does.
+    [[nodiscard]] static stickerdb::Retention userRetention();
 
     // The host, created on the first call (with the one-time notices above).
     [[nodiscard]] stickerdb::StickerDatabaseHost& host();

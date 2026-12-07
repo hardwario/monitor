@@ -6,6 +6,7 @@
 #include "hwio/core/result.h"
 #include "hwio/core/settings.h"
 #include "hwio/stickerdb/sticker_database_host.h"
+#include "hwio/stickerdb/types.h"
 
 #include <QLoggingCategory>
 #include <QString>
@@ -72,6 +73,15 @@ void StickerStore::flush() {
         logRecordFailure(stickerdb::takeResult(std::move(record)));
     }
     m_records.clear();
+}
+
+stickerdb::Retention StickerStore::userRetention() {
+    auto settings = Settings::openDefault();
+    if (!settings) {
+        return stickerdb::retentionFromDays(stickerdb::defaultRetentionDays);
+    }
+    return stickerdb::retentionFromDays(settings->get(SettingKey<int>{
+        .path = stickerdb::retentionSettingKey, .defaultValue = stickerdb::defaultRetentionDays}));
 }
 
 void StickerStore::migrateKeyFile() {

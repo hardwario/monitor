@@ -97,8 +97,11 @@ int run(int& argc, char** argv) {
 
     std::stop_source stop;
     const hwio::cli::SignalGuard signalGuard(stop);
-    // Plan 0068: the one database of saved STICKERs of this process (opened on first use).
-    hwio::cli::StickerStore stickers([] { return hwio::stickerdb::appDatabaseOptions(); });
+    // Plan 0068: the one database of saved STICKERs of this process (opened on first use), with
+    // the change-log retention of the shared settings (as the GUI).
+    hwio::cli::StickerStore stickers([] {
+        return hwio::stickerdb::appDatabaseOptions(hwio::cli::StickerStore::userRetention());
+    });
     const hwio::cli::Context context{.mode = mode,
                                      .stop = stop.get_token(),
                                      .output = &output,

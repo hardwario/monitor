@@ -226,21 +226,11 @@ QString StickerDatabaseService::lastExportText() const {
 }
 
 bool StickerDatabaseService::exportReminder() const {
-    return m_info && m_info->withKey > 0 &&
-           (!m_info->lastExportWithKeys || m_info->keysChangedSinceExport > 0);
+    return m_info && stickerdb::exportReminderDue(*m_info);
 }
 
 stickerdb::Retention StickerDatabaseService::retentionOf(int days) noexcept {
-    switch (days) {
-    case 0:
-        return stickerdb::Retention::Off;
-    case 30:
-        return stickerdb::Retention::Days30;
-    case 60:
-        return stickerdb::Retention::Days60;
-    default:
-        return stickerdb::Retention::Days90;
-    }
+    return stickerdb::retentionFromDays(days);
 }
 
 void StickerDatabaseService::registerKeys(SettingsStore& store) {
