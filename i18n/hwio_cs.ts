@@ -2978,37 +2978,37 @@
         <translation>AI asistenti (MCP)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="49"/>
+        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="50"/>
         <source>Tools</source>
         <translation>Nástroje</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="83"/>
+        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="84"/>
         <source>STICKER templates</source>
         <translation>Šablony STICKER</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="100"/>
+        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="101"/>
         <source>Saved STICKERs</source>
         <translation>Uložená zařízení STICKER</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="137"/>
+        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="138"/>
         <source>Info</source>
         <translation>Informace</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="153"/>
+        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="154"/>
         <source>Commands</source>
         <translation>Příkazy</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="169"/>
+        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="170"/>
         <source>Configuration</source>
         <translation>Konfigurace</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="190"/>
+        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="191"/>
         <source>STICKER</source>
         <translation>STICKER</translation>
     </message>
@@ -3907,50 +3907,50 @@
 <context>
     <name>Shortcuts</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="238"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="239"/>
         <source>Show the page at this position in the rail</source>
         <translation>Zobrazit stránku na této pozici v liště</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="491"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="492"/>
         <source>New device tab</source>
         <translation>Nová karta zařízení</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="494"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="495"/>
         <source>Close the device tab</source>
         <translation>Zavřít kartu zařízení</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="497"/>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="500"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="498"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="501"/>
         <source>Next tab</source>
         <translation>Další karta</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="503"/>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="506"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="504"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="507"/>
         <source>Previous tab</source>
         <translation>Předchozí karta</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="509"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="510"/>
         <source>Settings</source>
         <translation>Nastavení</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="512"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="513"/>
         <source>Connect or disconnect</source>
         <translation>Připojit nebo odpojit</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="515"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="516"/>
         <source>Reconnect</source>
         <translation>Znovu připojit</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="518"/>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="521"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="519"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="522"/>
         <source>Keyboard shortcuts</source>
         <translation>Klávesové zkratky</translation>
     </message>
@@ -9162,27 +9162,27 @@
 <context>
     <name>hwio::gui::AppViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="713"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="714"/>
         <source>Wait until the J-Link firmware update has finished.</source>
         <translation>Počkejte na dokončení aktualizace firmwaru J-Linku.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="959"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="960"/>
         <source>Close a tab first: at most %1 device tabs can be open.</source>
         <translation>Nejprve zavřete kartu: otevřených může být nejvýše %1 karet zařízení.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="989"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="990"/>
         <source>Close a tab first: no more tabs can be opened.</source>
         <translation>Nejprve zavřete některou kartu: další karty už nelze otevřít.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="1484"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="1485"/>
         <source>Several STICKER tabs have configuration changes that are not saved. Discard them?</source>
         <translation>Několik karet STICKER má neuložené změny konfigurace. Zahodit je?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="1565"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="1566"/>
         <source>Copied to clipboard.</source>
         <translation>Zkopírováno do schránky.</translation>
     </message>
@@ -12054,109 +12054,109 @@ Sdílení skončí po 30 minutách bez aktivity nebo po 8 hodinách.</translatio
 <context>
     <name>hwio::gui::SavedStickersViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="188"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="189"/>
         <source>Key saved</source>
         <translation>Klíč uložen</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="190"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="191"/>
         <source>Key change not finished</source>
         <translation>Změna klíče nedokončena</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="194"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="195"/>
         <source>No key</source>
         <translation>Bez klíče</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="199"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="200"/>
         <source>Never</source>
         <translation>Nikdy</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="222"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="223"/>
         <source>Shown: %1</source>
         <translation>Zobrazeno: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="224"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="225"/>
         <source>Shown: %1 · selected: %2</source>
         <translation>Zobrazeno: %1 · vybráno: %2</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="446"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="422"/>
         <source>Configuration: %1</source>
         <translation>Konfigurace: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="447"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="422"/>
         <source>Changed: %1</source>
         <translation>Změněno: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="450"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="425"/>
         <source>Firmware %1</source>
         <translation>Firmware %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="456"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="430"/>
         <source>Written by a batch</source>
         <translation>Zapsáno dávkou</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="456"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="430"/>
         <source>Read</source>
         <translation>Načteno</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="498"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="501"/>
         <source>Enter the serial number of the STICKER.</source>
         <translation>Zadejte sériové číslo zařízení STICKER.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="501"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="504"/>
         <source>A serial number is a whole number from 1 to 4294967295.</source>
         <translation>Sériové číslo je celé číslo od 1 do 4294967295.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="508"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="512"/>
         <source>Enter the secret key.</source>
         <translation>Zadejte tajný klíč.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="513"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="517"/>
         <source>A key is 32 hexadecimal digits (0-9, a-f).</source>
         <translation>Klíč má 32 šestnáctkových číslic (0-9, a-f).</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="516"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="520"/>
         <source>A key of zeros only is not allowed.</source>
         <translation>Klíč pouze z nul není povolen.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="523"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="528"/>
         <source>The name is too long.</source>
         <translation>Název je příliš dlouhý.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="531"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="537"/>
         <source>At most %1 tags.</source>
         <translation>Štítků může být nejvýše %1.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="581"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="587"/>
         <source>Replace the saved key of STICKER %1?</source>
         <translation>Nahradit uložený klíč zařízení STICKER %1?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="585"/>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="610"/>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="627"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="591"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="616"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="633"/>
         <source>Saved: STICKER %1.</source>
         <translation>Uloženo: STICKER %1.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="637"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="643"/>
         <source>Delete %n saved STICKER(s)?</source>
         <translation>
             <numerusform>Smazat %n uložené zařízení STICKER?</numerusform>
@@ -12165,57 +12165,57 @@ Sdílení skončí po 30 minutách bez aktivity nebo po 8 hodinách.</translatio
         </translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="641"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="648"/>
         <source>Their keys are deleted too; without a key a STICKER cannot be configured over NFC. Export them first if you may need them.</source>
         <translation>Smažou se i jejich klíče; bez klíče nelze STICKER konfigurovat přes NFC. Pokud je můžete potřebovat, nejdříve je exportujte.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="660"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="667"/>
         <source>Deleted saved STICKERs: %1.</source>
         <translation>Smazaná uložená zařízení STICKER: %1.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="703"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="710"/>
         <source>New: %1 · Updated: %2 · Unchanged: %3 · Skipped: %4</source>
         <translation>Nové: %1 · Aktualizované: %2 · Beze změny: %3 · Přeskočené: %4</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="719"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="726"/>
         <source>More lines: %1</source>
         <translation>Další řádky: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="723"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="730"/>
         <source>Line %1: %2</source>
         <translation>Řádek %1: %2</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="724"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="731"/>
         <source>%1 (skipped)</source>
         <translation>%1 (přeskočeno)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="743"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="750"/>
         <source>STICKER %1, line %2</source>
         <translation>STICKER %1, řádek %2</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="744"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="751"/>
         <source>STICKER %1 (%2), line %3</source>
         <translation>STICKER %1 (%2), řádek %3</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="751"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="758"/>
         <source>More STICKERs: %1</source>
         <translation>Další zařízení STICKER: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="778"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="785"/>
         <source>Imported. New: %1 · updated: %2 · keys added or changed: %3</source>
         <translation>Importováno. Nové: %1 · aktualizované: %2 · přidané nebo změněné klíče: %3</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="871"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="879"/>
         <source>Exported STICKERs: %1 (with a secret key: %2). File: %3</source>
         <translation>Exportovaná zařízení STICKER: %1 (s tajným klíčem: %2). Soubor: %3</translation>
     </message>
@@ -14075,12 +14075,12 @@ Sdílení skončí po 30 minutách bez aktivity nebo po 8 hodinách.</translatio
         <translation>Nastavení ke změně v každém zařízení STICKER: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1601"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1576"/>
         <source>Not taken over, they belong to one STICKER: %1</source>
         <translation>Nepoužito, patří jen k jednomu zařízení STICKER: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1605"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1580"/>
         <source>Left out (1-Wire slots and settings that cannot be changed in a batch): %1</source>
         <translation>Vynecháno (sloty 1-Wire a nastavení, která nelze měnit v dávce): %1</translation>
     </message>
@@ -14088,52 +14088,52 @@ Sdílení skončí po 30 minutách bez aktivity nebo po 8 hodinách.</translatio
 <context>
     <name>hwio::gui::StickerDatabaseService</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="126"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="181"/>
         <source>Saved STICKERs: %1 (with a key: %2)</source>
         <translation>Uložená zařízení STICKER: %1 (s klíčem: %2)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="137"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="192"/>
         <source>The keys are protected by the system keychain.</source>
         <translation>Klíče chrání systémová klíčenka.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="139"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="194"/>
         <source>The keys are protected by a key file in Monitor&apos;s data folder — less protected than the system keychain.</source>
         <translation>Klíče chrání soubor s klíčem ve složce dat Monitoru — slabší ochrana než systémová klíčenka.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="156"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="211"/>
         <source>No export with keys yet. Export the saved STICKERs with their keys and keep the file safe: without it, a lost database means lost keys.</source>
         <translation>Zatím žádný export s klíči. Exportujte uložená zařízení STICKER s jejich klíči a soubor uchovávejte v bezpečí: bez něj znamená ztráta databáze ztrátu klíčů.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="166"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="221"/>
         <source>Last export with keys: %1</source>
         <translation>Poslední export s klíči: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="168"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="223"/>
         <source>Last export with keys: %1 — keys added or changed since: %2</source>
         <translation>Poslední export s klíči: %1 — od té doby přidané nebo změněné klíče: %2</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="265"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="320"/>
         <source>The saved keys are now protected by the system keychain.</source>
         <translation>Uložené klíče nyní chrání systémová klíčenka.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="576"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="586"/>
         <source>Your STICKER key file %1 was imported into Monitor&apos;s database of saved STICKERs. STICKERs imported: %2. The file was not changed.</source>
         <translation>Váš soubor s klíči STICKER %1 byl importován do databáze uložených zařízení STICKER v Monitoru. Importovaná zařízení STICKER: %2. Soubor nebyl změněn.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="582"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="592"/>
         <source>Your STICKER key file %1 was not imported: Monitor&apos;s database of saved STICKERs already has STICKERs. The file was not changed.</source>
         <translation>Váš soubor s klíči STICKER %1 nebyl importován: databáze uložených zařízení STICKER v Monitoru už zařízení obsahuje. Soubor nebyl změněn.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="587"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="597"/>
         <source>Your STICKER key file %1 could not be read, so it was not imported into Monitor&apos;s database of saved STICKERs.</source>
         <translation>Váš soubor s klíči STICKER %1 nelze přečíst, proto nebyl importován do databáze uložených zařízení STICKER v Monitoru.</translation>
     </message>

@@ -116,7 +116,7 @@
 <context>
     <name>hwio::gui::SavedStickersViewModel</name>
     <message numerus="yes">
-        <location filename="../../../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="637"/>
+        <location filename="../../../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="643"/>
         <source>Delete %n saved STICKER(s)?</source>
         <translation>
             <numerusform>Delete %n saved STICKER?</numerusform>

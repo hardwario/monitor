@@ -1555,6 +1555,38 @@ void StickerConfigViewModel::dismissFillNotes() {
     emit changed();
 }
 
+namespace {
+
+// The notes about the settings a template / file had that a batch does not take.
+QStringList droppedNotes(const std::vector<std::string>& dropped) {
+    QStringList notes;
+    // ADR-0469: the settings of one STICKER (DevEUI, JoinEUI, DevAddr, LoRaWAN keys) by their
+    // labels; the other left-out settings by name.
+    QStringList perDevice;
+    QStringList others;
+    for (const std::string& name : dropped) {
+        const Setting* setting = sticker::findSetting(name);
+        if (setting != nullptr && sticker::isPerDeviceSetting(*setting)) {
+            perDevice.append(texts::settingLabel(*setting));
+        } else {
+            others.append(utf8(name));
+        }
+    }
+    if (!perDevice.isEmpty()) {
+        notes.append(StickerConfigViewModel::tr("Not taken over, they belong to one STICKER: %1")
+                         .arg(perDevice.join(QStringLiteral(", "))));
+    }
+    if (!others.isEmpty()) {
+        notes.append(StickerConfigViewModel::tr(
+                         "Left out (1-Wire slots and settings that cannot be changed in a "
+                         "batch): %1")
+                         .arg(others.join(QStringLiteral(", "))));
+    }
+    return notes;
+}
+
+} // namespace
+
 int StickerConfigViewModel::fillFrom(const sticker::proto::ConfigValues& config,
                                      const QStringList& notes) {
     if (!m_batchMode || !editable()) {
@@ -1585,27 +1617,7 @@ int StickerConfigViewModel::fillFrom(const sticker::proto::ConfigValues& config,
         m_replaceAlarms = true;
     }
     m_fillNotes = notes.mid(0, static_cast<qsizetype>(maxImportNotes));
-    // ADR-0469: the settings of one STICKER (DevEUI, JoinEUI, DevAddr, LoRaWAN keys) by their
-    // labels; the other left-out settings by name.
-    QStringList perDevice;
-    QStringList others;
-    for (const std::string& name : from.dropped) {
-        const Setting* setting = sticker::findSetting(name);
-        if (setting != nullptr && sticker::isPerDeviceSetting(*setting)) {
-            perDevice.append(texts::settingLabel(*setting));
-        } else {
-            others.append(utf8(name));
-        }
-    }
-    if (!perDevice.isEmpty()) {
-        m_fillNotes.append(tr("Not taken over, they belong to one STICKER: %1")
-                               .arg(perDevice.join(QStringLiteral(", "))));
-    }
-    if (!others.isEmpty()) {
-        m_fillNotes.append(tr("Left out (1-Wire slots and settings that cannot be changed in a "
-                              "batch): %1")
-                               .arg(others.join(QStringLiteral(", "))));
-    }
+    m_fillNotes.append(droppedNotes(from.dropped));
     m_status.clear();
     refreshAll();
     return static_cast<int>(from.selection.count());

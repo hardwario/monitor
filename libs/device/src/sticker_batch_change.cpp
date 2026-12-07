@@ -77,24 +77,34 @@ bool batchSelectable(const Setting& setting) {
            !isW1Slot(setting) && !sticker::isPerDeviceSetting(setting) && !isAlarmRule(setting);
 }
 
+namespace {
+
+// One setting of the selection (not an alarm rule).
+[[nodiscard]] Status validateBatchSetting(ConfigGroup group, std::uint32_t field,
+                                          const sticker::proto::FieldValue& value) {
+    const Setting* setting = sticker::findSetting(group, field);
+    if (setting != nullptr && sticker::isPerDeviceSetting(*setting)) {
+        // ADR-0469: the same value on every STICKER would be wrong.
+        return std::unexpected(
+            invalid(std::format("{} belongs to one STICKER and cannot be changed in a batch",
+                                fieldName(group, field))));
+    }
+    if (setting == nullptr || !batchSelectable(*setting)) {
+        return std::unexpected(
+            invalid(std::format("{} cannot be changed in a batch", fieldName(group, field))));
+    }
+    return sticker::validateSettingValue(*setting, value);
+}
+
+} // namespace
+
 Status validateBatchSelection(const StickerBatchSelection& selection) {
     if (selection.empty()) {
         return std::unexpected(invalid("no setting is selected"));
     }
     for (const auto& [group, fields] : selection.settings.groups) {
         for (const auto& [field, value] : fields) {
-            const Setting* setting = sticker::findSetting(group, field);
-            if (setting != nullptr && sticker::isPerDeviceSetting(*setting)) {
-                // ADR-0469: the same value on every STICKER would be wrong.
-                return std::unexpected(invalid(
-                    std::format("{} belongs to one STICKER and cannot be changed in a batch",
-                                fieldName(group, field))));
-            }
-            if (setting == nullptr || !batchSelectable(*setting)) {
-                return std::unexpected(invalid(
-                    std::format("{} cannot be changed in a batch", fieldName(group, field))));
-            }
-            if (Status valid = sticker::validateSettingValue(*setting, value); !valid) {
+            if (Status valid = validateBatchSetting(group, field, value); !valid) {
                 return valid;
             }
         }

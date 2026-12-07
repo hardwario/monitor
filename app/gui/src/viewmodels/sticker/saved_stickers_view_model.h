@@ -45,6 +45,7 @@
 #include <QUrl>
 #include <QVariant>
 #include <QVariantList>
+#include <QVariantMap>
 #include <QtQmlIntegration>
 
 #include <chrono>
@@ -264,6 +265,7 @@ private:
     void load();
     void sortRows();
     void loadChangeLog();
+    [[nodiscard]] static QVariantMap changeLogEntry(const stickerdb::LogEntry& entry);
     void setError(const Error& error);
     void setView(const QString& view);
     [[nodiscard]] const stickerdb::StickerSummary* row(std::uint32_t serial) const;

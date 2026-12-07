@@ -9,6 +9,7 @@
 #include "hwio/mcp/tools/tools_context.h"
 #include "hwio/sticker/key_provider.h"
 #include "hwio/sticker/proto/messages.h"
+#include "hwio/stickerdb/csv_transfer.h"
 #include "hwio/stickerdb/sticker_database.h"
 #include "hwio/stickerdb/sticker_database_host.h"
 #include "hwio/stickerdb/types.h"
@@ -18,6 +19,7 @@
 #include <QDateTime>
 #include <QDir>
 #include <QLoggingCategory>
+#include <QMetaType>
 #include <QObject>
 #include <QPointer>
 #include <QString>
@@ -27,6 +29,7 @@
 
 #include <array>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <filesystem>
@@ -52,6 +55,58 @@ void logFailure(const char* what, const Status& status) {
             << "Saved STICKERs:" << what << "failed:" << toQString(idOf(status.error().code))
             << toQString(status.error().detail);
     }
+}
+
+using AddRequest = StickerDatabaseService::AddRequest;
+using AddOutcome = StickerDatabaseService::AddOutcome;
+
+// The name (if given) and the appended tags of a row that is already saved. Host thread.
+Status updateSavedRow(stickerdb::StickerDatabase& db, const AddRequest& r,
+                      const stickerdb::StickerSummary& found) {
+    if (!r.name.empty()) {
+        if (Status renamed = stickerdb::takeResult(db.rename(r.serial, r.name)); !renamed) {
+            return renamed;
+        }
+    }
+    if (r.tags.empty()) {
+        return {};
+    }
+    std::vector<std::string> tags = found.tags;
+    tags.insert(tags.end(), r.tags.begin(), r.tags.end());
+    return stickerdb::takeResult(db.setTags(r.serial, std::move(tags)));
+}
+
+// StickerDatabaseService::addSticker() on the host thread.
+Result<AddOutcome> addOnTheHost(stickerdb::StickerDatabase& db, AddRequest& r) {
+    Result<std::optional<stickerdb::StickerSummary>> found =
+        stickerdb::takeResult(db.find(r.serial));
+    if (!found) {
+        return std::unexpected(std::move(found).error());
+    }
+    const bool keys = r.secretKey.has_value() || r.vendorKey.has_value();
+    if (*found && keys && (*found)->keyState == stickerdb::KeyState::KeyChangeNotFinished) {
+        return std::unexpected(
+            makeError(ErrorCode::UsageInvalidArgument,
+                      "the key change of this STICKER is not finished: its keys are not replaced"));
+    }
+    if (*found && r.secretKey && (*found)->keyState == stickerdb::KeyState::KeySaved &&
+        !r.replaceKey) {
+        return AddOutcome::KeyExists;
+    }
+    const Status row = *found ? updateSavedRow(db, r, **found)
+                              : stickerdb::takeResult(db.add(stickerdb::NewSticker{
+                                    .serial = r.serial, .name = r.name, .tags = r.tags}));
+    if (!row) {
+        return std::unexpected(row.error());
+    }
+    if (keys) {
+        if (Status set = stickerdb::takeResult(
+                db.setKeys(r.serial, std::move(r.secretKey), std::move(r.vendorKey)));
+            !set) {
+            return std::unexpected(std::move(set).error());
+        }
+    }
+    return *found ? AddOutcome::Updated : AddOutcome::Added;
 }
 
 } // namespace
@@ -293,53 +348,8 @@ void StickerDatabaseService::list(stickerdb::ListQuery query, QObject* context, 
 void StickerDatabaseService::addSticker(AddRequest request, QObject* context,
                                         std::function<void(Result<AddOutcome>)> done) {
     auto shared = std::make_shared<AddRequest>(std::move(request));
-    track<AddOutcome>(m_host->run<AddOutcome>([shared](stickerdb::StickerDatabase& db)
-                                                  -> Result<AddOutcome> {
-        AddRequest& r = *shared;
-        Result<std::optional<stickerdb::StickerSummary>> found =
-            stickerdb::takeResult(db.find(r.serial));
-        if (!found) {
-            return std::unexpected(std::move(found).error());
-        }
-        const bool keys = r.secretKey.has_value() || r.vendorKey.has_value();
-        if (*found && keys && (*found)->keyState == stickerdb::KeyState::KeyChangeNotFinished) {
-            return std::unexpected(makeError(
-                ErrorCode::UsageInvalidArgument,
-                "the key change of this STICKER is not finished: its keys are not replaced"));
-        }
-        if (*found && r.secretKey && (*found)->keyState == stickerdb::KeyState::KeySaved &&
-            !r.replaceKey) {
-            return AddOutcome::KeyExists;
-        }
-        if (!*found) {
-            if (Status added = stickerdb::takeResult(db.add(
-                    stickerdb::NewSticker{.serial = r.serial, .name = r.name, .tags = r.tags}));
-                !added) {
-                return std::unexpected(std::move(added).error());
-            }
-        } else {
-            if (!r.name.empty()) {
-                if (Status renamed = stickerdb::takeResult(db.rename(r.serial, r.name)); !renamed) {
-                    return std::unexpected(std::move(renamed).error());
-                }
-            }
-            if (!r.tags.empty()) {
-                std::vector<std::string> tags = (*found)->tags;
-                tags.insert(tags.end(), r.tags.begin(), r.tags.end());
-                if (Status tagged = stickerdb::takeResult(db.setTags(r.serial, std::move(tags)));
-                    !tagged) {
-                    return std::unexpected(std::move(tagged).error());
-                }
-            }
-        }
-        if (keys) {
-            if (Status set = stickerdb::takeResult(
-                    db.setKeys(r.serial, std::move(r.secretKey), std::move(r.vendorKey)));
-                !set) {
-                return std::unexpected(std::move(set).error());
-            }
-        }
-        return *found ? AddOutcome::Updated : AddOutcome::Added;
+    track<AddOutcome>(m_host->run<AddOutcome>([shared](stickerdb::StickerDatabase& db) {
+        return addOnTheHost(db, *shared);
     }),
                       context, [this, done = std::move(done)](Result<AddOutcome> outcome) {
                           if (outcome && *outcome != AddOutcome::KeyExists) {

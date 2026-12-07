@@ -20,12 +20,12 @@
 #include <QHash>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QJsonValue>
 #include <QLatin1String>
 #include <QLoggingCategory>
 #include <QModelIndex>
 #include <QObject>
 #include <QRegularExpression>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 #include <QStringLiteral>
@@ -33,6 +33,9 @@
 #include <QVariant>
 #include <QVariantList>
 #include <QVariantMap>
+#include <QtContainerFwd>
+#include <QtCore/qnamespace.h>
+#include <QtCore/qtmetamacros.h>
 #include <QtTypes>
 
 #include <algorithm>
@@ -43,6 +46,7 @@
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -85,11 +89,8 @@ QString changesText(const std::string& json) {
         const sticker::Setting* setting = sticker::findSetting(it.key().toStdString());
         const QString label =
             setting != nullptr ? sticker_config_texts::settingLabel(*setting) : it.key();
-        const QJsonValue value = it.value();
-        const QString text =
-            value.isString() ? value.toString()
-            : value.isBool() ? (value.toBool() ? QStringLiteral("true") : QStringLiteral("false"))
-                             : value.toVariant().toString();
+        // A string, a number or a bool ("true" / "false").
+        const QString text = it.value().toVariant().toString();
         parts.append(QStringLiteral("%1: %2").arg(label, text));
     }
     return parts.join(QStringLiteral("; "));
@@ -414,6 +415,22 @@ void SavedStickersViewModel::setError(const Error& error) {
     emit changed();
 }
 
+QVariantMap SavedStickersViewModel::changeLogEntry(const stickerdb::LogEntry& entry) {
+    QString text;
+    const QString changes = changesText(entry.changesJson);
+    if (!changes.isEmpty()) {
+        text = entry.base ? tr("Configuration: %1").arg(changes) : tr("Changed: %1").arg(changes);
+    }
+    if (!entry.firmware.empty()) {
+        const QString firmware = tr("Firmware %1").arg(utf8(entry.firmware));
+        text = text.isEmpty() ? firmware : firmware + QStringLiteral(" · ") + text;
+    }
+    return QVariantMap{
+        {QStringLiteral("when"), timeText(entry.at)},
+        {QStringLiteral("kind"), entry.kind == "write" ? tr("Written by a batch") : tr("Read")},
+        {QStringLiteral("text"), text}};
+}
+
 void SavedStickersViewModel::loadChangeLog() {
     const std::uint64_t generation = ++m_logGeneration;
     if (!m_current || row(*m_current) == nullptr) {
@@ -438,23 +455,8 @@ void SavedStickersViewModel::loadChangeLog() {
                 return;
             }
             // Newest first; at most stickerdb::maxLogEntriesPerSticker.
-            for (auto it = entries->rbegin(); it != entries->rend(); ++it) {
-                const stickerdb::LogEntry& e = *it;
-                QString text;
-                const QString changes = changesText(e.changesJson);
-                if (!changes.isEmpty()) {
-                    text = e.base ? tr("Configuration: %1").arg(changes)
-                                  : tr("Changed: %1").arg(changes);
-                }
-                if (!e.firmware.empty()) {
-                    const QString firmware = tr("Firmware %1").arg(utf8(e.firmware));
-                    text = text.isEmpty() ? firmware : firmware + QStringLiteral(" · ") + text;
-                }
-                m_changeLog.append(
-                    QVariantMap{{QStringLiteral("when"), timeText(e.at)},
-                                {QStringLiteral("kind"),
-                                 e.kind == "write" ? tr("Written by a batch") : tr("Read")},
-                                {QStringLiteral("text"), text}});
+            for (const stickerdb::LogEntry& entry : std::views::reverse(*entries)) {
+                m_changeLog.append(changeLogEntry(entry));
             }
             emit changed();
         });
@@ -493,6 +495,7 @@ std::vector<std::string> SavedStickersViewModel::parseTags(const QString& text) 
     return tags;
 }
 
+// NOLINTNEXTLINE(readability-convert-member-functions-to-static): Q_INVOKABLE, called from QML
 QString SavedStickersViewModel::serialError(const QString& text) const {
     if (text.trimmed().isEmpty()) {
         return tr("Enter the serial number of the STICKER.");
@@ -503,6 +506,7 @@ QString SavedStickersViewModel::serialError(const QString& text) const {
     return {};
 }
 
+// NOLINTNEXTLINE(readability-convert-member-functions-to-static): Q_INVOKABLE, called from QML
 QString SavedStickersViewModel::keyError(const QString& text, bool required) const {
     if (text.trimmed().isEmpty()) {
         return required ? tr("Enter the secret key.") : QString();
@@ -518,13 +522,15 @@ QString SavedStickersViewModel::keyError(const QString& text, bool required) con
     return {};
 }
 
+// NOLINTNEXTLINE(readability-convert-member-functions-to-static): Q_INVOKABLE, called from QML
 QString SavedStickersViewModel::nameError(const QString& text) const {
-    if (static_cast<std::size_t>(text.trimmed().toUtf8().size()) > stickerdb::maxNameLength) {
+    if (std::cmp_greater(text.trimmed().toUtf8().size(), stickerdb::maxNameLength)) {
         return tr("The name is too long.");
     }
     return {};
 }
 
+// NOLINTNEXTLINE(readability-convert-member-functions-to-static): Q_INVOKABLE, called from QML
 QString SavedStickersViewModel::tagsError(const QString& text) const {
     const std::vector<std::string> tags = parseTags(text);
     if (tags.size() > stickerdb::maxTagsPerSticker) {
@@ -637,6 +643,7 @@ QString SavedStickersViewModel::deleteTitle() const {
     return tr("Delete %n saved STICKER(s)?", "", count);
 }
 
+// NOLINTNEXTLINE(readability-convert-member-functions-to-static): Q_INVOKABLE, called from QML
 QString SavedStickersViewModel::deleteText() const {
     return tr("Their keys are deleted too; without a key a STICKER cannot be configured over "
               "NFC. Export them first if you may need them.");
@@ -837,6 +844,7 @@ void SavedStickersViewModel::setExportSelection(bool on) {
     }
 }
 
+// NOLINTNEXTLINE(readability-convert-member-functions-to-static): Q_INVOKABLE, called from QML
 QString SavedStickersViewModel::exportFileName() const {
     return QStringLiteral("saved-stickers-%1.csv")
         .arg(QDate::currentDate().toString(QStringLiteral("yyyy-MM-dd")));

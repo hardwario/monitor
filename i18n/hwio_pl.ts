@@ -2978,37 +2978,37 @@
         <translation>Asystenci AI (MCP)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="49"/>
+        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="50"/>
         <source>Tools</source>
         <translation>Narzędzia</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="83"/>
+        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="84"/>
         <source>STICKER templates</source>
         <translation>Szablony STICKER</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="100"/>
+        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="101"/>
         <source>Saved STICKERs</source>
         <translation>Zapisane urządzenia STICKER</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="137"/>
+        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="138"/>
         <source>Info</source>
         <translation>Informacje</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="153"/>
+        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="154"/>
         <source>Commands</source>
         <translation>Polecenia</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="169"/>
+        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="170"/>
         <source>Configuration</source>
         <translation>Konfiguracja</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="190"/>
+        <location filename="../app/gui/src/pages/sticker_pages.cpp" line="191"/>
         <source>STICKER</source>
         <translation>STICKER</translation>
     </message>
@@ -3989,50 +3989,50 @@
         <translation>Wybierz plik firmware</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="238"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="239"/>
         <source>Show the page at this position in the rail</source>
         <translation>Pokaż stronę na tej pozycji w pasku stron</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="491"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="492"/>
         <source>New device tab</source>
         <translation>Nowa karta urządzenia</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="494"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="495"/>
         <source>Close the device tab</source>
         <translation>Zamknij kartę urządzenia</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="497"/>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="500"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="498"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="501"/>
         <source>Next tab</source>
         <translation>Następna karta</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="503"/>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="506"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="504"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="507"/>
         <source>Previous tab</source>
         <translation>Poprzednia karta</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="509"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="510"/>
         <source>Settings</source>
         <translation>Ustawienia</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="512"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="513"/>
         <source>Connect or disconnect</source>
         <translation>Połącz lub rozłącz</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="515"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="516"/>
         <source>Reconnect</source>
         <translation>Połącz ponownie</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="518"/>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="521"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="519"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="522"/>
         <source>Keyboard shortcuts</source>
         <translation>Skróty klawiszowe</translation>
     </message>
@@ -9162,27 +9162,27 @@
 <context>
     <name>hwio::gui::AppViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="713"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="714"/>
         <source>Wait until the J-Link firmware update has finished.</source>
         <translation>Poczekaj na zakończenie aktualizacji firmware J-Linka.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="959"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="960"/>
         <source>Close a tab first: at most %1 device tabs can be open.</source>
         <translation>Najpierw zamknij kartę: otwartych może być najwyżej %1 kart urządzeń.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="989"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="990"/>
         <source>Close a tab first: no more tabs can be opened.</source>
         <translation>Najpierw zamknij kartę: nie można otworzyć więcej kart.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="1484"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="1485"/>
         <source>Several STICKER tabs have configuration changes that are not saved. Discard them?</source>
         <translation>Kilka kart STICKER ma niezapisane zmiany konfiguracji. Odrzucić je?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="1565"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="1566"/>
         <source>Copied to clipboard.</source>
         <translation>Skopiowano do schowka.</translation>
     </message>
@@ -12054,109 +12054,109 @@ Udostępnianie kończy się po 30 minutach bezczynności lub po 8 godzinach.</tr
 <context>
     <name>hwio::gui::SavedStickersViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="188"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="189"/>
         <source>Key saved</source>
         <translation>Klucz zapisany</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="190"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="191"/>
         <source>Key change not finished</source>
         <translation>Zmiana klucza niedokończona</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="194"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="195"/>
         <source>No key</source>
         <translation>Brak klucza</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="199"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="200"/>
         <source>Never</source>
         <translation>Nigdy</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="222"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="223"/>
         <source>Shown: %1</source>
         <translation>Wyświetlono: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="224"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="225"/>
         <source>Shown: %1 · selected: %2</source>
         <translation>Wyświetlono: %1 · zaznaczono: %2</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="446"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="422"/>
         <source>Configuration: %1</source>
         <translation>Konfiguracja: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="447"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="422"/>
         <source>Changed: %1</source>
         <translation>Zmieniono: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="450"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="425"/>
         <source>Firmware %1</source>
         <translation>Firmware %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="456"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="430"/>
         <source>Written by a batch</source>
         <translation>Zapisano wsadem</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="456"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="430"/>
         <source>Read</source>
         <translation>Odczytano</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="498"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="501"/>
         <source>Enter the serial number of the STICKER.</source>
         <translation>Wpisz numer seryjny urządzenia STICKER.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="501"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="504"/>
         <source>A serial number is a whole number from 1 to 4294967295.</source>
         <translation>Numer seryjny to liczba całkowita od 1 do 4294967295.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="508"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="512"/>
         <source>Enter the secret key.</source>
         <translation>Wpisz klucz tajny.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="513"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="517"/>
         <source>A key is 32 hexadecimal digits (0-9, a-f).</source>
         <translation>Klucz ma 32 cyfry szesnastkowe (0-9, a-f).</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="516"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="520"/>
         <source>A key of zeros only is not allowed.</source>
         <translation>Klucz złożony z samych zer jest niedozwolony.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="523"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="528"/>
         <source>The name is too long.</source>
         <translation>Nazwa jest za długa.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="531"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="537"/>
         <source>At most %1 tags.</source>
         <translation>Etykiet może być najwyżej: %1.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="581"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="587"/>
         <source>Replace the saved key of STICKER %1?</source>
         <translation>Zastąpić zapisany klucz urządzenia STICKER %1?</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="585"/>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="610"/>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="627"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="591"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="616"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="633"/>
         <source>Saved: STICKER %1.</source>
         <translation>Zapisano: STICKER %1.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="637"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="643"/>
         <source>Delete %n saved STICKER(s)?</source>
         <translation>
             <numerusform>Usunąć %n zapisane urządzenie STICKER?</numerusform>
@@ -12165,57 +12165,57 @@ Udostępnianie kończy się po 30 minutach bezczynności lub po 8 godzinach.</tr
         </translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="641"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="648"/>
         <source>Their keys are deleted too; without a key a STICKER cannot be configured over NFC. Export them first if you may need them.</source>
         <translation>Ich klucze również zostaną usunięte; bez klucza nie można skonfigurować urządzenia STICKER przez NFC. Jeśli mogą być potrzebne, najpierw je wyeksportuj.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="660"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="667"/>
         <source>Deleted saved STICKERs: %1.</source>
         <translation>Usunięte zapisane urządzenia STICKER: %1.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="703"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="710"/>
         <source>New: %1 · Updated: %2 · Unchanged: %3 · Skipped: %4</source>
         <translation>Nowe: %1 · Zaktualizowane: %2 · Bez zmian: %3 · Pominięte: %4</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="719"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="726"/>
         <source>More lines: %1</source>
         <translation>Kolejne wiersze: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="723"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="730"/>
         <source>Line %1: %2</source>
         <translation>Wiersz %1: %2</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="724"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="731"/>
         <source>%1 (skipped)</source>
         <translation>%1 (pominięto)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="743"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="750"/>
         <source>STICKER %1, line %2</source>
         <translation>STICKER %1, wiersz %2</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="744"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="751"/>
         <source>STICKER %1 (%2), line %3</source>
         <translation>STICKER %1 (%2), wiersz %3</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="751"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="758"/>
         <source>More STICKERs: %1</source>
         <translation>Kolejne urządzenia STICKER: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="778"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="785"/>
         <source>Imported. New: %1 · updated: %2 · keys added or changed: %3</source>
         <translation>Zaimportowano. Nowe: %1 · zaktualizowane: %2 · dodane lub zmienione klucze: %3</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="871"/>
+        <location filename="../app/gui/src/viewmodels/sticker/saved_stickers_view_model.cpp" line="879"/>
         <source>Exported STICKERs: %1 (with a secret key: %2). File: %3</source>
         <translation>Wyeksportowane urządzenia STICKER: %1 (z kluczem tajnym: %2). Plik: %3</translation>
     </message>
@@ -14075,12 +14075,12 @@ Udostępnianie kończy się po 30 minutach bezczynności lub po 8 godzinach.</tr
         <translation>Ustawienia do zmiany w każdym urządzeniu STICKER: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1601"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1576"/>
         <source>Not taken over, they belong to one STICKER: %1</source>
         <translation>Nie przeniesiono, należą do jednego urządzenia STICKER: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1605"/>
+        <location filename="../app/gui/src/viewmodels/sticker_config_view_model.cpp" line="1580"/>
         <source>Left out (1-Wire slots and settings that cannot be changed in a batch): %1</source>
         <translation>Pominięto (sloty 1-Wire i ustawienia, których nie można zmieniać we wsadzie): %1</translation>
     </message>
@@ -14088,52 +14088,52 @@ Udostępnianie kończy się po 30 minutach bezczynności lub po 8 godzinach.</tr
 <context>
     <name>hwio::gui::StickerDatabaseService</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="126"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="181"/>
         <source>Saved STICKERs: %1 (with a key: %2)</source>
         <translation>Zapisane urządzenia STICKER: %1 (z kluczem: %2)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="137"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="192"/>
         <source>The keys are protected by the system keychain.</source>
         <translation>Klucze chroni systemowy pęk kluczy.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="139"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="194"/>
         <source>The keys are protected by a key file in Monitor&apos;s data folder — less protected than the system keychain.</source>
         <translation>Klucze chroni plik klucza w folderze danych Monitora — słabsza ochrona niż systemowy pęk kluczy.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="156"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="211"/>
         <source>No export with keys yet. Export the saved STICKERs with their keys and keep the file safe: without it, a lost database means lost keys.</source>
         <translation>Nie wykonano jeszcze eksportu z kluczami. Wyeksportuj zapisane urządzenia STICKER wraz z kluczami i przechowuj plik w bezpiecznym miejscu: bez niego utrata bazy oznacza utratę kluczy.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="166"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="221"/>
         <source>Last export with keys: %1</source>
         <translation>Ostatni eksport z kluczami: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="168"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="223"/>
         <source>Last export with keys: %1 — keys added or changed since: %2</source>
         <translation>Ostatni eksport z kluczami: %1 — klucze dodane lub zmienione od tego czasu: %2</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="265"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="320"/>
         <source>The saved keys are now protected by the system keychain.</source>
         <translation>Zapisane klucze chroni teraz systemowy pęk kluczy.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="576"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="586"/>
         <source>Your STICKER key file %1 was imported into Monitor&apos;s database of saved STICKERs. STICKERs imported: %2. The file was not changed.</source>
         <translation>Twój plik kluczy STICKER %1 zaimportowano do bazy zapisanych urządzeń STICKER w Monitorze. Zaimportowane urządzenia STICKER: %2. Plik nie został zmieniony.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="582"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="592"/>
         <source>Your STICKER key file %1 was not imported: Monitor&apos;s database of saved STICKERs already has STICKERs. The file was not changed.</source>
         <translation>Twój plik kluczy STICKER %1 nie został zaimportowany: baza zapisanych urządzeń STICKER w Monitorze zawiera już urządzenia. Plik nie został zmieniony.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="587"/>
+        <location filename="../app/gui/src/viewmodels/sticker_database_service.cpp" line="597"/>
         <source>Your STICKER key file %1 could not be read, so it was not imported into Monitor&apos;s database of saved STICKERs.</source>
         <translation>Nie można odczytać Twojego pliku kluczy STICKER %1, więc nie zaimportowano go do bazy zapisanych urządzeń STICKER w Monitorze.</translation>
     </message>

@@ -22,6 +22,7 @@
 #include "language_manager.h"
 #include "report_view_model.h"
 #include "settings_store.h"
+#include "sound/result_sound.h"
 #include "system_preferences.h"
 #include "update_service.h"
 #include "viewmodels/device_tab_list_model.h"

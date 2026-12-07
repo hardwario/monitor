@@ -1,5 +1,6 @@
 #include "pages/sticker_pages.h"
 
+#include "sound/result_sound.h"
 #include "viewmodels/app_view_model.h"
 #include "viewmodels/device_tab_view_model.h"
 #include "viewmodels/page_registry.h"

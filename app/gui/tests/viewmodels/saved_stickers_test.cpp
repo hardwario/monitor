@@ -7,11 +7,13 @@
 // service, export without keys, or log line.
 
 #include "gui_test_support.h"
+#include "hwio/core/result.h"
 #include "hwio/crypto/secret_key.h"
 #include "hwio/sticker/config_schema.h"
+#include "hwio/sticker/key_provider.h"
 #include "hwio/sticker/proto/messages.h"
-#include "hwio/stickerdb/sticker_database_host.h"
 #include "hwio/stickerdb/types.h"
+#include "pages/builtin_pages.h"
 #include "viewmodels/app_view_model.h"
 #include "viewmodels/sticker/saved_stickers_view_model.h"
 #include "viewmodels/sticker_database_service.h"
@@ -30,10 +32,17 @@
 #include <QStringLiteral>
 #include <QUrl>
 #include <QVariant>
+#include <QVariantList>
+#include <QVariantMap>
+#include <QtContainerFwd>
+#include <QtCore/qnamespace.h>
 #include <QtLogging>
 
 #include <gtest/gtest.h>
 
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <memory>
 #include <mutex>
@@ -70,19 +79,29 @@ QStringList forbiddenSpellings(const QStringList& keys) {
     return out;
 }
 
-// The log lines written while a test runs.
-std::mutex logMutex;
-QStringList* logLines = nullptr;
-QtMessageHandler previousHandler = nullptr;
+// The log lines written while a test runs (the message handler is a plain function).
+struct LogCapture {
+    std::mutex mutex;
+    QStringList lines;   // guarded by mutex; bounded by the test's few lines
+    bool active = false; // guarded by mutex
+    QtMessageHandler previous = nullptr;
+};
+
+LogCapture& logCapture() {
+    static LogCapture capture;
+    return capture;
+}
+
 void captureLog(QtMsgType type, const QMessageLogContext& context, const QString& message) {
+    LogCapture& capture = logCapture();
     {
-        const std::scoped_lock lock(logMutex);
-        if (logLines != nullptr) {
-            logLines->append(message);
+        const std::scoped_lock lock(capture.mutex);
+        if (capture.active) {
+            capture.lines.append(message);
         }
     }
-    if (previousHandler != nullptr) {
-        previousHandler(type, context, message);
+    if (capture.previous != nullptr) {
+        capture.previous(type, context, message);
     }
 }
 
@@ -127,17 +146,19 @@ protected:
     void SetUp() override {
         GuiTest::SetUp();
         {
-            const std::scoped_lock lock(logMutex);
-            logLines = &m_log;
+            const std::scoped_lock lock(logCapture().mutex);
+            logCapture().lines.clear();
+            logCapture().active = true;
         }
-        previousHandler = qInstallMessageHandler(captureLog);
+        logCapture().previous = qInstallMessageHandler(captureLog);
     }
     void TearDown() override {
         m_app.reset();
-        qInstallMessageHandler(previousHandler);
+        qInstallMessageHandler(logCapture().previous);
         {
-            const std::scoped_lock lock(logMutex);
-            logLines = nullptr;
+            const std::scoped_lock lock(logCapture().mutex);
+            logCapture().active = false;
+            logCapture().lines.clear();
         }
         GuiTest::TearDown();
     }
@@ -224,15 +245,21 @@ protected:
         return QUrl::fromLocalFile(QString::fromStdU16String(path.u16string()));
     }
 
-    void expectNoKeys(const QString& where, const QString& text, const QStringList& keys) {
+    static void expectNoKeys(const QString& where, const QString& text, const QStringList& keys) {
         for (const QString& spelling : forbiddenSpellings(keys)) {
             EXPECT_FALSE(text.contains(spelling, Qt::CaseSensitive))
                 << where.toStdString() << " contains a key";
         }
     }
 
+    // The log lines written so far in this test.
+    static QString logText() {
+        const std::scoped_lock lock(logCapture().mutex);
+        return logCapture().lines.join(QLatin1Char('\n'));
+    }
+
+private:
     std::unique_ptr<AppViewModel> m_app;
-    QStringList m_log;
 };
 
 TEST_F(SavedStickersTest, TheRowsHaveNoDatabaseUntilThePageAsks) {
@@ -531,12 +558,7 @@ TEST_F(SavedStickersTest, NoKeyInAnyRolePropertyOrLogLine) {
     expectNoKeys(QStringLiteral("list model"), modelText(*vm().stickers()), keys);
     expectNoKeys(QStringLiteral("view model properties"), propertiesText(vm()), keys);
     expectNoKeys(QStringLiteral("service properties"), propertiesText(db()), keys);
-    QString log;
-    {
-        const std::scoped_lock lock(logMutex);
-        log = m_log.join(QLatin1Char('\n'));
-    }
-    expectNoKeys(QStringLiteral("log"), log, keys);
+    expectNoKeys(QStringLiteral("log"), logText(), keys);
 }
 
 TEST_F(SavedStickersTest, SettingsRetentionAndBatchSound) {
