@@ -129,10 +129,11 @@ ADR-0468. `hwio sticker` (ADR-0346) loses `--keys FILE` and `$HWIO_STICKER_KEYS`
 ```
 hwio sticker db list [--tag T] [--json]            # never prints keys
 hwio sticker db show SERIAL [--log] [--json]       # facts, key state, change log
-hwio sticker db add SERIAL [--name N] [--tag T]... [--secret-key-file F] [--vendor-key-file F]
+hwio sticker db add SERIAL [--name N] [--tag T]... [--secret-key-file F] [--vendor-key-file F] [--yes]
 hwio sticker db rename SERIAL NAME | tag SERIAL [+T|-T]... | delete SERIAL... [--yes]
 hwio sticker db import FILE [--keys file|keep] [--yes]     # prints the review; asks unless --yes
-hwio sticker db export FILE [--with-keys] [--vendor-keys] [--no-tags] [--tag T]
+hwio sticker db export FILE [--with-keys] [--vendor-keys] [--no-tags] [--tag T] [--force]
+hwio sticker config get [--with-keys] …            # LoRaWAN keys hidden unless --with-keys or --out FILE (ADR-0470)
 hwio sticker batch change KEY=VALUE... [--from FILE] [--template NAME] [--count N] [--report FILE] [--yes]
 hwio sticker batch scan …                           # unchanged (read)
 ```
@@ -241,8 +242,9 @@ export headers. Import is two steps (`plan` → review → `apply` in one transa
 - QtKeychain 0.18.0 through CPM, pinned tag + hash, static, `BUILD_TESTING=OFF`, `BUILD_TRANSLATIONS=OFF`,
   `BUILD_TEST_APPLICATION=OFF`; its install rules excluded (`EXCLUDE_FROM_ALL`); licence (BSD 3-clause) in the
   third-party notices. Linux: build needs `libsecret-1-dev`; deb `Depends: libsecret-1-0` (added by dpkg-shlibdeps);
-  the AppImage bundles its own libsecret (decision "Bundle it", 2026-12-07). macOS: the `keychain-access-groups`
-  entitlement in signing; without it QtKeychain falls back to the file-based keychain. Windows: Credential Manager.
+  the AppImage bundles its own libsecret (decision "Bundle it", 2026-12-07). macOS: no extra entitlement (decision 2026-12-07 "Leave it out, test on a Mac": a signed, not sandboxed app is
+  expected to reach the login keychain without `keychain-access-groups`; to be checked once on a Mac with the signed
+  app - if it fails, the keys fall back to the key file and the question is reopened). Windows: Credential Manager.
 - Doctor: `sticker-database` (opens, schema, writable), `sticker-key-protection` (keychain / file, reachable).
 
 ## Decisions requiring user confirmation
@@ -321,6 +323,8 @@ Phase E — CLI, checks, packaging, docs
 - [x] E3 Packaging: Qt SQL + SQLite plugin, Qt Multimedia (ADR-0469), QtKeychain, deb dependencies, macOS entitlement, third-party notices; CI Qt
       modules and `libsecret-1-dev`. **Open:** the macOS entitlement (not added) and the Qt Multimedia plugins (not
       shipped) are deviations to confirm, see the implementation notes of E2–E4.
+- [ ] E5 ADR-0470: `hwio sticker config get` hides the four LoRaWAN keys unless `--with-keys` or `--out FILE`;
+      end-to-end tests; docs.
 - [x] E4 Docs in five languages (`sticker-nfc.md`: Batch, Saved STICKERs, import / export, key protection, backup;
       `cli.md`, `mcp.md`, `troubleshooting.md`, `CLAUDE.md` Commands).
 
@@ -704,3 +708,11 @@ Implementation agent, branch `strnad/sticker-support-c12656`, after the E1 merge
 - **Phase B details, "Accept all four":** an export without keys keeps the key columns, empty; a file with keys can
   be imported only while the saved keys are unlocked; an import never overwrites a key change that is not finished;
   retention Off means no age limit, the 200 entries per STICKER still apply.
+
+## Decisions confirmed during the implementation (2026-12-07, second round, Matej Strnad)
+
+- **macOS entitlement:** "Leave it out, test on a Mac" - see *Packaging and build*; a manual check on a Mac is owed.
+- **Qt Multimedia backend plugins:** "Libraries only, test per OS" - no media backend plugin, no FFmpeg in the
+  installers; the result sound is checked by hand on each OS, the plugins are added only if it is silent.
+- **`db add --yes`, `db export --force`:** "Keep both" (now in the CLI section).
+- **`hwio sticker config get` and the LoRaWAN keys:** "Hide unless asked" - ADR-0470, step E5.
