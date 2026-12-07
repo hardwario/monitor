@@ -28,7 +28,8 @@ add_executable(hwio_cli_tests
 # `hwio remote` end-to-end tests (plan 0044): the fake relay is plain http on loopback, which only
 # test builds accept.
 if(HWIO_TEST_OVERRIDES)
-    target_sources(hwio_cli_tests PRIVATE ble_e2e_test.cpp remote_e2e_test.cpp sticker_e2e_test.cpp)
+    target_sources(hwio_cli_tests PRIVATE ble_e2e_test.cpp remote_e2e_test.cpp sticker_e2e_test.cpp
+                                          sticker_db_e2e_test.cpp)
     target_link_libraries(hwio_cli_tests PRIVATE hwio_remote_fake_relay)
 endif()
 hwio_apply_target_defaults(hwio_cli_tests)
