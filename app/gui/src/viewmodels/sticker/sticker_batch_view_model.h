@@ -197,7 +197,7 @@ public:
     [[nodiscard]] QString lastResult() const { return m_lastResult; }
     [[nodiscard]] int resultCount() const noexcept { return m_resultCount; }
     [[nodiscard]] bool canExportReport() const;
-    [[nodiscard]] QString reportFileName() const;
+    [[nodiscard]] static QString reportFileName();
     // Test seam: the reader is watched for the STICKER to be lifted before the next read.
     [[nodiscard]] bool waitingForRemoval() const noexcept { return m_waitingForRemoval; }
 
@@ -253,7 +253,7 @@ private:
     void setRow(int row, const QString& state, const QString& status, const QString& hint = {});
     [[nodiscard]] int rowsInState(const QString& state) const;
     [[nodiscard]] std::vector<sticker::formats::DeviceConfig> exportDevices() const;
-    [[nodiscard]] QString resultText(const device::StickerBatchResult& result) const;
+    [[nodiscard]] static QString resultText(const device::StickerBatchResult& result);
 
     QPointer<DeviceTabViewModel> m_tab;
     QPointer<StickerTabViewModel> m_sticker;  // the tab's

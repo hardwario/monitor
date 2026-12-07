@@ -8,6 +8,7 @@
 #include "hwio/sticker/formats/csv.h"
 #include "hwio/sticker/key_provider.h"
 #include "hwio/sticker/proto/messages.h"
+#include "hwio/sticker/proto/wire.h"
 #include "hwio/sticker/sticker_client.h"
 
 #include <chrono>
@@ -238,7 +239,7 @@ Result<StickerBatchChange> StickerBatchChange::create(Options options) {
 }
 
 std::future<Result<StickerBatchResult>>
-StickerBatchChange::change(StickerSession& session, const sticker::proto::BasicInfo& basic) {
+StickerBatchChange::change(StickerSession& session, const sticker::proto::BasicInfo& basic) const {
     const std::uint32_t serial = basic.serialNumber;
     std::string firmware = stickerFirmwareText(basic);
     std::promise<Result<StickerBatchResult>> ready;
@@ -272,7 +273,9 @@ StickerBatchChange::change(StickerSession& session, const sticker::proto::BasicI
                 if (applied->wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
                     keysApplied = applied->get();
                 }
-            } catch (const std::future_error&) { // the key job was dropped
+            } catch (const std::future_error&) {
+                keysApplied = std::unexpected(
+                    makeError(ErrorCode::Cancelled, "the key job was dropped by a close"));
             }
             if (keysApplied) {
                 result = changeSticker(client, selection);
@@ -314,9 +317,13 @@ std::string buildBatchReportCsv(std::span<const StickerBatchResult> results) {
         for (const std::string& name : r.changed) {
             changed += changed.empty() ? name : ";" + name;
         }
-        rows.push_back({r.serial ? std::to_string(*r.serial) : std::string(), r.name,
-                        std::string(batchOutcomeId(r.outcome)), std::move(changed),
-                        r.error ? std::string(idOf(r.error->code)) : std::string(), isoTime(r.at)});
+        const std::string serial =
+            r.serial.transform([](std::uint32_t n) { return std::to_string(n); }).value_or("");
+        const std::string error =
+            r.error.transform([](const Error& e) { return std::string(idOf(e.code)); })
+                .value_or("");
+        rows.push_back({serial, r.name, std::string(batchOutcomeId(r.outcome)), std::move(changed),
+                        error, isoTime(r.at)});
     }
     return formats::encodeCsv(rows);
 }

@@ -5,6 +5,7 @@
 #include "hwio/core/result.h"
 #include "hwio/crypto/secret_key.h"
 #include "hwio/sticker/formats/csv.h"
+#include "hwio/sticker/key_provider.h"
 
 #include <QChar>
 #include <QCoreApplication>

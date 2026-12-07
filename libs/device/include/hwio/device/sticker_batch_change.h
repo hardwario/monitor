@@ -119,7 +119,7 @@ struct StickerBatchResult {
     // (Failed after the read): "application.interval_report", ..., "alarms". Never values.
     std::vector<std::string> changed;
     std::optional<Error> error; // Failed and NotConfirmed
-    std::chrono::system_clock::time_point at{};
+    std::chrono::system_clock::time_point at;
 };
 
 // What a failed open means for a run (plan 0068 "Open failures become rows").
@@ -175,7 +175,7 @@ public:
     // promise (a close dropped the job) means no result came: the caller makes a failed() one.
     // After Written / NotConfirmed the caller closes the session.
     [[nodiscard]] std::future<Result<StickerBatchResult>>
-    change(StickerSession& session, const sticker::proto::BasicInfo& basic);
+    change(StickerSession& session, const sticker::proto::BasicInfo& basic) const;
 
     // The result of a STICKER that could not be opened (classifyBatchOpenError() Device), or of
     // one known only by its basic info.

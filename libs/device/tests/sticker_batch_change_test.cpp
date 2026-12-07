@@ -13,8 +13,11 @@
 #include "hwio/hw/pcsc/fake_pcsc_api.h"
 #include "hwio/sticker/config_schema.h"
 #include "hwio/sticker/formats/alarm_rules.h"
+#include "hwio/sticker/formats/history.h"
+#include "hwio/sticker/key_provider.h"
 #include "hwio/sticker/key_store.h"
 #include "hwio/sticker/proto/messages.h"
+#include "hwio/sticker/proto/wire.h"
 
 #include <QTemporaryDir>
 
@@ -22,7 +25,9 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <filesystem>
 #include <functional>
 #include <memory>
@@ -43,16 +48,23 @@ constexpr const char* reader = "ACS ACR1552 1S CL Reader PICC 00 00";
 constexpr std::uint32_t serial = 2162190413;
 
 const sticker::Setting& setting(const char* key) {
+    static const sticker::Setting none{};
     const sticker::Setting* found = sticker::findSetting(key);
     EXPECT_NE(found, nullptr) << key;
-    return *found;
+    return found != nullptr ? *found : none;
+}
+
+// The error code of a result (internal.unexpected when there is none).
+ErrorCode codeOf(const StickerBatchResult& result) {
+    return result.error.transform([](const Error& e) { return e.code; })
+        .value_or(ErrorCode::InternalUnexpected);
 }
 
 // interval_report = `seconds`.
 StickerBatchSelection reportEvery(std::uint32_t seconds) {
     StickerBatchSelection selection;
     const sticker::Setting& report = setting("application.interval_report");
-    selection.settings.set(*report.group, report.field, seconds);
+    selection.settings.set(report.group.value_or(ConfigGroup{}), report.field, seconds);
     return selection;
 }
 
@@ -165,7 +177,8 @@ TEST_F(StickerBatchChangeTest, AStickerThatAlreadyHasTheSettingsIsNotWritten) {
 TEST_F(StickerBatchChangeTest, OnlyTheDifferingSettingsAreWrittenWithSaveAndNoRestartWait) {
     StickerBatchSelection selection = reportEvery(600);
     const sticker::Setting& sample = setting("application.interval_sample");
-    selection.settings.set(*sample.group, sample.field, std::uint32_t{60}); // as the device has
+    selection.settings.set(sample.group.value_or(ConfigGroup{}), sample.field,
+                           std::uint32_t{60}); // as the device has
     const StickerBatchResult result = run(selection);
     ASSERT_EQ(result.outcome, StickerBatchOutcome::Written)
         << (result.error ? result.error->detail : "");
@@ -173,7 +186,7 @@ TEST_F(StickerBatchChangeTest, OnlyTheDifferingSettingsAreWrittenWithSaveAndNoRe
     EXPECT_EQ(count(tag().executed(), "set_param"), 1);
     const sticker::Setting& report = setting("application.interval_report");
     const sticker::proto::ConfigValues saved = tag().persistedConfig();
-    const auto* persisted = saved.find(*report.group, report.field);
+    const auto* persisted = saved.find(report.group.value_or(ConfigGroup{}), report.field);
     ASSERT_NE(persisted, nullptr);
     EXPECT_EQ(*persisted, sticker::proto::FieldValue{std::uint32_t{600}});
     // Not waited for: no get_basic_info / config read after the write.
@@ -227,7 +240,7 @@ TEST_F(StickerBatchChangeTest, ARejectedValueFailsTheRowWithTheDeviceError) {
     const StickerBatchResult result = run(selection);
     EXPECT_EQ(result.outcome, StickerBatchOutcome::Failed);
     ASSERT_TRUE(result.error);
-    EXPECT_EQ(result.error->code, ErrorCode::StickerDeviceError);
+    EXPECT_EQ(codeOf(result), ErrorCode::StickerDeviceError);
     EXPECT_EQ(result.changed, std::vector<std::string>{"alarms"});
     EXPECT_EQ(tag().restarts(), 0);
 }
@@ -238,7 +251,7 @@ TEST_F(StickerBatchChangeTest, ALostReplyToTheWriteIsNotConfirmed) {
     const StickerBatchResult result = run(reportEvery(300));
     EXPECT_EQ(result.outcome, StickerBatchOutcome::NotConfirmed);
     ASSERT_TRUE(result.error);
-    EXPECT_EQ(result.error->code, ErrorCode::StickerOutcomeUnknown);
+    EXPECT_EQ(codeOf(result), ErrorCode::StickerOutcomeUnknown);
     EXPECT_EQ(count(tag().executed(), "set_param"), 1);
 }
 
@@ -249,7 +262,7 @@ TEST_F(StickerBatchChangeTest, NoKeyAndAWrongKeyFailWithoutWriting) {
     const StickerBatchResult unknown = run(reportEvery(600), &*none);
     EXPECT_EQ(unknown.outcome, StickerBatchOutcome::Failed);
     ASSERT_TRUE(unknown.error);
-    EXPECT_EQ(unknown.error->code, ErrorCode::StickerUnknownDevice);
+    EXPECT_EQ(codeOf(unknown), ErrorCode::StickerUnknownDevice);
     EXPECT_EQ(unknown.serial, serial);
     EXPECT_TRUE(tag().executed().empty());
 
@@ -259,7 +272,7 @@ TEST_F(StickerBatchChangeTest, NoKeyAndAWrongKeyFailWithoutWriting) {
     const StickerBatchResult rejected = run(reportEvery(600), &*wrong);
     EXPECT_EQ(rejected.outcome, StickerBatchOutcome::Failed);
     ASSERT_TRUE(rejected.error);
-    EXPECT_EQ(rejected.error->code, ErrorCode::StickerRejected);
+    EXPECT_EQ(codeOf(rejected), ErrorCode::StickerRejected);
     EXPECT_EQ(count(tag().executed(), "set_param"), 0);
 }
 
@@ -307,7 +320,8 @@ TEST_F(StickerBatchChangeTest, OneWireSettingsCannotBeSelected) {
     EXPECT_FALSE(batchSelectable(rom));
     EXPECT_FALSE(batchSelectable(setting("sensors.sensor2_type")));
     EXPECT_TRUE(batchSelectable(setting("application.interval_report")));
-    selection.settings.set(*rom.group, rom.field, sticker::proto::Bytes(rom.size, std::byte{0x28}));
+    selection.settings.set(rom.group.value_or(ConfigGroup{}), rom.field,
+                           sticker::proto::Bytes(rom.size, std::byte{0x28}));
     auto refused = StickerBatchChange::create(
         StickerBatchChange::Options{.selection = selection, .keys = &keys(), .recorder = nullptr});
     ASSERT_FALSE(refused);

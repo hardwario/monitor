@@ -1690,7 +1690,8 @@ device::StickerBatchResult changeOnSticker(const Context& context,
         std::unexpected(makeError(ErrorCode::Cancelled, "the STICKER session was closed"));
     try {
         got = pending.get();
-    } catch (const std::future_error&) { // the job was dropped by the close
+    } catch (const std::future_error&) {
+        got = std::unexpected(makeError(ErrorCode::Cancelled, "the job was dropped by the close"));
     }
     return got ? std::move(*got)
                : device::StickerBatchChange::failed(std::move(got).error(), basic.serialNumber, {},
@@ -1714,7 +1715,12 @@ std::optional<Error> worstFailure(const std::vector<device::StickerBatchResult>&
     return worst;
 }
 
-Result<CommandResult> batchChange(const Context& context, const BatchChangeOptions& options) {
+Result<CommandResult> batchSummary(const std::vector<device::StickerBatchResult>& rows,
+                                   const std::string& report);
+
+// The engine of `batch change`: the selection, the key file and the confirmation.
+Result<device::StickerBatchChange>
+batchEngine(const Context& context, const BatchChangeOptions& options, LoadedKeys& keys) {
     auto selection = batchSelection(context, options);
     if (!selection) {
         return std::unexpected(std::move(selection).error());
@@ -1737,10 +1743,16 @@ Result<CommandResult> batchChange(const Context& context, const BatchChangeOptio
         !confirmed) {
         return std::unexpected(std::move(confirmed).error());
     }
-    auto engine = device::StickerBatchChange::create(
+    keys = std::move(*loaded);
+    return device::StickerBatchChange::create(
         device::StickerBatchChange::Options{.selection = std::move(*selection),
-                                            .keys = loaded->provider.get(),
+                                            .keys = keys.provider.get(),
                                             .recorder = nullptr}); // plan 0068 phase C
+}
+
+Result<CommandResult> batchChange(const Context& context, const BatchChangeOptions& options) {
+    LoadedKeys keys;
+    auto engine = batchEngine(context, options, keys);
     if (!engine) {
         return std::unexpected(std::move(engine).error());
     }
@@ -1795,6 +1807,12 @@ Result<CommandResult> batchChange(const Context& context, const BatchChangeOptio
         }
         waitForRemoval(context, **api, *reader);
     }
+    return batchSummary(rows, options.report);
+}
+
+// The summary of a run (the final envelope) and the --report file.
+Result<CommandResult> batchSummary(const std::vector<device::StickerBatchResult>& rows,
+                                   const std::string& report) {
     const auto counted = [&rows](device::StickerBatchOutcome outcome) {
         return static_cast<qint64>(
             std::ranges::count(rows, outcome, &device::StickerBatchResult::outcome));
@@ -1812,13 +1830,12 @@ Result<CommandResult> batchChange(const Context& context, const BatchChangeOptio
         counted(device::StickerBatchOutcome::NotConfirmed) > 0
             ? std::format(" · Not confirmed {}", counted(device::StickerBatchOutcome::NotConfirmed))
             : std::string());
-    if (!options.report.empty()) {
-        if (Status written = writeTextFile(options.report, device::buildBatchReportCsv(rows));
-            !written) {
+    if (!report.empty()) {
+        if (Status written = writeTextFile(report, device::buildBatchReportCsv(rows)); !written) {
             return std::unexpected(std::move(written).error());
         }
-        data[QStringLiteral("report")] = q(options.report);
-        text += std::format("Report written to {}.\n", options.report);
+        data[QStringLiteral("report")] = q(report);
+        text += std::format("Report written to {}.\n", report);
     }
     // Not `streamed`: the summary is the final envelope after the per-STICKER lines, and the
     // exit code is the worst failure's (main() exits 0 for streamed results).

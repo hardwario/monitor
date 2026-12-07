@@ -3,6 +3,7 @@
 #include "viewmodels/app_view_model.h"
 #include "viewmodels/device_tab_view_model.h"
 #include "viewmodels/page_registry.h"
+#include "viewmodels/sticker/sticker_batch_view_model.h"
 #include "viewmodels/sticker/sticker_templates_view_model.h"
 #include "viewmodels/sticker/sticker_tools_view_model.h"
 #include "viewmodels/sticker_commands_view_model.h"

@@ -3,6 +3,7 @@
 #include "format_util.h"
 #include "hwio/core/result.h"
 #include "hwio/crypto/secret_key.h"
+#include "hwio/sticker/key_provider.h"
 #include "hwio/sticker/key_store.h"
 
 #include <QByteArray>

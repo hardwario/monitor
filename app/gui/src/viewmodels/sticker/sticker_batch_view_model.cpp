@@ -5,6 +5,7 @@
 #include "hwio/core/json.h"
 #include "hwio/core/result.h"
 #include "hwio/device/sticker_batch_change.h"
+#include "hwio/hw/pcsc/types.h"
 #include "hwio/sticker/formats/config_file.h"
 #include "hwio/sticker/formats/config_migration.h"
 #include "hwio/sticker/formats/template.h"
@@ -397,7 +398,7 @@ void StickerBatchViewModel::onKeysRefused(const Error& error) {
     // Out of the engine's delivery: the session may be cancelled.
     const QPointer<StickerBatchViewModel> self(this);
     device::StickerBatchResult result = device::StickerBatchChange::failed(
-        error, *serial, r.name.toStdString(), r.firmware.toStdString());
+        error, serial, r.name.toStdString(), r.firmware.toStdString());
     QTimer::singleShot(0, this, [this, self, row, result = std::move(result)]() mutable {
         if (self && m_scanning) {
             finishRow(row, std::move(result), m_change);
@@ -522,7 +523,7 @@ void StickerBatchViewModel::onChanged(std::uint32_t serial,
     finishRow(row, std::move(got), true);
 }
 
-QString StickerBatchViewModel::resultText(const device::StickerBatchResult& result) const {
+QString StickerBatchViewModel::resultText(const device::StickerBatchResult& result) {
     switch (result.outcome) {
     case device::StickerBatchOutcome::Unchanged:
         return tr("Already has these settings.");
@@ -613,7 +614,8 @@ void StickerBatchViewModel::onReaders() {
 }
 
 int StickerBatchViewModel::rowOf(std::uint32_t serial, bool add) {
-    const auto it = std::ranges::find(m_rows, std::optional<std::uint32_t>(serial), &Row::serial);
+    const auto it =
+        std::ranges::find_if(m_rows, [serial](const Row& row) { return row.serial == serial; });
     if (it != m_rows.end()) {
         return static_cast<int>(it - m_rows.begin());
     }
@@ -747,7 +749,7 @@ bool StickerBatchViewModel::canExportReport() const {
     return std::ranges::any_of(m_rows, [](const Row& row) { return row.result.has_value(); });
 }
 
-QString StickerBatchViewModel::reportFileName() const {
+QString StickerBatchViewModel::reportFileName() {
     return QStringLiteral("sticker-batch-report-%1.csv")
         .arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss")));
 }

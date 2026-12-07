@@ -466,11 +466,12 @@ void StickerAlarmListModel::rebuild() {
 // ---- StickerConfigViewModel ---------------------------------------------------------------------
 
 void StickerConfigViewModel::createModels() {
-    const RowFilter only = m_batchMode      ? RowFilter::Batch
-                           : m_templateMode ? RowFilter::Template
-                                            : RowFilter::All;
-    // Plan 0068: the batch form has no Keys section.
-    const RowFilter keys = m_batchMode ? RowFilter::Batch : only;
+    RowFilter only = RowFilter::All;
+    if (m_batchMode) {
+        only = RowFilter::Batch;
+    } else if (m_templateMode) {
+        only = RowFilter::Template;
+    }
     // Qt parent ownership: this view model.
     // NOLINTBEGIN(cppcoreguidelines-owning-memory)
     m_sections = {
@@ -484,9 +485,10 @@ void StickerConfigViewModel::createModels() {
                                       settingsOf(historyRows, only)),
         new StickerConfigSectionModel(*this, StickerConfigSection::Alarms,
                                       settingsOf(alarmRows, only)),
+        // Plan 0068: the batch form has no Keys section.
         new StickerConfigSectionModel(*this, StickerConfigSection::Keys,
                                       m_batchMode ? std::vector<const Setting*>{}
-                                                  : settingsOf(keyRows, keys)),
+                                                  : settingsOf(keyRows, only)),
     };
     m_alarmList = new StickerAlarmListModel(*this);
     // NOLINTEND(cppcoreguidelines-owning-memory)

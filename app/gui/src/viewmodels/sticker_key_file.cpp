@@ -5,6 +5,7 @@
 #include "hwio/core/json.h"
 #include "hwio/core/result.h"
 #include "hwio/crypto/secret_key.h"
+#include "hwio/sticker/key_provider.h"
 #include "hwio/sticker/key_store.h"
 #include "settings_store.h"
 #include "viewmodels/error_info.h"

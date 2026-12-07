@@ -11,7 +11,9 @@
 
 #include "fake/fake_st25dv.h"
 #include "gui_test_support.h"
+#include "hwio/core/error.h"
 #include "hwio/core/result.h"
+#include "hwio/device/sticker_batch_change.h"
 #include "hwio/hw/pcsc/fake_pcsc_api.h"
 #include "hwio/hw/pcsc/pcsc_api.h"
 #include "hwio/sticker/config_schema.h"
@@ -70,6 +72,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace {
 
@@ -433,6 +436,16 @@ std::pair<StickerConfigSectionModel*, int> batchRow(StickerConfigViewModel& form
     return {nullptr, -1};
 }
 
+// The error code of a batch row (internal.unexpected when it has none).
+hwio::ErrorCode errorOf(const StickerBatchViewModel::Row* row) {
+    if (row == nullptr) {
+        return hwio::ErrorCode::InternalUnexpected;
+    }
+    return row->result.and_then([](const hwio::device::StickerBatchResult& r) { return r.error; })
+        .transform([](const hwio::Error& e) { return e.code; })
+        .value_or(hwio::ErrorCode::InternalUnexpected);
+}
+
 int setParams(const FakeSt25dv& tag) {
     const std::vector<std::string> executed = tag.executed();
     return static_cast<int>(std::ranges::count(executed, std::string("set_param")));
@@ -612,7 +625,7 @@ TEST_F(StickerToolsTest, BatchFailuresAreRowsAndTheRunGoesOnInBothModes) {
         ASSERT_TRUE(waitFor([&] { return failedRow(std::nullopt) != nullptr; }, readWait));
         const StickerBatchViewModel::Row* legacy = failedRow(std::nullopt);
         EXPECT_FALSE(legacy->hint.isEmpty());
-        EXPECT_EQ(legacy->result->error->code, hwio::ErrorCode::StickerLegacyFirmware);
+        EXPECT_EQ(errorOf(legacy), hwio::ErrorCode::StickerLegacyFirmware);
         EXPECT_TRUE(batch.scanning());
         EXPECT_FALSE(batch.error().valid());
         // A wrong key: a failed row of that serial.
@@ -622,7 +635,7 @@ TEST_F(StickerToolsTest, BatchFailuresAreRowsAndTheRunGoesOnInBothModes) {
                          o.secretKeyHex = "ffeeddccbbaa99887766554433221100";
                      }));
         ASSERT_TRUE(waitFor([&] { return failedRow(backDoor) != nullptr; }, readWait));
-        EXPECT_EQ(failedRow(backDoor)->result->error->code, hwio::ErrorCode::StickerRejected);
+        EXPECT_EQ(errorOf(failedRow(backDoor)), hwio::ErrorCode::StickerRejected);
         EXPECT_EQ(batch.failedCount(), 2);
         if (QLatin1String(mode) == QLatin1String("change")) {
             // Not in the key file: a failed row (Read mode lists it as unknown).
@@ -631,8 +644,7 @@ TEST_F(StickerToolsTest, BatchFailuresAreRowsAndTheRunGoesOnInBothModes) {
             ASSERT_TRUE(waitFor([&] { return !batch.waitingForRemoval(); }, readWait));
             api().setTag(picc, makeSticker(stranger));
             ASSERT_TRUE(waitFor([&] { return failedRow(stranger) != nullptr; }, readWait));
-            EXPECT_EQ(failedRow(stranger)->result->error->code,
-                      hwio::ErrorCode::StickerUnknownDevice);
+            EXPECT_EQ(errorOf(failedRow(stranger)), hwio::ErrorCode::StickerUnknownDevice);
         }
         EXPECT_TRUE(batch.scanning());
         batch.stop();
