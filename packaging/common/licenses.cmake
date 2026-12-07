@@ -8,7 +8,7 @@
 #                               (ADR-0230)
 #   Inter-LICENSE.txt JetBrainsMono-OFL.txt   bundled fonts, OFL-1.1 (ADR-0048)
 #   MaterialSymbols-Apache-2.0.txt            icons, Apache-2.0 (ADR-0060)
-#   CLI11-BSD-3-Clause.txt replxx-LICENSE.md miniz-MIT.txt
+#   CLI11-BSD-3-Clause.txt replxx-LICENSE.md miniz-MIT.txt QtKeychain-BSD-3-Clause.txt
 #   THIRD-PARTY-NOTICES.txt     generated index (name, version, licence, URL, file) from the table
 #                               below
 #
@@ -24,6 +24,8 @@ set(HWIO_THIRD_PARTY
     "CLI11|2.7.2|BSD-3-Clause|https://github.com/CLIUtils/CLI11|CLI11-BSD-3-Clause.txt|YES|cpm:CLI11"
     "replxx|1f149bfe20bf6e49c1afd4154eaf0032c8c2fda2|BSD-3-Clause|https://github.com/AmokHuginnsson/replxx|replxx-LICENSE.md|YES|cpm:replxx"
     "miniz|3.1.2|MIT|https://github.com/richgel999/miniz|miniz-MIT.txt|YES|cpm:miniz"
+    # Plan 0068 (ADR-0464): the OS keychain for the master key of the saved STICKERs.
+    "QtKeychain|0.18.0|BSD-3-Clause|https://github.com/frankosterfeld/qtkeychain|QtKeychain-BSD-3-Clause.txt|YES|cpm:qtkeychain"
     "GoogleTest|1.18.0|BSD-3-Clause|https://github.com/google/googletest|-|NO|cpm:googletest"
     "Inter|4.1|OFL-1.1|https://github.com/rsms/inter|Inter-LICENSE.txt|YES|"
     "JetBrains Mono|2.304|OFL-1.1|https://github.com/JetBrains/JetBrainsMono|JetBrainsMono-OFL.txt|YES|"
@@ -112,6 +114,7 @@ The complete corresponding source code of this Qt version is available at
         "${_src}/packaging/common/licenses/CLI11-BSD-3-Clause.txt"
         "${_src}/packaging/common/licenses/replxx-LICENSE.md"
         "${_src}/packaging/common/licenses/miniz-MIT.txt"
+        "${_src}/packaging/common/licenses/QtKeychain-BSD-3-Clause.txt"
         "${_src}/app/gui/assets/fonts/Inter-LICENSE.txt"
         "${_src}/app/gui/assets/fonts/JetBrainsMono-OFL.txt"
         "${_out}/Qt-SOURCE.txt"

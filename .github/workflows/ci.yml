@@ -54,7 +54,7 @@ jobs:
         run: >-
           .github/install-llvm.sh
           clang-${LLVM_MAJOR} clang-format-${LLVM_MAJOR} lld-${LLVM_MAJOR} ninja-build
-          libgl1-mesa-dev libxkbcommon-dev
+          libgl1-mesa-dev libxkbcommon-dev libsecret-1-dev
       - name: clang-format
         run: |
           git ls-files -z -- '*.h' '*.cpp' | xargs -0 clang-format-${LLVM_MAJOR} --dry-run --Werror
@@ -108,7 +108,7 @@ jobs:
           .github/install-llvm.sh
           clang-${LLVM_MAJOR} clang-tidy-${LLVM_MAJOR} lld-${LLVM_MAJOR} llvm-${LLVM_MAJOR}
           libclang-rt-${LLVM_MAJOR}-dev ninja-build libgl1-mesa-dev libegl1 libxkbcommon-dev
-          libxkbcommon-x11-0 libfontconfig1 libdbus-1-3
+          libxkbcommon-x11-0 libfontconfig1 libdbus-1-3 libsecret-1-dev
       - name: Czech locale
         # CliProcess.CzechLocaleStaysEnglish runs `hwio` under cs_CZ.UTF-8; the runner image only
         # has C.UTF-8 and en_US.UTF-8 (plan 0023).
@@ -192,7 +192,7 @@ jobs:
         run: >-
           .github/install-llvm.sh
           clang-${LLVM_MAJOR} lld-${LLVM_MAJOR} llvm-${LLVM_MAJOR} libclang-rt-${LLVM_MAJOR}-dev
-          ninja-build libgl1-mesa-dev libxkbcommon-dev
+          ninja-build libgl1-mesa-dev libxkbcommon-dev libsecret-1-dev
       - uses: jurplel/install-qt-action@a9c63c7c123f3069cff414e7e482d95dfa9d8125 # v4.4.1
         with:
           version: ${{ env.QT_VERSION }}

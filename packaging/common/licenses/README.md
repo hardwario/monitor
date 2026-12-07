@@ -12,6 +12,7 @@ and the generated index `THIRD-PARTY-NOTICES.txt`, into the `licenses/` director
 | `CLI11-BSD-3-Clause.txt` | CLI11 2.7.2 | `LICENSE` of the pinned release archive (`cmake/HWioDeps.cmake`) |
 | `replxx-LICENSE.md` | replxx (commit 1f149bf) | `LICENSE.md` of the pinned archive |
 | `miniz-MIT.txt` | miniz 3.1.2 | `LICENSE` of the pinned release archive |
+| `QtKeychain-BSD-3-Clause.txt` | QtKeychain 0.18.0 (plan 0068) | `COPYING` of the pinned tag archive |
 
 When a dependency is added or upgraded (`cmake/HWioDeps.cmake`), update its row in `packaging/common/licenses.cmake`
 and its text here; the CTest `Packaging.LicenceTableCoversCpmDependencies` fails while a CPM dependency has no row.

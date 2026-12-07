@@ -130,6 +130,8 @@ Result<std::unique_ptr<CryptoLibrary>> CryptoLibrary::load(const fs::path& path)
     resolveInto(impl->library, "EVP_EncryptUpdate", fn.encryptUpdate, missing);
     resolveInto(impl->library, "EVP_DecryptUpdate", fn.decryptUpdate, missing);
     resolveInto(impl->library, "EVP_EncryptFinal_ex", fn.encryptFinalEx, missing);
+    resolveInto(impl->library, "EVP_aes_256_gcm", fn.aes256Gcm, missing);
+    resolveInto(impl->library, "EVP_DecryptFinal_ex", fn.decryptFinalEx, missing);
     if (!missing.empty()) {
         std::string names;
         for (const std::string& name : missing) {

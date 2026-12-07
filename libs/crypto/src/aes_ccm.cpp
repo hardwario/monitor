@@ -1,5 +1,6 @@
 #include "hwio/crypto/aes_ccm.h"
 
+#include "cipher_context.h"
 #include "crypto_abi.h"
 #include "hwio/core/error.h"
 #include "hwio/core/result.h"
@@ -20,38 +21,9 @@ namespace hwio::crypto {
 
 namespace {
 
-// RAII EVP_CIPHER_CTX.
-class CipherContext {
-public:
-    explicit CipherContext(const abi::Functions& fn) : m_fn(fn), m_ctx(fn.ctxNew()) {}
-    ~CipherContext() {
-        if (m_ctx != nullptr) {
-            m_fn.ctxFree(m_ctx);
-        }
-    }
-    CipherContext(const CipherContext&) = delete;
-    CipherContext& operator=(const CipherContext&) = delete;
-    CipherContext(CipherContext&&) = delete;
-    CipherContext& operator=(CipherContext&&) = delete;
-
-    [[nodiscard]] abi::CipherCtx* get() const noexcept { return m_ctx; }
-
-private:
-    const abi::Functions& m_fn;
-    abi::CipherCtx* m_ctx;
-};
-
-// libcrypto takes unsigned char buffers; std::byte has the same representation.
-const unsigned char* in(std::span<const std::byte> data) {
-    // Vendor adapter (ADR-0342): byte buffers handed to libcrypto.
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-    return reinterpret_cast<const unsigned char*>(data.data());
-}
-
-unsigned char* out(std::span<std::byte> data) {
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-    return reinterpret_cast<unsigned char*>(data.data());
-}
+using detail::CipherContext;
+using detail::in;
+using detail::out;
 
 std::unexpected<Error> failed(std::string_view step) {
     return std::unexpected(

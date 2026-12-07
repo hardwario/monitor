@@ -3,8 +3,9 @@
 # Every dependency is pinned to a release archive URL and its SHA-256 (or, under ADR-0064, to the
 # archive of one exact commit). Adding or upgrading a dependency needs user approval in a feature
 # plan. Versions and hashes are recorded in plan/features/0001-m0-skeleton.md (CPM.cmake,
-# GoogleTest, CLI11), plan/features/0002-m1-jlink-rtt.md (replxx) and
-# plan/features/0003-m2-flashing.md (miniz).
+# GoogleTest, CLI11), plan/features/0002-m1-jlink-rtt.md (replxx),
+# plan/features/0003-m2-flashing.md (miniz) and
+# plan/features/0068-sticker-batch-changes-and-device-database.md (QtKeychain).
 #
 # CPM_SOURCE_CACHE (cache variable or environment) enables a shared, offline-capable source
 # cache; the presets point it at the git-ignored <source>/.cpm-cache/.
@@ -78,6 +79,38 @@ set_target_properties(hwio_miniz PROPERTIES
 target_link_libraries(hwio_miniz PRIVATE hwio::hardening_flags)
 # replxx exports its targets for install(EXPORT): the flags are build-only.
 target_link_libraries(replxx PRIVATE "$<BUILD_INTERFACE:hwio_hardening_flags>")
+
+# QtKeychain 0.18.0 - BSD-3-Clause - the OS keychain that holds the master key of the database of
+# saved STICKERs (plan 0068, ADR-0464): Windows Credential Manager, macOS Keychain, Linux Secret
+# Service (libsecret, build needs libsecret-1-dev) or KWallet (Qt D-Bus). Built as a static library
+# without its tests, translations and test application; EXCLUDE_FROM_ALL keeps its install rules
+# (headers, CMake package, .pri) out of our packages. Only hwio_stickerdb_keychain links it.
+# QtKeychain runs moc through qt_wrap_cpp itself: AUTOMOC is off for it.
+set(_hwio_saved_automoc "${CMAKE_AUTOMOC}")
+set(CMAKE_AUTOMOC OFF)
+CPMAddPackage(
+    NAME qtkeychain
+    VERSION 0.18.0
+    URL "https://github.com/frankosterfeld/qtkeychain/archive/refs/tags/0.18.0.tar.gz"
+    URL_HASH "SHA256=837af59f2b950760a73eff81ccae817f7d3051183b447438dc610bb984a41691"
+    SYSTEM YES
+    EXCLUDE_FROM_ALL YES
+    OPTIONS
+        "BUILD_WITH_QT5 OFF"
+        "BUILD_SHARED_LIBS OFF"
+        "BUILD_TESTING OFF"
+        "BUILD_TRANSLATIONS OFF"
+        "BUILD_TEST_APPLICATION OFF"
+        "BUILD_QTQUICK_DEMO OFF")
+set(CMAKE_AUTOMOC "${_hwio_saved_automoc}")
+unset(_hwio_saved_automoc)
+# ADR-0187: the compiler hardening reaches the vendored code too (build-only: it has install rules).
+target_link_libraries(qt6keychain PRIVATE "$<BUILD_INTERFACE:hwio_hardening_flags>")
+set_target_properties(qt6keychain PROPERTIES CXX_CLANG_TIDY "" SKIP_LINTING ON)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    # libsecret.cpp puts G_GNUC_NULL_TERMINATED on function-pointer typedefs (clang: ignored).
+    target_compile_options(qt6keychain PRIVATE -Wno-ignored-attributes)
+endif()
 
 if(HWIO_BUILD_TESTS)
     # GoogleTest + GMock 1.18.0 - BSD-3-Clause - unit tests only.

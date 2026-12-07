@@ -24,6 +24,19 @@ function(_hwio_deploy_qt_translations destination)
     endforeach()
 endfunction()
 
+# Plan 0068 (ADR-0463): of the Qt SQL drivers only SQLite is shipped. macdeployqt and windeployqt
+# take every driver of QtSql (ODBC, PostgreSQL, Mimer, ...); the others are removed again.
+function(_hwio_keep_only_sqlite_driver directory)
+    file(GLOB _drivers "${directory}/*")
+    foreach(_driver IN LISTS _drivers)
+        get_filename_component(_name "${_driver}" NAME)
+        if(NOT _name MATCHES "^(lib)?qsqlited?\\.(dylib|dll|pdb)$")
+            message(STATUS "Removing the Qt SQL driver ${_name} (only SQLite is shipped)")
+            file(REMOVE "${_driver}")
+        endif()
+    endforeach()
+endfunction()
+
 if(_hwio_os STREQUAL "linux")
     # Own deployment with file(GET_RUNTIME_DEPENDENCIES): Qt's generic deploy tool takes every plugin
     # of the linked Qt modules and differs between Qt versions; here the plugins and QML modules are
@@ -128,6 +141,7 @@ elseif(_hwio_os STREQUAL "macos")
     # macdeployqt's Contents/Resources/qt.conf has no Translations entry.
     file(APPEND "${QT_DEPLOY_PREFIX}/${_hwio_bundle}/Contents/Resources/qt.conf"
         "Translations = Resources/translations\n")
+    _hwio_keep_only_sqlite_driver("${QT_DEPLOY_PREFIX}/${_hwio_bundle}/Contents/PlugIns/sqldrivers")
     # file(INSTALL) destinations without DESTDIR (it is added by file(INSTALL) itself).
     _hwio_deploy_qt_translations("${CMAKE_INSTALL_PREFIX}/${_hwio_bundle}/Contents/Resources/translations")
 
@@ -148,5 +162,6 @@ elseif(_hwio_os STREQUAL "windows")
         DEPLOY_TOOL_OPTIONS --qmldir "${_hwio_qml_source}" --no-system-d3d-compiler --no-opengl-sw
             --skip-plugin-types qmltooling,generic,networkinformation
             --include-plugins qoffscreen)
+    _hwio_keep_only_sqlite_driver("${QT_DEPLOY_PREFIX}/plugins/sqldrivers")
     _hwio_deploy_qt_translations("${CMAKE_INSTALL_PREFIX}/translations")
 endif()
