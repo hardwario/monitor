@@ -241,7 +241,8 @@ protected:
                                },
                            .crashDirectory = {},
                            .bluetooth = m_bluetooth,
-                           .bleApiFactory = hwio::ble::createBleApi});
+                           .bleApiFactory = hwio::ble::createBleApi,
+                           .stickerDatabase = {}});
         }
         return *m_app;
     }

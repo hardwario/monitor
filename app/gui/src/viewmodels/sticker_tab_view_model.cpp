@@ -361,10 +361,11 @@ void StickerTabViewModel::onKeys(std::uint32_t serial,
     m_name = keys ? QString::fromStdString(keys->name) : QString();
     m_unknown = !keys || !keys->secretKey;
     m_error = found ? ErrorInfo() : ErrorInfo(found.error());
-    qCInfo(lcGui) << "STICKER:" << serial
-                  << (!found      ? "(the saved keys could not be read)"
-                      : m_unknown ? "(no key)"
-                                  : "(key known)");
+    const char* keyState = m_unknown ? "(no key)" : "(key known)";
+    if (!found) {
+        keyState = "(the saved keys could not be read)";
+    }
+    qCInfo(lcGui) << "STICKER:" << serial << keyState;
     if (m_unknown) {
         changed(); // signal
         if (m_hooks.noKeys) {

@@ -360,7 +360,8 @@ AppViewModel* AppViewModel::create(QQmlEngine* qmlEngine, QJSEngine* /*jsEngine*
                    .registry = device::RegistryOptions::defaults(),
                    .scanInterval = ProbeScanner::defaultInterval,
                    .registerExtensions = {},
-                   .crashDirectory = {}},
+                   .crashDirectory = {},
+                   .stickerDatabase = {}},
         qmlEngine);
 }
 

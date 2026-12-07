@@ -6,7 +6,6 @@
 
 #include "hwio/core/error.h"
 #include "hwio/crypto/secret_key.h"
-#include "hwio/sticker/key_store.h"
 #include "hwio/stickerdb/keychain.h"
 #include "hwio/stickerdb/sticker_database.h"
 #include "hwio/stickerdb/types.h"

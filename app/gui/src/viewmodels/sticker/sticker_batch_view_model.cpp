@@ -47,6 +47,7 @@
 #include <filesystem>
 #include <format>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <string>
 #include <utility>

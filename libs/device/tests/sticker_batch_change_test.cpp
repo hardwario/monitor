@@ -362,22 +362,26 @@ TEST_F(StickerBatchChangeTest, ResultRecordsCarryTheIdAndTheWrittenSettings) {
     written.serial = 7;
     written.outcome = StickerBatchOutcome::Written;
     written.changed = {"application.interval_report"};
-    const auto record = batchResultRecord(written, selection);
-    ASSERT_TRUE(record);
-    EXPECT_EQ(record->serial, 7U);
-    EXPECT_EQ(record->resultId, "written");
-    ASSERT_TRUE(record->written);
-    EXPECT_EQ(*record->written, selection.settings);
+    const BatchResultRecord record =
+        batchResultRecord(written, selection).value_or(BatchResultRecord{});
+    EXPECT_EQ(record.serial, 7U);
+    EXPECT_EQ(record.resultId, "written");
+    EXPECT_EQ(record.written.value_or(sticker::proto::ConfigValues{}), selection.settings);
+    EXPECT_FALSE(selection.settings.empty());
 
     StickerBatchResult unchanged = written;
     unchanged.outcome = StickerBatchOutcome::Unchanged;
-    EXPECT_EQ(batchResultRecord(unchanged, selection)->resultId, "unchanged");
-    EXPECT_FALSE(batchResultRecord(unchanged, selection)->written);
+    const BatchResultRecord same =
+        batchResultRecord(unchanged, selection).value_or(BatchResultRecord{});
+    EXPECT_EQ(same.resultId, "unchanged");
+    EXPECT_FALSE(same.written);
 
     const StickerBatchResult failed = StickerBatchChange::failed(
         makeError(ErrorCode::StickerUnknownDevice, "no key"), std::uint32_t{8});
-    EXPECT_EQ(batchResultRecord(failed, selection)->resultId, "sticker.unknown_device");
-    EXPECT_FALSE(batchResultRecord(failed, selection)->written);
+    const BatchResultRecord failure =
+        batchResultRecord(failed, selection).value_or(BatchResultRecord{});
+    EXPECT_EQ(failure.resultId, "sticker.unknown_device");
+    EXPECT_FALSE(failure.written);
 
     // No serial: nothing to record.
     EXPECT_FALSE(batchResultRecord(

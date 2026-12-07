@@ -4,6 +4,8 @@
 
 #include "cli_process.h"
 #include "hwio/core/result.h"
+#include "hwio/crypto/secret_key.h"
+#include "hwio/sticker/key_provider.h"
 #include "hwio/stickerdb/sticker_database.h"
 #include "hwio/stickerdb/types.h"
 
@@ -26,6 +28,7 @@
 #include <chrono>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <qcontainerfwd.h>
 #include <qnamespace.h>
 #include <string>
@@ -155,10 +158,13 @@ TEST_F(FakeNfcCli, EncryptedCommandsNeedASavedKey) {
     // D23: the STICKER read without a key is saved without one.
     const auto db = openDatabase();
     ASSERT_TRUE(db);
-    const auto row = (*db)->find(2162190413).get();
-    ASSERT_TRUE(row && row->has_value());
-    EXPECT_EQ((*row)->firmware, "2.0.0");
-    EXPECT_EQ((*row)->keyState, hwio::stickerdb::KeyState::NoKey);
+    auto found = (*db)->find(2162190413).get();
+    ASSERT_TRUE(found);
+    const hwio::stickerdb::StickerSummary row =
+        std::move(*found).value_or(hwio::stickerdb::StickerSummary{});
+    EXPECT_EQ(row.serial, 2162190413U);
+    EXPECT_EQ(row.firmware, "2.0.0");
+    EXPECT_EQ(row.keyState, hwio::stickerdb::KeyState::NoKey);
 }
 
 // ADR-0468: release builds have no key-file option; the keys come from the database.
@@ -231,14 +237,17 @@ TEST_F(FakeNfcCli, SetKeySavesTheNewKeyInTheDatabaseFirst) {
     EXPECT_TRUE(data(result).value(QStringLiteral("confirmed")).toBool());
     const auto db = openDatabase();
     ASSERT_TRUE(db);
-    const auto saved = (*db)->findKeys(2162190413).get();
-    ASSERT_TRUE(saved && saved->has_value());
-    ASSERT_TRUE((*saved)->secretKey);
-    const std::string newKey = (*saved)->secretKey->toHexForStorage();
+    auto found = (*db)->findKeys(2162190413).get();
+    ASSERT_TRUE(found);
+    const hwio::sticker::DeviceKeys saved = std::move(*found).value_or(hwio::sticker::DeviceKeys{});
+    const auto hex = [](const std::optional<hwio::crypto::SecretKey>& key) {
+        return key ? key->toHexForStorage() : std::string();
+    };
+    const std::string newKey = hex(saved.secretKey);
+    EXPECT_EQ(newKey.size(), 32U);
     EXPECT_NE(newKey, "000102030405060708090a0b0c0d0e0f"); // replaced
-    EXPECT_FALSE((*saved)->previousSecretKey);             // committed
-    ASSERT_TRUE((*saved)->vendorKey);
-    EXPECT_EQ((*saved)->vendorKey->toHexForStorage(), "101112131415161718191a1b1c1d1e1f");
+    EXPECT_FALSE(saved.previousSecretKey);                 // committed
+    EXPECT_EQ(hex(saved.vendorKey), "101112131415161718191a1b1c1d1e1f");
     EXPECT_EQ(result.out.find(newKey), std::string::npos); // never printed
 }
 

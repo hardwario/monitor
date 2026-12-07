@@ -141,7 +141,8 @@ protected:
                                registerTestPage(app, QUrl(QStringLiteral("qrc:/TestPage.qml")));
                            },
                        .crashDirectory = {},
-                       .nfcApiFactory = noNfcReaders});
+                       .nfcApiFactory = noNfcReaders,
+                       .stickerDatabase = {}});
     }
 
 private:

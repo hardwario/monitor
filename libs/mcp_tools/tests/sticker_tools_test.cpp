@@ -11,8 +11,10 @@
 #include "hwio/hw/pcsc/fake_pcsc_api.h"
 #include "hwio/hw/pcsc/pcsc_api.h"
 #include "hwio/mcp/tools/tools_context.h"
+#include "hwio/sticker/proto/messages.h"
 #include "hwio/stickerdb/sticker_database.h"
 #include "hwio/stickerdb/sticker_database_host.h"
+#include "hwio/stickerdb/types.h"
 #include "tools_test_support.h"
 
 #include <QFile>
@@ -212,8 +214,8 @@ TEST_F(StickerToolsTest, EncryptedToolsNeedASavedKey) {
     EXPECT_EQ(info.errorCode(), "sticker.unknown_device");
     EXPECT_EQ(recorded(), 1);
     const auto row = savedRow();
-    ASSERT_TRUE(row);
-    EXPECT_EQ(row->firmware, "2.0.0");
+    EXPECT_TRUE(row);
+    EXPECT_EQ(row.value_or(hwio::stickerdb::StickerSummary{}).firmware, "2.0.0");
 }
 
 // Plan 0068 (ADR-0466, amends ADR-0347): the tools look keys up and record the read; no tool or

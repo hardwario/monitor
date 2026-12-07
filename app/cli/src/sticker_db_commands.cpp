@@ -10,6 +10,7 @@
 #include "hwio/stickerdb/sticker_database.h"
 #include "hwio/stickerdb/sticker_database_host.h"
 #include "hwio/stickerdb/types.h"
+#include "output.h"
 #include "sticker_store.h"
 
 #include <QFile>
@@ -24,11 +25,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
-#include <filesystem>
 #include <format>
 #include <iostream>
 #include <memory>
-#include <optional>
 #include <string>
 #include <utility>
 #include <vector>

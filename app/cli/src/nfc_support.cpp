@@ -19,8 +19,8 @@
 #include "output.h"
 #include "sticker_store.h"
 
+#include <QLoggingCategory>
 #include <QString>
-#include <QtEnvironmentVariables>
 
 #include <CLI/CLI.hpp>
 
@@ -28,7 +28,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
-#include <filesystem>
 #include <format>
 #include <functional>
 #include <future>

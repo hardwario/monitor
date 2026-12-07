@@ -1,14 +1,11 @@
 #include "hwio/stickerdb/app_database.h"
 
-#include "hwio/core/error.h"
-#include "hwio/core/log.h"
 #include "hwio/core/result.h"
 #include "hwio/stickerdb/sticker_database.h"
 #include "hwio/stickerdb/sticker_database_host.h"
 #include "hwio/stickerdb/system_keychain.h"
 #include "hwio/stickerdb/types.h"
 
-#include <QLoggingCategory>
 #include <QStandardPaths>
 #include <QString>
 

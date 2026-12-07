@@ -25,7 +25,6 @@
 #include "hwio/mcp/tools/tools_context.h"
 #include "hwio/sticker/config_schema.h"
 #include "hwio/sticker/key_provider.h"
-#include "hwio/sticker/key_store.h"
 #include "hwio/sticker/proto/messages.h"
 #include "hwio/sticker/sticker_client.h"
 #include "tool_support.h"
@@ -42,7 +41,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
-#include <filesystem>
 #include <format>
 #include <functional>
 #include <future>
@@ -231,11 +229,11 @@ private:
 
     // The key lookup finished: checks the key and starts the operation.
     void onKeys() {
-        hwio::Result<std::optional<hwio::sticker::DeviceKeys>> found =
-            std::unexpected(hwio::makeError(hwio::ErrorCode::Cancelled, "lookup dropped"));
+        hwio::Result<std::optional<hwio::sticker::DeviceKeys>> found;
         try {
             found = m_lookup.get();
         } catch (const std::future_error&) { // the database closed
+            found = std::unexpected(hwio::makeError(hwio::ErrorCode::Cancelled, "lookup dropped"));
         }
         if (!found) {
             fail(found.error()); // stickerdb.*: the database's error, not "unknown device"

@@ -55,6 +55,7 @@
 #include <QVariantList>
 #include <QVariantMap>
 #include <QtContainerFwd>
+#include <QtCore/qnamespace.h>
 
 #include <gtest/gtest.h>
 
@@ -63,6 +64,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <set>
@@ -579,7 +581,7 @@ TEST_F(StickerGuiTest, AReadIsRecordedAlsoWithoutAKey) {
 TEST_F(StickerGuiTest, AConfiguredKeyFileIsImportedOnceWithANotice) {
     const QUrl keys = writeKeys(true);
     {
-        auto settings = openSettings();
+        auto settings = hwio::Settings::openFile(settingsFile());
         ASSERT_TRUE(settings);
         ASSERT_TRUE(settings->set(
             hwio::SettingKey<std::filesystem::path>{.path = "sticker/keysFile", .defaultValue = {}},
@@ -595,7 +597,7 @@ TEST_F(StickerGuiTest, AConfiguredKeyFileIsImportedOnceWithANotice) {
         [&] { return app().toasts().join(QLatin1Char('\n')).contains(QStringLiteral("imported")); },
         readWait));
     // The setting is removed (said once); the file is untouched.
-    auto settings = openSettings();
+    auto settings = hwio::Settings::openFile(settingsFile());
     ASSERT_TRUE(settings);
     EXPECT_TRUE(settings
                     ->get(hwio::SettingKey<std::filesystem::path>{.path = "sticker/keysFile",

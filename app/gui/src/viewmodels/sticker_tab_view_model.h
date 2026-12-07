@@ -147,7 +147,7 @@ public:
         std::function<void(const Error& error)> keysRefused;
         // Plan 0068: the key lookup found no secret key (nullopt) or the database failed (its
         // error, set as error() too); the Batch tool makes it a failed row.
-        std::function<void(const std::optional<Error>& error)> noKeys{};
+        std::function<void(const std::optional<Error>& error)> noKeys;
     };
 
     StickerTabViewModel(Hooks hooks, QObject* parent);

@@ -8,7 +8,7 @@
 #include "hwio/core/error.h"
 #include "hwio/crypto/secret_key.h"
 #include "hwio/sticker/formats/csv.h"
-#include "hwio/sticker/key_store.h"
+#include "hwio/sticker/key_provider.h"
 #include "hwio/stickerdb/csv_transfer.h"
 #include "hwio/stickerdb/sticker_database.h"
 #include "hwio/stickerdb/types.h"

@@ -35,6 +35,7 @@
 #include "single_instance.h"
 #include "startup_check.h"
 #include "viewmodels/app_view_model.h"
+#include "viewmodels/sticker_database_service.h"
 #include "workers/probe_scanner.h"
 
 #include <QCoreApplication>

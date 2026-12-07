@@ -21,17 +21,20 @@
 #include <QPointer>
 #include <QString>
 #include <QStringLiteral>
+#include <QtTypes>
 
 #include <chrono>
 #include <cstdint>
 #include <expected>
 #include <filesystem>
+#include <functional>
 #include <future>
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace hwio::gui {
 

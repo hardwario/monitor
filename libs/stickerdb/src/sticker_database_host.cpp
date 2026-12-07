@@ -16,10 +16,10 @@
 #include <QIODevice>
 #include <QLoggingCategory>
 #include <QString>
+#include <QtTypes>
 
 #include <chrono>
 #include <cstdint>
-#include <exception>
 #include <expected>
 #include <filesystem>
 #include <format>

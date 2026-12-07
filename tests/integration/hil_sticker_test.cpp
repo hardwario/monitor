@@ -95,7 +95,9 @@ protected:
         if (!keys.isEmpty()) {
             m_keyFile = std::filesystem::path(keys.toStdU16String());
             importKeyFile();
-            m_device = m_keys->find(m_basic.serialNumber);
+            if (m_keys) {
+                m_device = m_keys->find(m_basic.serialNumber);
+            }
         }
     }
 
@@ -288,10 +290,10 @@ TEST_F(HilSticker, SetKeyRoundTrip) {
     ASSERT_TRUE(confirmed) << confirmed.error().detail;
     ASSERT_TRUE(keys()->commitNewSecret(basic().serialNumber));
     exportKeyFile();
-    const auto saved = keys()->find(basic().serialNumber);
-    ASSERT_TRUE(saved && saved->secretKey);
-    EXPECT_TRUE(saved->secretKey->equals(next));
-    EXPECT_FALSE(saved->previousSecretKey.has_value());
+    const hwio::sticker::DeviceKeys saved =
+        keys()->find(basic().serialNumber).value_or(hwio::sticker::DeviceKeys{});
+    EXPECT_TRUE(saved.secretKey && saved.secretKey->equals(next));
+    EXPECT_FALSE(saved.previousSecretKey.has_value());
     auto reloaded = hwio::sticker::KeyStore::load(keyFile());
     ASSERT_TRUE(reloaded);
     auto row = reloaded->find(basic().serialNumber);

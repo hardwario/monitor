@@ -5,7 +5,7 @@
 #include "hwio/core/log.h"
 #include "hwio/core/result.h"
 #include "hwio/crypto/secret_key.h"
-#include "hwio/sticker/key_store.h"
+#include "hwio/sticker/key_provider.h"
 #include "hwio/sticker/proto/messages.h"
 #include "hwio/stickerdb/csv_transfer.h"
 #include "hwio/stickerdb/keychain.h"

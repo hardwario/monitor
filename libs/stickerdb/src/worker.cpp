@@ -9,7 +9,7 @@
 #include "hwio/crypto/aes256_key.h"
 #include "hwio/crypto/crypto_library.h"
 #include "hwio/crypto/secret_key.h"
-#include "hwio/sticker/key_store.h"
+#include "hwio/sticker/key_provider.h"
 #include "hwio/sticker/proto/messages.h"
 #include "hwio/stickerdb/keychain.h"
 #include "hwio/stickerdb/types.h"

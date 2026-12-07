@@ -1772,6 +1772,25 @@ Result<device::StickerBatchChange> batchEngine(const Context& context,
                                             .recorder = keys.recorder.get()});
 }
 
+// One opened STICKER of `batch change`: the read is recorded (ADR-0466); a database error (keys
+// locked, busy) is the row's error, not "no key"; otherwise the change runs.
+device::StickerBatchResult changeOnOpened(const Context& context,
+                                          device::StickerBatchChange& engine, const BatchKeys& keys,
+                                          device::StickerSession& session,
+                                          const proto::BasicInfo& basic) {
+    if (context.stickers != nullptr) {
+        context.stickers->keep(
+            context.stickers->host().recordRead(basic.serialNumber, basic, std::nullopt));
+    }
+    if (keys.provider) {
+        if (auto looked = keys.provider->lookup(basic.serialNumber); !looked) {
+            return device::StickerBatchChange::failed(std::move(looked).error(), basic.serialNumber,
+                                                      {}, device::stickerFirmwareText(basic));
+        }
+    }
+    return changeOnSticker(context, engine, session, basic);
+}
+
 Result<CommandResult> batchChange(const Context& context, const BatchChangeOptions& options) {
     BatchKeys keys;
     auto engine = batchEngine(context, options, keys);
@@ -1805,20 +1824,8 @@ Result<CommandResult> batchChange(const Context& context, const BatchChangeOptio
             return std::unexpected(std::move(session).error());
         }
         std::optional<device::StickerBatchResult> row;
-        if (basic && context.stickers != nullptr) { // ADR-0466
-            context.stickers->keep(
-                context.stickers->host().recordRead(basic->serialNumber, *basic, std::nullopt));
-        }
-        if (basic && keys.provider) {
-            // A database error (keys locked, busy) is the row's error, not "no key".
-            if (auto looked = keys.provider->lookup(basic->serialNumber); !looked) {
-                row = device::StickerBatchChange::failed(std::move(looked).error(),
-                                                         basic->serialNumber, {},
-                                                         device::stickerFirmwareText(*basic));
-            }
-        }
-        if (basic && !row) {
-            row = changeOnSticker(context, *engine, **session, *basic);
+        if (basic) {
+            row = changeOnOpened(context, *engine, keys, **session, *basic);
         } else if (device::classifyBatchOpenError(basic.error().code) ==
                    device::BatchOpenError::Device) {
             row = device::StickerBatchChange::failed(std::move(basic).error());

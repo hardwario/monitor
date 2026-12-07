@@ -4,7 +4,7 @@
 // temporary folder and FakeKeychain.
 
 #include "hwio/core/error.h"
-#include "hwio/crypto/secret_key.h"
+#include "hwio/core/result.h"
 #include "hwio/sticker/key_provider.h"
 #include "hwio/sticker/proto/messages.h"
 #include "hwio/stickerdb/database_key_provider.h"
@@ -17,6 +17,7 @@
 #include <QIODevice>
 #include <QProcess>
 #include <QString>
+#include <QtTypes>
 
 #include <gtest/gtest.h>
 
@@ -42,6 +43,18 @@ namespace {
 
 namespace fs = std::filesystem;
 
+// The keys of a lookup; empty ones when nothing was found or the lookup failed.
+sticker::DeviceKeys keysIn(std::optional<sticker::DeviceKeys> found) {
+    return std::move(found).value_or(sticker::DeviceKeys{});
+}
+sticker::DeviceKeys keysIn(Result<std::optional<sticker::DeviceKeys>> found) {
+    return found ? keysIn(std::move(*found)) : sticker::DeviceKeys{};
+}
+// True when a lookup succeeded and found the serial.
+bool isSaved(const Result<std::optional<sticker::DeviceKeys>>& found) {
+    return found && found->has_value();
+}
+
 class KeyProviderTest : public DatabaseTest {
 protected:
     static void saveKeys(StickerDatabase& db, std::uint32_t serial, std::string_view secret) {
@@ -49,7 +62,7 @@ protected:
         ASSERT_TRUE(saved) << saved.error().detail;
     }
 
-    void writeText(const fs::path& path, std::string_view text) {
+    static void writeText(const fs::path& path, std::string_view text) {
         QFile file(QString::fromStdString(path.string()));
         ASSERT_TRUE(file.open(QIODevice::WriteOnly));
         file.write(text.data(), static_cast<qint64>(text.size()));
@@ -77,9 +90,7 @@ TEST_F(KeyProviderTest, FindReturnsTheSavedKeysAndNothingForAnUnknownSerial) {
     saveKeys(*db, 7, keyA);
     DatabaseKeyProvider provider(*db);
     sticker::IKeyProvider& keys = provider;
-    const auto found = keys.find(7);
-    ASSERT_TRUE(found);
-    EXPECT_EQ(hexOf(found->secretKey), keyA);
+    EXPECT_EQ(hexOf(keysIn(keys.find(7)).secretKey), keyA);
     EXPECT_FALSE(keys.find(8));
     EXPECT_FALSE(provider.lastError()); // not saved is not an error
 }
@@ -99,12 +110,12 @@ TEST_F(KeyProviderTest, StageCommitAndRollbackGoThroughTheDatabase) {
     }
     EXPECT_EQ(keys.stageNewSecret(1, keyOf(keyC)).error().code, ErrorCode::UsageInvalidArgument);
     ASSERT_TRUE(isOk(keys.rollbackNewSecret(1)));
-    EXPECT_EQ(hexOf(keys.find(1)->secretKey), keyA);
-    EXPECT_FALSE(keys.find(1)->previousSecretKey);
+    EXPECT_EQ(hexOf(keysIn(keys.find(1)).secretKey), keyA);
+    EXPECT_FALSE(keysIn(keys.find(1)).previousSecretKey);
     ASSERT_TRUE(isOk(keys.stageNewSecret(1, keyOf(keyC))));
     ASSERT_TRUE(isOk(keys.commitNewSecret(1)));
-    EXPECT_EQ(hexOf(keys.find(1)->secretKey), keyC);
-    EXPECT_FALSE(keys.find(1)->previousSecretKey);
+    EXPECT_EQ(hexOf(keysIn(keys.find(1)).secretKey), keyC);
+    EXPECT_FALSE(keysIn(keys.find(1)).previousSecretKey);
     EXPECT_EQ(rowOf(*db, 1).keyState, KeyState::KeySaved);
 }
 
@@ -120,8 +131,7 @@ TEST_F(KeyProviderTest, LockedKeysAreTheDatabaseErrorNotAnUnknownDevice) {
     ASSERT_FALSE(looked);
     EXPECT_EQ(looked.error().code, ErrorCode::StickerDbKeyUnavailable);
     EXPECT_FALSE(provider.find(1));
-    ASSERT_TRUE(provider.lastError());
-    EXPECT_EQ(provider.lastError()->code, ErrorCode::StickerDbKeyUnavailable);
+    EXPECT_EQ(provider.lastError().value_or(Error{}).code, ErrorCode::StickerDbKeyUnavailable);
     EXPECT_EQ(provider.stageNewSecret(1, keyOf(keyB)).error().code,
               ErrorCode::StickerDbKeyUnavailable);
     // Keyless functions still work.
@@ -141,10 +151,9 @@ TEST_F(KeyProviderTest, CrashBetweenStageAndCommitThroughTheProviderKeepsBothKey
     ASSERT_EQ(child.exitCode(), 3) << child.readAllStandardError().toStdString();
     auto db = openOk(Keychain::None);
     DatabaseKeyProvider provider(*db);
-    const auto keys = provider.find(10);
-    ASSERT_TRUE(keys);
-    EXPECT_EQ(hexOf(keys->secretKey), keyB);
-    EXPECT_EQ(hexOf(keys->previousSecretKey), keyA);
+    const sticker::DeviceKeys keys = keysIn(provider.find(10));
+    EXPECT_EQ(hexOf(keys.secretKey), keyB);
+    EXPECT_EQ(hexOf(keys.previousSecretKey), keyA);
 }
 
 TEST_F(KeyProviderTest, HostOpensTheDatabaseLazilyOnceAndAnswersOnFutures) {
@@ -154,14 +163,16 @@ TEST_F(KeyProviderTest, HostOpensTheDatabaseLazilyOnceAndAnswersOnFutures) {
     EXPECT_EQ(opens(), 1);
     auto found = get(h->findKeys(5));
     ASSERT_TRUE(isOk(found));
-    ASSERT_TRUE(found->has_value()); // D23: the read created a keyless row
-    EXPECT_FALSE((*found)->secretKey);
-    EXPECT_FALSE(get(h->findKeys(6)).value().has_value());
+    EXPECT_TRUE(isSaved(found)); // D23: the read created a keyless row
+    EXPECT_FALSE(keysIn(std::move(found)).secretKey);
+    auto other = get(h->findKeys(6));
+    EXPECT_TRUE(isOk(other));
+    EXPECT_FALSE(isSaved(other));
     ASSERT_TRUE(isOk(get(h->run<void>(
         [](StickerDatabase& db) { return db.setKeys(5, keyOf(keyA), std::nullopt).get(); }))));
     ASSERT_TRUE(isOk(get(h->stageNewSecret(5, keyOf(keyB)))));
     ASSERT_TRUE(isOk(get(h->commitNewSecret(5))));
-    EXPECT_EQ(hexOf(get(h->findKeys(5)).value()->secretKey), keyB);
+    EXPECT_EQ(hexOf(keysIn(get(h->findKeys(5))).secretKey), keyB);
     ASSERT_TRUE(isOk(get(h->recordResult(5, "written", std::nullopt))));
     EXPECT_EQ(opens(), 1);
     h.reset();
@@ -195,17 +206,20 @@ TEST_F(KeyProviderTest, HostTestKeyFileIsTheKeyProviderAndIsWrittenByAKeyChange)
     auto h = host(file);
     auto found = get(h->findKeys(2162190413));
     ASSERT_TRUE(isOk(found));
-    ASSERT_TRUE(found->has_value());
-    EXPECT_EQ((*found)->name, "Front door");
-    EXPECT_EQ(hexOf((*found)->secretKey), keyA);
+    EXPECT_TRUE(isSaved(found));
+    const sticker::DeviceKeys keys = keysIn(std::move(found));
+    EXPECT_EQ(keys.name, "Front door");
+    EXPECT_EQ(hexOf(keys.secretKey), keyA);
     EXPECT_EQ(opens(), 0); // keys from the file need no database
     ASSERT_TRUE(isOk(get(h->stageNewSecret(2162190413, keyOf(keyB)))));
     EXPECT_TRUE(readFile(file).contains("previous_secret_key"));
     ASSERT_TRUE(isOk(get(h->rollbackNewSecret(2162190413))));
-    EXPECT_EQ(hexOf(get(h->findKeys(2162190413)).value()->secretKey), keyA);
+    EXPECT_EQ(hexOf(keysIn(get(h->findKeys(2162190413))).secretKey), keyA);
     // Back to the database (empty: not saved).
     ASSERT_TRUE(isOk(get(h->setTestKeyFile({}))));
-    EXPECT_FALSE(get(h->findKeys(2162190413)).value().has_value());
+    auto none = get(h->findKeys(2162190413));
+    EXPECT_TRUE(isOk(none));
+    EXPECT_FALSE(isSaved(none));
     EXPECT_EQ(opens(), 1);
 }
 
@@ -221,8 +235,8 @@ TEST_F(KeyProviderTest, KeyFileIsImportedOnceIntoAnEmptyDatabaseOnly) {
         ASSERT_TRUE(isOk(imported));
         EXPECT_EQ(imported->outcome, KeyFileImport::Outcome::Imported);
         EXPECT_EQ(imported->stickers, 2U);
-        EXPECT_EQ(hexOf(get(h->findKeys(1)).value()->vendorKey), keyB);
-        EXPECT_EQ(hexOf(get(h->findKeys(2)).value()->secretKey), keyC);
+        EXPECT_EQ(hexOf(keysIn(get(h->findKeys(1))).vendorKey), keyB);
+        EXPECT_EQ(hexOf(keysIn(get(h->findKeys(2))).secretKey), keyC);
         // Not empty any more: a second import changes nothing.
         auto again = get(h->importKeyFileOnce(file));
         ASSERT_TRUE(isOk(again));

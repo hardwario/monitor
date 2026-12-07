@@ -99,7 +99,7 @@ struct AppOptions {
     // (main(): stickerdb::appDatabaseOptions - <AppData>/stickers with the OS keychain; tests: a
     // temporary database with the fake keychain). Null: no database in this run. hwio_gui itself
     // never links the OS keychain adapter.
-    StickerDatabaseService::HostOptions stickerDatabase{};
+    StickerDatabaseService::HostOptions stickerDatabase;
 };
 
 class AppViewModel : public QObject {

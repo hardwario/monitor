@@ -79,7 +79,8 @@ protected:
                     }
                     hwio::gui::registerBuiltInPages(app);
                 },
-            .crashDirectory = {}});
+            .crashDirectory = {},
+            .stickerDatabase = {}});
     }
 
     // Plan 0052: the current tab's wizard.

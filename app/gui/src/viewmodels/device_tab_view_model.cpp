@@ -244,7 +244,8 @@ void DeviceTabViewModel::createNfc() {
                                                    : holdsNfcReader(reader);
                 },
             .watch = true,
-            .keysRefused = {}},
+            .keysRefused = {},
+            .noKeys = {}},
         this);
     connect(m_nfcPicker, &NfcPickerViewModel::readRequested, this, [this](const QString& reader) {
         if (!m_choosing || !isNfc()) {
