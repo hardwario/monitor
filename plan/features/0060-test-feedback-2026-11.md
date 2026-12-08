@@ -1,6 +1,6 @@
 # 0060 — Tester feedback of 2026-11-20 / 2026-11-23 (Freelo, app-monitor)
 
-- **Status:** In progress (phase A done for rc.5; phase B waits for the B0 hardware retest). Approved 2026-11-24, Matej Strnad: "Approve D2 to D13" — D2 to D13 as recommended; D1 rejected the same day: item 5 is not fixed
+- **Status:** In progress (phase A done for rc.5; B0, B3, B4, B5 done; B1, B2, B6 for 2.0.0-rc.7, plan 0069). Approved 2026-11-24, Matej Strnad: "Approve D2 to D13" — D2 to D13 as recommended; D1 rejected the same day: item 5 is not fixed
 - **Milestone:** 2.0.0-rc.5 (phase A) and 2.0.0-rc.6 (phase B), see "Release split"
 - **Author:** Claude (triage), for Matej Strnad
 - **Related ADRs:** proposed ADR-0422 (J-Link library without a display in the CLI and the stdio MCP server),
@@ -258,7 +258,17 @@ Phase A (rc.5)
       plan 0003 / 0006 notes, `CLAUDE.md` HIL line if needed.
 
 Phase B (rc.6)
-- [ ] B0 Hardware retest (items 2, 3, 12b) and record results here; confirm D4 / D5 numbers.
+- [x] B0 Hardware retest (items 2, 3, 12b) and record results here; confirm D4 / D5 numbers.
+      Done 2026-12-07 by the tester on 2.0.0-rc.6 (Ubuntu 26.04, J-Link EDU Mini, J-Link Software 9.82,
+      CHESTER-M R3.4; Freelo "Testy J-Link", report "HARDWARIO Monitor 2.0.0-rc.6 - Test report (Ubuntu)"):
+      item 2 did **not reproduce** — six changes Clime v4.0.1 ↔ Serial RS-485 v4.0.1 (five CLI, one MCP), the
+      console came back each time, RTT block at 0x20000410 with the right names; the cause stays unconfirmed, so
+      B1 is verified only with the fake J-Link scenario. Item 3: a command sent within about 0.5 s after a reset
+      gets no answer (10 of 10), 0.5 s later always; the time from reset to the first boot line was not measured:
+      take a timestamped console log around a reset before fixing D5's `bootQuiet` (if the firmware is silent
+      longer than 300 ms after reset, raise it). Item 12b: firmware status still Unknown with 9.82 (accepted;
+      B4 presentation verified). 2026-12-08, Matej Strnad: B1 and B2 are implemented for 2.0.0-rc.7 (plan 0069
+      U3), B1 after plan 0057 is merged (U4).
 - [ ] B1 RTT late fallback + power-cycle texts (D4). Tests: `Rtt.ChesterFallsBackToBuffer0AfterTheNameIsMissing`,
       `Rtt.BootloaderBlockIsNotTakenBeforeFallbackAfter` (block without Terminal replaced by a named one within
       the window), `Rtt.FallbackSkipsZeroSizedBuffer0`; fake J-Link scenario "stale block with garbage names" in
