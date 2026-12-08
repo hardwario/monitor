@@ -52,7 +52,8 @@ const DeviceProfile* ProfileRegistry::find(std::string_view id) noexcept {
 std::span<const DeviceProfile* const> ProfileRegistry::all() noexcept { return registeredProfiles; }
 
 const DeviceProfile* ProfileRegistry::nfcProfile() noexcept {
-    const auto* const it = std::ranges::find_if(
+    // NOLINTNEXTLINE(readability-qualified-auto): an iterator, not a pointer, in the MSVC STL
+    const auto it = std::ranges::find_if(
         registeredProfiles, [](const DeviceProfile* profile) { return profile->nfc.has_value(); });
     return it == registeredProfiles.end() ? nullptr : *it;
 }

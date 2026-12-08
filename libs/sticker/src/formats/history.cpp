@@ -221,7 +221,8 @@ std::size_t historyEncodingSize(HistoryEncoding encoding) noexcept {
 std::span<const SensorTypeInfo> sensorTypes() noexcept { return sensorTypeTable; }
 
 const SensorChannelInfo* findSensorChannel(std::uint32_t typeId, std::uint32_t channel) noexcept {
-    const auto* type = std::ranges::find(sensorTypeTable, typeId, &SensorTypeInfo::id);
+    // NOLINTNEXTLINE(readability-qualified-auto): an iterator, not a pointer, in the MSVC STL
+    const auto type = std::ranges::find(sensorTypeTable, typeId, &SensorTypeInfo::id);
     if (type == sensorTypeTable.end()) {
         return nullptr;
     }

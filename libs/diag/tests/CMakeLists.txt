@@ -20,6 +20,7 @@ target_compile_definitions(hwio_diag_tests PRIVATE
     "HWIO_FAKE_NRFUTIL=\"$<TARGET_FILE:hwio_fake_nrfutil>\""
     "HWIO_NFC_SCENARIOS_DIR=\"${PROJECT_SOURCE_DIR}/tests/nfc_scenarios\""
     "HWIO_PACKAGED_UDEV_RULE=\"${PROJECT_SOURCE_DIR}/packaging/linux/60-hardwario-jlink.rules\"")
+target_compile_definitions(hwio_diag_tests PRIVATE ${HWIO_TEST_OVERRIDES_DEFINE})
 add_dependencies(hwio_diag_tests hwio_fake_jlink hwio_fake_nrfutil)
 
 gtest_discover_tests(hwio_diag_tests

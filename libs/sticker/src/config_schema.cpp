@@ -1627,6 +1627,7 @@ Status refuseHiddenKey(const Setting& setting, std::string_view text) {
 const Setting* findSetting(std::string_view key) noexcept {
     const std::size_t dot = key.find('.');
     if (dot == std::string_view::npos) {
+        // NOLINTNEXTLINE(readability-qualified-auto): an iterator, not a pointer, in the MSVC STL
         const auto it = std::ranges::find(settingTable, key, &Setting::name);
         return it == settingTable.end() ? nullptr : &*it;
     }

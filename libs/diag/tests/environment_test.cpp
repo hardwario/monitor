@@ -198,9 +198,13 @@ TEST_F(Environment, AllGood) {
     EXPECT_EQ(find(results, "bluetooth").status, CheckStatus::Ok);
     EXPECT_EQ(find(results, "bluetooth").title, "Bluetooth");
     EXPECT_EQ(find(results, "bluetooth").result, "Adapter ready (hci0, 00:11:22:33:44:55)");
-    // Plan 0041: the NFC checks (the simulated reader of tests/nfc_scenarios/sticker.json).
+    // Plan 0041: the NFC checks (the simulated reader of tests/nfc_scenarios/sticker.json). The
+    // simulated PC/SC service is chosen only in HWIO_TEST_OVERRIDES builds; a release build checks
+    // the machine's own service, which a CI runner does not have.
+#ifdef HWIO_TEST_OVERRIDES
     EXPECT_EQ(find(results, "pcsc-service").status, CheckStatus::Ok);
     EXPECT_NE(find(results, "pcsc-service").result.find("ACR1552"), std::string::npos);
+#endif
     EXPECT_NE(find(results, "nfc-reader-access").status, CheckStatus::Failed);
     EXPECT_NE(find(results, "crypto-library").status, CheckStatus::Failed);
     ASSERT_EQ(context.facts->probes.size(), 1U);

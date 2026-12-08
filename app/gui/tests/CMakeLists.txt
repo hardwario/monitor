@@ -62,7 +62,9 @@ foreach(_test IN LISTS _hwio_gui_qml_tests)
     # without it the shell talks to the runner's real Bluetooth stack.
     # tst_remote (plan 0044): the fake relay is plain http on loopback, accepted only by test
     # builds; without it the GUI would fall back to the real relay.
-    if(NOT HWIO_TEST_OVERRIDES AND _name MATCHES "^tst_(update|ble|remote)$")
+    # tst_sticker_jlink (plan 0058): the prepared STICKER firmware comes from the local fixture
+    # through HWIO_CATALOG_URL, also honoured only with HWIO_TEST_OVERRIDES.
+    if(NOT HWIO_TEST_OVERRIDES AND _name MATCHES "^tst_(update|ble|remote|sticker_jlink)$")
         continue()
     endif()
     add_test(NAME "tst_gui.${_name}"

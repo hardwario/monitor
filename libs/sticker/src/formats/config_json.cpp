@@ -134,7 +134,8 @@ int keyRank(const QString& key) {
         "alarms",         "p2p",
     };
     const std::string text = key.toStdString();
-    if (const auto* it = std::ranges::find(order, text); it != order.end()) {
+    // NOLINTNEXTLINE(readability-qualified-auto): an iterator, not a pointer, in the MSVC STL
+    if (const auto it = std::ranges::find(order, text); it != order.end()) {
         return static_cast<int>(std::distance(order.begin(), it));
     }
     // Config fields ("subBand", "lorawan.subBand") by field number.
@@ -217,7 +218,8 @@ void writePretty(const QJsonValue& value, int indent, std::string& out) {
 }
 
 std::optional<proto::ConfigGroup> groupOfField(std::uint32_t number) {
-    const auto* group = std::ranges::find_if(
+    // NOLINTNEXTLINE(readability-qualified-auto): an iterator, not a pointer, in the MSVC STL
+    const auto group = std::ranges::find_if(
         allGroups, [&](proto::ConfigGroup g) { return appConfigField(g) == number; });
     if (group == allGroups.end()) {
         return std::nullopt;

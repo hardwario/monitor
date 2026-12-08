@@ -161,7 +161,8 @@ constexpr std::array<Group, 3> groupTable{{
 QString translated(const char* source) { return QCoreApplication::translate(textContext, source); }
 
 const Command* findCommand(const QString& id) {
-    const auto* const it = std::ranges::find_if(
+    // NOLINTNEXTLINE(readability-qualified-auto): an iterator, not a pointer, in the MSVC STL
+    const auto it = std::ranges::find_if(
         commands, [&id](const Command& command) { return id == QLatin1String(command.id); });
     return it != commands.end() ? &*it : nullptr;
 }

@@ -401,7 +401,8 @@ QJsonObject renameLorawanJson(const QJsonObject& m) {
     }};
     QJsonObject out;
     for (auto it = m.begin(); it != m.end(); ++it) {
-        const auto* rename = std::ranges::find_if(
+        // NOLINTNEXTLINE(readability-qualified-auto): an iterator, not a pointer, in the MSVC STL
+        const auto rename = std::ranges::find_if(
             renames, [&](const auto& r) { return it.key() == QLatin1String(r.first); });
         if (rename == renames.end()) {
             out.insert(it.key(), it.value());
@@ -420,7 +421,8 @@ std::string_view configNoteId(ConfigNoteKind kind) noexcept {
 }
 
 std::optional<ConfigNoteKind> configNoteFromId(std::string_view id) noexcept {
-    const auto* it = std::ranges::find(noteIds, id);
+    // NOLINTNEXTLINE(readability-qualified-auto): an iterator, not a pointer, in the MSVC STL
+    const auto it = std::ranges::find(noteIds, id);
     if (it == noteIds.end()) {
         return std::nullopt;
     }

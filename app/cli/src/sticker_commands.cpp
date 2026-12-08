@@ -1078,7 +1078,8 @@ Error unknownNamedCommand(const std::string& name) {
 }
 
 Result<CommandResult> namedCommand(const Context& context, const CommandOptions& options) {
-    const auto* const it = std::ranges::find(namedCommands, options.name, &NamedCommand::name);
+    // NOLINTNEXTLINE(readability-qualified-auto): an iterator, not a pointer, in the MSVC STL
+    const auto it = std::ranges::find(namedCommands, options.name, &NamedCommand::name);
     if (it == namedCommands.end()) {
         return std::unexpected(unknownNamedCommand(options.name));
     }
@@ -1254,7 +1255,8 @@ Result<std::set<formats::TemplateSection>> parseSections(const std::string& text
         const std::size_t comma = text.find(',', start);
         const std::string name =
             text.substr(start, comma == std::string::npos ? std::string::npos : comma - start);
-        const auto* const it =
+        // NOLINTNEXTLINE(readability-qualified-auto): an iterator, not a pointer, in the MSVC STL
+        const auto it =
             std::ranges::find(templateSectionNames, std::string_view(name),
                               &std::pair<std::string_view, formats::TemplateSection>::first);
         if (it == templateSectionNames.end()) {
