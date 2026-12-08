@@ -147,6 +147,7 @@ passes it to `recordFirmware()`.
 | U4 | Plan 0057 for B1 | **Merge plan 0057 into main first** (2026-12-08) | — |
 | U5 | Release | **2.0.0-rc.7** (2026-12-08) | — |
 | U6 | F4 flash over Bluetooth in 2.0 | **No** (2026-12-08) | — |
+| U7 | F1: Qt's `Device1.Pair` call times out after the default ~25 s D-Bus timeout | **The app calls `Device1.Pair` itself with a 60 s timeout** (Linux, own agent registered; 2026-12-08: "Yes, 60 s") | ADR-0471 |
 
 ## Implementation steps
 
@@ -170,6 +171,9 @@ passes it to `recordFirmware()`.
       `BleService::pair` passkey callback, CLI `--passkey` / TTY prompt. Windows / macOS builds not run here.
       H1 must also check: Qt's `Device1.Pair` has the default 25 s D-Bus timeout (a slower user gets
       `ble.pairing_failed` "passkey not entered in time" although BlueZ would wait longer).
+- [ ] S2a U7: `Device1.Pair` called by the app (`QDBusConnection::systemBus()`, async call, 60 s timeout, the
+      same constant as the passkey request expiry) instead of Qt's `requestPairing` on Linux when our agent is
+      registered; errors mapped as before; test with the fake; H1 checks it on hardware.
 - [ ] S3 F2 drawings (light, dark), README row; `tools/check-lfs.sh`.
 - [ ] S4 F3 CHESTER-Z entry, hint texts, tests (`stm32_e2e_test.cpp`, `probe_picker_test.cpp`, `tst_stm32.qml`),
       docs `docs/*/flashing.md`.
