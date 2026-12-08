@@ -1,0 +1,110 @@
+# 0073 — Release 2.1.0-alpha.1 (STICKER support)
+
+- **Status:** In progress (decisions taken 2026-12-08 by Matej Strnad; R1–R3 done)
+- **Milestone:** 2.1
+- **Author:** Matej Strnad (with Claude)
+- **Related ADRs:** ADR-0482 (release branch `release/2.1`), ADR-0483 (alpha offered through the update check),
+  ADR-0484 (alpha.1 scope), ADR-0485 (alpha release gate); ADR-0125, ADR-0135, ADR-0116, ADR-0259
+- **Depends on:** 0041, 0043, 0058, 0068 (STICKER), 0069 (2.0.0 rc.7 line)
+
+## Context
+
+STICKER support (NFC configuration over PC/SC, the STICKER tools in the GUI, flashing over J-Link, batch changes and
+the saved-STICKER database) is implemented on `strnad/sticker-support-c12656` and is too big for 2.0.0, which is in
+its release candidates. Staff who work with STICKERs want it now. 2.1.0-alpha.1 gives them a signed build without
+touching the 2.0.0 release line.
+
+## Goals / Non-goals
+
+Goals
+- A signed, tagged pre-release `v2.1.0-alpha.1` for Linux, macOS and Windows built by the release workflow
+  (ADR-0125) with everything of 2.0.0 rc.7 plus STICKER.
+- A long-lived branch `release/2.1` that keeps receiving 2.0 fixes until 2.0.0 is out.
+
+Non-goals
+- WIMBER (0070, 0071) and multiline paste for Excel data (0072): a later alpha (ADR-0484).
+- The full RC gate of ADR-0135 (two weeks, manual matrix, HIL): it applies from 2.1.0-rc.1.
+- Changes to the update check.
+
+## User experience
+
+No product change in this plan. Release notes `packaging/release-notes/v2.1.0-alpha.1.md` (HARDWARIO Monitor, never
+"Monitor 2", ADR-0237):
+- what is new since 2.0.0-rc.7: STICKER over NFC (reader requirements), STICKER tools, STICKER flashing over J-Link,
+  batch changes, saved STICKERs (keys in a database protected by the system keychain, CSV import / export in the
+  Manager's format, migration of an existing key file), `hwio sticker …` and the MCP tools;
+- that it is an **alpha**: STICKER features may change before 2.1.0; how to go back to 2.0.0-rc.x (install it over
+  2.1.0-alpha.1; settings are compatible, schema 3 on both lines; the STICKER database stays in place and is used
+  again by the next 2.1 build);
+- known issues: macOS entitlement for the keychain not added and Qt Multimedia plugins not shipped (0068 E3
+  deviations), anything else found by the gate;
+- documentation links point to the tag `v2.1.0-alpha.1`, not to `main`, which still documents 2.0.
+
+## CLI
+
+None (`hwio --version` prints `2.1.0-alpha.1` from the tag, ADR-0131 / `cmake/HWioVersion.cmake`).
+
+## Design
+
+Branches
+- `strnad/release-2.1-alpha` = `strnad/sticker-support-c12656` (incl. 0068 E5) + merge of `strnad/impl-0069-rc7`
+  (`170a7e1e`), pushed as `release/2.1`; `ci.yml` also runs on pushes to `release/**`, so the whole CI matrix
+  (tidy, sanitizers, macOS, Windows) runs on GitHub instead of locally.
+- 2.0 work keeps landing on `main` / the rc branches; each 2.0 RC is merged forward into `release/2.1` (merge commits,
+  no cherry-picks). When 2.0.0 ships, `release/2.1` is merged into `main` and the branch is deleted.
+- Numbering: features and ADRs are allocated from one sequence across both lines; the merge reports any duplicate.
+
+Update check (ADR-0483)
+- Running a 2.0.0-rc.x, `update/includePrerelease` defaults to true (0016), so RC testers will be offered
+  2.1.0-alpha.1. This is accepted: the audience is staff (ADR-0135). The release notes say how to stay on / go back to
+  2.0.0-rc.x (Settings → About → turn off pre-releases does not hide it once installed; they reinstall rc.x).
+- 2.0.0-rc.7 and later RCs, once published, are lower than 2.1.0-alpha.1 and are not offered to alpha users; alpha
+  users get 2.0 fixes only through the next 2.1 alpha.
+
+## Decisions requiring user confirmation
+
+| Question | Options | Decision (by user) | ADR |
+|---|---|---|---|
+| Where the alpha lives | `release/2.1` branch, tag there / merge into `main` | `release/2.1`, `main` stays 2.0 (2026-12-08) | ADR-0482 |
+| Alpha offered to RC testers | publish and accept / keep draft / wait for 2.0.0 | publish as GitHub pre-release, accept the offer (2026-12-08) | ADR-0483 |
+| Scope | STICKER + rc.7 only / + Excel paste / + Excel + WIMBER | STICKER + rc.7 only (2026-12-08) | ADR-0484 |
+| Gate | reduced alpha gate / + fix 0068 deviations / full RC gate | reduced gate, 0068 deviations as known issues (2026-12-08) | ADR-0485 |
+
+## Implementation steps
+
+- [x] R1 Finish 0068 E5 on `strnad/sticker-support-c12656` (`config get` hides LoRaWAN keys, ADR-0470).
+- [x] R2 Merge `strnad/impl-0069-rc7` into `strnad/release-2.1-alpha` (from the STICKER tip); conflicts resolved,
+      duplicate ADR / plan numbers reported.
+      Done: `0bec2439` + fix-ups `0ddae593` (STICKER erase through `flashOf()`, 12 rc.7 strings translated per
+      language); no new duplicate numbers.
+- [x] R3 Merge R1 into `strnad/release-2.1-alpha` (`c3315210`; linux-debug ctest 2890/2890, 0 unfinished
+      translations).
+- [ ] R3b Push `release/2.1` with the `release/**` CI trigger; CI green on all jobs.
+- [ ] R4 Docs links: the app already links `v2.1.0-alpha.1` to the docs at its tag (ADR-0259, no code change);
+      the release notes link to `blob/v2.1.0-alpha.1/docs/…` instead of `blob/main/…`; check that they resolve.
+- [ ] R5 Release notes `packaging/release-notes/v2.1.0-alpha.1.md`; roadmap row "2.1 — STICKER".
+- [ ] R6 Gate (below) on the commit to be tagged.
+- [ ] R7 CI green on the commit to tag, signed tag `v2.1.0-alpha.1` (user), review the draft release,
+      publish it as pre-release (user).
+
+## Tests and verification (alpha gate, ADR-0485)
+
+- CI green on the tagged commit: Linux build + tests, macOS and Windows builds, ASan + UBSan, TSan, clang-tidy (0
+  findings), clang-format, `all_qmllint`, `check-lfs`, `check-includes`.
+- `check_translations`: 0 unfinished entries in cs, de, pl, sk.
+- STICKER smoke test with real hardware on Linux and Windows from the release assets: read and write a configuration
+  over NFC, batch change of two STICKERs, saved STICKERs (add, import a Manager CSV, export), flash a STICKER over
+  J-Link; one CHESTER console + flash for regression.
+- Downgrade check: install 2.0.0-rc.x over 2.1.0-alpha.1 on one OS; settings open, no error.
+- Release-workflow spot checks of `packaging/RELEASE.md` §4 (checksums, attestations, signatures).
+
+## Risks and open points
+
+- RC testers updating to the alpha unintentionally (ADR-0483); mitigated by the release notes.
+- 2.0 fixes after rc.7 must be merged forward before each 2.1 alpha.
+- The two 0068 E3 deviations may break the keychain on macOS or sounds on all OSes; checked in the smoke test.
+
+- Open from the merge: order of the device picker (now CHESTER, STM32 chip, STICKER, Nordic chip); a possibly flaky
+  `ConsoleViewModelTest.LearnsLazilyWhenReadingOnConnectIsOff` (shared command-tree cache between test processes).
+- Open from 0068 E5: `config get --out` now writes the LoRaWAN keys (ADR-0470 vs ADR-0350); `param get` /
+  `lrw-keys` still print keys; the `--json` sentence in `sticker-nfc.md` is outdated.
