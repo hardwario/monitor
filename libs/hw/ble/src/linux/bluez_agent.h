@@ -3,7 +3,7 @@
 // BluezAgent - the app's own BlueZ pairing agent on Linux (plan 0069 F1b, ADR-0471, ADR-0472).
 //
 // Exports org.bluez.Agent1 at agentPath on the shared system bus connection
-// (QDBusConnection::systemBus(), the one Qt Bluetooth's BlueZ backend calls Device1.Pair on) and
+// (QDBusConnection::systemBus(), the one BluezPairing calls Device1.Pair on, plan 0069 S2a) and
 // registers it with org.bluez.AgentManager1.RegisterAgent(path, "KeyboardOnly") - as a normal
 // agent, never the default one. BlueZ asks the agent of the D-Bus sender that called Pair, so
 // only the pairings this process starts reach it; the desktop's agent keeps the others.

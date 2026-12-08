@@ -43,6 +43,7 @@ namespace hwio::ble {
 #ifdef Q_OS_LINUX
 namespace detail {
 class BluezAgent;
+class BluezPairing;
 } // namespace detail
 #endif
 
@@ -155,6 +156,16 @@ private:
     [[nodiscard]] Error pairingError(const BleDeviceId& device,
                                      std::optional<QBluetoothLocalDevice::Error> error,
                                      std::chrono::milliseconds sinceRequest) const;
+    // `text`: the detail of the error. `error` and `sinceRequest` decide "no agent"
+    // (detail::pairingFailure); `timedOut`: the Pair call got no reply in time.
+    [[nodiscard]] Error pairingError(const BleDeviceId& device, const std::string& text,
+                                     std::optional<QBluetoothLocalDevice::Error> error,
+                                     std::chrono::milliseconds sinceRequest,
+                                     bool timedOut = false) const;
+#ifdef Q_OS_LINUX
+    // Plan 0069 S2a (U7): Device1.Pair called by the app with passkeyTimeout (own agent only).
+    void startBluezPairing(const BleDeviceId& device, std::uint64_t token);
+#endif
     void writeCccd(LinkId id);
     // Cancels the passkey requests of `device` and reports that from the event loop.
     void cancelPasskeys(const BleDeviceId& device);
@@ -180,14 +191,19 @@ private:
     struct PendingPairing {
         BleDeviceId device;
         std::chrono::steady_clock::time_point requested;
+        std::uint64_t token = 0; // S2a: a late Pair reply finishes only its own request
     };
     std::vector<PendingPairing> m_pairing; // pairing requests in progress (bounded: the worker's)
     LinkId m_nextLink = 1;
+    std::uint64_t m_nextPairing = 1;
     // Plan 0069 F1b: the passkey requests of the own agent (delayed D-Bus replies).
     detail::PasskeyRequests m_passkeys;
 #ifdef Q_OS_LINUX
     std::unique_ptr<detail::BluezAgent> m_ownAgent; // destroyed (unregistered) before m_passkeys
     bool m_ownAgentTried = false;
+    // S2a: the app's own Device1.Pair calls (with the own agent); destroyed first in the
+    // destructor, so that no reply arrives while the links are released.
+    std::unique_ptr<detail::BluezPairing> m_bluezPairing;
 #endif
 };
 

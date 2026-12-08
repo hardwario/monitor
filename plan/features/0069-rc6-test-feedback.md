@@ -169,11 +169,17 @@ passes it to `recordFirmware()`.
       command, `BleSession::providePasskey` + `passkeyRequested/Cancelled` (unanswered requests cancelled at once),
       `BleProfile::defaultPasskey`, `ConnectionViewModel` dialog API + `qml/shell/PasskeyDialog.qml`,
       `BleService::pair` passkey callback, CLI `--passkey` / TTY prompt. Windows / macOS builds not run here.
-      H1 must also check: Qt's `Device1.Pair` has the default 25 s D-Bus timeout (a slower user gets
-      `ble.pairing_failed` "passkey not entered in time" although BlueZ would wait longer).
-- [ ] S2a U7: `Device1.Pair` called by the app (`QDBusConnection::systemBus()`, async call, 60 s timeout, the
+      H1: check that the 60 s Pair call reaches our agent.
+- [x] S2a U7: `Device1.Pair` called by the app (`QDBusConnection::systemBus()`, async call, 60 s timeout, the
       same constant as the passkey request expiry) instead of Qt's `requestPairing` on Linux when our agent is
       registered; errors mapped as before; test with the fake; H1 checks it on hardware.
+      Done 2026-12-08 (branch `strnad/impl-0069-f1-pair-timeout`): `libs/hw/ble/src/linux/bluez_pair.*`
+      (`BluezPairing`: async `GetManagedObjects` → adapter whose `Address` is Qt's local adapter → device path
+      `<adapter>/dev_XX_…`, then async `Device1.Pair` with `passkeyTimeout`); `QtBleApi::startPairing` uses it
+      when the own agent is registered (per-request token against stale replies). Mapping: success /
+      `AlreadyExists` → paired; `Authentication*` and other errors → as Qt's `PairingError`; `NoReply` → "passkey
+      not entered in time"; adapter or device object not found → `ble.pairing_failed` (no fallback to Qt).
+      Unit tests `BluezPair.*` (pure functions); the D-Bus call is checked in H1. No new strings.
 - [ ] S3 F2 drawings (light, dark), README row; `tools/check-lfs.sh`.
 - [ ] S4 F3 CHESTER-Z entry, hint texts, tests (`stm32_e2e_test.cpp`, `probe_picker_test.cpp`, `tst_stm32.qml`),
       docs `docs/*/flashing.md`.

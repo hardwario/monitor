@@ -43,6 +43,7 @@
 
 #ifdef Q_OS_LINUX
 #include "linux/bluez_agent.h"
+#include "linux/bluez_pair.h"
 #endif
 
 #include <algorithm>
@@ -238,7 +239,8 @@ QtBleApi::QtBleApi()
 QtBleApi::~QtBleApi() {
     m_listener = nullptr;
 #ifdef Q_OS_LINUX
-    m_ownAgent.reset(); // unregistered before the waiting requests are cancelled
+    m_bluezPairing.reset(); // pending Pair replies dropped (m_closer.waitAll() runs the loop)
+    m_ownAgent.reset();     // unregistered before the waiting requests are cancelled
 #endif
     static_cast<void>(m_passkeys.cancel(std::nullopt));
     for (auto& [id, link] : m_links) {
@@ -833,14 +835,77 @@ Status QtBleApi::startPairing(const BleDeviceId& device) {
         return {}; // runs already; its result ends every request of the device
     }
     m_passkeys.forget(device);
-    m_pairing.push_back(
-        PendingPairing{.device = device, .requested = std::chrono::steady_clock::now()});
-    // Qt's BlueZ backend calls Device1.Pair on the shared system bus connection, so BlueZ asks
-    // this process's agent (ADR-0471; to be confirmed on hardware, plan 0069 H1).
+    const std::uint64_t token = m_nextPairing++;
+    m_pairing.push_back(PendingPairing{
+        .device = device, .requested = std::chrono::steady_clock::now(), .token = token});
+#ifdef Q_OS_LINUX
+    if (ownAgent()) {
+        // Plan 0069 S2a (U7): the app calls Device1.Pair itself with passkeyTimeout (Qt's call
+        // has the default ~25 s D-Bus timeout), on the system bus connection the agent is
+        // registered on, so BlueZ asks this process's agent (ADR-0471; plan 0069 H1).
+        startBluezPairing(device, token);
+        return {};
+    }
+#endif
+    // Without the own agent: Qt's BlueZ backend calls Device1.Pair (the desktop's agent asks).
     local().requestPairing(address, QBluetoothLocalDevice::Paired);
     return {};
 #endif
 }
+
+#ifdef Q_OS_LINUX
+void QtBleApi::startBluezPairing(const BleDeviceId& device, std::uint64_t token) {
+    if (!m_bluezPairing) {
+        m_bluezPairing = std::make_unique<detail::BluezPairing>();
+    }
+    const QBluetoothAddress adapter = local().address();
+    m_bluezPairing->start(
+        adapter.isNull() ? QString() : adapter.toString(), device, passkeyTimeout,
+        [this, device, token](const detail::BluezPairing::Result& result) {
+            const auto pending =
+                std::ranges::find_if(m_pairing, [token](const PendingPairing& request) {
+                    return request.token == token;
+                });
+            if (pending == m_pairing.end()) {
+                return; // already finished (Qt's errorOccurred ends every pending request)
+            }
+            const auto sinceRequest = std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::steady_clock::now() - pending->requested);
+            m_pairing.erase(pending);
+            const std::string text =
+                std::format("Device1.Pair after {} ms: {}", sinceRequest.count(), result.detail);
+            switch (result.reply) {
+            case detail::PairReply::Paired:
+                if (!result.detail.empty()) {
+                    qCInfo(log::lcBle).noquote() << "Already paired:" << toQString(device);
+                }
+                finishPairing(device, Status{});
+                return;
+            case detail::PairReply::Failed:
+                qCWarning(log::lcBle).noquote()
+                    << "Pairing failed:" << QString::fromStdString(text);
+                // As Qt's PairingError (the error is built before finishPairing cancels the
+                // passkey requests).
+                finishPairing(
+                    device, std::unexpected(pairingError(
+                                device, text, QBluetoothLocalDevice::PairingError, sinceRequest)));
+                return;
+            case detail::PairReply::TimedOut:
+                qCWarning(log::lcBle).noquote()
+                    << "Pairing timed out:" << QString::fromStdString(text);
+                finishPairing(device, std::unexpected(pairingError(device, text, std::nullopt,
+                                                                   sinceRequest, true)));
+                return;
+            case detail::PairReply::NotStarted:
+                qCWarning(log::lcBle).noquote()
+                    << "Pairing not started:" << QString::fromStdString(result.detail);
+                finishPairing(device, std::unexpected(detail::pairingFailed(
+                                          "Device1.Pair not called: " + result.detail)));
+                return;
+            }
+        });
+}
+#endif
 
 void QtBleApi::finishPairing(const BleDeviceId& device, const Status& status) {
     cancelPasskeys(device);
@@ -867,10 +932,16 @@ void QtBleApi::finishPairing(const BleDeviceId& device, const Status& status) {
 Error QtBleApi::pairingError(const BleDeviceId& device,
                              std::optional<QBluetoothLocalDevice::Error> error,
                              std::chrono::milliseconds sinceRequest) const {
-    // Plan 0069 F1b: once the own agent asked, the failure is never "no agent".
     const std::string text = error ? std::format("QBluetoothLocalDevice error {} after {} ms",
                                                  static_cast<int>(*error), sinceRequest.count())
                                    : std::string("still unpaired");
+    return pairingError(device, text, error, sinceRequest);
+}
+
+Error QtBleApi::pairingError(const BleDeviceId& device, const std::string& text,
+                             std::optional<QBluetoothLocalDevice::Error> error,
+                             std::chrono::milliseconds sinceRequest, bool timedOut) const {
+    // Plan 0069 F1b: once the own agent asked, the failure is never "no agent".
     switch (m_passkeys.outcome(device)) {
     case detail::PasskeyOutcome::Cancelled:
         return detail::pairingCancelled(text);
@@ -879,8 +950,8 @@ Error QtBleApi::pairingError(const BleDeviceId& device,
     case detail::PasskeyOutcome::None:
         break;
     }
-    if (m_passkeys.waiting(device)) {
-        // Qt's Pair() call gave up (D-Bus timeout) while the user still had the dialog open.
+    if (timedOut || m_passkeys.waiting(device)) {
+        // The Pair call gave up (D-Bus timeout) while the user still had the dialog open.
         return detail::pairingCancelled(text + ", passkey not entered in time");
     }
     return error ? detail::pairingFailure(*error, sinceRequest) : detail::pairingFailed(text);
