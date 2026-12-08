@@ -198,6 +198,8 @@ void BleScanner::drainEvents() {
                            emit finished(done.error);
                        },
                        [](const PairingResult&) {},
+                       [](const PasskeyRequest&) {}, // a scanner never pairs (plan 0069)
+                       [](const PasskeyCancelled&) {},
                    },
                    *event);
     }

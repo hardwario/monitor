@@ -145,7 +145,7 @@ Error codes: [`dependency.nrfutil_not_found`](#dependency.nrfutil_not_found), [`
 
 - Turn Bluetooth on and open the Bluetooth view of the app, or run `hwio ble scan`. Only devices whose name contains `CHESTER` are shown; **Show all devices** in the app and `--all` show every device.
 - Bring the device closer and disconnect it from other phones or computers.
-- If pairing fails, remove the device in the system Bluetooth settings and pair again. On Linux a pairing agent must run to ask for the passkey. See [Pairing](bluetooth.md#pairing).
+- If pairing fails, check the passkey and pair again; if the device was paired with another computer before, remove it there or reset its bond. On Linux HARDWARIO Monitor asks for the passkey itself (a window in the app, a question in the terminal or `--passkey N`). See [Pairing](bluetooth.md#pairing).
 
 Error codes: [`ble.adapter_off`](#ble.adapter_off), [`ble.device_not_found`](#ble.device_not_found), [`ble.connect_failed`](#ble.connect_failed), [`ble.not_paired`](#ble.not_paired), [`ble.pairing_failed`](#ble.pairing_failed), [`ble.no_pairing_agent`](#ble.no_pairing_agent).
 
@@ -285,7 +285,7 @@ On Linux, the BlueZ service must be running. It also appears for an unknown erro
 - **Probably:** No pairing agent is running (on GNOME the agent may only be active in Settings → Bluetooth).
 - **What to do:** Pair the device from the system Bluetooth settings, or with bluetoothctl: `agent KeyboardOnly`, `default-agent`, `pair <id>`.
 
-Linux only: the pairing was cancelled at once because no program could show the passkey dialog. See [Pairing](bluetooth.md#pairing).
+Linux only: the pairing was cancelled at once because no program could show the passkey dialog. HARDWARIO Monitor normally asks for the passkey itself; this happens only when its own pairing agent could not be registered with BlueZ (no system D-Bus, for example in a sandbox). See [Pairing](bluetooth.md#pairing).
 
 <a id="dependency.jlink_function_missing"></a>
 #### `dependency.jlink_function_missing`
@@ -638,7 +638,7 @@ Press **Pair** in the app or run `hwio ble pair` (Linux and Windows); on macOS t
 - **Probably:** A wrong passkey, a timeout or a stale bond on one side.
 - **What to do:** Remove the device in the system Bluetooth settings and pair again.
 
-On Linux the cause can also be that no passkey dialog appeared because no pairing agent is running. See [Pairing](bluetooth.md#pairing).
+When HARDWARIO Monitor asked for the passkey itself (Linux), the cause reads "The passkey was wrong or the device rejected the pairing." and the suggestion "Check the passkey and try again with Pair. If the device was paired with another computer before, remove it there or reset its bond."; after **Cancel** the cause is "Pairing was cancelled.". The link of a device that is dropped while it pairs is reported here too, not as [`ble.connect_failed`](#ble.connect_failed), and is not retried. On the command line without a terminal or with `--json` the suggestion is "Run again with --passkey N.". On Linux without the app's own pairing agent the cause can also be that no passkey dialog appeared because no pairing agent is running. See [Pairing](bluetooth.md#pairing).
 
 <a id="ble.write_failed"></a>
 #### `ble.write_failed`

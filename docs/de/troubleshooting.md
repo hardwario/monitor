@@ -140,7 +140,7 @@ Fehlercodes: [`dependency.nrfutil_not_found`](#dependency.nrfutil_not_found), [`
 
 - Schalten Sie Bluetooth ein und öffnen Sie die Bluetooth-Ansicht der App, oder führen Sie `hwio ble scan` aus. Es werden nur Geräte angezeigt, deren Name `CHESTER` enthält; **Show all devices** (alle Geräte anzeigen) in der App und `--all` zeigen jedes Gerät.
 - Bringen Sie das Gerät näher und trennen Sie es von anderen Telefonen oder Computern.
-- Schlägt die Kopplung fehl, entfernen Sie das Gerät in den Bluetooth-Einstellungen des Systems und koppeln Sie erneut. Unter Linux muss ein Pairing-Agent laufen, der nach dem Passkey fragt. Siehe [Kopplung](bluetooth.md#kopplung).
+- Schlägt die Kopplung fehl, prüfen Sie den Passkey und koppeln Sie erneut; wurde das Gerät zuvor mit einem anderen Computer gekoppelt, entfernen Sie es dort oder setzen Sie seinen Bond zurück. Unter Linux fragt HARDWARIO Monitor selbst nach dem Passkey (ein Fenster in der App, eine Frage im Terminal oder `--passkey N`). Siehe [Kopplung](bluetooth.md#kopplung).
 
 Fehlercodes: [`ble.adapter_off`](#ble.adapter_off), [`ble.device_not_found`](#ble.device_not_found), [`ble.connect_failed`](#ble.connect_failed), [`ble.not_paired`](#ble.not_paired), [`ble.pairing_failed`](#ble.pairing_failed), [`ble.no_pairing_agent`](#ble.no_pairing_agent).
 
@@ -280,7 +280,7 @@ Unter Linux muss der Dienst BlueZ laufen. Der Fehler erscheint auch bei einem un
 - **Probably:** No pairing agent is running (on GNOME the agent may only be active in Settings → Bluetooth).
 - **What to do:** Pair the device from the system Bluetooth settings, or with bluetoothctl: `agent KeyboardOnly`, `default-agent`, `pair <id>`.
 
-Nur Linux: Die Kopplung wurde sofort abgebrochen, weil kein Programm den Passkey-Dialog anzeigen konnte. Siehe [Kopplung](bluetooth.md#kopplung).
+Nur Linux: Die Kopplung wurde sofort abgebrochen, weil kein Programm den Passkey-Dialog anzeigen konnte. HARDWARIO Monitor fragt normalerweise selbst nach dem Passkey; dies passiert nur, wenn sein eigener Pairing-Agent nicht bei BlueZ registriert werden konnte (kein System-D-Bus, zum Beispiel in einer Sandbox). Siehe [Kopplung](bluetooth.md#kopplung).
 
 <a id="dependency.jlink_function_missing"></a>
 #### `dependency.jlink_function_missing`
@@ -630,7 +630,7 @@ Drücken Sie **Pair** (Koppeln) in der App oder führen Sie `hwio ble pair` aus 
 - **Probably:** A wrong passkey, a timeout or a stale bond on one side.
 - **What to do:** Remove the device in the system Bluetooth settings and pair again.
 
-Unter Linux kann die Ursache auch sein, dass kein Passkey-Dialog erschien, weil kein Pairing-Agent läuft. Siehe [Kopplung](bluetooth.md#kopplung).
+Hat HARDWARIO Monitor selbst nach dem Passkey gefragt (Linux), lautet die Ursache „Der Passkey war falsch, oder das Gerät hat die Kopplung abgelehnt.“ und der Vorschlag „Prüfen Sie den Passkey und versuchen Sie es mit Pair erneut. Wurde das Gerät zuvor mit einem anderen Computer gekoppelt, entfernen Sie es dort oder setzen Sie seinen Bond zurück.“; nach **Cancel** (Abbrechen) lautet die Ursache „Die Kopplung wurde abgebrochen.“. Bricht die Verbindung zu einem Gerät während der Kopplung ab, wird das ebenfalls hier gemeldet, nicht als [`ble.connect_failed`](#ble.connect_failed), und nicht wiederholt. Auf der Befehlszeile ohne Terminal oder mit `--json` lautet der Vorschlag „Run again with --passkey N.“. Unter Linux ohne den eigenen Pairing-Agent der App kann die Ursache auch sein, dass kein Passkey-Dialog erschien, weil kein Pairing-Agent läuft. Siehe [Kopplung](bluetooth.md#kopplung).
 
 <a id="ble.write_failed"></a>
 #### `ble.write_failed`

@@ -73,20 +73,46 @@ Only one program can be connected to a device. If another `hwio` is connected to
 ## Pairing
 
 CHESTER protects its Bluetooth shell with a passkey, so the computer has to pair with it (bond) once. The passkey is 123456 unless it was changed when
-the device was configured. HARDWARIO Monitor never stores the passkey and never types it for you: the operating system
-asks for it.
+the device was configured. HARDWARIO Monitor never stores the passkey and never writes it to a log.
 
 | System | How |
 |---|---|
-| Linux | On the first connect, with **Pair** in the app, or with `hwio ble pair -a ID`. The desktop's Bluetooth settings ask for the passkey. |
+| Linux | On the first connect, with **Pair** in the app, or with `hwio ble pair -a ID`. HARDWARIO Monitor asks for the passkey itself: the app shows a **Bluetooth pairing** window, `hwio` asks in the terminal or takes `--passkey N`. |
 | Windows | On the first connect, with **Pair** in the app, or with `hwio ble pair -a ID`. Windows asks for the passkey. |
 | macOS | On the first connect only; macOS asks for the passkey. `hwio ble pair` and **Pair** are not available on macOS. |
 
 When the device waits for the passkey, the connection waits up to 60 seconds.
 
-**Linux without a pairing agent.** Some desktops (GNOME) ask for the passkey only while their Bluetooth settings are
-open. If nothing asks, you get [ble.no_pairing_agent](troubleshooting.md#ble.no_pairing_agent). Pair the device in the
-system's Bluetooth settings, or with `bluetoothctl`:
+**Linux: the passkey window.** On the first connect to a device that is not paired, the app pairs first and shows
+**Bluetooth pairing** with the passkey field filled in with 123456. Change it if the passkey of your device was changed,
+then click **Pair**. **Cancel** ends the pairing ([ble.pairing_failed](troubleshooting.md#ble.pairing_failed), "Pairing
+was cancelled."); **Pair** in the error panel starts it again. The desktop's Bluetooth settings do not have to be open.
+
+**Linux: the command line.** `hwio ble pair`, `hwio ble console` and `hwio ble command` ask on the terminal when the
+device must be paired:
+
+```text
+$ hwio ble pair -a F1:22:33:44:55:66
+Pairing with CHESTER-ABC123 (F1:22:33:44:55:66)...
+Passkey for CHESTER F1:22:33:44:55:66 [123456]:
+Paired.
+```
+
+Enter accepts the value in brackets. In scripts, with `--json` or without a terminal, `hwio` never asks: give the passkey
+with `--passkey N` (for example `hwio ble pair -a F1:22:33:44:55:66 --passkey 123456`), otherwise the pairing fails
+with [ble.pairing_failed](troubleshooting.md#ble.pairing_failed) and the suggestion "Run again with --passkey N.".
+`hwio mcp` never asks either.
+
+**If the pairing fails.** A wrong passkey, or a device that still has a bond with another computer, ends with
+[ble.pairing_failed](troubleshooting.md#ble.pairing_failed) at once; the app offers **Pair** to try again. If the device
+was paired with another computer before, remove it there or reset its bond, and if the passkey was changed on the device,
+remove the device in the system's Bluetooth settings and pair it again.
+
+**Linux without the app's own pairing agent.** HARDWARIO Monitor registers its own pairing agent with BlueZ. If it
+cannot (no system D-Bus, for example in a sandbox), the desktop's agent asks for the passkey as before; some desktops
+(GNOME) ask only while their Bluetooth settings are open. If nothing asks, you get
+[ble.no_pairing_agent](troubleshooting.md#ble.no_pairing_agent). Pair the device in the system's Bluetooth settings, or
+with `bluetoothctl`:
 
 ```text
 $ bluetoothctl
@@ -94,9 +120,6 @@ $ bluetoothctl
 [bluetooth]# default-agent
 [bluetooth]# pair F1:22:33:44:55:66
 ```
-
-If pairing fails after the passkey was changed on the device, remove the device in the system's Bluetooth settings and
-pair it again ([ble.pairing_failed](troubleshooting.md#ble.pairing_failed)).
 
 ## Permissions and adapter
 

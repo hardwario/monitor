@@ -88,6 +88,7 @@ set(HWIO_GUI_QML_FILES
     qml/components/ModeCards.qml
     qml/shell/NavRail.qml
     qml/shell/PageHost.qml
+    qml/shell/PasskeyDialog.qml
     qml/settings/ConsoleSection.qml
     qml/shell/TabView.qml
     qml/wizard/FirmwareSourceStep.qml

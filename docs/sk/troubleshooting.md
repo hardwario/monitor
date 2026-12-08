@@ -139,7 +139,7 @@ Kódy chýb: [`dependency.nrfutil_not_found`](#dependency.nrfutil_not_found), [`
 
 - Zapnite Bluetooth a otvorte zobrazenie Bluetooth v aplikácii alebo spustite `hwio ble scan`. Zobrazia sa len zariadenia, ktorých názov obsahuje `CHESTER`; **Show all devices** v aplikácii a `--all` zobrazia všetky zariadenia.
 - Priblížte zariadenie a odpojte ho od iných telefónov alebo počítačov.
-- Ak párovanie zlyhá, odstráňte zariadenie v systémových nastaveniach Bluetooth a spárujte ho znova. V Linuxe musí bežať párovací agent, ktorý sa spýta na prístupový kľúč (passkey). Pozrite si [Párovanie](bluetooth.md#párovanie).
+- Ak párovanie zlyhá, skontrolujte prístupový kľúč (passkey) a spárujte zariadenie znova; ak bolo zariadenie predtým spárované s iným počítačom, odstráňte ho tam alebo resetujte jeho spárovanie. V Linuxe si HARDWARIO Monitor prístupový kľúč pýta sám (okno v aplikácii, otázka v termináli alebo `--passkey N`). Pozrite si [Párovanie](bluetooth.md#párovanie).
 
 Kódy chýb: [`ble.adapter_off`](#ble.adapter_off), [`ble.device_not_found`](#ble.device_not_found), [`ble.connect_failed`](#ble.connect_failed), [`ble.not_paired`](#ble.not_paired), [`ble.pairing_failed`](#ble.pairing_failed), [`ble.no_pairing_agent`](#ble.no_pairing_agent).
 
@@ -279,7 +279,7 @@ V Linuxe musí bežať služba BlueZ. Chyba sa zobrazí aj pri neznámej chybe s
 - **Probably:** No pairing agent is running (on GNOME the agent may only be active in Settings → Bluetooth).
 - **What to do:** Pair the device from the system Bluetooth settings, or with bluetoothctl: `agent KeyboardOnly`, `default-agent`, `pair <id>`.
 
-Len Linux: párovanie bolo okamžite zrušené, pretože žiadny program nedokázal zobraziť dialóg na zadanie prístupového kľúča. Pozrite si [Párovanie](bluetooth.md#párovanie).
+Len Linux: párovanie bolo okamžite zrušené, pretože žiadny program nedokázal zobraziť dialóg na zadanie prístupového kľúča. HARDWARIO Monitor si prístupový kľúč bežne pýta sám; k tomu dôjde, len keď sa jeho vlastného párovacieho agenta nepodarilo zaregistrovať v BlueZ (chýba systémová D-Bus, napríklad v sandboxe). Pozrite si [Párovanie](bluetooth.md#párovanie).
 
 <a id="dependency.jlink_function_missing"></a>
 #### `dependency.jlink_function_missing`
@@ -629,7 +629,7 @@ Stlačte **Pair** v aplikácii alebo spustite `hwio ble pair` (Linux a Windows);
 - **Probably:** A wrong passkey, a timeout or a stale bond on one side.
 - **What to do:** Remove the device in the system Bluetooth settings and pair again.
 
-V Linuxe môže byť príčinou aj to, že sa nezobrazil dialóg na zadanie prístupového kľúča, pretože nebeží žiadny párovací agent. Pozrite si [Párovanie](bluetooth.md#párovanie).
+Keď si HARDWARIO Monitor pýtal prístupový kľúč sám (Linux), príčina znie "Prístupový kľúč bol nesprávny alebo zariadenie párovanie odmietlo." a odporúčanie "Skontrolujte prístupový kľúč a skúste to znova tlačidlom Pair. Ak bolo zariadenie predtým spárované s iným počítačom, odstráňte ho tam alebo resetujte jeho spárovanie."; po **Cancel** (zrušiť) je príčina "Párovanie bolo zrušené.". Spojenie so zariadením, ktoré sa počas párovania preruší, sa hlási tiež tu, nie ako [`ble.connect_failed`](#ble.connect_failed), a neopakuje sa. Na príkazovom riadku bez terminálu alebo s `--json` je odporúčanie "Run again with --passkey N.". V Linuxe bez vlastného párovacieho agenta aplikácie môže byť príčinou aj to, že sa nezobrazil dialóg na zadanie prístupového kľúča, pretože nebeží žiadny párovací agent. Pozrite si [Párovanie](bluetooth.md#párovanie).
 
 <a id="ble.write_failed"></a>
 #### `ble.write_failed`

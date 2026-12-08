@@ -241,6 +241,9 @@ struct BleProfile {
     // English source text in context "hwio::device" (QT_TRANSLATE_NOOP), see passkeyHint().
     const char* passkeyHintSourceText = "";
     std::span<const ConnectionGuideStep> pairingGuide; // ADR-0077 step type; slots ble-*
+    // Plan 0069 F1b (ADR-0084, ADR-0471): the factory passkey that prefills the app's passkey
+    // dialog and is the CLI prompt's default ("" = none). Not a secret of a configured device.
+    std::string_view defaultPasskey;
 };
 
 struct DeviceProfile {

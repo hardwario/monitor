@@ -67,9 +67,12 @@ struct BleConsoleFileChanged;
 struct BleAttemptEnded;
 struct BleLineRejected;
 struct BleIdentityAdopted;
-using BleSessionEvent = std::variant<ConsoleLine, ConnectionEvent, Warning, BlePromptSeen,
-                                     BlePairingPrompt, BlePairingFinished, BleConsoleFileChanged,
-                                     BleAttemptEnded, BleLineRejected, BleIdentityAdopted>;
+struct BlePasskeyRequested;
+struct BlePasskeyCancelled;
+using BleSessionEvent =
+    std::variant<ConsoleLine, ConnectionEvent, Warning, BlePromptSeen, BlePairingPrompt,
+                 BlePairingFinished, BleConsoleFileChanged, BleAttemptEnded, BleLineRejected,
+                 BleIdentityAdopted, BlePasskeyRequested, BlePasskeyCancelled>;
 } // namespace detail
 
 struct BleSessionOptions {
@@ -123,6 +126,12 @@ public:
     // App-initiated pairing (ADR-0084); the result arrives as pairingFinished() (and a warning
     // when it failed). Errors: internal.queue_full, cancelled.
     [[nodiscard]] Status pair();
+    // Plan 0069 F1b (ADR-0471): the answer to passkeyRequested(request); nullopt cancels the
+    // pairing (ble.pairing_failed "Pairing was cancelled."). The passkey (0..999999) is passed to
+    // the pairing agent once and never stored or logged (ADR-0186). Errors: internal.queue_full,
+    // cancelled (closed).
+    [[nodiscard]] Status providePasskey(std::uint64_t request,
+                                        std::optional<std::uint32_t> passkey);
 
     [[nodiscard]] const ConsoleLog& log() const override;
     [[nodiscard]] const ConnectionEvent& connection() const noexcept override {
@@ -148,6 +157,11 @@ signals:
     // The CCCD write has been pending for 2 s: "enter the passkey in the system dialog".
     void pairingPrompt();
     void pairingFinished(const hwio::Status& status);
+    // Plan 0069 F1b: the app's own pairing agent asks for the passkey (Linux): show the passkey
+    // dialog / prompt and answer with providePasskey(request, ...).
+    void passkeyRequested(quint64 request);
+    // The request ended without an answer (BlueZ cancelled it, timeout, link lost): close it.
+    void passkeyCancelled(quint64 request);
 
 protected:
     void closeSession() override;
