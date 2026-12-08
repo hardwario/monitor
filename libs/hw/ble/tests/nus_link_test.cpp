@@ -516,7 +516,7 @@ TEST_F(NusLinkTest, DropDuringPairingIsPairingFailed) {
     quick->onLinkLost(hwio::makeError(ErrorCode::BleConnectFailed, "remote disconnect"));
 #ifdef Q_OS_LINUX
     EXPECT_EQ(log().events.back(), "down ble.no_pairing_agent");
-#elif defined(Q_OS_MACOS)
+#elifdef Q_OS_MACOS
     EXPECT_EQ(log().events.back(), "down ble.connect_failed"); // isPaired() is unknown there
 #else
     EXPECT_EQ(log().events.back(), "down ble.pairing_failed");

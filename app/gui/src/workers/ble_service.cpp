@@ -270,13 +270,6 @@ void BleService::drainPairings() {
     const auto now = std::chrono::steady_clock::now();
     // Finished entries are moved out first: a callback may start another pairing.
     std::vector<std::pair<PendingPairing, std::optional<ble::PairingResult>>> finished;
-    struct PasskeyCall {
-        QPointer<QObject> context;
-        PasskeyEvent handler;
-        ble::BleDeviceId device;
-        std::uint64_t request = 0;
-        bool requested = false;
-    };
     std::vector<PasskeyCall> passkeyCalls; // after the loop: a handler may start a pairing
     for (auto it = m_pairings.begin(); it != m_pairings.end();) {
         std::optional<ble::PairingResult> result;
@@ -308,18 +301,7 @@ void BleService::drainPairings() {
     if (m_pairings.empty()) {
         m_pairTimer.stop();
     }
-    for (PasskeyCall& call : passkeyCalls) {
-        if (!call.context.isNull() && call.handler) {
-            call.handler(call.request, call.requested);
-        } else if (call.requested) {
-            // Nobody can ask the user: cancelled at once (ADR-0471).
-            if (const Status answered = providePasskey(call.device, call.request, std::nullopt);
-                !answered) {
-                qCInfo(lcGui) << "Passkey request not cancelled:"
-                              << toQString(answered.error().detail);
-            }
-        }
-    }
+    deliverPasskeyCalls(passkeyCalls);
     for (auto& [pairing, result] : finished) {
         if (pairing.context.isNull() || !pairing.done) {
             continue;
@@ -329,6 +311,21 @@ void BleService::drainPairings() {
         } else {
             pairing.done(std::unexpected(makeError(ErrorCode::BlePairingFailed, "no result")),
                          false);
+        }
+    }
+}
+
+void BleService::deliverPasskeyCalls(std::vector<PasskeyCall>& calls) {
+    for (PasskeyCall& call : calls) {
+        if (!call.context.isNull() && call.handler) {
+            call.handler(call.request, call.requested);
+        } else if (call.requested) {
+            // Nobody can ask the user: cancelled at once (ADR-0471).
+            if (const Status answered = providePasskey(call.device, call.request, std::nullopt);
+                !answered) {
+                qCInfo(lcGui) << "Passkey request not cancelled:"
+                              << toQString(answered.error().detail);
+            }
         }
     }
 }

@@ -19,6 +19,7 @@
 #include <QList>
 #include <QObject>
 #include <QTemporaryDir>
+#include <QtTypes>
 
 #include <gtest/gtest.h>
 
@@ -288,7 +289,7 @@ TEST_F(BleSessionFake, PasskeyRequestIsAnsweredAndConnects) {
         connectWithPasskey(registry, "passkey.json", std::optional<std::uint32_t>(123456U));
     EXPECT_EQ(run.requests, 1);
     ASSERT_TRUE(run.end);
-    EXPECT_EQ(run.end->state, ConnectionState::Connected);
+    EXPECT_EQ(run.end.value_or(hwio::device::ConnectionEvent{}).state, ConnectionState::Connected);
 }
 
 TEST_F(BleSessionFake, WrongPasskeyStopsWithPairingFailed) {
@@ -296,10 +297,12 @@ TEST_F(BleSessionFake, WrongPasskeyStopsWithPairingFailed) {
     const PasskeyRun run =
         connectWithPasskey(registry, "passkey_wrong.json", std::optional<std::uint32_t>(123456U));
     ASSERT_TRUE(run.end && run.end->error);
-    EXPECT_EQ(run.end->state, ConnectionState::Stopped);
-    EXPECT_EQ(run.end->error->code, hwio::ErrorCode::BlePairingFailed);
-    EXPECT_EQ(run.end->error->messageEn, "Pairing with CHESTER-ABC123 failed.");
-    EXPECT_EQ(run.end->error->causeEn, "The passkey was wrong or the device rejected the pairing.");
+    const hwio::device::ConnectionEvent end = run.end.value_or(hwio::device::ConnectionEvent{});
+    const hwio::Error error = end.error.value_or(hwio::Error{});
+    EXPECT_EQ(end.state, ConnectionState::Stopped);
+    EXPECT_EQ(error.code, hwio::ErrorCode::BlePairingFailed);
+    EXPECT_EQ(error.messageEn, "Pairing with CHESTER-ABC123 failed.");
+    EXPECT_EQ(error.causeEn, "The passkey was wrong or the device rejected the pairing.");
 }
 
 // Nobody connected to passkeyRequested (e.g. `ble info save`): the request is cancelled at once.
@@ -308,7 +311,9 @@ TEST_F(BleSessionFake, UnhandledPasskeyRequestIsCancelledAtOnce) {
     const auto started = std::chrono::steady_clock::now();
     const PasskeyRun run = connectWithPasskey(registry, "passkey.json", std::nullopt);
     ASSERT_TRUE(run.end && run.end->error);
-    EXPECT_EQ(run.end->error->code, hwio::ErrorCode::BlePairingFailed);
-    EXPECT_EQ(run.end->error->causeEn, "Pairing was cancelled.");
+    const hwio::Error error =
+        run.end.value_or(hwio::device::ConnectionEvent{}).error.value_or(hwio::Error{});
+    EXPECT_EQ(error.code, hwio::ErrorCode::BlePairingFailed);
+    EXPECT_EQ(error.causeEn, "Pairing was cancelled.");
     EXPECT_LT(std::chrono::steady_clock::now() - started, 5s);
 }

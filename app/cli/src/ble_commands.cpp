@@ -39,6 +39,7 @@
 #include <QtCore/qnamespace.h>
 #include <QtCore/qtconfigmacros.h>
 #include <QtGlobal>
+#include <QtTypes>
 
 #if QT_CONFIG(permissions)
 #include <QPermissions>
@@ -49,7 +50,6 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
-#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <filesystem>

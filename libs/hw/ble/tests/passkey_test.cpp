@@ -14,10 +14,10 @@
 #include <gtest/gtest.h>
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
-#include <utility>
 #include <vector>
 
 namespace {
@@ -48,9 +48,9 @@ TEST(PasskeyRequests, AnswerRepliesOnceWithTheValue) {
         "F1:22:33:44:55:66", [&](std::optional<std::uint32_t> value) { replies.push_back(value); });
     ASSERT_TRUE(id);
     EXPECT_TRUE(requests.waiting("f1:22:33:44:55:66"));
-    EXPECT_FALSE(requests.answer("C0:11:22:33:44:55", *id, 1U)); // another device
-    EXPECT_TRUE(requests.answer("F1:22:33:44:55:66", *id, 123456U));
-    EXPECT_FALSE(requests.answer("F1:22:33:44:55:66", *id, 123456U)); // once
+    EXPECT_FALSE(requests.answer("C0:11:22:33:44:55", id.value_or(0), 1U)); // another device
+    EXPECT_TRUE(requests.answer("F1:22:33:44:55:66", id.value_or(0), 123456U));
+    EXPECT_FALSE(requests.answer("F1:22:33:44:55:66", id.value_or(0), 123456U)); // once
     EXPECT_EQ(replies, (std::vector<std::optional<std::uint32_t>>{123456U}));
     EXPECT_EQ(requests.outcome("F1:22:33:44:55:66"), PasskeyOutcome::Answered);
     requests.forget("F1:22:33:44:55:66");
@@ -63,7 +63,7 @@ TEST(PasskeyRequests, OutOfRangeAnswerAndCancelAreCancelled) {
     const auto reply = [&](std::optional<std::uint32_t> value) { replies.push_back(value); };
     const auto first = requests.add("F1:22:33:44:55:66", reply);
     ASSERT_TRUE(first);
-    EXPECT_TRUE(requests.answer("F1:22:33:44:55:66", *first, 1000000U));
+    EXPECT_TRUE(requests.answer("F1:22:33:44:55:66", first.value_or(0), 1000000U));
     EXPECT_EQ(requests.outcome("F1:22:33:44:55:66"), PasskeyOutcome::Cancelled);
     ASSERT_TRUE(requests.add("F1:22:33:44:55:66", reply));
     ASSERT_TRUE(requests.add("C0:11:22:33:44:55", reply));
@@ -94,7 +94,7 @@ TEST(PasskeyRequests, UnansweredRequestExpires) {
                                  [&](std::optional<std::uint32_t> value) { reply = value; });
     ASSERT_TRUE(id);
     ASSERT_TRUE(runUntil([&] { return !expired.empty(); }, 2s));
-    EXPECT_EQ(expired, std::vector<std::uint64_t>{*id});
+    EXPECT_EQ(expired, std::vector<std::uint64_t>{id.value_or(0)});
     EXPECT_FALSE(reply);
     EXPECT_EQ(requests.outcome("F1:22:33:44:55:66"), PasskeyOutcome::Cancelled);
 }

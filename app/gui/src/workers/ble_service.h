@@ -118,8 +118,17 @@ private:
         ble::BleDeviceId device;
         PasskeyEvent passkey;
     };
+    // A passkey request or cancel taken from a pairing subscription, delivered after the drain.
+    struct PasskeyCall {
+        QPointer<QObject> context;
+        PasskeyEvent handler;
+        ble::BleDeviceId device;
+        std::uint64_t request = 0;
+        bool requested = false;
+    };
 
     Q_INVOKABLE void drainPairings();
+    void deliverPasskeyCalls(std::vector<PasskeyCall>& calls);
     void pollAdapter();
     void checkReply();
     void onAdapter(const ble::AdapterInfo& adapter);

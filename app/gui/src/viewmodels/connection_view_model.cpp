@@ -33,6 +33,7 @@
 #include <QtContainerFwd>
 #include <QtCore/qnamespace.h>
 #include <QtCore/qsystemdetection.h>
+#include <QtCore/qtmetamacros.h>
 #include <QtTranslation>
 #include <QtTypes>
 

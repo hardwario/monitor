@@ -46,6 +46,7 @@
 #include <QtContainerFwd>
 #include <QtCore/qnamespace.h>
 #include <QtTranslation>
+#include <QtTypes>
 
 #include <chrono>
 #include <cstdint>

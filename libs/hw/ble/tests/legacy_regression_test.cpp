@@ -18,6 +18,7 @@
 
 #include "hwio/core/error.h"
 #include "hwio/hw/ble/types.h"
+#include "pairing_errors.h"
 #include "qt_ble_api.h"
 
 #include <QBluetoothDeviceDiscoveryAgent>
