@@ -1,6 +1,6 @@
 # 0060 — Tester feedback of 2026-11-20 / 2026-11-23 (Freelo, app-monitor)
 
-- **Status:** In progress (phase A done for rc.5; B0, B3, B4, B5 done; B1, B2 implemented 2026-12-08, hardware check pending; B6 for 2.0.0-rc.7, plan 0069). Approved 2026-11-24, Matej Strnad: "Approve D2 to D13" — D2 to D13 as recommended; D1 rejected the same day: item 5 is not fixed
+- **Status:** In progress (phase A done for rc.5; B0, B3, B4, B5 done; B1, B2 implemented 2026-12-08, hardware check pending; B6 done 2026-12-08 for 2.0.0-rc.7, plan 0069 S7). Approved 2026-11-24, Matej Strnad: "Approve D2 to D13" — D2 to D13 as recommended; D1 rejected the same day: item 5 is not fixed
 - **Milestone:** 2.0.0-rc.5 (phase A) and 2.0.0-rc.6 (phase B), see "Release split"
 - **Author:** Claude (triage), for Matej Strnad
 - **Related ADRs:** proposed ADR-0422 (J-Link library without a display in the CLI and the stdio MCP server),
@@ -336,7 +336,11 @@ Phase B (rc.6)
       `SetupWizardTest.ProbeFirmwareOfTheOwnTabIsChecked`, `Session.ProbeFirmwareNoticeIsKeptForEveryStatus`.
 - [ ] ~~B7~~ (not done: D1 rejected 2026-11-24: this J-Link model is not used in production) Waiting notice for a blocking J-Link open (D1, all OSes): watchdog thread design; fake scenario with a
       delayed Open (6 s) → notice on stderr once, for a session command and for `jlink info`.
-- [ ] B6 Translations (cs, de, pl, sk; `check_translations` 0 unfinished), docs, release notes rc.6.
+- [x] B6 Translations (cs, de, pl, sk; `check_translations` 0 unfinished), docs, release notes rc.6.
+      Done 2026-12-08 together with plan 0069 S7, for 2.0.0-rc.7 (the release notes are
+      `packaging/release-notes/v2.0.0-rc.7.md`, not rc.6): B1's two texts translated in cs / de / pl / sk;
+      `docs/*/troubleshooting.md` `target.rtt_buffer_not_found` (five languages); B2's `noOutput` / `no_output` in
+      `docs/en/cli.md` and `docs/en/mcp.md`.
 
 ## Tests and verification
 

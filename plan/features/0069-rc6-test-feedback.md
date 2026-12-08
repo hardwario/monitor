@@ -1,6 +1,7 @@
 # 0069 — Tester feedback on 2.0.0-rc.6 (Freelo, app-monitor, 2026-12-07)
 
-- **Status:** Approved (2026-12-08, Matej Strnad: "Approve plan 0069")
+- **Status:** In progress (implementation done 2026-12-08; hardware checks H1–H5 pending). Approved 2026-12-08,
+  Matej Strnad: "Approve plan 0069"
 - **Milestone:** 2.0.0-rc.7
 - **Author:** Claude (triage), for Matej Strnad, 2026-12-08
 - **Related ADRs:** ADR-0471 (own BlueZ pairing agent on Linux), ADR-0472 (QtDBus in `libs/hw/ble` on Linux),
@@ -214,8 +215,19 @@ passes it to `recordFirmware()`.
       `diag::OwnProbeFirmware` (status + string); the string reaches `EnvironmentFacts` and the report's J-Link
       list (`report.cpp` "firmware … (status)" line). No new strings.
 - [x] S6 Plan 0060 B1 and B2 (that plan's steps; after S0). Done 2026-12-08: commit 6df624f1 (hardware check pending).
-- [ ] S7 Translations cs/de/pl/sk (one pass, last), docs `docs/*/bluetooth.md` (five languages), troubleshooting
+- [x] S7 Translations cs/de/pl/sk (one pass, last), docs `docs/*/bluetooth.md` (five languages), troubleshooting
       topics, release notes `packaging/release-notes/v2.0.0-rc.7.md`, plan 0060 B6 together.
+      Done 2026-12-08: `update_translations` found 22 new or changed entries per language (passkey dialog and
+      pairing errors, CHESTER-Z entry and the eight family hints, the two RTT power-cycle texts of plan 0060 B1;
+      B2 adds no GUI strings, its CLI warning is English), all translated in cs / de / pl / sk ("Pair" / "Cancel"
+      from lupdate's same-text heuristic kept); 8 obsolete hint entries removed; `hwio_en.ts` unchanged.
+      Docs: `docs/*/troubleshooting.md` (five languages) `target.rtt_buffer_not_found` power-cycle cause and
+      suggestion and the late buffer 0 / 1 fallback, `target.wrong_chip` names every candidate; de / pl / sk
+      `ble.pairing_failed` quotes aligned with the catalogs; `bluetooth.md` and `flashing.md` checked in the five
+      languages (same content after F1, S2a, S2b, F3; no drift). `docs/en/cli.md` (`--passkey`, `noOutput`) and
+      `docs/en/mcp.md` (`no_output`). Release notes `v2.0.0-rc.7.md`. Version: from the git tag only
+      (`cmake/HWioVersion.cmake`, metainfo templated); the signed tag `v2.0.0-rc.7` is the maintainer's step
+      (`packaging/RELEASE.md`), not created here.
 
 Parallelism: S0 first. Then S1+S2 (one agent, same files), S3, S4, S5, S6 can run in separate worktrees; S7 last.
 
@@ -225,6 +237,15 @@ Parallelism: S0 first. Then S1+S2 (one agent, same files), S3, S4, S5, S6 can ru
   `linux-tsan` (BLE agent threading), `linux-tidy` zero findings, `all_qmllint`, `check_translations` 0
   unfinished, clang-format, `tools/check-lfs.sh`, `tools/check-includes.sh`. CI Windows / macOS builds pass
   (QtDBus only on Linux).
+- **Results (2026-12-08):**
+  - `linux-debug` ctest on 5d2634d1: 2376 / 2376; after S7 (454c8d0b): 2376 / 2376.
+  - `linux-asan` full run on 9e95388f: 2367 / 2369; the two failures (`OwnerThread.ThirtyTwoWaitsOnAFastStreamDoNotStall`,
+    `McpControllerTest.TokenFileErrorAndRegenerate`) came from machine load (load average about 25) and passed 3 / 3
+    on a quiet machine on 5d2634d1.
+  - `linux-tsan`: per feature (BLE tests, B1 / B2 RTT and device tests) during S1–S6; full run after S7 (454c8d0b): 2297 / 2297 (the tsan preset runs fewer tests than linux-debug).
+  - After S7: `linux-tidy` zero findings, `all_qmllint` clean, `check_translations` 0 unfinished in cs / de / pl /
+    sk and catalogs up to date, clang-format-21 clean, `tools/check-includes.sh` and `tools/check-lfs.sh` pass.
+  - Not run here: CI Windows / macOS builds (D-Bus-free build of `libs/hw/ble`).
 - Hardware (Ubuntu GNOME, CHESTER, J-Link; Matej or the tester):
   - H1 unpaired CHESTER (bond removed on both sides): GUI connect → app passkey dialog → paired → console; wrong
     passkey → `ble.pairing_failed` with Pair; `hwio ble pair -a ID` prompt and `--passkey`; GNOME settings
