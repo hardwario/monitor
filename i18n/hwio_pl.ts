@@ -2038,6 +2038,29 @@
     </message>
 </context>
 <context>
+    <name>PasskeyDialog</name>
+    <message>
+        <location filename="../app/gui/qml/shell/PasskeyDialog.qml" line="26"/>
+        <source>Bluetooth pairing</source>
+        <translation>Parowanie Bluetooth</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/shell/PasskeyDialog.qml" line="87"/>
+        <source>Passkey</source>
+        <translation>Klucz dostępu</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/shell/PasskeyDialog.qml" line="124"/>
+        <source>Pair</source>
+        <translation>Sparuj</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/shell/PasskeyDialog.qml" line="133"/>
+        <source>Cancel</source>
+        <translation>Anuluj</translation>
+    </message>
+</context>
+<context>
     <name>PhaseStepper</name>
     <message>
         <location filename="../app/gui/qml/components/PhaseStepper.qml" line="113"/>
@@ -2702,45 +2725,45 @@
         <translation>Wybierz plik firmware</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="471"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="472"/>
         <source>New device tab</source>
         <translation>Nowa karta urządzenia</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="474"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="475"/>
         <source>Close the device tab</source>
         <translation>Zamknij kartę urządzenia</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="477"/>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="480"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="478"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="481"/>
         <source>Next tab</source>
         <translation>Następna karta</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="483"/>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="486"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="484"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="487"/>
         <source>Previous tab</source>
         <translation>Poprzednia karta</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="489"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="490"/>
         <source>Settings</source>
         <translation>Ustawienia</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="492"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="493"/>
         <source>Connect or disconnect</source>
         <translation>Połącz lub rozłącz</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="495"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="496"/>
         <source>Reconnect</source>
         <translation>Połącz ponownie</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="498"/>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="501"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="499"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="502"/>
         <source>Keyboard shortcuts</source>
         <translation>Skróty klawiszowe</translation>
     </message>
@@ -3514,24 +3537,39 @@
 <context>
     <name>hwio::ble</name>
     <message>
-        <location filename="../libs/hw/ble/src/qt_ble_api.cpp" line="120"/>
+        <location filename="../libs/hw/ble/src/qt_ble_api.cpp" line="129"/>
         <source>The device refused to start the console: it may still be connected (to this or another computer) or the pairing was not completed.</source>
         <translation>Urządzenie odmówiło uruchomienia konsoli: może być nadal połączone (z tym lub innym komputerem) albo parowanie nie zostało ukończone.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/ble/src/qt_ble_api.cpp" line="125"/>
+        <location filename="../libs/hw/ble/src/qt_ble_api.cpp" line="134"/>
         <source>Wait a few seconds and try again. If it repeats, disconnect the device in the system Bluetooth settings or restart it.</source>
         <translation>Odczekaj kilka sekund i spróbuj ponownie. Jeśli problem się powtarza, rozłącz urządzenie w systemowych ustawieniach Bluetooth lub uruchom je ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/ble/src/qt_ble_api.cpp" line="139"/>
+        <location filename="../libs/hw/ble/src/pairing_errors.cpp" line="21"/>
+        <source>The passkey was wrong or the device rejected the pairing.</source>
+        <translation>Klucz dostępu był błędny lub urządzenie odrzuciło parowanie.</translation>
+    </message>
+    <message>
+        <location filename="../libs/hw/ble/src/pairing_errors.cpp" line="24"/>
+        <source>Check the passkey and try again with Pair. If the device was paired with another computer before, remove it there or reset its bond.</source>
+        <translation>Sprawdź klucz dostępu i spróbuj ponownie przyciskiem Sparuj. Jeśli urządzenie było wcześniej sparowane z innym komputerem, usuń je tam lub zresetuj jego powiązanie.</translation>
+    </message>
+    <message>
+        <location filename="../libs/hw/ble/src/pairing_errors.cpp" line="41"/>
         <source>No passkey dialog appeared (no pairing agent is running), or the passkey was wrong, or one side still has an old bond.</source>
         <translation>Nie pojawiło się okno klucza dostępu (nie działa żaden agent parowania), klucz dostępu był błędny albo jedna ze stron ma jeszcze stare powiązanie.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/ble/src/qt_ble_api.cpp" line="144"/>
+        <location filename="../libs/hw/ble/src/pairing_errors.cpp" line="46"/>
         <source>Pair from the system Bluetooth settings, or with bluetoothctl (scan le, pair &lt;id&gt;). If a dialog appeared, check the passkey, remove the device in the system Bluetooth settings and pair again.</source>
         <translation>Sparuj urządzenie w systemowych ustawieniach Bluetooth lub za pomocą bluetoothctl (scan le, pair &lt;id&gt;). Jeśli okno się pojawiło, sprawdź klucz dostępu, usuń urządzenie w systemowych ustawieniach Bluetooth i sparuj je ponownie.</translation>
+    </message>
+    <message>
+        <location filename="../libs/hw/ble/src/pairing_errors.cpp" line="59"/>
+        <source>Pairing was cancelled.</source>
+        <translation>Parowanie zostało anulowane.</translation>
     </message>
 </context>
 <context>
@@ -5630,51 +5668,51 @@
         <translation>Urządzenie %1 jest już używane przez tę aplikację.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/ble_session.cpp" line="300"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="727"/>
+        <location filename="../libs/device/src/ble_session.cpp" line="310"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="787"/>
         <source>Wait for the console to reconnect.</source>
         <translation>Poczekaj, aż konsola ponownie się połączy.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/ble_session.cpp" line="315"/>
+        <location filename="../libs/device/src/ble_session.cpp" line="325"/>
         <source>The Bluetooth connection to %1 was lost.</source>
         <translation>Połączenie Bluetooth z %1 zostało utracone.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/ble_session.cpp" line="319"/>
+        <location filename="../libs/device/src/ble_session.cpp" line="329"/>
         <source>Could not connect to %1 over Bluetooth.</source>
         <translation>Nie udało się połączyć z %1 przez Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/ble_session.cpp" line="323"/>
+        <location filename="../libs/device/src/ble_session.cpp" line="333"/>
         <source>Pairing with %1 failed.</source>
         <translation>Parowanie z %1 nie powiodło się.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/ble_session.cpp" line="378"/>
+        <location filename="../libs/device/src/ble_session.cpp" line="388"/>
         <location filename="../libs/device/src/device_session.cpp" line="84"/>
         <source>No device profile was given.</source>
         <translation>Nie podano profilu urządzenia.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/ble_session.cpp" line="385"/>
+        <location filename="../libs/device/src/ble_session.cpp" line="395"/>
         <source>The device %1 has no Bluetooth console.</source>
         <translation>Urządzenie %1 nie ma konsoli przez Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/ble_session.cpp" line="395"/>
+        <location filename="../libs/device/src/ble_session.cpp" line="405"/>
         <location filename="../libs/device/src/device_session.cpp" line="91"/>
         <location filename="../libs/device/src/device_session.cpp" line="503"/>
         <source>The device %1 has no target &quot;%2&quot;.</source>
         <translation>Urządzenie %1 nie ma celu &quot;%2&quot;.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/ble_session.cpp" line="404"/>
+        <location filename="../libs/device/src/ble_session.cpp" line="414"/>
         <source>No Bluetooth device was given.</source>
         <translation>Nie podano urządzenia Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/ble_session.cpp" line="539"/>
+        <location filename="../libs/device/src/ble_session.cpp" line="549"/>
         <source>A command line must not be longer than %1 bytes.</source>
         <translation>Wiersz polecenia nie może być dłuższy niż %1 bajtów.</translation>
     </message>
@@ -5831,37 +5869,37 @@
         <translation>Nie można odczytać typu MCU %1.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="352"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="368"/>
         <source>The J-Link is connected to the %1 MCU.</source>
         <translation>J-Link jest podłączony do MCU %1.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="355"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="371"/>
         <source>The console runs on the %1 MCU; the J-Link cable is on the other connector.</source>
         <translation>Konsola działa na MCU %1; kabel J-Linka jest podłączony do drugiego złącza.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="362"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="378"/>
         <source>Move the J-Link cable to the %1 connector, or update the LTE firmware.</source>
         <translation>Przełóż kabel J-Linka do złącza %1 albo zaktualizuj firmware LTE.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="626"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="656"/>
         <source>The Product Information Block of the %1 MCU could not be checked after the erase.</source>
         <translation>Nie można sprawdzić bloku informacji o produkcie (PIB) MCU %1 po wymazaniu.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="632"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="662"/>
         <source>Do not erase again. Run `hwio %1 %2 pib read` and compare it with the bytes in the log (see Details); if they differ, contact HARDWARIO support.</source>
         <translation>Nie wymazuj ponownie. Uruchom `hwio %1 %2 pib read` i porównaj wynik z bajtami w dzienniku (zob. Szczegóły); jeśli się różnią, skontaktuj się z pomocą techniczną HARDWARIO.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="647"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="677"/>
         <source>Erasing the code flash of the %1 MCU also changed its Product Information Block.</source>
         <translation>Wymazanie pamięci programu MCU %1 zmieniło również jego blok informacji o produkcie (PIB).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="653"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="683"/>
         <source>Do not erase again; report this with the log file to HARDWARIO support.</source>
         <translation>Nie wymazuj ponownie; zgłoś to pomocy technicznej HARDWARIO i dołącz plik dziennika.</translation>
     </message>
@@ -5912,47 +5950,47 @@
         <translation>J-Link %1 jest już używany przez tę aplikację.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="237"/>
+        <location filename="../libs/device/src/profile.cpp" line="238"/>
         <source>HARDWARIO Monitor cannot program %1 chips yet.</source>
         <translation>HARDWARIO Monitor nie potrafi jeszcze programować układów %1.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="240"/>
+        <location filename="../libs/device/src/profile.cpp" line="241"/>
         <source>Use nRF Util (`nrfutil device`) for %1 chips.</source>
         <translation>Do układów %1 użyj nRF Util (`nrfutil device`).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="384"/>
+        <location filename="../libs/device/src/profile.cpp" line="409"/>
         <source>The range runs past the end of the address space.</source>
         <translation>Zakres wykracza poza koniec przestrzeni adresowej.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="386"/>
+        <location filename="../libs/device/src/profile.cpp" line="411"/>
         <source>Use a shorter range or a lower address.</source>
         <translation>Użyj krótszego zakresu lub niższego adresu.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="403"/>
+        <location filename="../libs/device/src/profile.cpp" line="428"/>
         <source>The range overlaps system or debug registers of the CPU, through which a write could make the device run arbitrary code.</source>
         <translation>Zakres obejmuje rejestry systemowe lub debugowania procesora, przez które zapis mógłby spowodować uruchomienie dowolnego kodu na urządzeniu.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="407"/>
+        <location filename="../libs/device/src/profile.cpp" line="432"/>
         <source>The range overlaps the flash controller registers, whose tasks erase flash, UICR and the product information.</source>
         <translation>Zakres obejmuje rejestry kontrolera flash, którego zadania wymazują flash, UICR i informacje o produkcie.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="498"/>
+        <location filename="../libs/device/src/profile.cpp" line="523"/>
         <source>The firmware writes into the Product Information Block (address %1).</source>
         <translation>Firmware zapisuje do bloku informacji o produkcie (PIB) (adres %1).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="513"/>
+        <location filename="../libs/device/src/profile.cpp" line="538"/>
         <source>The firmware does not fit the %1 MCU (address %2).</source>
         <translation>Firmware nie pasuje do MCU %1 (adres %2).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="516"/>
+        <location filename="../libs/device/src/profile.cpp" line="541"/>
         <source>Check that the firmware is for the %1 MCU.</source>
         <translation>Sprawdź, czy firmware jest przeznaczony dla MCU %1.</translation>
     </message>
@@ -6001,106 +6039,106 @@
         <translation>aplikacji</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="205"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="209"/>
         <source>LTE</source>
         <translation>LTE</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="258"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="262"/>
         <source>Power CHESTER with batteries or the USB-C power input.</source>
         <translation>Zasilaj CHESTER z baterii lub przez wejście zasilania USB-C.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="267"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="271"/>
         <source>The passkey is 123456 unless it was changed when the device was configured.</source>
         <translation>Klucz dostępu to 123456, chyba że zmieniono go podczas konfiguracji urządzenia.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="379"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1669"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="385"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1740"/>
         <location filename="../libs/diag/src/environment.cpp" line="372"/>
         <source>The J-Link firmware is newer than the J-Link library.</source>
         <translation>Firmware J-Linka jest nowszy niż biblioteka J-Link.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="449"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1955"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="455"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="2026"/>
         <source>RTT buffer &quot;%1&quot; not found; the device log is not shown.</source>
         <translation>Nie znaleziono bufora RTT &quot;%1&quot;; dziennik urządzenia nie jest wyświetlany.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="710"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1688"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="770"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1759"/>
         <source>The device has no power (%1 mV).</source>
         <translation>Urządzenie nie ma zasilania (%1 mV).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1568"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1647"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1748"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1752"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1849"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1639"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1718"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1819"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1823"/>
         <location filename="../libs/device/src/session_worker.cpp" line="1920"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1991"/>
         <source>Cancelled</source>
         <translation>Anulowano</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1573"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1644"/>
         <source>Not checked</source>
         <translation>Nie sprawdzono</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1586"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1657"/>
         <source>Not checked: the time for the checks ran out</source>
         <translation>Nie sprawdzono: skończył się czas na sprawdzenie</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1742"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1813"/>
         <source>Not measured by this J-Link</source>
         <translation>Ten J-Link nie mierzy napięcia</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1769"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1840"/>
         <source>Only the debug port answers</source>
         <translation>Odpowiada tylko port debugowania</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1780"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1851"/>
         <source>Connected (SWD %1 kHz)</source>
         <translation>Połączono (SWD %1 kHz)</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1782"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1853"/>
         <source>Connected (SWD, automatic speed)</source>
         <translation>Połączono (SWD, prędkość automatyczna)</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1863"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1934"/>
         <source>%1, not protected</source>
         <translation>%1, niezabezpieczony</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1885"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1956"/>
         <source>This MCU has no console</source>
         <translation>Ten MCU nie ma konsoli</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1889"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1960"/>
         <source>Not checked: the MCU is protected</source>
         <translation>Nie sprawdzono: MCU jest zabezpieczony</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1936"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="2007"/>
         <source>Found</source>
         <translation>Znaleziono</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="2231"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="2302"/>
         <source>Another program opened the J-Link after it was released.</source>
         <translation>Po zwolnieniu J-Linka otworzył go inny program.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="2234"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="2305"/>
         <source>Close the other program, then reacquire the J-Link.</source>
         <translation>Zamknij inny program, a następnie ponownie przejmij J-Link.</translation>
     </message>
@@ -6165,52 +6203,52 @@
         <translation>Odblokuj układ (spowoduje to jego wymazanie): `hwio %1 %2 unlock`.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="380"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="410"/>
         <source>an unknown chip</source>
         <translation>nieznany układ</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="389"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="419"/>
         <source>The connected chip is %1 (ID %2), not the selected %3.</source>
         <translation>Podłączony układ to %1 (ID %2), a nie wybrany %3.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="393"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="423"/>
         <source>Check that the cable is on the right connector, or choose %1 (%2) as the chip.</source>
         <translation>Sprawdź, czy kabel jest podłączony do właściwego złącza, lub wybierz %1 (%2) jako układ.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="400"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="430"/>
         <source>Check that the cable is on the right connector.</source>
         <translation>Sprawdź, czy kabel jest podłączony do właściwego złącza.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="677"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="707"/>
         <source>An STM32 chip is not recovered but unlocked.</source>
         <translation>Układu STM32 nie odzyskuje się (recover), lecz odblokowuje.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="453"/>
+        <location filename="../libs/device/src/profile.cpp" line="478"/>
         <source>The firmware writes into the data EEPROM of the %1 (address %2).</source>
         <translation>Firmware zapisuje do pamięci EEPROM danych układu %1 (adres %2).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="457"/>
+        <location filename="../libs/device/src/profile.cpp" line="482"/>
         <source>Allow writing the data EEPROM if the file is meant to change it.</source>
         <translation>Zezwól na zapis pamięci EEPROM danych, jeśli plik ma ją zmienić.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="468"/>
+        <location filename="../libs/device/src/profile.cpp" line="493"/>
         <source>Data EEPROM is not supported for the %1 (address %2).</source>
         <translation>Pamięć EEPROM danych nie jest obsługiwana dla układu %1 (adres %2).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="473"/>
+        <location filename="../libs/device/src/profile.cpp" line="498"/>
         <source>The firmware does not fit the %1 (address %2).</source>
         <translation>Firmware nie pasuje do układu %1 (adres %2).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="477"/>
+        <location filename="../libs/device/src/profile.cpp" line="502"/>
         <source>Check that the firmware is for the %1.</source>
         <translation>Sprawdź, czy firmware jest przeznaczony dla układu %1.</translation>
     </message>
@@ -6220,7 +6258,7 @@
         <translation>Podłącz J-Link do złącza programowania modułu LoRaWAN.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="242"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="246"/>
         <source>LoRaWAN module</source>
         <translation>Moduł LoRaWAN</translation>
     </message>
@@ -6277,94 +6315,104 @@
         <translation>Zasil płytkę z układem; J-Link mierzy jej napięcie na VTref.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="102"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="103"/>
         <source>STM32L0 cat. 1, 8 KiB</source>
         <translation>STM32L0 kat. 1, 8 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="104"/>
-        <source>STM32L011 / L021 with 8 KiB flash. Not for STM32L010.</source>
-        <translation>STM32L011 / L021 z 8 KiB pamięci flash. Nie dla STM32L010.</translation>
-    </message>
-    <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="105"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="108"/>
         <source>STM32L0 cat. 1, 16 KiB</source>
         <translation>STM32L0 kat. 1, 16 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="107"/>
-        <source>STM32L011 / L021 with 16 KiB flash. Not for STM32L010.</source>
-        <translation>STM32L011 / L021 z 16 KiB pamięci flash. Nie dla STM32L010.</translation>
-    </message>
-    <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="109"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="113"/>
         <source>STM32L0 cat. 2, 16 KiB</source>
         <translation>STM32L0 kat. 2, 16 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="111"/>
-        <source>STM32L031 / L041 with 16 KiB flash. Not for STM32L010.</source>
-        <translation>STM32L031 / L041 z 16 KiB pamięci flash. Nie dla STM32L010.</translation>
-    </message>
-    <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="113"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="118"/>
         <source>STM32L0 cat. 2, 32 KiB</source>
         <translation>STM32L0 kat. 2, 32 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="115"/>
-        <source>STM32L031 / L041 with 32 KiB flash. Not for STM32L010.</source>
-        <translation>STM32L031 / L041 z 32 KiB pamięci flash. Nie dla STM32L010.</translation>
-    </message>
-    <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="117"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="123"/>
         <source>STM32L0 cat. 3, 32 KiB</source>
         <translation>STM32L0 kat. 3, 32 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="119"/>
-        <source>STM32L051 / L052 / L053 with 32 KiB flash. Not for STM32L010.</source>
-        <translation>STM32L051 / L052 / L053 z 32 KiB pamięci flash. Nie dla STM32L010.</translation>
-    </message>
-    <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="121"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="128"/>
         <source>STM32L0 cat. 3, 64 KiB</source>
         <translation>STM32L0 kat. 3, 64 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="123"/>
-        <source>STM32L051 / L052 / L053 / L062 / L063 with 64 KiB flash, e.g. CHESTER-S1 (Clime IAQ). Not for STM32L010.</source>
-        <translation>STM32L051 / L052 / L053 / L062 / L063 z 64 KiB pamięci flash, np. CHESTER-S1 (Clime IAQ). Nie dla STM32L010.</translation>
-    </message>
-    <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="126"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="135"/>
         <source>STM32L0 cat. 5, 64 KiB</source>
         <translation>STM32L0 kat. 5, 64 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="128"/>
-        <source>STM32L071 / L072 / L073 / L083 with 64 KiB flash (data EEPROM not supported). Not for STM32L010.</source>
-        <translation>STM32L071 / L072 / L073 / L083 z 64 KiB pamięci flash (pamięć EEPROM danych nieobsługiwana). Nie dla STM32L010.</translation>
-    </message>
-    <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="132"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="142"/>
         <source>STM32L0 cat. 5, 128 KiB</source>
         <translation>STM32L0 kat. 5, 128 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="134"/>
-        <source>STM32L071 / L072 / L073 / L081 / L082 / L083 with 128 KiB flash. Not for STM32L010.</source>
-        <translation>STM32L071 / L072 / L073 / L081 / L082 / L083 z 128 KiB pamięci flash. Nie dla STM32L010.</translation>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="105"/>
+        <source>STM32L011 / L021 with 8 KiB flash. Not for STM32L010: for CHESTER-Z, use the CHESTER-Z entry.</source>
+        <translation>STM32L011 / L021 z 8 KiB pamięci flash. Nie dla STM32L010: dla CHESTER-Z użyj pozycji CHESTER-Z.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="110"/>
+        <source>STM32L011 / L021 with 16 KiB flash. Not for STM32L010: for CHESTER-Z, use the CHESTER-Z entry.</source>
+        <translation>STM32L011 / L021 z 16 KiB pamięci flash. Nie dla STM32L010: dla CHESTER-Z użyj pozycji CHESTER-Z.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="115"/>
+        <source>STM32L031 / L041 with 16 KiB flash. Not for STM32L010: for CHESTER-Z, use the CHESTER-Z entry.</source>
+        <translation>STM32L031 / L041 z 16 KiB pamięci flash. Nie dla STM32L010: dla CHESTER-Z użyj pozycji CHESTER-Z.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="120"/>
+        <source>STM32L031 / L041 with 32 KiB flash. Not for STM32L010: for CHESTER-Z, use the CHESTER-Z entry.</source>
+        <translation>STM32L031 / L041 z 32 KiB pamięci flash. Nie dla STM32L010: dla CHESTER-Z użyj pozycji CHESTER-Z.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="125"/>
+        <source>STM32L051 / L052 / L053 with 32 KiB flash. Not for STM32L010: for CHESTER-Z, use the CHESTER-Z entry.</source>
+        <translation>STM32L051 / L052 / L053 z 32 KiB pamięci flash. Nie dla STM32L010: dla CHESTER-Z użyj pozycji CHESTER-Z.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="130"/>
+        <source>STM32L051 / L052 / L053 / L062 / L063 with 64 KiB flash, e.g. CHESTER-S1 (Clime IAQ). Not for STM32L010: for CHESTER-Z, use the CHESTER-Z entry.</source>
+        <translation>STM32L051 / L052 / L053 / L062 / L063 z 64 KiB pamięci flash, np. CHESTER-S1 (Clime IAQ). Nie dla STM32L010: dla CHESTER-Z użyj pozycji CHESTER-Z.</translation>
     </message>
     <message>
         <location filename="../libs/device/src/profiles/stm32_parts.h" line="137"/>
+        <source>STM32L071 / L072 / L073 / L083 with 64 KiB flash (data EEPROM not supported). Not for STM32L010: for CHESTER-Z, use the CHESTER-Z entry.</source>
+        <translation>STM32L071 / L072 / L073 / L083 z 64 KiB pamięci flash (pamięć EEPROM danych nieobsługiwana). Nie dla STM32L010: dla CHESTER-Z użyj pozycji CHESTER-Z.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="144"/>
+        <source>STM32L071 / L072 / L073 / L081 / L082 / L083 with 128 KiB flash. Not for STM32L010: for CHESTER-Z, use the CHESTER-Z entry.</source>
+        <translation>STM32L071 / L072 / L073 / L081 / L082 / L083 z 128 KiB pamięci flash. Nie dla STM32L010: dla CHESTER-Z użyj pozycji CHESTER-Z.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="148"/>
         <source>STM32L0 cat. 5, 192 KiB</source>
         <translation>STM32L0 kat. 5, 192 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="139"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="150"/>
         <source>STM32L071 / L072 / L073 / L081 / L082 / L083 with 192 KiB flash, e.g. Murata Type ABZ (CHESTER LoRaWAN).</source>
         <translation>STM32L071 / L072 / L073 / L081 / L082 / L083 z 192 KiB pamięci flash, np. Murata Type ABZ (CHESTER LoRaWAN).</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="154"/>
+        <source>CHESTER-Z</source>
+        <translation>CHESTER-Z</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="156"/>
+        <source>CHESTER-Z1 extension module, STM32L010K8 with 64 KiB flash and 256 B data EEPROM.</source>
+        <translation>Moduł rozszerzający CHESTER-Z1, STM32L010K8 z 64 KiB pamięci flash i 256 B pamięci EEPROM danych.</translation>
     </message>
 </context>
 <context>
@@ -6526,7 +6574,7 @@
 <context>
     <name>hwio::diag</name>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1610"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1681"/>
         <location filename="../libs/diag/src/check.cpp" line="236"/>
         <location filename="../libs/diag/src/environment.cpp" line="278"/>
         <source>The check &quot;%1&quot; did not finish in time.</source>
@@ -6541,7 +6589,7 @@
     <message>
         <location filename="../libs/diag/src/check.cpp" line="204"/>
         <location filename="../libs/diag/src/environment.cpp" line="316"/>
-        <location filename="../libs/diag/src/environment.cpp" line="445"/>
+        <location filename="../libs/diag/src/environment.cpp" line="446"/>
         <source>Skipped: an earlier check did not pass</source>
         <translation>Pominięto: poprzednie sprawdzenie nie powiodło się</translation>
     </message>
@@ -6620,7 +6668,7 @@
     <message>
         <location filename="../libs/diag/src/environment.cpp" line="190"/>
         <location filename="../libs/diag/src/environment.cpp" line="218"/>
-        <location filename="../libs/diag/src/environment.cpp" line="457"/>
+        <location filename="../libs/diag/src/environment.cpp" line="458"/>
         <source>No J-Link connected</source>
         <translation>Nie podłączono J-Linka</translation>
     </message>
@@ -6676,42 +6724,42 @@
         <translation>Znaleziono %1: %2</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="416"/>
+        <location filename="../libs/diag/src/environment.cpp" line="417"/>
         <source>Could not be checked: %1</source>
         <translation>Nie można sprawdzić: %1</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="422"/>
+        <location filename="../libs/diag/src/environment.cpp" line="423"/>
         <source>Not checked: the J-Link is in use</source>
         <translation>Nie sprawdzono: J-Link jest w użyciu</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="430"/>
+        <location filename="../libs/diag/src/environment.cpp" line="431"/>
         <source>Could not be verified</source>
         <translation>Nie można zweryfikować</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="433"/>
+        <location filename="../libs/diag/src/environment.cpp" line="434"/>
         <source>Current (a J-Link in use was not checked)</source>
         <translation>Aktualny (używany J-Link nie został sprawdzony)</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="437"/>
+        <location filename="../libs/diag/src/environment.cpp" line="438"/>
         <source>Current</source>
         <translation>Aktualny</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="532"/>
+        <location filename="../libs/diag/src/environment.cpp" line="535"/>
         <source>Writable</source>
         <translation>Zapisywalne</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="556"/>
+        <location filename="../libs/diag/src/environment.cpp" line="559"/>
         <source>Permission will be asked on first use</source>
         <translation>Uprawnienie zostanie wymagane przy pierwszym użyciu</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="564"/>
+        <location filename="../libs/diag/src/environment.cpp" line="567"/>
         <source>Adapter ready</source>
         <translation>Adapter gotowy</translation>
     </message>
@@ -6766,17 +6814,17 @@
 <context>
     <name>hwio::gui::AppViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="694"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="695"/>
         <source>Wait until the J-Link firmware update has finished.</source>
         <translation>Poczekaj na zakończenie aktualizacji firmware J-Linka.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="911"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="912"/>
         <source>Close a tab first: at most %1 device tabs can be open.</source>
         <translation>Najpierw zamknij kartę: otwartych może być najwyżej %1 kart urządzeń.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="1342"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="1343"/>
         <source>Copied to clipboard.</source>
         <translation>Skopiowano do schowka.</translation>
     </message>
@@ -7014,182 +7062,198 @@
 <context>
     <name>hwio::gui::ConnectionViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="295"/>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="311"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="375"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="391"/>
         <source>Disconnected — %1</source>
         <translation>Rozłączono — %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="295"/>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="311"/>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="313"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="375"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="391"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="393"/>
         <source>Disconnected</source>
         <translation>Rozłączono</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="299"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="379"/>
         <source>Connecting…</source>
         <translation>Łączenie…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="301"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="381"/>
         <source>J-Link open, device not connected</source>
         <translation>J-Link otwarty, urządzenie niepołączone</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="292"/>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="304"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="372"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="384"/>
         <source>Connected</source>
         <translation>Połączono</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="123"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="126"/>
         <source>%1 · %2 dBm</source>
         <translation>%1 · %2 dBm</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="165"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="168"/>
         <source>Click Pair and enter the passkey in the system dialog.</source>
         <translation>Kliknij Sparuj i wpisz klucz dostępu w oknie systemowym.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="166"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="169"/>
         <source>Click Connect and enter the passkey when macOS asks for it.</source>
         <translation>Kliknij Połącz i wpisz klucz dostępu, gdy macOS o niego poprosi.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="169"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="172"/>
         <source>Already paired but it does not work? Remove the device in the system Bluetooth settings and pair it again.</source>
         <translation>Urządzenie jest sparowane, ale nie działa? Usuń je w systemowych ustawieniach Bluetooth i sparuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="200"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="209"/>
+        <source>Enter the passkey of %1 (%2 %3).</source>
+        <extracomment>%1 the device&apos;s name, %2 the product (CHESTER), %3 its Bluetooth address.</extracomment>
+        <translation>Wpisz klucz dostępu urządzenia %1 (%2 %3).</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="244"/>
+        <source>The passkey is 1 to 6 digits (0–999999).</source>
+        <translation>Klucz dostępu ma od 1 do 6 cyfr (0–999999).</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="277"/>
         <source>Pair</source>
         <translation>Sparuj</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="205"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="282"/>
         <source>Choose another device</source>
         <translation>Wybierz inne urządzenie</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="205"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="282"/>
         <source>Choose another probe</source>
         <translation>Wybierz inny programator</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="208"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="285"/>
         <source>Open Bluetooth settings</source>
         <translation>Otwórz ustawienia Bluetooth</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="212"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="289"/>
         <source>Open Privacy settings</source>
         <translation>Otwórz ustawienia prywatności</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="284"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="361"/>
+        <source>Pairing…</source>
+        <translation>Parowanie…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="364"/>
         <source>Pairing — confirm the passkey in the system dialog…</source>
         <translation>Parowanie — potwierdź klucz dostępu w oknie systemowym…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="288"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="368"/>
         <source>Waiting for pairing — enter the passkey in the system dialog</source>
         <translation>Oczekiwanie na sparowanie — wpisz klucz dostępu w oknie systemowym</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="292"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="372"/>
         <source>Connected · MTU %1</source>
         <translation>Połączono · MTU %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="305"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="385"/>
         <source>Connected · %1 V</source>
         <translation>Połączono · %1 V</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="308"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="388"/>
         <source>Reconnecting… (%1)</source>
         <translation>Ponowne łączenie… (%1)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="309"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="389"/>
         <source>Reconnecting…</source>
         <translation>Ponowne łączenie…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="348"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="428"/>
         <source>Wait until the running operation ends.</source>
         <translation>Poczekaj, aż trwająca operacja się zakończy.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="566"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="646"/>
         <source>The J-Link firmware is outdated (%1, available: %2).</source>
         <translation>Firmware J-Linka jest nieaktualne (%1, dostępne: %2).</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="843"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="923"/>
         <source>The console log file could not be written; logging to file is off for this session.</source>
         <translation>Nie można zapisać pliku dziennika konsoli; zapis do pliku jest wyłączony w tej sesji.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="863"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="943"/>
         <source>target not powered</source>
         <translation>urządzenie nie jest zasilane</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="866"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="946"/>
         <source>J-Link not found</source>
         <translation>nie znaleziono J-Linka</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="868"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="948"/>
         <source>J-Link USB driver missing</source>
         <translation>Brak sterownika USB J-Link</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="871"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="951"/>
         <source>J-Link used by another program</source>
         <translation>J-Link używany przez inny program</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="874"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="954"/>
         <source>J-Link could not be opened</source>
         <translation>nie można otworzyć J-Linka</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="877"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="957"/>
         <source>target does not respond</source>
         <translation>urządzenie nie odpowiada</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="882"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="962"/>
         <source>no RTT console found</source>
         <translation>nie znaleziono konsoli RTT</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="887"/>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="893"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="967"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="973"/>
         <source>connection lost</source>
         <translation>utracono połączenie</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="890"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="970"/>
         <source>out of range</source>
         <translation>poza zasięgiem</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="897"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="977"/>
         <source>not paired</source>
         <translation>niesparowane</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="900"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="980"/>
         <source>Bluetooth is off</source>
         <translation>Bluetooth jest wyłączony</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="904"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="984"/>
         <source>J-Link Software missing</source>
         <translation>brak J-Link Software</translation>
     </message>
@@ -7579,64 +7643,64 @@
 <context>
     <name>hwio::gui::DeviceTabViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="214"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="215"/>
         <source>New device</source>
         <translation>Nowe urządzenie</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="252"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="253"/>
         <source>Flashing needs a J-Link. Open a J-Link tab to flash this device.</source>
         <translation>Wgrywanie firmware wymaga J-Linka. Aby wgrać firmware do tego urządzenia, otwórz kartę z J-Linkiem.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="801"/>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="902"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="821"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="922"/>
         <source>— disconnected: %1 —</source>
         <translation>— rozłączono: %1 —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="821"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="841"/>
         <source>— you left the session —</source>
         <translation>— opuściłeś sesję —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="824"/>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="905"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="844"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="925"/>
         <source>— disconnected —</source>
         <translation>— rozłączono —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="845"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="865"/>
         <source>Close the wizard first: it works on this tab&apos;s device.</source>
         <translation>Najpierw zamknij kreator: pracuje z urządzeniem tej karty.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="893"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="913"/>
         <source>— connected (remote) —</source>
         <translation>— połączono (zdalnie) —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="896"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="916"/>
         <source>— connected —</source>
         <translation>— połączono —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="890"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="910"/>
         <source>— connected (Bluetooth) —</source>
         <translation>— połączono (Bluetooth) —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="206"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="207"/>
         <source>Session %1</source>
         <translation>Sesja %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1034"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1077"/>
         <source>— paused: %1 —</source>
         <translation>— wstrzymano: %1 —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1048"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1091"/>
         <source>— resumed —</source>
         <translation>— wznowiono —</translation>
     </message>
@@ -10068,6 +10132,16 @@ Udostępnianie kończy się po 30 minutach bezczynności lub po 8 godzinach.</tr
         <location filename="../libs/hw/jlink/src/rtt_channel.cpp" line="80"/>
         <source>RTT buffer &quot;%1&quot; not found.</source>
         <translation>Nie znaleziono bufora RTT &quot;%1&quot;.</translation>
+    </message>
+    <message>
+        <location filename="../libs/hw/jlink/src/rtt_channel.cpp" line="343"/>
+        <source>The device still has the RTT data of the previous firmware in its memory, or the firmware has no CHESTER shell.</source>
+        <translation>Urządzenie ma jeszcze w pamięci dane RTT poprzedniego firmware albo firmware nie ma powłoki (shell) CHESTER.</translation>
+    </message>
+    <message>
+        <location filename="../libs/hw/jlink/src/rtt_channel.cpp" line="347"/>
+        <source>Switch the device off and on (disconnect the battery or the power supply), then connect again.</source>
+        <translation>Wyłącz i ponownie włącz urządzenie (odłącz baterię lub zasilanie), a następnie połącz się ponownie.</translation>
     </message>
     <message>
         <location filename="../libs/hw/jlink/src/programmer.cpp" line="148"/>
