@@ -233,6 +233,8 @@ no addresses: enter its **Start address** (default `0x08000000`, the start of th
 Before writing, HARDWARIO Monitor reads the chip's ID and flash size. When the chip is another than the one you
 chose, flashing stops with [target.wrong_chip](troubleshooting.md#target.wrong_chip); if the found chip is in the list,
 **Use &lt;found chip&gt;** switches the tab to it.
+When the chip could be more than one entry (**STM32L0 cat. 3, 64 KiB** or **CHESTER-Z**), there is no such button;
+choose the entry yourself.
 
 **Read-out protection (RDP):** at level 1 the J-Link cannot read or write the flash, and flashing stops with
 [target.protected](troubleshooting.md#target.protected) and an **Unlock…** button. Unlocking removes the protection,

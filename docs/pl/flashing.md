@@ -250,6 +250,8 @@ początkowy; domyślnie `0x08000000`, początek pamięci flash). Opcje:
 Przed zapisem HARDWARIO Monitor odczytuje identyfikator układu i rozmiar pamięci flash. Gdy podłączony jest inny układ
 niż wybrany, wgrywanie kończy się błędem [target.wrong_chip](troubleshooting.md#target.wrong_chip); jeśli znaleziony
 układ jest na liście, przycisk **Use &lt;found chip&gt;** (użyj znalezionego układu) przełącza na niego kartę.
+Gdy układ może odpowiadać więcej niż jednej pozycji (**STM32L0 cat. 3, 64 KiB** lub **CHESTER-Z**), tego przycisku nie
+ma i pozycję wybierasz samodzielnie.
 
 **Ochrona przed odczytem (RDP):** na poziomie 1 J-Link nie może odczytać ani zapisać pamięci flash, a wgrywanie kończy
 się błędem [target.protected](troubleshooting.md#target.protected) z przyciskiem **Unlock…** (odblokuj). Odblokowanie

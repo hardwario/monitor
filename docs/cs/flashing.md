@@ -227,6 +227,7 @@ STM32L010 (value line) podporované nejsou. Seznam vypíše `hwio stm32 chips`.
 Před zápisem HARDWARIO Monitor přečte ID čipu a velikost paměti flash. Když je připojený jiný čip, než jaký jste
 zvolili, nahrávání skončí chybou [target.wrong_chip](troubleshooting.md#target.wrong_chip); pokud je nalezený čip v
 seznamu, tlačítko **Použít &lt;nalezený čip&gt;** na něj kartu přepne.
+Když čip může být více položkami (**STM32L0 cat. 3, 64 KiB** nebo **CHESTER-Z**), tlačítko chybí a položku zvolíte sami.
 
 **Ochrana proti čtení (RDP):** na úrovni 1 J-Link nemůže paměť flash číst ani zapisovat a nahrávání skončí chybou
 [target.protected](troubleshooting.md#target.protected) s tlačítkem **Odemknout…**. Odemčení ochranu odstraní a čip se

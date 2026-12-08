@@ -704,7 +704,7 @@ Pochodzi z `mem read`, `mem write` i serwera MCP (`hwio mcp`).
 
 Układ STM32: jego identyfikator lub rozmiar pamięci flash nie odpowiada wybranemu układowi. Komunikat podaje znaleziony układ, na przykład „The connected chip is `<found>` (ID `<0x447>`), not the selected `<chip>`.”, a sugestia podaje jego identyfikator dla `--chip`. Gdy znaleziony układ jest na liście, aplikacja desktopowa oferuje **Use &lt;found chip&gt;**, co przełącza układ karty. Zobacz [Wgrywanie firmware do układów STM32](flashing.md#stm32-chips).
 
-Układ, którego aplikacja nie potrafi odróżnić od innej pozycji (**STM32L0 cat. 3, 64 KiB** i **CHESTER-Z**), komunikat podaje wszystkimi jego pozycjami rozdzielonymi „ / ”, na przykład „The connected chip is STM32L0 cat. 3, 64 KiB / CHESTER-Z (ID 0x417), not the selected `<chip>`.”; sugestia podaje wtedy identyfikatory ich wszystkich.
+Układ, którego aplikacja nie potrafi odróżnić od innej pozycji (**STM32L0 cat. 3, 64 KiB** i **CHESTER-Z**), komunikat podaje wszystkimi jego pozycjami rozdzielonymi „ / ”, na przykład „The connected chip is STM32L0 cat. 3, 64 KiB / CHESTER-Z (ID 0x417), not the selected `<chip>`.”; sugestia podaje wtedy identyfikatory ich wszystkich. Aplikacja desktopowa nie oferuje wtedy **Use &lt;found chip&gt;**; właściwą pozycję wybierz samodzielnie z listy układów.
 
 <a id="target.unknown_part"></a>
 #### `target.unknown_part`

@@ -704,7 +704,7 @@ Kommt von `mem read`, `mem write` und dem MCP-Server (`hwio mcp`).
 
 Ein STM32-Chip: Seine ID oder Flash-Größe passt nicht zum gewählten Chip. Die Meldung nennt den gefundenen Chip, etwa „The connected chip is `<found>` (ID `<0x447>`), not the selected `<chip>`.“, und der Vorschlag gibt seine Chip-ID für `--chip` an. Steht der gefundene Chip in der Liste, bietet die Desktop-App **Use &lt;found chip&gt;** an, das den Chip des Tabs umschaltet. Siehe [STM32-Chips flashen](flashing.md#stm32-chips).
 
-Einen Chip, den die App nicht von einem anderen Eintrag unterscheiden kann (**STM32L0 cat. 3, 64 KiB** und **CHESTER-Z**), nennt die Meldung mit allen seinen Einträgen, getrennt durch „ / “, etwa „The connected chip is STM32L0 cat. 3, 64 KiB / CHESTER-Z (ID 0x417), not the selected `<chip>`.“; der Vorschlag gibt dann alle ihre Chip-IDs an.
+Einen Chip, den die App nicht von einem anderen Eintrag unterscheiden kann (**STM32L0 cat. 3, 64 KiB** und **CHESTER-Z**), nennt die Meldung mit allen seinen Einträgen, getrennt durch „ / “, etwa „The connected chip is STM32L0 cat. 3, 64 KiB / CHESTER-Z (ID 0x417), not the selected `<chip>`.“; der Vorschlag gibt dann alle ihre Chip-IDs an. Die Desktop-App bietet dann kein **Use &lt;found chip&gt;** an; wählen Sie den richtigen Eintrag selbst in der Chipliste.
 
 <a id="target.unknown_part"></a>
 #### `target.unknown_part`

@@ -211,6 +211,11 @@ passes it to `recordFirmware()`.
       for an ambiguous STM32 die; identify names the selected part. Docs `docs/*/flashing.md` (five languages),
       `docs/en/cli.md`. New strings for S7. DEV_ID 0x417 and the EEPROM from RM0451 Rev 3, DS12324 and CMSIS (see O1);
       no CHESTER-Z available (the board on 801047277 is a CHESTER-S1: read-only regression check only).
+      Fix 2026-12-08: the GUI `FlashViewModel::foundChipTarget()` took the first matching STM32 target, so a
+      `target.wrong_chip` with DEV_ID 0x417 / 64 KiB offered **Use STM32L0 cat. 3, 64 KiB** and never CHESTER-Z;
+      now, as `targetOfChip()`, it gives none when more than one target matches (no **Use <chip>**, the user picks
+      the entry). Test `Stm32FlashTest.WrongChipOffersNoActionWhenTheChipIsAmbiguous`; docs `docs/*/flashing.md` and
+      `docs/*/troubleshooting.md` (`target.wrong_chip`) say so in five languages. No new strings.
 - [x] S5 F5 firmware text, test `Environment.OwnSessionFirmwareTextIsReported`. Done: the lookup returns
       `diag::OwnProbeFirmware` (status + string); the string reaches `EnvironmentFacts` and the report's J-Link
       list (`report.cpp` "firmware … (status)" line). No new strings.

@@ -263,6 +263,8 @@ address** (Startadresse) ein (Standard `0x08000000`, der Anfang des Flash). Opti
 Vor dem Schreiben liest HARDWARIO Monitor die ID und die Flash-Größe des Chips. Ist es ein anderer Chip als der
 gewählte, bricht das Flashen mit [target.wrong_chip](troubleshooting.md#target.wrong_chip) ab; steht der gefundene Chip
 in der Liste, schaltet **Use &lt;found chip&gt;** (&lt;gefundenen Chip&gt; verwenden) den Tab auf ihn um.
+Kann der Chip mehr als ein Eintrag sein (**STM32L0 cat. 3, 64 KiB** oder **CHESTER-Z**), fehlt diese Schaltfläche, und
+Sie wählen den Eintrag selbst.
 
 **Ausleseschutz (RDP):** Auf Stufe 1 kann der J-Link den Flash weder lesen noch beschreiben, und das Flashen bricht mit
 [target.protected](troubleshooting.md#target.protected) und einer Schaltfläche **Unlock…** (Entsperren) ab. Das

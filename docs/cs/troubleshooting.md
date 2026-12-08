@@ -703,7 +703,7 @@ Pochází z `mem read`, `mem write` a ze serveru MCP (`hwio mcp`).
 
 Čip STM32: jeho ID nebo velikost paměti flash neodpovídá zvolenému čipu. Zpráva uvádí nalezený čip, například „Připojený čip je `<found>` (ID `<0x447>`), ne zvolený `<chip>`.“, a doporučení uvádí jeho ID pro `--chip`. Když je nalezený čip v seznamu, desktopová aplikace nabídne **Použít &lt;nalezený čip&gt;**, které přepne čip karty. Viz [Flashování čipů STM32](flashing.md#stm32-chips).
 
-Čip, který aplikace nerozliší od jiné položky (**STM32L0 cat. 3, 64 KiB** a **CHESTER-Z**), zpráva uvádí všemi jeho položkami oddělenými „ / “, například „Připojený čip je STM32L0 cat. 3, 64 KiB / CHESTER-Z (ID 0x417), ne zvolený `<chip>`.“; doporučení pak uvádí ID všech těchto čipů.
+Čip, který aplikace nerozliší od jiné položky (**STM32L0 cat. 3, 64 KiB** a **CHESTER-Z**), zpráva uvádí všemi jeho položkami oddělenými „ / “, například „Připojený čip je STM32L0 cat. 3, 64 KiB / CHESTER-Z (ID 0x417), ne zvolený `<chip>`.“; doporučení pak uvádí ID všech těchto čipů. Desktopová aplikace pak **Použít &lt;nalezený čip&gt;** nenabídne; správnou položku zvolte v seznamu čipů sami.
 
 <a id="target.unknown_part"></a>
 #### `target.unknown_part`

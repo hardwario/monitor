@@ -712,7 +712,7 @@ From `mem read`, `mem write` and the MCP server (`hwio mcp`).
 
 An STM32 chip: its ID or flash size is not that of the chosen chip. The message names the found chip, as in "The connected chip is `<found>` (ID `<0x447>`), not the selected `<chip>`.", and the suggestion gives its chip ID for `--chip`. When the found chip is in the list, the desktop app offers **Use &lt;found chip&gt;**, which switches the tab's chip. See [Flashing STM32 chips](flashing.md#stm32-chips).
 
-A chip that the app cannot tell apart from another entry (**STM32L0 cat. 3, 64 KiB** and **CHESTER-Z**) is named by all its entries, separated by " / ", as in "The connected chip is STM32L0 cat. 3, 64 KiB / CHESTER-Z (ID 0x417), not the selected `<chip>`."; the suggestion then gives all their chip IDs.
+A chip that the app cannot tell apart from another entry (**STM32L0 cat. 3, 64 KiB** and **CHESTER-Z**) is named by all its entries, separated by " / ", as in "The connected chip is STM32L0 cat. 3, 64 KiB / CHESTER-Z (ID 0x417), not the selected `<chip>`."; the suggestion then gives all their chip IDs. The desktop app then offers no **Use &lt;found chip&gt;**; choose the right entry in the chip list yourself.
 
 <a id="target.unknown_part"></a>
 #### `target.unknown_part`
