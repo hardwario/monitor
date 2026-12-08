@@ -148,6 +148,7 @@ passes it to `recordFirmware()`.
 | U5 | Release | **2.0.0-rc.7** (2026-12-08) | — |
 | U6 | F4 flash over Bluetooth in 2.0 | **No** (2026-12-08) | — |
 | U7 | F1: Qt's `Device1.Pair` call times out after the default ~25 s D-Bus timeout | **The app calls `Device1.Pair` itself with a 60 s timeout** (Linux, own agent registered; 2026-12-08: "Yes, 60 s") | ADR-0471 |
+| U8 | F1: NusLink's 60 s pairing deadline fires before the app's 60 s `Device1.Pair` timeout on the connect path | **Pairing deadline 65 s** when the link pairs an unbonded device first, so the `Pair` timeout ("passkey not entered in time") ends it (2026-12-08: "Yes, 65 s") | ADR-0471 |
 
 ## Implementation steps
 
@@ -180,6 +181,8 @@ passes it to `recordFirmware()`.
       `AlreadyExists` → paired; `Authentication*` and other errors → as Qt's `PairingError`; `NoReply` → "passkey
       not entered in time"; adapter or device object not found → `ble.pairing_failed` (no fallback to Qt).
       Unit tests `BluezPair.*` (pure functions); the D-Bus call is checked in H1. No new strings.
+- [ ] S2b U8: `LinkTiming::pairingDeadline` 65 s (> `passkeyTimeout` 60 s, `static_assert`); test that a passkey
+      left unanswered ends with "passkey not entered in time", not `ble.not_paired`.
 - [ ] S3 F2 drawings (light, dark), README row; `tools/check-lfs.sh`.
 - [ ] S4 F3 CHESTER-Z entry, hint texts, tests (`stm32_e2e_test.cpp`, `probe_picker_test.cpp`, `tst_stm32.qml`),
       docs `docs/*/flashing.md`.
