@@ -822,6 +822,27 @@ TEST_F(Session, OpenValidatesOptions) {
     EXPECT_EQ(registry().sessionCount(), 0U);
 }
 
+// Plan 0057 (ADR-0397): a registered family without support is refused before anything runs.
+TEST_F(Session, OpenRefusesAnUnsupportedFamily) {
+    SessionOptions opts = options();
+    opts.profile = hwio::device::ProfileRegistry::find("nrf");
+    ASSERT_NE(opts.profile, nullptr);
+    opts.targetId = "nrf54h";
+    const auto refused = open(opts);
+    ASSERT_FALSE(refused);
+    EXPECT_EQ(refused.error().code, ErrorCode::TargetFamilyNotSupported);
+    EXPECT_EQ(refused.error().message, "HARDWARIO Monitor cannot program nRF54H chips yet.");
+    EXPECT_EQ(refused.error().suggestion, "Use nRF Util (`nrfutil device`) for nRF54H chips.");
+    EXPECT_EQ(registry().sessionCount(), 0U);
+    // An operation on such a family of an open session is refused the same way.
+    opts.targetId = "nrf52";
+    auto session = open(opts);
+    ASSERT_TRUE(session) << session.error().message;
+    const auto erase = (*session)->erase("nrf51", hwio::device::EraseScope::Code);
+    ASSERT_FALSE(erase);
+    EXPECT_EQ(erase.error().code, ErrorCode::TargetFamilyNotSupported);
+}
+
 TEST_F(Session, OpenReturnsWithoutTouchingTheLibrary) {
     setLoadDelay(std::chrono::milliseconds(1000));
     // The session creates its own (lazily allocated) log.

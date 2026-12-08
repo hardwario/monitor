@@ -55,12 +55,16 @@ constexpr ChipFamily nrf52{.name = "nRF52",
                            .ficrPart = 0x10000100,
                            .ficrVariant = 0x10000104,
                            .ctrlApIndex = 1,
-                           .ctrlApIdr = 0x02880000};
+                           .ctrlApIdr = 0x02880000,
+                           .identification = hwio::jlink::ChipIdentification::FicrPart,
+                           .recoverKind = hwio::jlink::RecoverKind::CtrlApEraseAll};
 constexpr ChipFamily nrf91{.name = "nRF91",
                            .ficrPart = 0x00FF0140,
                            .ficrVariant = 0x00FF0144,
                            .ctrlApIndex = 4,
-                           .ctrlApIdr = 0x12880000};
+                           .ctrlApIdr = 0x12880000,
+                           .identification = hwio::jlink::ChipIdentification::FicrPart,
+                           .recoverKind = hwio::jlink::RecoverKind::CtrlApEraseAll};
 
 // Key of an AP register in the CoreSight simulator below.
 constexpr std::uint32_t apKey(std::uint32_t ap, std::uint32_t bank, std::uint32_t index) {

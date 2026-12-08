@@ -92,6 +92,9 @@ Result<const TargetProfile*> validate(const SessionOptions& options) {
                           {toQString(options.profile->displayName), toQString(options.targetId)}),
             {}));
     }
+    if (!target->supported) {
+        return std::unexpected(familyNotSupportedError(*target)); // plan 0057 (ADR-0397)
+    }
     if (target->rttTerminal.empty() && options.attachRtt && options.connectTarget) {
         return std::unexpected(invalidOption(
             localizedText("hwio::device",
@@ -500,6 +503,9 @@ Result<OperationId> DeviceSession::startOperation(detail::OperationCommand comma
                           QT_TRANSLATE_NOOP("hwio::device", "The device %1 has no target \"%2\"."),
                           {toQString(m_internals->profile->displayName), toQString(targetId)}),
             {}));
+    }
+    if (!target->supported) {
+        return std::unexpected(familyNotSupportedError(*target)); // plan 0057 (ADR-0397)
     }
     if (m_internals->workerFailed.load()) {
         // Review R14: nothing would ever run or finish it.

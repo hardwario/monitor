@@ -30,9 +30,10 @@ namespace hwio::device {
 namespace {
 
 // Registration: one line per device profile (ADR-0032).
-constexpr std::array<const DeviceProfile*, 2> registeredProfiles{
+constexpr std::array<const DeviceProfile*, 3> registeredProfiles{
     &profiles::chester,
     &profiles::stm32,
+    &profiles::nrf, // plan 0057 (ADR-0395)
 };
 
 } // namespace
@@ -211,6 +212,36 @@ const ChipPart* findPart(const TargetProfile& target, std::uint32_t part) noexce
     return it == target.parts.end() ? nullptr : &*it;
 }
 
+firmware::AddressRange flashOf(const TargetProfile& target, const ChipPart* part) noexcept {
+    return part != nullptr && part->flash ? *part->flash : target.flash; // target-range-ok
+}
+
+firmware::AddressRange ramOf(const TargetProfile& target, const ChipPart* part) noexcept {
+    return part != nullptr && part->ram ? *part->ram : target.ram; // target-range-ok
+}
+
+bool hasHardenedApProtect(const UicrUnlockWord& word, std::uint32_t config,
+                          std::uint32_t revision) noexcept {
+    if (!word.hardenedWhen) {
+        return true;
+    }
+    const HardenedApProtectRule& rule = *word.hardenedWhen;
+    return config == rule.configValue &&
+           std::ranges::find(rule.unhardenedRevisions, revision) == rule.unhardenedRevisions.end();
+}
+
+Error familyNotSupportedError(const TargetProfile& target) {
+    Error error = makeError(ErrorCode::TargetFamilyNotSupported,
+                            std::format("target {} is not supported yet", target.id));
+    setText(error, ErrorText::Message, "hwio::device",
+            QT_TRANSLATE_NOOP("hwio::device", "HARDWARIO Monitor cannot program %1 chips yet."),
+            {targetDisplayNameText(target)});
+    setText(error, ErrorText::Suggestion, "hwio::device",
+            QT_TRANSLATE_NOOP("hwio::device", "Use nRF Util (`nrfutil device`) for %1 chips."),
+            {targetDisplayNameText(target)});
+    return error;
+}
+
 namespace {
 
 // The part of `parts` with this DEV_ID and flash size; with flashSizeKib 0 the only part with this
@@ -356,7 +387,8 @@ Status checkMemoryRead(std::uint32_t address, std::size_t size) {
     return std::unexpected(std::move(error));
 }
 
-Status checkMemoryWrite(const TargetProfile& target, std::uint32_t address, std::size_t size) {
+Status checkMemoryWrite(const TargetProfile& target, std::uint32_t address, std::size_t size,
+                        const ChipPart* part) {
     const firmware::AddressRange requested{.start = address, .end = std::uint64_t{address} + size};
     const auto denied =
         std::ranges::find_if(target.writeDenied, [&](const firmware::AddressRange& range) {
@@ -380,10 +412,11 @@ Status checkMemoryWrite(const TargetProfile& target, std::uint32_t address, std:
     const auto inside = [&](const firmware::AddressRange& range) {
         return !range.empty() && range.contains(requested);
     };
-    if (inside(target.ram) || std::ranges::any_of(target.peripherals, inside)) {
+    const firmware::AddressRange ram = ramOf(target, part);
+    if (inside(ram) || std::ranges::any_of(target.peripherals, inside)) {
         return {};
     }
-    std::string allowed = target.ram.empty() ? std::string() : rangeText(target.ram);
+    std::string allowed = ram.empty() ? std::string() : rangeText(ram);
     for (const firmware::AddressRange& range : target.peripherals) {
         if (!range.empty()) {
             allowed += (allowed.empty() ? "" : ", ") + rangeText(range);
@@ -398,8 +431,9 @@ namespace {
 
 // Plan 0039 (ADR-0275): flash, or the data EEPROM with consent; nothing else.
 Status checkStm32FlashWrite(const TargetProfile& target, const firmware::AddressRange& range,
-                            bool allowEeprom) {
-    if (target.flash.contains(range)) {
+                            bool allowEeprom, const ChipPart* part) {
+    const firmware::AddressRange flash = flashOf(target, part);
+    if (flash.contains(range)) {
         return {};
     }
     const bool inEeprom = target.dataEeprom && target.dataEeprom->contains(range);
@@ -412,7 +446,7 @@ Status checkStm32FlashWrite(const TargetProfile& target, const firmware::Address
     }
     Error error = makeError(ErrorCode::FirmwareOutOfRange,
                             std::format("segment {}; flash {}, data EEPROM {}", rangeText(range),
-                                        rangeText(target.flash), eepromText));
+                                        rangeText(flash), eepromText));
     if (inEeprom) {
         setText(
             error, ErrorText::Message, "hwio::device",
@@ -428,8 +462,7 @@ Status checkStm32FlashWrite(const TargetProfile& target, const firmware::Address
     // The family's data EEPROM area (a part without a usable EEPROM range rejects it by name).
     const bool eepromRecords =
         !target.dataEeprom && target.stm32 && target.stm32->dataEepromArea.contains(range.start);
-    const std::uint64_t outside =
-        target.flash.contains(range.start) ? target.flash.end : range.start;
+    const std::uint64_t outside = flash.contains(range.start) ? flash.end : range.start;
     if (eepromRecords) {
         setText(error, ErrorText::Message, "hwio::device",
                 QT_TRANSLATE_NOOP("hwio::device",
@@ -449,11 +482,12 @@ Status checkStm32FlashWrite(const TargetProfile& target, const firmware::Address
 } // namespace
 
 Status checkFlashWrite(const TargetProfile& target, std::uint32_t address, std::size_t size,
-                       bool allowUicr) {
+                       bool allowUicr, const ChipPart* part) {
     const firmware::AddressRange range{.start = address, .end = std::uint64_t{address} + size};
     if (target.vendor == ChipVendor::Stm32) {
-        return checkStm32FlashWrite(target, range, allowUicr);
+        return checkStm32FlashWrite(target, range, allowUicr, part);
     }
+    const firmware::AddressRange flash = flashOf(target, part);
     const firmware::AddressRange pib = pibRange(target);
     if (range.overlaps(pib)) {
         Error error = makeError(ErrorCode::FirmwareOutOfRange,
@@ -467,14 +501,13 @@ Status checkFlashWrite(const TargetProfile& target, std::uint32_t address, std::
                 {hexAddress(std::max(range.start, pib.start))});
         return std::unexpected(std::move(error));
     }
-    if (!target.flash.contains(range) && !target.uicr.contains(range)) {
-        const std::uint64_t outside =
-            target.flash.contains(range.start) ? target.flash.end : range.start;
+    if (!flash.contains(range) && !target.uicr.contains(range)) {
+        const std::uint64_t outside = flash.contains(range.start) ? flash.end : range.start;
         Error error = makeError(ErrorCode::FirmwareOutOfRange,
                                 std::format("segment 0x{:08X}-0x{:08X}; flash 0x{:08X}-0x{:08X}, "
                                             "UICR 0x{:08X}-0x{:08X}",
-                                            range.start, range.end, target.flash.start,
-                                            target.flash.end, target.uicr.start, target.uicr.end));
+                                            range.start, range.end, flash.start, flash.end,
+                                            target.uicr.start, target.uicr.end));
         setText(
             error, ErrorText::Message, "hwio::device",
             QT_TRANSLATE_NOOP("hwio::device", "The firmware does not fit the %1 MCU (address %2)."),

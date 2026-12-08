@@ -141,6 +141,11 @@ constexpr std::array mappings{
     // Plan 0047 (ADR-0441): a J-Link without a working USB driver; for the user the same as
     // probe.not_found (the same wizard), which an rc.4 peer receives.
     Mapping{.code = ErrorCode::ProbeDriverMissing, .baseline = "probe.not_found"},
+    // Plan 0057 (ADR-0395, D3): an unlisted part of the target's family was target.wrong_family
+    // before (also on CHESTER, whose app / lte targets are shared); the generic Nordic families
+    // are not shared (ADR-0421), the row is for completeness.
+    Mapping{.code = ErrorCode::TargetUnknownPart, .baseline = "target.wrong_family"},
+    Mapping{.code = ErrorCode::TargetFamilyNotSupported, .baseline = "target.wrong_family"},
 };
 
 } // namespace

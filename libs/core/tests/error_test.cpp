@@ -401,6 +401,22 @@ TEST(MakeError, OutputClosedIsCancelledWithItsOwnMessage) {
     EXPECT_EQ(error.detail, "the standard output was closed");
 }
 
+// Plan 0057 (ADR-0395, ADR-0397): the generic Nordic chip errors are target errors (exit code 6).
+TEST(MakeError, GenericNordicChipErrors) {
+    EXPECT_EQ(hwio::idOf(ErrorCode::TargetUnknownPart), "target.unknown_part");
+    EXPECT_EQ(hwio::categoryOf(ErrorCode::TargetUnknownPart), ErrorCategory::Target);
+    EXPECT_EQ(hwio::idOf(ErrorCode::TargetFamilyNotSupported), "target.family_not_supported");
+    EXPECT_EQ(hwio::categoryOf(ErrorCode::TargetFamilyNotSupported), ErrorCategory::Target);
+    EXPECT_EQ(hwio::errorCodeFromId("target.unknown_part"), ErrorCode::TargetUnknownPart);
+    const hwio::Error unknown = hwio::makeError(ErrorCode::TargetUnknownPart);
+    EXPECT_EQ(unknown.cause, "The chip is newer than this version of HARDWARIO Monitor.");
+    EXPECT_EQ(unknown.suggestion,
+              "Update HARDWARIO Monitor, or report the part number to HARDWARIO.");
+    const hwio::Error family = hwio::makeError(ErrorCode::TargetFamilyNotSupported);
+    EXPECT_EQ(family.message, "HARDWARIO Monitor cannot program this chip family yet.");
+    EXPECT_EQ(family.suggestion, "Use nRF Util for these chips.");
+}
+
 // Plan 0051 (ADR-0383): target.low_voltage and the guided suggestion of the LTE update.
 TEST(MakeError, LowVoltageAndGuidedSuggestion) {
     EXPECT_EQ(hwio::idOf(ErrorCode::TargetLowVoltage), "target.low_voltage");

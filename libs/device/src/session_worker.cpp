@@ -86,6 +86,14 @@ template <class... Ts> struct Overloaded : Ts... {
     using Ts::operator()...;
 };
 
+// The RTT buffers of `target`: by name, with its index fallbacks (ADR-0398; CHESTER: none).
+jlink::RttNames rttNamesOf(const TargetProfile& target) {
+    return jlink::RttNames{.terminal = std::string(target.rttTerminal),
+                           .logger = std::string(target.rttLogger),
+                           .terminalIndexFallback = target.rttTerminalIndexFallback,
+                           .loggerIndexFallback = target.rttLoggerIndexFallback};
+}
+
 bool isFatalOnFirstConnect(const Error& error) {
     switch (categoryOf(error.code)) {
     case ErrorCategory::Dependency:
@@ -424,9 +432,11 @@ private:
     }
 
     [[nodiscard]] Status attachRtt(const std::stop_token& stop) {
-        const jlink::RttNames names{.terminal = std::string(m_config.target->rttTerminal),
-                                    .logger = std::string(m_config.target->rttLogger)};
-        auto layout = m_rtt->attach(names, stop, m_config.rttAddress, m_config.target->ram);
+        const jlink::RttNames names = rttNamesOf(*m_config.target);
+        // Plan 0057: the console attaches without an identify, so the part is not known here;
+        // the search range is the target's (the family's largest part's) RAM.
+        auto layout = m_rtt->attach(names, stop, m_config.rttAddress,
+                                    m_config.target->ram); // target-range-ok: no identify
         if (!layout) {
             return std::unexpected(std::move(layout).error());
         }
@@ -792,7 +802,8 @@ private:
         }
         config.families.push_back(target.chipFamily);
         for (const TargetProfile& other : m_config.profile->targets) {
-            if (other.vendor == ChipVendor::Nordic &&
+            // Plan 0057 (ADR-0397): a family without support has no FICR / CTRL-AP data.
+            if (other.vendor == ChipVendor::Nordic && other.supported &&
                 other.chipFamily.ficrPart != target.chipFamily.ficrPart) {
                 config.families.push_back(other.chipFamily);
             }
@@ -1423,6 +1434,7 @@ private:
                 .connectedDevice = {},
                 .cpuHalted = false,
                 .foundChip = std::nullopt,
+                .part = nullptr,
                 .download = std::nullopt},
             .programmer = std::nullopt};
         Status outcome = executeOperation(run, result);
@@ -1801,6 +1813,7 @@ private:
             .connectedDevice = m_connectedDevice,
             .cpuHalted = false,
             .foundChip = std::nullopt,
+            .part = nullptr,
             .download = std::nullopt};
     }
 
@@ -1896,9 +1909,9 @@ private:
             layout = m_rtt->layout();
         } else {
             jlink::RttChannel channel(*m_api, clock(), timing, m_config.speedKhz);
-            const jlink::RttNames names{.terminal = std::string(target.rttTerminal),
-                                        .logger = std::string(target.rttLogger)};
-            auto attached = channel.attach(names, run.stop, m_config.rttAddress, target.ram);
+            const jlink::RttNames names = rttNamesOf(target);
+            auto attached = channel.attach(names, run.stop, m_config.rttAddress,
+                                           target.ram); // target-range-ok: no identify
             channel.stop();
             if (!attached) {
                 Error error = std::move(attached).error();
