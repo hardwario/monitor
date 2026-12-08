@@ -34,6 +34,7 @@
 #include <QJsonObject>
 #include <QJsonValue>
 #include <QString>
+#include <QStringLiteral>
 #include <QTimer>
 
 #include <algorithm>

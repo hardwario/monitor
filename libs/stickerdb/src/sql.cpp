@@ -9,6 +9,7 @@
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QString>
+#include <QStringLiteral>
 #include <QVariant>
 #include <QtLogging>
 

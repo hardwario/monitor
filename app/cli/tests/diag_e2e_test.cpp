@@ -127,7 +127,7 @@ TEST_F(DiagCli, DoctorJson) {
     EXPECT_TRUE(first.value(QStringLiteral("error")).isNull());
 }
 
-QJsonObject checkOf(const QJsonArray& list, const QString& id) {
+[[maybe_unused]] QJsonObject checkOf(const QJsonArray& list, const QString& id) {
     for (const auto& value : list) {
         if (value.toObject().value(QStringLiteral("id")).toString() == id) {
             return value.toObject();

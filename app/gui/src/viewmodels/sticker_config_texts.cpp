@@ -7,6 +7,7 @@
 #include <QCoreApplication>
 #include <QLocale>
 #include <QString>
+#include <QStringLiteral>
 #include <QtCore/qttranslation.h>
 #include <QtTypes>
 

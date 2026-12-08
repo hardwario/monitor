@@ -37,6 +37,7 @@
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QString>
+#include <QStringLiteral>
 
 #include <CLI/CLI.hpp>
 

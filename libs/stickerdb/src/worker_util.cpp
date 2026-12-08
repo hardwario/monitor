@@ -9,6 +9,7 @@
 #include <QLatin1String>
 #include <QSqlDatabase>
 #include <QString>
+#include <QStringLiteral>
 #include <QVariant>
 #include <QtTypes>
 

@@ -10,6 +10,7 @@
 #include <QLatin1String>
 #include <QRegularExpression>
 #include <QString>
+#include <QStringLiteral>
 #include <QtTypes>
 
 #include <algorithm>

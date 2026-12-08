@@ -21,6 +21,7 @@
 #include <QProcessEnvironment>
 #include <QString>
 #include <QStringList>
+#include <QStringLiteral>
 #include <QTemporaryDir>
 
 #include <gtest/gtest.h>

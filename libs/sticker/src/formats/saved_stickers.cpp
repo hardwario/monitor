@@ -15,6 +15,7 @@
 #include <QJsonValue>
 #include <QLatin1String>
 #include <QString>
+#include <QStringLiteral>
 #include <QtTranslation>
 #include <QtTypes>
 

@@ -92,8 +92,9 @@ class StickerConfigViewModel;
 class StickerTabViewModel;
 class WizardViewModel;
 
-// The sections of the page (plan 0042).
-enum class StickerConfigSection : std::uint8_t {
+// The sections of the page (plan 0042). No underlying type: Qt 6.8 lupdate loses the namespace
+// after "enum X : type" and files the strings under the wrong context (also the Role enums).
+enum class StickerConfigSection { // NOLINT(performance-enum-size): lupdate 6.8
     Lorawan,
     Measurement,
     Sensors,
@@ -113,7 +114,7 @@ class StickerConfigSectionModel : public QAbstractListModel {
     Q_PROPERTY(int count READ count CONSTANT)
 
 public:
-    enum Role : std::uint16_t { // NOLINT(cppcoreguidelines-use-enum-class): Qt model roles are ints
+    enum Role { // NOLINT(cppcoreguidelines-use-enum-class,performance-enum-size): Qt roles
         KeyRole = Qt::UserRole + 1, // "lorawan.lrw_region"
         LabelRole,                  // translated
         EditorRole,                 // "bool" | "enum" | "number" | "hex" | "sensorType"
@@ -175,7 +176,7 @@ class StickerAlarmListModel : public QAbstractListModel {
     Q_PROPERTY(int count READ count NOTIFY countChanged)
 
 public:
-    enum Role : std::uint16_t { // NOLINT(cppcoreguidelines-use-enum-class): Qt model roles are ints
+    enum Role { // NOLINT(cppcoreguidelines-use-enum-class,performance-enum-size): Qt roles
         IndexRole = Qt::UserRole + 1, // the rule 0..15
         TitleRole,                    // "Alarm 3"
         TargetRole,                   // "Built-in sensors · Temperature (SHT4x)"

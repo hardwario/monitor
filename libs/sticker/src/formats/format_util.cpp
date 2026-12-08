@@ -12,6 +12,7 @@
 #include <QIODevice>
 #include <QSaveFile>
 #include <QString>
+#include <QStringLiteral>
 #include <QtTypes>
 
 #include <cctype>

@@ -69,7 +69,7 @@ class SavedStickerListModel : public QAbstractListModel {
     Q_PROPERTY(int count READ count NOTIFY countChanged)
 
 public:
-    enum Role : std::uint16_t { // NOLINT(cppcoreguidelines-use-enum-class): Qt model roles are ints
+    enum Role { // NOLINT(cppcoreguidelines-use-enum-class,performance-enum-size): Qt roles
         SerialRole = Qt::UserRole + 1, // "2162190413" (a QString: serials exceed int)
         NameRole,
         TagsRole,       // "office, floor 2"
@@ -148,7 +148,7 @@ public:
     static constexpr std::size_t maxImportLines = 200;
     static constexpr qsizetype maxSearchLength = 100;
 
-    enum Column : std::uint8_t { // NOLINT(cppcoreguidelines-use-enum-class): QML ints
+    enum Column { // NOLINT(cppcoreguidelines-use-enum-class,performance-enum-size): QML ints
         NameColumn,
         SerialColumn,
         TagsColumn,

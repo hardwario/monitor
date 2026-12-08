@@ -17,6 +17,7 @@
 #include <QStandardPaths>
 #include <QString>
 #include <QStringList>
+#include <QStringLiteral>
 #include <QtContainerFwd>
 
 #include <cstdint>

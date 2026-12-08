@@ -19,6 +19,7 @@
 #include <QJsonParseError>
 #include <QJsonValue>
 #include <QString>
+#include <QStringLiteral>
 #include <QTimeZone>
 #include <QtCore/qnamespace.h>
 #include <QtTranslation>

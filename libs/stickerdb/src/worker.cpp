@@ -28,6 +28,7 @@
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QString>
+#include <QStringLiteral>
 #include <QUuid>
 #include <QVariant>
 #include <QtLogging>

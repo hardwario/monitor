@@ -20,6 +20,7 @@
 #include <QSaveFile>
 #include <QSqlQuery>
 #include <QString>
+#include <QStringLiteral>
 #include <QVariant>
 #include <QtTranslation>
 #include <QtTypes>

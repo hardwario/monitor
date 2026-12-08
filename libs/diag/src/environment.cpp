@@ -583,8 +583,9 @@ CheckResult checkPcsc(const Check& check, SharedState& state) {
     for (const hw::pcsc::ReaderInfo& reader : *readers) {
         names.append(toQString(reader.name));
     }
-    return okResult(check, QCoreApplication::translate("hwio::diag", "%n reader(s): %1", nullptr,
-                                                       static_cast<int>(readers->size()))
+    // The count in a variable: Qt 6.8 lupdate skips a translate() whose %n argument is a cast.
+    const int count = static_cast<int>(readers->size());
+    return okResult(check, QCoreApplication::translate("hwio::diag", "%n reader(s): %1", "", count)
                                .arg(names.join(QStringLiteral(", ")))
                                .toStdString());
 }

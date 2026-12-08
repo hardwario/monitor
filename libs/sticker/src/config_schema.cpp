@@ -7,6 +7,7 @@
 
 #include <QCoreApplication>
 #include <QString>
+#include <QStringLiteral>
 
 #include <algorithm>
 #include <array>
@@ -1626,7 +1627,7 @@ Status refuseHiddenKey(const Setting& setting, std::string_view text) {
 const Setting* findSetting(std::string_view key) noexcept {
     const std::size_t dot = key.find('.');
     if (dot == std::string_view::npos) {
-        const auto* const it = std::ranges::find(settingTable, key, &Setting::name);
+        const auto it = std::ranges::find(settingTable, key, &Setting::name);
         return it == settingTable.end() ? nullptr : &*it;
     }
     const std::string_view groupName = key.substr(0, dot);

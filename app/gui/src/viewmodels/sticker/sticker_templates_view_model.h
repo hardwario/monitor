@@ -62,7 +62,7 @@ class StickerTemplateListModel : public QAbstractListModel {
     Q_PROPERTY(int count READ count NOTIFY countChanged)
 
 public:
-    enum Role : std::uint16_t { // NOLINT(cppcoreguidelines-use-enum-class): Qt model roles are ints
+    enum Role { // NOLINT(cppcoreguidelines-use-enum-class,performance-enum-size): Qt roles
         NameRole = Qt::UserRole + 1,
         SettingsRole,  // the number of settings
         SectionsRole,  // "LoRaWAN, Intervals, Alarms"

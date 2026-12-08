@@ -17,6 +17,7 @@
 #include <QIODevice>
 #include <QProcess>
 #include <QString>
+#include <QStringLiteral>
 #include <QtTypes>
 
 #include <gtest/gtest.h>

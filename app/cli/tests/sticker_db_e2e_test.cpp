@@ -25,6 +25,7 @@
 #include <QProcessEnvironment>
 #include <QString>
 #include <QStringList>
+#include <QStringLiteral>
 #include <QTemporaryDir>
 #include <QtContainerFwd>
 #include <QtCore/qnamespace.h>

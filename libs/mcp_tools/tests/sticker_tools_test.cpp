@@ -22,6 +22,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QStringLiteral>
 #include <QTemporaryDir>
 
 #include <gmock/gmock.h>

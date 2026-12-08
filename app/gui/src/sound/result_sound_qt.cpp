@@ -6,6 +6,7 @@
 
 #include <QSoundEffect>
 #include <QString>
+#include <QStringLiteral>
 #include <QUrl>
 
 #include <memory>
