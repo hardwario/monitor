@@ -190,7 +190,12 @@ passes it to `recordFirmware()`.
       expired request reports "passkey not entered in time" as `QtBleApi` does. Test
       `FakeBleApi.UnansweredPasskeyEndsBeforeThePairingDeadline` (scaled times: expiry 300 ms, deadline 3 s; the real
       values pinned). Docs `docs/*/bluetooth.md`: passkey within 60 s, the connection waits up to 65 s. No new strings.
-- [ ] S3 F2 drawings (light, dark), README row; `tools/check-lfs.sh`.
+- [x] S3 F2 drawings (light, dark), README row; `tools/check-lfs.sh`.
+      Done 2026-12-08: `chester-lrw-cable.svg` / `-dark.svg` (Git LFS) drawn like the APP / LTE pair (same board,
+      holes, J-Link, APP and LTE headers muted at the same places); the `LRW` header in the accent colour on the right
+      board edge below `LTE` (O2), pin-1 triangle as in the references, cable passing right of the LTE header. Only
+      deviation from the LTE layout: the right lower module outline moved left of the LRW header (LoRaWAN module).
+      Dark file = light file with the reference palette substituted. README: placeholder list and table row updated.
 - [ ] S4 F3 CHESTER-Z entry, hint texts, tests (`stm32_e2e_test.cpp`, `probe_picker_test.cpp`, `tst_stm32.qml`),
       docs `docs/*/flashing.md`.
 - [x] S5 F5 firmware text, test `Environment.OwnSessionFirmwareTextIsReported`. Done: the lookup returns
