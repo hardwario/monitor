@@ -229,9 +229,15 @@ Parallelism: S0 first. Then S1+S2 (one agent, same files), S3, S4, S5, S6 can ru
 
 ## Risks and open points
 
-- **O1** CHESTER-Z MCU part number (J-Link `-device` from `flash.sh` in `hio-chester-z-v1.4.0.zip`): needed for S4.
-- **O2** Position of the LoRaWAN module's programming connector on CHESTER: needed for S3 (until confirmed the
-  drawing is schematic, as APP / LTE).
+- **O1** (resolved 2026-12-08) CHESTER-Z MCU: **STM32L010K8**. Source: `flash.jlink` in `hio-chester-z-v1.4.0.zip`
+  (docs.hardwario.com/download), `device STM32L010K8`; docs.hardwario.com calls the board **CHESTER-Z1**
+  (schematic R2.1: "STM32L010 MCU"). The connected board (J-Link EDU Mini 801047277) reads DEV_ID 0x417,
+  REV_ID 0x1038, 64 KiB flash, RDP level 0, i.e. the cat. 3 die; the data EEPROM size must come from ST's
+  STM32L010K8 datasheet (not from the cat. 3 entry's 2048 B).
+- **O2** (resolved 2026-12-08) LoRaWAN programming connector: SWD header labelled **`LRW`** (10-pin, 2×5, 1.27 mm,
+  red wire = pin 1 toward the black dot), on the **right board edge**, directly **below the `LTE` header**, right of
+  the LRW module (Murata CMWX1ZZABZ, below the LTE module in the top right corner) and above the BTN/LED connector.
+  Source: docs.hardwario.com CHESTER R3.4 top layout image and "LoRaWAN modem over J-Link" page.
 - **R1** If BlueZ routes the passkey request of an explicit `Pair` to the default agent instead of ours, S2 falls
   back to calling `Device1.Pair` from `BluezAgent`'s own connection (H1 decides). Registering as **default**
   agent is not planned (it would take over the desktop's agent while the app runs) and needs a new decision.
