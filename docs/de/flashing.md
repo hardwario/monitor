@@ -244,8 +244,11 @@ chip** (STM32-Chip), unter **Chip** den Baustein, und drücken Sie **Connect** (
 
 **Chip** listet die unterstützten STM32L0-Bausteine nach Kategorie und Flash-Größe, zum Beispiel **STM32L0 cat. 3, 64
 KiB**; der Hinweis nennt die Chips, die der Eintrag abdeckt. Chips einer Kategorie mit gleicher Flash-Größe haben
-dieselbe ID und sind für die App nicht unterscheidbar, deshalb deckt ein Eintrag sie alle ab. Die Value Line
-STM32L010 wird nicht abgedeckt. `hwio stm32 chips` gibt die Liste aus.
+dieselbe ID und sind für die App nicht unterscheidbar, deshalb deckt ein Eintrag sie alle ab. **CHESTER-Z** ist das
+Erweiterungsmodul CHESTER-Z1 (STM32L010K8: 64 KiB Flash, 256 B Daten-EEPROM). Sein Chip hat dieselbe ID und
+Flash-Größe wie **STM32L0 cat. 3, 64 KiB**, deshalb kann die App die beiden nicht unterscheiden (`hwio stm32 info`
+nennt beide): Wählen Sie für ein CHESTER-Z **CHESTER-Z**. Andere Chips der Value Line STM32L010 werden nicht
+abgedeckt. `hwio stm32 chips` gibt die Liste aus.
 
 **Seite Flash:** Schritt 1 hat eine einzige Karte, **Firmware for &lt;chip&gt;** (Firmware für &lt;Chip&gt;), die eine **.hex or
 .bin file** (`.hex`- oder `.bin`-Datei) annimmt. Eine `.bin`-Datei enthält keine Adressen: Geben Sie ihre **Start

@@ -124,8 +124,11 @@ runRecover(WorkflowContext& context, const std::function<Status()>& reconnect);
 
 // Plan 0033 (ADR-0233): the target of `profile` whose chip answered as `chip` (by its FICR part,
 // or - FICR unreadable - by the family whose CTRL-AP answered); nullptr when none matches.
+// `preferred` (the selected target) wins when it matches; otherwise several STM32 targets sharing
+// DEV_ID and flash size (plan 0069 F3, ADR-0473) give nullptr.
 [[nodiscard]] const TargetProfile* targetOfChip(const DeviceProfile& profile,
-                                                const jlink::ChipInfo& chip) noexcept;
+                                                const jlink::ChipInfo& chip,
+                                                const TargetProfile* preferred = nullptr) noexcept;
 
 // target.other_connector (ADR-0233): the probe reaches `found` instead of the console target
 // `console` ("The J-Link is connected to the LTE MCU."). `detail` names the found target id.

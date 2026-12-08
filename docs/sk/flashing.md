@@ -220,8 +220,10 @@ programátor, v časti **Device** zvoľte **STM32 chip** (čip STM32), v časti 
 
 **Chip** ponúka podporované čipy STM32L0 podľa kategórie a veľkosti flash pamäte, napríklad **STM32L0 cat. 3, 64
 KiB**; nápoveda uvádza čipy, ktoré položka pokrýva. Čipy jednej kategórie s rovnakou veľkosťou flash pamäte majú
-rovnaké ID a aplikácia ich nerozlíši, preto ich pokrýva jedna položka. Rad STM32L010 (value line) podporovaný nie je.
-Zoznam vypíše `hwio stm32 chips`.
+rovnaké ID a aplikácia ich nerozlíši, preto ich pokrýva jedna položka. **CHESTER-Z** je rozširujúci modul
+CHESTER-Z1 (STM32L010K8: 64 KiB flash, 256 B dátovej pamäte EEPROM). Jeho čip má rovnaké ID aj veľkosť flash pamäte
+ako **STM32L0 cat. 3, 64 KiB**, takže ich aplikácia nerozlíši (`hwio stm32 info` uvedie oba): pre CHESTER-Z zvoľte
+**CHESTER-Z**. Ostatné čipy radu STM32L010 (value line) podporované nie sú. Zoznam vypíše `hwio stm32 chips`.
 
 **Stránka Flash:** krok 1 má jedinú kartu **Firmware for &lt;chip&gt;** (firmvér pre čip), ktorá prijíma **.hex or .bin
 file** (súbor `.hex` alebo `.bin`). Súbor `.bin` neobsahuje adresy: zadajte jeho **Start address** (počiatočná adresa;

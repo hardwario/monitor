@@ -322,27 +322,43 @@ const ChipPart* curatedPartOf(const jlink::ChipInfo& chip) noexcept {
     return chip.devId == 0 ? nullptr : findStm32PartByChip(chip.devId, chip.flashSizeKib);
 }
 
-const TargetProfile* targetOfChip(const DeviceProfile& profile,
-                                  const jlink::ChipInfo& chip) noexcept {
+namespace {
+
+bool targetMatchesChip(const TargetProfile& target, const jlink::ChipInfo& chip) noexcept {
+    if (!target.supported) {
+        return false; // plan 0057 (ADR-0397): never identified
+    }
+    if (target.vendor == ChipVendor::Stm32 || chip.devId != 0) {
+        return target.vendor == ChipVendor::Stm32 && chip.devId != 0 &&
+               findStm32Part(target, chip.devId, chip.flashSizeKib) != nullptr;
+    }
+    return chip.part != 0 ? findPart(target, chip.part) != nullptr
+                          : !chip.family.empty() && chip.family == target.chipFamily.name;
+}
+
+} // namespace
+
+const TargetProfile* targetOfChip(const DeviceProfile& profile, const jlink::ChipInfo& chip,
+                                  const TargetProfile* preferred) noexcept {
+    if (preferred != nullptr && targetMatchesChip(*preferred, chip)) {
+        return preferred;
+    }
+    const TargetProfile* stm32Found = nullptr;
     for (const TargetProfile& target : profile.targets) {
-        if (!target.supported) {
-            continue; // plan 0057 (ADR-0397): never identified
-        }
-        if (target.vendor == ChipVendor::Stm32 || chip.devId != 0) {
-            if (target.vendor == ChipVendor::Stm32 && chip.devId != 0 &&
-                findStm32Part(target, chip.devId, chip.flashSizeKib) != nullptr) {
-                return &target;
-            }
+        if (!targetMatchesChip(target, chip)) {
             continue;
         }
-        const bool matches = chip.part != 0
-                                 ? findPart(target, chip.part) != nullptr
-                                 : !chip.family.empty() && chip.family == target.chipFamily.name;
-        if (matches) {
+        if (target.vendor != ChipVendor::Stm32) {
             return &target;
         }
+        // Plan 0069 F3 (ADR-0473): STM32 targets sharing DEV_ID and flash size (stm32l0-cat3-64k,
+        // chester-z) cannot be told apart: none rather than the first.
+        if (stm32Found != nullptr) {
+            return nullptr;
+        }
+        stm32Found = &target;
     }
-    return nullptr;
+    return stm32Found;
 }
 
 Error otherConnectorError(const TargetProfile& console, const TargetProfile& found,
@@ -370,20 +386,34 @@ namespace {
 // Plan 0039 (ADR-0275): the chip is not the target's part.
 Error wrongChip(const TargetProfile& target, const jlink::ChipInfo& chip) {
     const ChipPart* found = curatedPartOf(chip);
+    // Plan 0069 F3 (ADR-0473): parts sharing DEV_ID and flash size are all named ("STM32L0 cat. 3,
+    // 64 KiB / CHESTER-Z"), never only the first.
+    const std::vector<const ChipPart*> candidates =
+        found != nullptr ? stm32PartsByChip(chip.devId, chip.flashSizeKib)
+                         : std::vector<const ChipPart*>{};
     const QString idText = QStringLiteral("0x%1").arg(chip.devId, 3, 16, QLatin1Char('0'));
-    const std::string foundSource = found != nullptr ? std::string(found->displayName) : "";
+    QString foundTranslated;
+    QString foundIds;
+    for (const ChipPart* part : candidates) {
+        const std::string source(part->displayName);
+        if (!foundTranslated.isEmpty()) {
+            foundTranslated += QStringLiteral(" / ");
+            foundIds += QStringLiteral(" / ");
+        }
+        foundTranslated += QCoreApplication::translate("hwio::device", source.c_str());
+        foundIds += toQString(part->id);
+    }
     const LocalizedText foundName =
         found != nullptr
-            ? LocalizedText{.translated =
-                                QCoreApplication::translate("hwio::device", foundSource.c_str()),
-                            .english = QString::fromStdString(foundSource)}
+            ? LocalizedText{.translated = foundTranslated,
+                            .english = QString::fromStdString(stm32PartsText(candidates, false))}
             : localizedText("hwio::device", QT_TRANSLATE_NOOP("hwio::device", "an unknown chip"));
     Error error = makeError(
         ErrorCode::TargetWrongChip,
-        std::format("DEV_ID 0x{:03X} REV_ID 0x{:04X}, flash {} KiB; expected {}{}", chip.devId,
-                    chip.revId, chip.flashSizeKib,
-                    target.parts.empty() ? std::string_view() : target.parts.front().id,
-                    found != nullptr ? std::format("; found {}", found->id) : std::string()));
+        std::format(
+            "DEV_ID 0x{:03X} REV_ID 0x{:04X}, flash {} KiB; expected {}{}", chip.devId, chip.revId,
+            chip.flashSizeKib, target.parts.empty() ? std::string_view() : target.parts.front().id,
+            found != nullptr ? std::format("; found {}", foundIds.toStdString()) : std::string()));
     setText(
         error, ErrorText::Message, "hwio::device",
         QT_TRANSLATE_NOOP("hwio::device", "The connected chip is %1 (ID %2), not the selected %3."),
@@ -393,7 +423,7 @@ Error wrongChip(const TargetProfile& target, const jlink::ChipInfo& chip) {
                 QT_TRANSLATE_NOOP("hwio::device",
                                   "Check that the cable is on the right connector, or "
                                   "choose %1 (%2) as the chip."),
-                {foundName, toQString(found->id)});
+                {foundName, foundIds});
     } else {
         setText(
             error, ErrorText::Suggestion, "hwio::device",

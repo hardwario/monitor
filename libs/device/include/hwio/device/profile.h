@@ -23,6 +23,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace hwio::device {
 
@@ -376,9 +377,17 @@ inline constexpr std::size_t maxStm32Parts = 32;
 // The curated part with this id, nullptr when none.
 [[nodiscard]] const ChipPart* findStm32PartById(std::string_view id) noexcept;
 // The curated part with this DEV_ID and flash size (0 = unknown: the only part with that DEV_ID,
-// else nullptr), nullptr when none.
+// else nullptr), nullptr when none. Several parts can share DEV_ID and flash size (stm32l0-cat3-64k
+// and chester-z, ADR-0473): then the first of them; stm32PartsByChip() lists them all.
 [[nodiscard]] const ChipPart* findStm32PartByChip(std::uint16_t devId,
                                                   std::uint16_t flashSizeKib) noexcept;
+// Plan 0069 F3 (ADR-0473): every curated part matching this DEV_ID and flash size (0 = unknown:
+// every part with that DEV_ID), in table order; at most maxStm32Parts entries.
+[[nodiscard]] std::vector<const ChipPart*> stm32PartsByChip(std::uint16_t devId,
+                                                            std::uint16_t flashSizeKib);
+// The parts of stm32PartsByChip() as one text: their English display names joined with " / "
+// (with `withIds`: "name (id) / name (id)"); "" when none.
+[[nodiscard]] std::string stm32PartsText(std::span<const ChipPart* const> parts, bool withIds);
 // The translated hint of a part ("" for none).
 [[nodiscard]] QString partHint(const ChipPart& part);
 // The designated firmware of `target`: its (first) part's entry first, then the target's
