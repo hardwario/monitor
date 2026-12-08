@@ -450,6 +450,8 @@ Die Konsole konnte den RTT-Kontrollblock nicht rechtzeitig finden. Auch eine seh
 
 Die Meldung nennt den Puffer, etwa „RTT buffer "`<name>`" not found.“ Fehlt nur der Log-Puffer, ist es eine Warnung („…; the device log is not shown.“), und die Konsole funktioniert weiterhin.
 
+Findet die Konsole den RTT-Kontrollblock, aber nicht rechtzeitig seinen Terminal-Puffer, lautet die Ursache „Das Gerät hat noch die RTT-Daten der vorherigen Firmware im Speicher, oder die Firmware hat keine CHESTER-Shell.“ und der Vorschlag „Schalten Sie das Gerät aus und wieder ein (Batterie oder Stromversorgung trennen) und verbinden Sie sich dann erneut.“: Nach dem Flashen einer anderen Firmware können die RTT-Daten der vorherigen Firmware im Speicher des Geräts bleiben, bis das Gerät ausgeschaltet wird. Für die CHESTER-Anwendung verwendet die Konsole dann den Up- und Down-Puffer 0 (und Puffer 1 für das Log), sobald „Terminal“ 5 Sekunden lang fehlt; das Protokoll der App vermerkt das.
+
 <a id="target.rtt_write_timeout"></a>
 #### `target.rtt_write_timeout`
 
@@ -630,7 +632,7 @@ Drücken Sie **Pair** (Koppeln) in der App oder führen Sie `hwio ble pair` aus 
 - **Probably:** A wrong passkey, a timeout or a stale bond on one side.
 - **What to do:** Remove the device in the system Bluetooth settings and pair again.
 
-Hat HARDWARIO Monitor selbst nach dem Passkey gefragt (Linux), lautet die Ursache „Der Passkey war falsch, oder das Gerät hat die Kopplung abgelehnt.“ und der Vorschlag „Prüfen Sie den Passkey und versuchen Sie es mit Pair erneut. Wurde das Gerät zuvor mit einem anderen Computer gekoppelt, entfernen Sie es dort oder setzen Sie seinen Bond zurück.“; nach **Cancel** (Abbrechen) lautet die Ursache „Die Kopplung wurde abgebrochen.“. Bricht die Verbindung zu einem Gerät während der Kopplung ab, wird das ebenfalls hier gemeldet, nicht als [`ble.connect_failed`](#ble.connect_failed), und nicht wiederholt. Auf der Befehlszeile ohne Terminal oder mit `--json` lautet der Vorschlag „Run again with --passkey N.“. Unter Linux ohne den eigenen Pairing-Agent der App kann die Ursache auch sein, dass kein Passkey-Dialog erschien, weil kein Pairing-Agent läuft. Siehe [Kopplung](bluetooth.md#kopplung).
+Hat HARDWARIO Monitor selbst nach dem Passkey gefragt (Linux), lautet die Ursache „Der Passkey war falsch, oder das Gerät hat die Kopplung abgelehnt.“ und der Vorschlag „Prüfen Sie den Passkey und versuchen Sie es mit Koppeln erneut. Wurde das Gerät zuvor mit einem anderen Computer gekoppelt, entfernen Sie es dort oder setzen Sie seine Kopplung zurück.“; nach **Cancel** (Abbrechen) lautet die Ursache „Die Kopplung wurde abgebrochen.“. Bricht die Verbindung zu einem Gerät während der Kopplung ab, wird das ebenfalls hier gemeldet, nicht als [`ble.connect_failed`](#ble.connect_failed), und nicht wiederholt. Auf der Befehlszeile ohne Terminal oder mit `--json` lautet der Vorschlag „Run again with --passkey N.“. Unter Linux ohne den eigenen Pairing-Agent der App kann die Ursache auch sein, dass kein Passkey-Dialog erschien, weil kein Pairing-Agent läuft. Siehe [Kopplung](bluetooth.md#kopplung).
 
 <a id="ble.write_failed"></a>
 #### `ble.write_failed`
@@ -701,6 +703,8 @@ Kommt von `mem read`, `mem write` und dem MCP-Server (`hwio mcp`).
 - **What to do:** Check that the cable is on the right connector, or choose the found chip.
 
 Ein STM32-Chip: Seine ID oder Flash-Größe passt nicht zum gewählten Chip. Die Meldung nennt den gefundenen Chip, etwa „The connected chip is `<found>` (ID `<0x447>`), not the selected `<chip>`.“, und der Vorschlag gibt seine Chip-ID für `--chip` an. Steht der gefundene Chip in der Liste, bietet die Desktop-App **Use &lt;found chip&gt;** an, das den Chip des Tabs umschaltet. Siehe [STM32-Chips flashen](flashing.md#stm32-chips).
+
+Einen Chip, den die App nicht von einem anderen Eintrag unterscheiden kann (**STM32L0 cat. 3, 64 KiB** und **CHESTER-Z**), nennt die Meldung mit allen seinen Einträgen, getrennt durch „ / “, etwa „The connected chip is STM32L0 cat. 3, 64 KiB / CHESTER-Z (ID 0x417), not the selected `<chip>`.“; der Vorschlag gibt dann alle ihre Chip-IDs an.
 
 <a id="target.unknown_part"></a>
 #### `target.unknown_part`

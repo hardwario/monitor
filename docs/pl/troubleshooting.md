@@ -450,6 +450,8 @@ Konsola nie znalazła na czas bloku sterującego RTT. Przyczyną może być też
 
 Komunikat podaje nazwę bufora, np. „RTT buffer "`<name>`" not found.” Gdy brakuje tylko bufora logu, jest to ostrzeżenie („…; the device log is not shown.”), a konsola nadal działa.
 
+Gdy konsola znajdzie blok kontrolny RTT, ale nie znajdzie na czas jego bufora terminala, przyczyna brzmi „Urządzenie ma jeszcze w pamięci dane RTT poprzedniego firmware albo firmware nie ma powłoki (shell) CHESTER.”, a sugestia „Wyłącz i ponownie włącz urządzenie (odłącz baterię lub zasilanie), a następnie połącz się ponownie.”: po wgraniu innego firmware dane RTT poprzedniego firmware mogą pozostać w pamięci urządzenia aż do jego wyłączenia. W przypadku aplikacji CHESTER konsola używa wtedy bufora 0 (up i down) oraz bufora 1 dla logu, gdy bufora „Terminal” brakuje przez 5 sekund; dziennik aplikacji to odnotowuje.
+
 <a id="target.rtt_write_timeout"></a>
 #### `target.rtt_write_timeout`
 
@@ -630,7 +632,7 @@ Naciśnij **Pair** w aplikacji lub uruchom `hwio ble pair` (Linux i Windows); w 
 - **Probably:** A wrong passkey, a timeout or a stale bond on one side.
 - **What to do:** Remove the device in the system Bluetooth settings and pair again.
 
-Gdy HARDWARIO Monitor sam zapytał o passkey (Linux), przyczyna brzmi „Passkey był błędny lub urządzenie odrzuciło parowanie.”, a sugestia „Sprawdź passkey i spróbuj ponownie przyciskiem Pair. Jeśli urządzenie było wcześniej sparowane z innym komputerem, usuń je tam lub zresetuj jego powiązanie.”; po **Cancel** (anuluj) przyczyna to „Parowanie zostało anulowane.”. Zerwanie połączenia z urządzeniem w trakcie parowania jest również zgłaszane tutaj, a nie jako [`ble.connect_failed`](#ble.connect_failed), i nie jest ponawiane. W wierszu poleceń bez terminala lub z `--json` sugestia to „Run again with --passkey N.”. W systemie Linux bez własnego agenta parowania aplikacji przyczyną może być też to, że nie pojawiło się okno z prośbą o passkey, ponieważ nie działa żaden agent parowania. Zobacz [Parowanie](bluetooth.md#parowanie).
+Gdy HARDWARIO Monitor sam zapytał o passkey (Linux), przyczyna brzmi „Klucz dostępu był błędny lub urządzenie odrzuciło parowanie.”, a sugestia „Sprawdź klucz dostępu i spróbuj ponownie przyciskiem Sparuj. Jeśli urządzenie było wcześniej sparowane z innym komputerem, usuń je tam lub zresetuj jego powiązanie.”; po **Cancel** (anuluj) przyczyna to „Parowanie zostało anulowane.”. Zerwanie połączenia z urządzeniem w trakcie parowania jest również zgłaszane tutaj, a nie jako [`ble.connect_failed`](#ble.connect_failed), i nie jest ponawiane. W wierszu poleceń bez terminala lub z `--json` sugestia to „Run again with --passkey N.”. W systemie Linux bez własnego agenta parowania aplikacji przyczyną może być też to, że nie pojawiło się okno z prośbą o passkey, ponieważ nie działa żaden agent parowania. Zobacz [Parowanie](bluetooth.md#parowanie).
 
 <a id="ble.write_failed"></a>
 #### `ble.write_failed`
@@ -701,6 +703,8 @@ Pochodzi z `mem read`, `mem write` i serwera MCP (`hwio mcp`).
 - **What to do:** Check that the cable is on the right connector, or choose the found chip.
 
 Układ STM32: jego identyfikator lub rozmiar pamięci flash nie odpowiada wybranemu układowi. Komunikat podaje znaleziony układ, na przykład „The connected chip is `<found>` (ID `<0x447>`), not the selected `<chip>`.”, a sugestia podaje jego identyfikator dla `--chip`. Gdy znaleziony układ jest na liście, aplikacja desktopowa oferuje **Use &lt;found chip&gt;**, co przełącza układ karty. Zobacz [Wgrywanie firmware do układów STM32](flashing.md#stm32-chips).
+
+Układ, którego aplikacja nie potrafi odróżnić od innej pozycji (**STM32L0 cat. 3, 64 KiB** i **CHESTER-Z**), komunikat podaje wszystkimi jego pozycjami rozdzielonymi „ / ”, na przykład „The connected chip is STM32L0 cat. 3, 64 KiB / CHESTER-Z (ID 0x417), not the selected `<chip>`.”; sugestia podaje wtedy identyfikatory ich wszystkich.
 
 <a id="target.unknown_part"></a>
 #### `target.unknown_part`

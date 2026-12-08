@@ -449,6 +449,8 @@ Konzola nenašla riadiaci blok RTT včas. Príčinou môže byť aj veľmi nízk
 
 Správa uvádza vyrovnávaciu pamäť (buffer), napríklad "RTT buffer "`<name>`" not found." Keď chýba len buffer logu, ide o varovanie ("…; the device log is not shown.") a konzola naďalej funguje.
 
+Keď konzola nájde riadiaci blok RTT, ale včas v ňom nenájde buffer terminálu, príčina znie "Zariadenie má v pamäti ešte dáta RTT predchádzajúceho firmvéru alebo firmvér nemá shell CHESTER." a odporúčanie "Vypnite a znova zapnite zariadenie (odpojte batériu alebo napájanie), potom sa znova pripojte.": po nahraní iného firmvéru môžu dáta RTT predchádzajúceho firmvéru zostať v pamäti zariadenia, kým sa zariadenie nevypne. Pri aplikácii CHESTER konzola potom použije buffer 0 (up aj down) a buffer 1 pre log, keď "Terminal" chýba 5 sekúnd; záznam aplikácie to uvedie.
+
 <a id="target.rtt_write_timeout"></a>
 #### `target.rtt_write_timeout`
 
@@ -629,7 +631,7 @@ Stlačte **Pair** v aplikácii alebo spustite `hwio ble pair` (Linux a Windows);
 - **Probably:** A wrong passkey, a timeout or a stale bond on one side.
 - **What to do:** Remove the device in the system Bluetooth settings and pair again.
 
-Keď si HARDWARIO Monitor pýtal prístupový kľúč sám (Linux), príčina znie "Prístupový kľúč bol nesprávny alebo zariadenie párovanie odmietlo." a odporúčanie "Skontrolujte prístupový kľúč a skúste to znova tlačidlom Pair. Ak bolo zariadenie predtým spárované s iným počítačom, odstráňte ho tam alebo resetujte jeho spárovanie."; po **Cancel** (zrušiť) je príčina "Párovanie bolo zrušené.". Spojenie so zariadením, ktoré sa počas párovania preruší, sa hlási tiež tu, nie ako [`ble.connect_failed`](#ble.connect_failed), a neopakuje sa. Na príkazovom riadku bez terminálu alebo s `--json` je odporúčanie "Run again with --passkey N.". V Linuxe bez vlastného párovacieho agenta aplikácie môže byť príčinou aj to, že sa nezobrazil dialóg na zadanie prístupového kľúča, pretože nebeží žiadny párovací agent. Pozrite si [Párovanie](bluetooth.md#párovanie).
+Keď si HARDWARIO Monitor pýtal prístupový kľúč sám (Linux), príčina znie "Prístupový kľúč bol nesprávny alebo zariadenie párovanie odmietlo." a odporúčanie "Skontrolujte prístupový kľúč a skúste to znova tlačidlom Spárovať. Ak bolo zariadenie predtým spárované s iným počítačom, odstráňte ho tam alebo resetujte jeho spárovanie."; po **Cancel** (zrušiť) je príčina "Párovanie bolo zrušené.". Spojenie so zariadením, ktoré sa počas párovania preruší, sa hlási tiež tu, nie ako [`ble.connect_failed`](#ble.connect_failed), a neopakuje sa. Na príkazovom riadku bez terminálu alebo s `--json` je odporúčanie "Run again with --passkey N.". V Linuxe bez vlastného párovacieho agenta aplikácie môže byť príčinou aj to, že sa nezobrazil dialóg na zadanie prístupového kľúča, pretože nebeží žiadny párovací agent. Pozrite si [Párovanie](bluetooth.md#párovanie).
 
 <a id="ble.write_failed"></a>
 #### `ble.write_failed`
@@ -700,6 +702,8 @@ Z príkazov `mem read`, `mem write` a z MCP servera (`hwio mcp`).
 - **What to do:** Check that the cable is on the right connector, or choose the found chip.
 
 Čip STM32: jeho ID alebo veľkosť flash pamäte nezodpovedá zvolenému čipu. Správa uvádza nájdený čip, napríklad "The connected chip is `<found>` (ID `<0x447>`), not the selected `<chip>`.", a odporúčanie uvádza jeho ID pre `--chip`. Keď je nájdený čip v zozname, desktopová aplikácia ponúkne **Use &lt;found chip&gt;**, čo prepne čip karty. Pozrite si [Nahrávanie firmvéru do čipov STM32](flashing.md#stm32-chips).
+
+Čip, ktorý aplikácia nerozlíši od inej položky (**STM32L0 cat. 3, 64 KiB** a **CHESTER-Z**), správa uvádza všetkými jeho položkami oddelenými " / ", napríklad "The connected chip is STM32L0 cat. 3, 64 KiB / CHESTER-Z (ID 0x417), not the selected `<chip>`."; odporúčanie potom uvádza ID všetkých týchto čipov.
 
 <a id="target.unknown_part"></a>
 #### `target.unknown_part`

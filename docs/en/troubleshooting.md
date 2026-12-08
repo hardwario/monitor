@@ -455,6 +455,8 @@ The console could not find the RTT control block in time. A very low J-Link spee
 
 The message names the buffer, as in "RTT buffer "`<name>`" not found." When only the log buffer is missing it is a warning ("…; the device log is not shown."), and the console still works.
 
+When the console finds the RTT control block but not its terminal buffer in time, the cause reads "The device still has the RTT data of the previous firmware in its memory, or the firmware has no CHESTER shell." and the suggestion "Switch the device off and on (disconnect the battery or the power supply), then connect again.": after flashing another firmware, the RTT data of the previous firmware can stay in the device's memory until the device is switched off. For the CHESTER application the console then uses up and down buffer 0 (and buffer 1 for the log) once "Terminal" has been missing for 5 seconds; the application log notes it.
+
 <a id="target.rtt_write_timeout"></a>
 #### `target.rtt_write_timeout`
 
@@ -709,6 +711,8 @@ From `mem read`, `mem write` and the MCP server (`hwio mcp`).
 - **What to do:** Check that the cable is on the right connector, or choose the found chip.
 
 An STM32 chip: its ID or flash size is not that of the chosen chip. The message names the found chip, as in "The connected chip is `<found>` (ID `<0x447>`), not the selected `<chip>`.", and the suggestion gives its chip ID for `--chip`. When the found chip is in the list, the desktop app offers **Use &lt;found chip&gt;**, which switches the tab's chip. See [Flashing STM32 chips](flashing.md#stm32-chips).
+
+A chip that the app cannot tell apart from another entry (**STM32L0 cat. 3, 64 KiB** and **CHESTER-Z**) is named by all its entries, separated by " / ", as in "The connected chip is STM32L0 cat. 3, 64 KiB / CHESTER-Z (ID 0x417), not the selected `<chip>`."; the suggestion then gives all their chip IDs.
 
 <a id="target.unknown_part"></a>
 #### `target.unknown_part`

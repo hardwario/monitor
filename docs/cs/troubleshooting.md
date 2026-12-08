@@ -449,6 +449,8 @@ Konzole nenašla řídicí blok RTT včas. Příčinou může být také velmi n
 
 Zpráva uvádí vyrovnávací paměť, například „Vyrovnávací paměť RTT "`<name>`" nebyla nalezena.“ Když chybí jen vyrovnávací paměť logu, jde o varování („…; log zařízení se nezobrazí.“) a konzole dál funguje.
 
+Když konzole najde řídicí blok RTT, ale včas v něm nenajde vyrovnávací paměť terminálu, příčina zní „Zařízení má v paměti ještě data RTT předchozího firmwaru, nebo firmware nemá shell CHESTER.“ a doporučení „Vypněte a znovu zapněte zařízení (odpojte baterii nebo napájení), pak se znovu připojte.“: po nahrání jiného firmwaru mohou data RTT předchozího firmwaru zůstat v paměti zařízení, dokud se zařízení nevypne. U aplikace CHESTER konzole v takovém případě použije vyrovnávací paměť 0 pro vstup i výstup (a vyrovnávací paměť 1 pro log), jakmile „Terminal“ chybí 5 sekund; log aplikace to zaznamená.
+
 <a id="target.rtt_write_timeout"></a>
 #### `target.rtt_write_timeout`
 
@@ -700,6 +702,8 @@ Pochází z `mem read`, `mem write` a ze serveru MCP (`hwio mcp`).
 - **Co dělat:** Zkontrolujte, že je kabel na správném konektoru, nebo zvolte nalezený čip.
 
 Čip STM32: jeho ID nebo velikost paměti flash neodpovídá zvolenému čipu. Zpráva uvádí nalezený čip, například „Připojený čip je `<found>` (ID `<0x447>`), ne zvolený `<chip>`.“, a doporučení uvádí jeho ID pro `--chip`. Když je nalezený čip v seznamu, desktopová aplikace nabídne **Použít &lt;nalezený čip&gt;**, které přepne čip karty. Viz [Flashování čipů STM32](flashing.md#stm32-chips).
+
+Čip, který aplikace nerozliší od jiné položky (**STM32L0 cat. 3, 64 KiB** a **CHESTER-Z**), zpráva uvádí všemi jeho položkami oddělenými „ / “, například „Připojený čip je STM32L0 cat. 3, 64 KiB / CHESTER-Z (ID 0x417), ne zvolený `<chip>`.“; doporučení pak uvádí ID všech těchto čipů.
 
 <a id="target.unknown_part"></a>
 #### `target.unknown_part`
