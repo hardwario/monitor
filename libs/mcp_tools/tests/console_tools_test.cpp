@@ -1,8 +1,8 @@
 // Console tools against in-process FakeConsoleSessions (plan/features/0013 "Tests: Tools"):
-// send_command (prompt, silence, timeout, echo filtering, interleaved, caps), read_terminal,
-// read_log (cursor across eviction, pattern, bounds), wait_for_state (passive, polling, timeout,
-// invalid regex), wait_for_connection, device resolution with 0/1/2 sessions, the device closed
-// mid-call.
+// send_command (prompt, silence, timeout, no_output, echo filtering, interleaved, caps),
+// read_terminal, read_log (cursor across eviction, pattern, bounds), wait_for_state (passive,
+// polling, timeout, invalid regex), wait_for_connection, device resolution with 0/1/2 sessions, the
+// device closed mid-call.
 
 #include "hwio/core/error.h"
 #include "hwio/device/console_line.h"
@@ -149,6 +149,21 @@ TEST_F(ConsoleTools, SendCommandTimeoutIsNotAnError) {
     ASSERT_FALSE(call.isError());
     EXPECT_EQ(call.structured().value(QStringLiteral("end")).toString(), QStringLiteral("timeout"));
     EXPECT_TRUE(call.structured().value(QStringLiteral("output")).toArray().isEmpty());
+    // ADR-0425 (plan 0060 B2): nothing came after the echo.
+    EXPECT_EQ(call.structured().value(QStringLiteral("no_output")), QJsonValue(true));
+}
+
+// ADR-0425: no_output is present only when true (an answer, also one cut by the timeout, has
+// none).
+TEST_F(ConsoleTools, SendCommandNoOutputOnlyWithoutAnAnswer) {
+    Harness harness(provider(), limits());
+    auto& session = provider().add("jlink:1");
+    auto call = harness.start(QStringLiteral("send_command"),
+                              args({{"command", "status"}, {"timeout", 0.2}}));
+    session.shell("state: ok");
+    ASSERT_TRUE(runUntil([&] { return call.done(); }));
+    ASSERT_FALSE(call.isError());
+    EXPECT_FALSE(call.structured().contains(QStringLiteral("no_output")));
 }
 
 TEST_F(ConsoleTools, SendCommandReportsInterleavedCommands) {

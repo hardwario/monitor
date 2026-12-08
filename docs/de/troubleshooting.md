@@ -100,7 +100,7 @@ Fehlercodes: [`target.rtt_not_found`](#target.rtt_not_found), [`target.rtt_buffe
 - Auf einem STICKER: Ein STICKER mit der Release-Firmware schläft und antwortet dem J-Link nicht; nehmen Sie seine Batterie heraus und setzen Sie sie wieder ein, während HARDWARIO Monitor es weiter versucht. Siehe [STICKER-Firmware aktualisieren](sticker-firmware.md#sleeping-sticker).
 - Schreibt die Firmware auch den UICR, erlauben Sie es bewusst: **Allow writing UICR** auf der Seite **Flash** oder `--allow-uicr` in der CLI. Siehe [UICR und der Product Information Block](flashing.md#uicr-und-der-product-information-block).
 
-Fehlercodes: [`target.protected`](#target.protected), [`target.program_failed`](#target.program_failed), [`firmware.verify_failed`](#firmware.verify_failed), [`firmware.uicr_in_image`](#firmware.uicr_in_image), [`firmware.out_of_range`](#firmware.out_of_range), [`target.recover_failed`](#target.recover_failed), [`target.wrong_chip`](#target.wrong_chip), [`target.permanently_protected`](#target.permanently_protected), [`target.unlock_failed`](#target.unlock_failed), [`target.unlock_not_available`](#target.unlock_not_available), [`firmware.bin_address_required`](#firmware.bin_address_required).
+Fehlercodes: [`target.protected`](#target.protected), [`target.program_failed`](#target.program_failed), [`firmware.verify_failed`](#firmware.verify_failed), [`firmware.uicr_in_image`](#firmware.uicr_in_image), [`firmware.out_of_range`](#firmware.out_of_range), [`target.recover_failed`](#target.recover_failed), [`target.wrong_chip`](#target.wrong_chip), [`target.permanently_protected`](#target.permanently_protected), [`target.unlock_failed`](#target.unlock_failed), [`target.unlock_not_available`](#target.unlock_not_available), [`firmware.bin_address_required`](#firmware.bin_address_required), [`target.unknown_part`](#target.unknown_part), [`target.family_not_supported`](#target.family_not_supported).
 
 <a id="the-j-link-is-on-the-lte-connector"></a>
 ### Der J-Link steckt am LTE-Anschluss
@@ -141,7 +141,7 @@ Fehlercodes: [`dependency.nrfutil_not_found`](#dependency.nrfutil_not_found), [`
 
 - Schalten Sie Bluetooth ein und öffnen Sie die Bluetooth-Ansicht der App, oder führen Sie `hwio ble scan` aus. Es werden nur Geräte angezeigt, deren Name `CHESTER` enthält; **Show all devices** (alle Geräte anzeigen) in der App und `--all` zeigen jedes Gerät.
 - Bringen Sie das Gerät näher und trennen Sie es von anderen Telefonen oder Computern.
-- Schlägt die Kopplung fehl, entfernen Sie das Gerät in den Bluetooth-Einstellungen des Systems und koppeln Sie erneut. Unter Linux muss ein Pairing-Agent laufen, der nach dem Passkey fragt. Siehe [Kopplung](bluetooth.md#kopplung).
+- Schlägt die Kopplung fehl, prüfen Sie den Passkey und koppeln Sie erneut; wurde das Gerät zuvor mit einem anderen Computer gekoppelt, entfernen Sie es dort oder setzen Sie seinen Bond zurück. Unter Linux fragt HARDWARIO Monitor selbst nach dem Passkey (ein Fenster in der App, eine Frage im Terminal oder `--passkey N`). Siehe [Kopplung](bluetooth.md#kopplung).
 
 Fehlercodes: [`ble.adapter_off`](#ble.adapter_off), [`ble.device_not_found`](#ble.device_not_found), [`ble.connect_failed`](#ble.connect_failed), [`ble.not_paired`](#ble.not_paired), [`ble.pairing_failed`](#ble.pairing_failed), [`ble.no_pairing_agent`](#ble.no_pairing_agent).
 
@@ -289,7 +289,7 @@ Unter Linux muss der Dienst BlueZ laufen. Der Fehler erscheint auch bei einem un
 - **Probably:** No pairing agent is running (on GNOME the agent may only be active in Settings → Bluetooth).
 - **What to do:** Pair the device from the system Bluetooth settings, or with bluetoothctl: `agent KeyboardOnly`, `default-agent`, `pair <id>`.
 
-Nur Linux: Die Kopplung wurde sofort abgebrochen, weil kein Programm den Passkey-Dialog anzeigen konnte. Siehe [Kopplung](bluetooth.md#kopplung).
+Nur Linux: Die Kopplung wurde sofort abgebrochen, weil kein Programm den Passkey-Dialog anzeigen konnte. HARDWARIO Monitor fragt normalerweise selbst nach dem Passkey; dies passiert nur, wenn sein eigener Pairing-Agent nicht bei BlueZ registriert werden konnte (kein System-D-Bus, zum Beispiel in einer Sandbox). Siehe [Kopplung](bluetooth.md#kopplung).
 
 <a id="dependency.jlink_function_missing"></a>
 #### `dependency.jlink_function_missing`
@@ -711,7 +711,7 @@ Drücken Sie **Pair** (Koppeln) in der App oder führen Sie `hwio ble pair` aus 
 - **Probably:** A wrong passkey, a timeout or a stale bond on one side.
 - **What to do:** Remove the device in the system Bluetooth settings and pair again.
 
-Unter Linux kann die Ursache auch sein, dass kein Passkey-Dialog erschien, weil kein Pairing-Agent läuft. Siehe [Kopplung](bluetooth.md#kopplung).
+Hat HARDWARIO Monitor selbst nach dem Passkey gefragt (Linux), lautet die Ursache „Der Passkey war falsch, oder das Gerät hat die Kopplung abgelehnt.“ und der Vorschlag „Prüfen Sie den Passkey und versuchen Sie es mit Pair erneut. Wurde das Gerät zuvor mit einem anderen Computer gekoppelt, entfernen Sie es dort oder setzen Sie seinen Bond zurück.“; nach **Cancel** (Abbrechen) lautet die Ursache „Die Kopplung wurde abgebrochen.“. Bricht die Verbindung zu einem Gerät während der Kopplung ab, wird das ebenfalls hier gemeldet, nicht als [`ble.connect_failed`](#ble.connect_failed), und nicht wiederholt. Auf der Befehlszeile ohne Terminal oder mit `--json` lautet der Vorschlag „Run again with --passkey N.“. Unter Linux ohne den eigenen Pairing-Agent der App kann die Ursache auch sein, dass kein Passkey-Dialog erschien, weil kein Pairing-Agent läuft. Siehe [Kopplung](bluetooth.md#kopplung).
 
 <a id="ble.write_failed"></a>
 #### `ble.write_failed`
@@ -782,6 +782,26 @@ Kommt von `mem read`, `mem write` und dem MCP-Server (`hwio mcp`).
 - **What to do:** Check that the cable is on the right connector, or choose the found chip.
 
 Ein STM32-Chip: Seine ID oder Flash-Größe passt nicht zum gewählten Chip. Die Meldung nennt den gefundenen Chip, etwa „The connected chip is `<found>` (ID `<0x447>`), not the selected `<chip>`.“, und der Vorschlag gibt seine Chip-ID für `--chip` an. Steht der gefundene Chip in der Liste, bietet die Desktop-App **Use &lt;found chip&gt;** an, das den Chip des Tabs umschaltet. Siehe [STM32-Chips flashen](flashing.md#stm32-chips).
+
+<a id="target.unknown_part"></a>
+#### `target.unknown_part`
+
+**Der Chip meldet eine Teilenummer, die diese Version von HARDWARIO Monitor nicht kennt.**
+
+- **Wahrscheinlich:** Der Chip ist neuer als diese Version von HARDWARIO Monitor.
+- **Was tun:** Aktualisieren Sie HARDWARIO Monitor, oder melden Sie die Teilenummer an HARDWARIO.
+
+Ein Nordic-Chip der gewählten Familie, dessen Teil HARDWARIO Monitor nicht kennt. Die Meldung nennt das Teil, etwa „Der Chip meldet das Teil 0x52850, das diese Version von HARDWARIO Monitor nicht kennt.“; **Details** enthält Teil und Variante aus dem FICR.
+
+<a id="target.family_not_supported"></a>
+#### `target.family_not_supported`
+
+**HARDWARIO Monitor kann diese Chipfamilie noch nicht programmieren.**
+
+- **Wahrscheinlich:** Diese Version von HARDWARIO Monitor unterstützt sie nicht.
+- **Was tun:** Verwenden Sie für diese Chips nRF Util.
+
+Die Meldung nennt die Familie, etwa „HARDWARIO Monitor kann nRF54H-Chips noch nicht programmieren.“; verwenden Sie für diese Chips nRF Util (`nrfutil device`).
 
 <a id="target.permanently_protected"></a>
 #### `target.permanently_protected`

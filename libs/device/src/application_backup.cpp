@@ -91,13 +91,15 @@ void removeOldBackups(QDir& directory) {
 
 } // namespace
 
-Result<firmware::AddressRange> ApplicationBackup::rangeOf(const TargetProfile& target) {
-    if (target.flash.empty() || target.flash.size() > maxBytes) {
+Result<firmware::AddressRange> ApplicationBackup::rangeOf(const TargetProfile& target,
+                                                          const ChipPart* part) {
+    const firmware::AddressRange flash = flashOf(target, part);
+    if (flash.empty() || flash.size() > maxBytes) {
         return std::unexpected(makeError(ErrorCode::UsageInvalidArgument,
                                          std::format("{} flash: {} bytes (backup limit {})",
-                                                     target.id, target.flash.size(), maxBytes)));
+                                                     target.id, flash.size(), maxBytes)));
     }
-    return target.flash;
+    return flash;
 }
 
 std::vector<std::byte> ApplicationBackup::trimmed(std::vector<std::byte> data) {

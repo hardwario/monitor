@@ -171,6 +171,11 @@ constexpr std::array mappings{
     Mapping{.code = ErrorCode::StickerDbBusy, .baseline = "timeout"},
     Mapping{.code = ErrorCode::StickerDbImportInvalid, .baseline = "io.read_failed"},
     Mapping{.code = ErrorCode::StickerDbKeyUnavailable, .baseline = "dependency.jlink_not_found"},
+    // Plan 0057 (ADR-0395, D3): an unlisted part of the target's family was target.wrong_family
+    // before (also on CHESTER, whose app / lte targets are shared); the generic Nordic families
+    // are not shared (ADR-0421), the row is for completeness.
+    Mapping{.code = ErrorCode::TargetUnknownPart, .baseline = "target.wrong_family"},
+    Mapping{.code = ErrorCode::TargetFamilyNotSupported, .baseline = "target.wrong_family"},
 };
 
 } // namespace

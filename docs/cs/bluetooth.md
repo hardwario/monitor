@@ -76,20 +76,47 @@ K zařízení může být připojený jen jeden program. Pokud je k němu připo
 
 CHESTER chrání svůj shell přes Bluetooth přístupovým klíčem, proto se s ním počítač musí jednou spárovat (bond).
 Přístupový klíč je 123456, pokud nebyl změněn při konfiguraci zařízení. HARDWARIO Monitor přístupový klíč nikdy
-neukládá a nikdy ho za vás nezadává: zeptá se na něj operační systém.
+neukládá a nikdy ho nezapisuje do logu.
 
 | Systém | Jak |
 |---|---|
-| Linux | Při prvním připojení, tlačítkem **Spárovat** v aplikaci, nebo příkazem `hwio ble pair -a ID`. Na přístupový klíč se zeptá nastavení Bluetooth v desktopovém prostředí. |
+| Linux | Při prvním připojení, tlačítkem **Spárovat** v aplikaci, nebo příkazem `hwio ble pair -a ID`. Na přístupový klíč se HARDWARIO Monitor ptá sám: aplikace zobrazí okno **Párování Bluetooth**, `hwio` se zeptá v terminálu nebo převezme `--passkey N`. |
 | Windows | Při prvním připojení, tlačítkem **Spárovat** v aplikaci, nebo příkazem `hwio ble pair -a ID`. Na přístupový klíč se zeptá Windows. |
 | macOS | Jen při prvním připojení; na přístupový klíč se zeptá macOS. `hwio ble pair` ani **Spárovat** v macOS nejsou k dispozici. |
 
 Když zařízení čeká na přístupový klíč, čeká připojení až 60 sekund.
 
-**Linux bez párovacího agenta.** Některá desktopová prostředí (GNOME) se na přístupový klíč ptají, jen když je otevřené
-jejich nastavení Bluetooth. Pokud se nic nezeptá, dostanete chybu
-[ble.no_pairing_agent](troubleshooting.md#ble.no_pairing_agent). Spárujte zařízení v systémovém nastavení Bluetooth,
-nebo pomocí `bluetoothctl`:
+**Linux: okno pro přístupový klíč.** Při prvním připojení k zařízení, které není spárované, aplikace nejprve spáruje
+a zobrazí okno **Párování Bluetooth** s polem pro přístupový klíč předvyplněným hodnotou 123456. Pokud byl přístupový
+klíč vašeho zařízení změněn, upravte ho, a pak klikněte na **Spárovat**. **Zrušit** párování ukončí
+([ble.pairing_failed](troubleshooting.md#ble.pairing_failed), „Párování bylo zrušeno.“); **Spárovat** v panelu chyby
+ho spustí znovu. Nastavení Bluetooth v desktopovém prostředí nemusí být otevřené.
+
+**Linux: příkazová řádka.** `hwio ble pair`, `hwio ble console` a `hwio ble command` se zeptají v terminálu, když je
+potřeba zařízení spárovat:
+
+```text
+$ hwio ble pair -a F1:22:33:44:55:66
+Pairing with CHESTER-ABC123 (F1:22:33:44:55:66)...
+Passkey for CHESTER F1:22:33:44:55:66 [123456]:
+Paired.
+```
+
+Enter potvrdí hodnotu v hranatých závorkách. Ve skriptech, s `--json` nebo bez terminálu se `hwio` nikdy neptá: zadejte
+přístupový klíč pomocí `--passkey N` (například `hwio ble pair -a F1:22:33:44:55:66 --passkey 123456`), jinak párování
+selže s chybou [ble.pairing_failed](troubleshooting.md#ble.pairing_failed) a doporučením „Run again with --passkey N.“.
+Ani `hwio mcp` se nikdy neptá.
+
+**Pokud párování selže.** Chybný přístupový klíč nebo zařízení, které je stále spárované s jiným počítačem, skončí
+okamžitě chybou [ble.pairing_failed](troubleshooting.md#ble.pairing_failed); aplikace nabídne **Spárovat** pro nový
+pokus. Pokud bylo zařízení dříve spárované s jiným počítačem, odeberte ho tam nebo resetujte jeho spárování, a pokud byl
+přístupový klíč v zařízení změněn, odeberte zařízení v systémovém nastavení Bluetooth a spárujte ho znovu.
+
+**Linux bez vlastního párovacího agenta aplikace.** HARDWARIO Monitor registruje v BlueZ vlastního párovacího agenta.
+Pokud to nejde (chybí systémová D-Bus, například v sandboxu), zeptá se na přístupový klíč jako dříve agent desktopového
+prostředí; některá desktopová prostředí (GNOME) se ptají, jen když je otevřené jejich nastavení Bluetooth. Pokud se nic
+nezeptá, dostanete chybu [ble.no_pairing_agent](troubleshooting.md#ble.no_pairing_agent). Spárujte zařízení
+v systémovém nastavení Bluetooth, nebo pomocí `bluetoothctl`:
 
 ```text
 $ bluetoothctl
@@ -97,9 +124,6 @@ $ bluetoothctl
 [bluetooth]# default-agent
 [bluetooth]# pair F1:22:33:44:55:66
 ```
-
-Pokud párování selže poté, co byl přístupový klíč v zařízení změněn, odeberte zařízení v systémovém nastavení
-Bluetooth a spárujte ho znovu ([ble.pairing_failed](troubleshooting.md#ble.pairing_failed)).
 
 ## Oprávnění a adaptér
 

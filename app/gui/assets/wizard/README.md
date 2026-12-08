@@ -7,7 +7,7 @@ the caption is a separate translatable text. The files are stored with **Git LFS
 `app/gui/assets/wizard/*.svg`, `*.png`) and compiled into the QML module `HardwarioMonitor`
 (`qrc:/qt/qml/HardwarioMonitor/assets/wizard/`). Replacing a file needs no code change.
 
-`jlink-usb`, `chester-lrw-cable`, `stm32-swd-cable`, `sticker-swd-cable`, `chester-power` and `placeholder` are **placeholders**: a dashed outline frame and the Material Symbol of
+`jlink-usb`, `chester-lrw-cable`, `stm32-swd-cable`, `sticker-swd-cable`, `nrf-swd-cable`, `chester-power` and `placeholder` are **placeholders**: a dashed outline frame and the Material Symbol of
 the topic (paths from the icons in `../icons`, Apache License 2.0, see `../icons/README.md`), the slot id only in the
 SVG `<title>`. `chester-app-cable` and `chester-lte-cable` (light and `-dark`) are **schematic line drawings** (plan
 0051, ADR-0380): the CHESTER board outline with both 10-pin programming connectors (APP left, LTE right), the J-Link
@@ -23,6 +23,7 @@ HARDWARIO (ADR-0076, open question 22); they replace the files without code chan
 | `chester-lrw-cable` | J-Link cable to the programming connector of the CHESTER LoRaWAN module (plan 0040) | from the profile guide | `device` |
 | `stm32-swd-cable` | J-Link SWD wires (SWDIO, SWCLK, GND, VTref) to an STM32 chip (plan 0039) | from the profile guide | `device` |
 | `sticker-swd-cable` | J-Link 10-pin 1.27 mm cable to the SWD connector JP1 of a STICKER (plan 0058; photo from HARDWARIO, D20) | from the profile guide | `device` |
+| `nrf-swd-cable` | J-Link SWD wires (SWDIO, SWCLK, GND, VTref) to a Nordic chip (plan 0057) | from the profile guide | `device` |
 | `chester-power` | CHESTER with batteries / USB-C power | from the profile power hint (`DeviceProfile::powerHintSourceText`) | `flash` |
 | `setup-welcome` | CHESTER, a J-Link and a laptop (setup wizard Welcome, plan 0008) | — (decorative) | `placeholder` |
 | `placeholder` | neutral frame (fallback for an unknown slot) | — | `placeholder` |

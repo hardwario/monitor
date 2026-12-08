@@ -44,6 +44,12 @@ ColumnLayout {
         tabIndex: view.index
     }
 
+    // Plan 0069 (ADR-0471): the app's own Bluetooth passkey dialog of this tab.
+    PasskeyDialog {
+        tab: view.stableTab
+        tabIndex: view.index
+    }
+
     PageHost {
         Layout.fillWidth: true
         Layout.fillHeight: true

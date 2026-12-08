@@ -65,7 +65,9 @@ constexpr const char* sendCommandDescription =
     "only: it starts after the command's echo. The call ends when the shell prompt appears "
     "(end=\"prompt\"; Bluetooth shell and profiles with a known RTT prompt), else after 300 ms "
     "without new output once output has started (end=\"silence\"), and always at `timeout` "
-    "seconds (end=\"timeout\", not an error; increase it for slow commands). interleaved=true "
+    "seconds (end=\"timeout\", not an error; increase it for slow commands). no_output=true "
+    "means the call timed out and no output line came after the echo: the device did not answer "
+    "(it may be booting) or the command prints nothing. interleaved=true "
     "means another command (typed by the user or another call) was sent meanwhile; its echo is "
     "in the output as dir \"in\". Device logs are separate: pass log_cursor to read_log as "
     "after_cursor to read the logs this command caused. Output is capped at 2000 lines / "
@@ -421,6 +423,9 @@ private:
         result.insert(QStringLiteral("terminal_cursor_end"), seqJson(cursor));
         result.insert(QStringLiteral("truncated"), captured.truncated);
         result.insert(QStringLiteral("paused_by_operation"), pausedByOperation(ref()));
+        if (captured.noOutput) {
+            result.insert(QStringLiteral("no_output"), true); // ADR-0425: only when true
+        }
         complete(result);
     }
 
@@ -770,6 +775,8 @@ hwio::Status addSendCommand(hwio::mcp::Registry& registry, ToolsContext& context
                   arrayOf(objectOf({{"dir", typed("string")}, {"text", typed("string")}}))},
                  {"end", typed("string", "prompt, silence or timeout")},
                  {"interleaved", typed("boolean")},
+                 {"no_output",
+                  typed("boolean", "true: timed out with no output line after the echo")},
                  {"log_cursor", typed("integer")},
                  {"log_cursor_end", typed("integer")},
                  {"terminal_cursor_end", typed("integer")},

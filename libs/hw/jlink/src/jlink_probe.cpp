@@ -115,6 +115,7 @@ Result<std::vector<ProbeInfo>> JLinkProbe::list() {
 
 Result<ProbeInfo> JLinkProbe::open(std::optional<std::uint32_t> serialNumber, OpenMode mode) {
     close();
+    m_networkRejected = false;
     auto probes = list();
     if (!probes) {
         return std::unexpected(std::move(probes).error());
@@ -129,8 +130,9 @@ Result<ProbeInfo> JLinkProbe::open(std::optional<std::uint32_t> serialNumber, Op
         chosen = probes->front();
     }
     if (!chosen) {
-        return std::unexpected(
-            notListedError(serialNumber, serialNumber && isNetworkProbe(*serialNumber), *probes));
+        const bool network = serialNumber && isNetworkProbe(*serialNumber);
+        m_networkRejected = network;
+        return std::unexpected(notListedError(serialNumber, network, *probes));
     }
 
     const int selected = m_api.selectBySerialNumber(chosen->serialNumber);

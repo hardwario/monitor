@@ -176,7 +176,10 @@ constexpr ChipPart l0Part(std::string_view id, std::string_view name, std::strin
                     .stm32 = Stm32Id{.devId = devId, .flashSizeKib = kib},
                     .id = id,
                     .hintSourceText = hint,
-                    .designatedFirmware = std::nullopt};
+                    .designatedFirmware = std::nullopt,
+                    .flash = std::nullopt,
+                    .ram = std::nullopt,
+                    .uicrDebugOpen = std::nullopt};
 }
 constexpr Stm32Memory l0Memory(std::string_view id, std::uint32_t flashKib,
                                std::uint32_t eepromBytes, std::uint32_t ramKib) {
@@ -338,6 +341,11 @@ stm32Target(std::size_t index, std::string_view id, std::string_view displayName
                          .vendor = ChipVendor::Stm32,
                          .stm32 = *memory.family->protection,
                          .dataEeprom = memory.dataEeprom,
+                         .modemFirmware = false,
+                         .supported = true,
+                         .rttTerminalIndexFallback = std::nullopt,
+                         .rttLoggerIndexFallback = std::nullopt,
+                         .rttLateIndexFallback = false,
                          .sensitiveOutputPrefixes = {},
                          .refuseRemoteSensitive = false,
                          .remoteRefusedSetters = {},

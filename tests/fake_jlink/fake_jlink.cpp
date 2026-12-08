@@ -45,6 +45,10 @@
 //         "responses": { "version": "Firmware version: v3.1.0\n" },  reply on up buffer 0
 //         "responseDelayMs": 0,                     the reply comes this long after the write
 //         "echo": false,                            echo written lines on up buffer 0
+//         "shellReadyAfterMs": 0,                   plan 0060 B2: lines written before this long
+//                                                   after boot are accepted but lost (no echo,
+//                                                   no reply), like a CHESTER shell that is not
+//                                                   up yet after a reset (hardware, 2026-12-07)
 //         "writeStall": [[fromMs, toMs]],           RTT writes accept 0 bytes in these ranges
 //         "acceptWritesAfterMs": 0,                 RTT writes accept 0 bytes until this long
 //                                                   after the first write attempt of the copy
@@ -243,6 +247,7 @@ struct RttScenario {
     std::map<std::string, std::string> responses;
     std::int64_t responseDelayMs = 0;
     bool echo = false;
+    std::int64_t shellReadyAfterMs = 0;
     std::vector<Range> writeStall;
     std::int64_t acceptWritesAfterMs = 0;
     std::int64_t acceptEachWriteAfterMs = 0;
@@ -713,6 +718,7 @@ RttScenario readRtt(const QJsonObject& object) {
         rtt.responses.emplace(it.key().toStdString(), it.value().toString().toStdString());
     }
     rtt.echo = object.value(QStringLiteral("echo")).toBool();
+    rtt.shellReadyAfterMs = object.value(QStringLiteral("shellReadyAfterMs")).toInteger();
     rtt.responseDelayMs = object.value(QStringLiteral("responseDelayMs")).toInteger();
     rtt.writeStall = readRanges(object.value(QStringLiteral("writeStall")));
     rtt.acceptWritesAfterMs = object.value(QStringLiteral("acceptWritesAfterMs")).toInteger();
@@ -1651,6 +1657,10 @@ HWIO_FAKE_JLINK_EXPORT int HWIO_JLINK_STDCALL JLINK_RTTERMINAL_Write(std::uint32
     for (const char c : bytes) {
         if (c != '\n') {
             s.writtenLine += c;
+            continue;
+        }
+        if (s.sinceBoot() < probe->rtt.shellReadyAfterMs) {
+            s.writtenLine.clear(); // the shell is not up yet: the line is lost
             continue;
         }
         if (probe->rtt.echo) {

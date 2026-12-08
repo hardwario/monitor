@@ -149,6 +149,15 @@ inline constexpr int maxSpeedKhz = 50000;
 inline constexpr int minLatencyMs = 1;
 inline constexpr int maxLatencyMs = 1000;
 
+// ADR-0425 (plan 0060 B2): after every RTT attach of the console (at open, after a reset / flash /
+// recover with the CPU running, after an automatic reconnect) the session reports Connected (and
+// an operation finishes) only once no RTT data has arrived for bootQuiet, or after bootSettleMax
+// while the firmware keeps printing; commands sent meanwhile wait in the command queue. The
+// hardware retest of 2026-12-07 (plan 0060 B0) saw a command sent about 0.5 s after a reset go
+// unanswered: both values are to be confirmed with a timestamped boot log on hardware.
+inline constexpr std::chrono::milliseconds bootQuiet{300};
+inline constexpr std::chrono::milliseconds bootSettleMax{3000};
+
 class DeviceSession;
 
 // Plan 0049 (ADR-0372): the options of DeviceSession::readRegisters().
@@ -443,18 +452,21 @@ struct ConnectTimeoutBudget {
     std::chrono::milliseconds connectAttempt{3000};
     // Power reading, optional reset, scheduling.
     std::chrono::milliseconds margin{2000};
+    // ADR-0425: the boot settle after a successful attach (a device that keeps printing).
+    std::chrono::milliseconds bootSettle{bootSettleMax};
 };
 
 // The timeout for waitUntilConnected() / waitForFirstAttempt() that covers the worst-case first
 // attempt, so that its own error (e.g. target.rtt_not_found) arrives before `timeout`:
 //   library load + connectAttempts x (connect attempt + retry delay)
-//   + RTT attach deadline + logger wait (it may start just before the attach deadline) + margin.
+//   + RTT attach deadline + logger wait (it may start just before the attach deadline)
+//   + boot settle (ADR-0425) + margin.
 [[nodiscard]] constexpr std::chrono::milliseconds
 connectTimeoutFor(const jlink::ProbeTiming& probe, const jlink::RttTiming& rtt,
                   const ConnectTimeoutBudget& budget = {}) {
     return budget.libraryLoad +
            (probe.connectAttempts * (budget.connectAttempt + probe.connectRetryDelay)) +
-           rtt.attachDeadline + rtt.loggerWait + budget.margin;
+           rtt.attachDeadline + rtt.loggerWait + budget.bootSettle + budget.margin;
 }
 
 // The timeout the CLI passes to the waits above for a session at J-Link speed `speedKhz`
@@ -467,13 +479,13 @@ connectTimeoutForSpeed(std::optional<int> speedKhz) {
     return connectTimeoutFor(jlink::ProbeTiming{}, rtt);
 }
 
-// At auto speed and at 1000 kHz or more: 5 + 3 x (3 + 0.5) + 15 + 3 + 2 = 35.5 s; at 250 kHz and
-// below (attach deadline capped at 60 s): 5 + 3 x (3 + 0.5) + 60 + 3 + 2 = 80.5 s.
+// At auto speed and at 1000 kHz or more: 5 + 3 x (3 + 0.5) + 15 + 3 + 3 + 2 = 38.5 s; at 250 kHz
+// and below (attach deadline capped at 60 s): 5 + 3 x (3 + 0.5) + 60 + 3 + 3 + 2 = 83.5 s.
 inline constexpr std::chrono::milliseconds defaultConnectTimeout =
     connectTimeoutFor(jlink::ProbeTiming{}, jlink::RttTiming{});
-static_assert(defaultConnectTimeout == std::chrono::milliseconds(35500));
+static_assert(defaultConnectTimeout == std::chrono::milliseconds(38500));
 static_assert(connectTimeoutForSpeed(std::nullopt) == defaultConnectTimeout);
-static_assert(connectTimeoutForSpeed(minSpeedKhz) == std::chrono::milliseconds(80500));
+static_assert(connectTimeoutForSpeed(minSpeedKhz) == std::chrono::milliseconds(83500));
 
 // ADR-0110: the warning for a fixed J-Link speed below jlink::rttSlowSpeedKhz (translated), shown
 // before connecting; nullopt at auto and at faster speeds.

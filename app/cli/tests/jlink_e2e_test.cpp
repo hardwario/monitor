@@ -18,6 +18,7 @@
 #include <QStringList>
 #include <QStringLiteral>
 #include <QtContainerFwd>
+#include <QtSystemDetection>
 
 #include <gtest/gtest.h>
 
@@ -93,6 +94,13 @@ protected:
         QFile file(home() + QStringLiteral("/scenario.json"));
         ASSERT_TRUE(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
         file.write(json);
+    }
+
+    // A scenario file of tests/fake_jlink/scenarios (also usable by hand, see CLAUDE.md).
+    void useScenarioFile(const QString& name) const {
+        QFile source(QStringLiteral(HWIO_FAKE_JLINK_SCENARIOS_DIR) + QLatin1Char('/') + name);
+        ASSERT_TRUE(source.open(QIODevice::ReadOnly)) << name.toStdString();
+        useScenario(source.readAll().constData());
     }
 
     [[nodiscard]] QProcessEnvironment fakeEnvironment() const {
@@ -196,6 +204,12 @@ TEST_F(FakeJLinkCli, JLinkListWithoutProbesButConnectedDevice) {
         ASSERT_TRUE(file.open(QIODevice::WriteOnly));
         file.write(QByteArray(value) + "\n");
     }
+    // Plan 0047 Amendment 1 (R1): its device node in the sibling "dev" tree, readable and
+    // writable (otherwise the access check reports usb.access_denied first).
+    ASSERT_TRUE(QDir().mkpath(home() + QStringLiteral("/dev/bus/usb/001")));
+    QFile node(home() + QStringLiteral("/dev/bus/usb/001/004"));
+    ASSERT_TRUE(node.open(QIODevice::WriteOnly));
+    node.close();
     const RunResult result =
         hwio({QStringLiteral("--json"), QStringLiteral("jlink"), QStringLiteral("list")});
     EXPECT_EQ(result.exitCode, 0);
@@ -206,6 +220,49 @@ TEST_F(FakeJLinkCli, JLinkListWithoutProbesButConnectedDevice) {
                     .toString()
                     .contains(QStringLiteral("connected, but the J-Link Software does not list")))
         << result.out;
+}
+
+// Plan 0047 Amendment 1 (R1): a J-Link USB device whose node this user cannot open is
+// usb.access_denied in `jlink list` and `jlink info` too (as in a session), not the refined
+// probe.not_found "connected, but the J-Link Software does not list it" (Linux only: the access
+// check; the node is missing in the private "dev" tree, which is not accessible also for root).
+TEST_F(FakeJLinkCli, JLinkListAndInfoWithoutUsbAccess) {
+#ifndef HWIO_TEST_OVERRIDES
+    GTEST_SKIP() << "needs HWIO_TEST_OVERRIDES (HWIO_TEST_USB_SYSFS_ROOT)";
+#endif
+#ifndef Q_OS_LINUX
+    GTEST_SKIP() << "the USB access check runs on Linux only (ADR-0072)";
+#endif
+    useScenario(R"({"probes": []})");
+    const QString device = home() + QStringLiteral("/sys/bus/usb/devices/1-4");
+    ASSERT_TRUE(QDir().mkpath(device));
+    for (const auto& [name, value] : {std::pair{"idVendor", "1366"}, std::pair{"idProduct", "0105"},
+                                      std::pair{"busnum", "1"}, std::pair{"devnum", "4"}}) {
+        QFile file(device + QStringLiteral("/") + QString::fromLatin1(name));
+        ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+        file.write(QByteArray(value) + "\n");
+    }
+
+    const RunResult list =
+        hwio({QStringLiteral("--json"), QStringLiteral("jlink"), QStringLiteral("list")});
+    EXPECT_EQ(list.exitCode, 0); // plan 0047 D6: listing nothing is not a failure
+    const QJsonObject noProbe =
+        data(envelopes(list.out).at(0)).value(QStringLiteral("noProbe")).toObject();
+    EXPECT_EQ(noProbe.value(QStringLiteral("code")).toString(), QStringLiteral("usb.access_denied"))
+        << list.out;
+    EXPECT_FALSE(
+        noProbe.value(QStringLiteral("cause")).toString().contains(QStringLiteral("does not list")))
+        << list.out;
+
+    const RunResult first =
+        hwio({QStringLiteral("--json"), QStringLiteral("jlink"), QStringLiteral("info")});
+    EXPECT_NE(first.exitCode, 0);
+    EXPECT_EQ(errorCode(first), QStringLiteral("usb.access_denied")) << first.out;
+    const RunResult bySerial =
+        hwio({QStringLiteral("--json"), QStringLiteral("jlink"), QStringLiteral("info"),
+              QStringLiteral("-n"), QStringLiteral("801000002")});
+    EXPECT_NE(bySerial.exitCode, 0);
+    EXPECT_EQ(errorCode(bySerial), QStringLiteral("usb.access_denied")) << bySerial.out;
 }
 
 TEST_F(FakeJLinkCli, JLinkInfo) {
@@ -278,6 +335,85 @@ TEST_F(FakeJLinkCli, CommandVersionJson) {
     EXPECT_EQ(output.at(0).toString(), QStringLiteral("Firmware version: v3.1.0"));
     EXPECT_TRUE(response.value(QStringLiteral("log")).isArray());
     EXPECT_EQ(response.value(QStringLiteral("truncated")), QJsonValue(false)); // review R42
+    EXPECT_FALSE(response.contains(QStringLiteral("noOutput"))); // ADR-0425: only when true
+}
+
+// ADR-0425 (plan 0060 B2): a command that got no output line is marked, the exit code stays 0.
+TEST_F(FakeJLinkCli, CommandWithoutOutputWarns) {
+    const RunResult human =
+        hwio({QStringLiteral("chester"), QStringLiteral("app"), QStringLiteral("command"),
+              QStringLiteral("unanswered"), QStringLiteral("--timeout"), QStringLiteral("0.3"),
+              QStringLiteral("--console-file"), QString()});
+    ASSERT_TRUE(human.normalExit);
+    EXPECT_EQ(human.exitCode, 0) << human.err;
+    EXPECT_EQ(human.out, "");
+    EXPECT_NE(human.err.find("Warning: the device sent no output."), std::string::npos)
+        << human.err;
+    const RunResult json =
+        hwio({QStringLiteral("--json"), QStringLiteral("chester"), QStringLiteral("app"),
+              QStringLiteral("command"), QStringLiteral("unanswered"), QStringLiteral("--timeout"),
+              QStringLiteral("0.3"), QStringLiteral("--console-file"), QString()});
+    EXPECT_EQ(json.exitCode, 0) << json.err;
+    const auto all = envelopes(json.out);
+    ASSERT_EQ(all.size(), 1U) << json.out;
+    EXPECT_EQ(data(all[0]).value(QStringLiteral("noOutput")), QJsonValue(true));
+    EXPECT_TRUE(data(all[0]).value(QStringLiteral("output")).toArray().isEmpty());
+}
+
+// ADR-0425 (plan 0060 B2): a new process that connects while the firmware boots (the fake shell
+// loses lines written in the first 800 ms after a boot, its boot output lasts 700 ms) sends the
+// command only after the boot output went quiet, and gets the answer.
+TEST_F(FakeJLinkCli, CommandDuringBootIsAnsweredAfterTheBootSettles) {
+    useScenarioFile(QStringLiteral("boot_output_after_reset.json"));
+    for (const bool reset : {false, true}) {
+        QStringList args{QStringLiteral("--json"),
+                         QStringLiteral("chester"),
+                         QStringLiteral("app"),
+                         QStringLiteral("command"),
+                         QStringLiteral("kernel uptime"),
+                         QStringLiteral("--timeout"),
+                         QStringLiteral("0.5"),
+                         QStringLiteral("--console-file"),
+                         QString()};
+        if (reset) {
+            args.append(QStringLiteral("--reset"));
+        }
+        const RunResult result = hwio(args);
+        ASSERT_TRUE(result.normalExit);
+        EXPECT_EQ(result.exitCode, 0) << result.err;
+        const auto all = envelopes(result.out);
+        ASSERT_EQ(all.size(), 1U) << result.out;
+        const QJsonArray output = data(all[0]).value(QStringLiteral("output")).toArray();
+        ASSERT_EQ(output.size(), 1) << result.out;
+        EXPECT_EQ(output.at(0).toString(), QStringLiteral("Uptime: 1000 ms"));
+        EXPECT_FALSE(data(all[0]).contains(QStringLiteral("noOutput")));
+    }
+}
+
+// ADR-0424 (plan 0060 B1): a stale RTT control block whose names are garbage. The console attaches
+// to buffers 0 / 1 after 5 s without "Terminal" and works.
+TEST_F(FakeJLinkCli, ConsoleOnAStaleControlBlockFallsBackToBuffer0) {
+    useScenarioFile(QStringLiteral("stale_rtt_block.json"));
+    const auto started = std::chrono::steady_clock::now();
+    const RunResult result =
+        hwio({QStringLiteral("--json"), QStringLiteral("chester"), QStringLiteral("app"),
+              QStringLiteral("console"), QStringLiteral("--console-file"), QString()},
+             "version\n");
+    const auto elapsed = std::chrono::steady_clock::now() - started;
+    ASSERT_TRUE(result.normalExit);
+    EXPECT_EQ(result.exitCode, 0) << result.err;
+    EXPECT_GE(elapsed, std::chrono::seconds(5));
+    bool response = false;
+    bool log = false;
+    for (const QJsonObject& envelope : envelopes(result.out)) {
+        const QJsonObject event = data(envelope);
+        const QString text = event.value(QStringLiteral("text")).toString();
+        response = response || text == QStringLiteral("Firmware version: v3.1.0");
+        log = log || (event.value(QStringLiteral("channel")) == QStringLiteral("log") &&
+                      text.contains(QStringLiteral("app: Boot")));
+    }
+    EXPECT_TRUE(response) << result.out;
+    EXPECT_TRUE(log) << result.out; // the logger fell back to buffer 1
 }
 
 TEST_F(FakeJLinkCli, CommandHumanOutputAndSerialOnStderr) {

@@ -57,6 +57,12 @@ public:
     // Plan 0044 (ADR-0333): an owner's note (RecordNote), passed through unchanged. Default:
     // ignored.
     virtual void onNote(std::string /*text*/) {}
+    // Plan 0069 F1b (ADR-0471): the app's own pairing agent asks for this device's passkey; the
+    // owner answers with ProvidePasskey{device, request, ...}. Default: ignored (the request is
+    // cancelled after passkeyTimeout).
+    virtual void onPasskeyRequested(std::uint64_t /*request*/) {}
+    // The request ended without an answer: close the passkey dialog. Default: ignored.
+    virtual void onPasskeyCancelled(std::uint64_t /*request*/) {}
 };
 
 } // namespace hwio::ble

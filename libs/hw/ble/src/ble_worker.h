@@ -112,6 +112,8 @@ public:
     void onWriteDone(LinkId link, std::uint64_t token, std::optional<hwio::Error> error) override;
     void onLinkLost(LinkId link, hwio::Error error) override;
     void onPairingFinished(BleDeviceId device, Status status) override;
+    void onPasskeyRequested(BleDeviceId device, std::uint64_t request) override;
+    void onPasskeyCancelled(BleDeviceId device, std::uint64_t request) override;
 
 private:
     struct Scanner {

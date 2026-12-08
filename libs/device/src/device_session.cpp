@@ -93,6 +93,9 @@ Result<const TargetProfile*> validate(const SessionOptions& options) {
                           {toQString(options.profile->displayName), toQString(options.targetId)}),
             {}));
     }
+    if (!target->supported) {
+        return std::unexpected(familyNotSupportedError(*target)); // plan 0057 (ADR-0397)
+    }
     if (target->rttTerminal.empty() && options.attachRtt && options.connectTarget) {
         return std::unexpected(invalidOption(
             localizedText("hwio::device",
@@ -359,8 +362,12 @@ Result<std::unique_ptr<DeviceSession>> SessionInternals::open(SessionRegistry& r
 Result<std::unique_ptr<DeviceSession>> DeviceSession::open(SessionRegistry& registry,
                                                            jlink::LibraryLocation location,
                                                            SessionOptions options) {
-    return detail::openSession(registry, std::move(location), std::move(options),
-                               detail::OpenHooks{});
+    // Plan 0047 Amendment 1 (R1): the USB trees of the access check come from the registry, as
+    // for the probe tools (production: /sys and /dev).
+    detail::OpenHooks hooks;
+    hooks.usbSysfsRoot = registry.options().usbSysfsRoot;
+    hooks.usbDevRoot = registry.options().usbDevRoot;
+    return detail::openSession(registry, std::move(location), std::move(options), std::move(hooks));
 }
 
 DeviceSession::DeviceSession(Passkey /*key*/, SessionRegistry& registry,
@@ -508,6 +515,9 @@ Result<OperationId> DeviceSession::startOperation(detail::OperationCommand comma
                           QT_TRANSLATE_NOOP("hwio::device", "The device %1 has no target \"%2\"."),
                           {toQString(m_internals->profile->displayName), toQString(targetId)}),
             {}));
+    }
+    if (!target->supported) {
+        return std::unexpected(familyNotSupportedError(*target)); // plan 0057 (ADR-0397)
     }
     if (m_internals->workerFailed.load()) {
         // Review R14: nothing would ever run or finish it.

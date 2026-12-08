@@ -21,6 +21,7 @@ add_executable(hwio_device_tests
     lte_update_test.cpp
     main.cpp
     diagnose_session_test.cpp
+    nrf_profile_test.cpp
     operation_session_test.cpp
     pib_test.cpp
     probe_lock_test.cpp

@@ -39,6 +39,7 @@
 #include <QtCore/qnamespace.h>
 #include <QtCore/qtconfigmacros.h>
 #include <QtGlobal>
+#include <QtTypes>
 
 #if QT_CONFIG(permissions)
 #include <QPermissions>
@@ -92,6 +93,8 @@ struct DeviceOptions {
     std::string address;
     std::string name;
     std::string profile{defaultProfile};
+    // Plan 0069 F1b (ADR-0471): --passkey N ("" = not given). Never logged or echoed.
+    std::string passkey;
 };
 
 struct ScanCommandOptions {
@@ -362,6 +365,99 @@ Result<CommandResult> scan(const Context& context, const ScanCommandOptions& opt
     return CommandResult{.data = data, .humanText = text, .streamed = false};
 }
 
+// ---- passkey (plan 0069 F1b, ADR-0471) --------------------------------------------------------
+
+// Where the passkey for the app's own pairing agent comes from: --passkey, a prompt on a TTY
+// (human output only, never with --json, without a TTY or in `hwio mcp`), or nowhere (the request
+// is cancelled and the error suggests --passkey).
+class PasskeySource {
+public:
+    static constexpr int maxPromptAttempts = 3;
+
+    PasskeySource(const Context& context, const device::DeviceProfile& profile,
+                  const std::string& option, std::string deviceId)
+        : m_value(option.empty() ? std::nullopt : ble::parsePasskey(option)),
+          m_prompt(context.mode == OutputMode::Human && stdinIsTerminal()), m_profile(&profile),
+          m_deviceId(std::move(deviceId)) {}
+
+    // The console's line editor owns stdin now: no prompt any more (a later reconnect).
+    void stopPrompting() noexcept { m_prompt = false; }
+
+    // The answer to one passkey request; nullopt = cancel.
+    [[nodiscard]] std::optional<std::uint32_t> answer() {
+        if (m_value) {
+            return m_value;
+        }
+        if (!m_prompt) {
+            qCInfo(lcCli) << "Passkey requested; no --passkey and no terminal to ask: cancelled";
+            m_unanswered = true;
+            return std::nullopt;
+        }
+        const std::string fallback(m_profile->ble ? m_profile->ble->defaultPasskey
+                                                  : std::string_view());
+        for (int attempt = 0; attempt < maxPromptAttempts; ++attempt) {
+            std::cerr << std::format("Passkey for {} {}{}: ", m_profile->displayName, m_deviceId,
+                                     fallback.empty() ? std::string() : " [" + fallback + "]")
+                      << std::flush;
+            std::string line;
+            if (!std::getline(std::cin, line)) {
+                std::cerr << '\n';
+                m_unanswered = true;
+                return std::nullopt; // end of input
+            }
+            if (line.find_first_not_of(" \t\r") == std::string::npos && !fallback.empty()) {
+                line = fallback;
+            }
+            if (const auto passkey = ble::parsePasskey(line)) {
+                return passkey;
+            }
+            std::cerr << "A passkey is 1 to 6 digits (0-999999).\n";
+        }
+        m_unanswered = true;
+        return std::nullopt;
+    }
+
+    // A pairing error after a request that could not be answered: the CLI's suggestion.
+    [[nodiscard]] Error explain(Error error) const {
+        if (m_unanswered && error.code == ErrorCode::BlePairingFailed) {
+            setUntranslatedText(error, ErrorText::Suggestion, "Run again with --passkey N.");
+        }
+        return error;
+    }
+
+private:
+    std::optional<std::uint32_t> m_value;
+    bool m_prompt;
+    const device::DeviceProfile* m_profile; // non-owning, static profile
+    std::string m_deviceId;
+    bool m_unanswered = false;
+};
+
+// --passkey N on `ble pair`, `ble console` and `ble command`.
+void addPasskeyOption(CLI::App& command, DeviceOptions& options) {
+    command
+        .add_option("--passkey", options.passkey,
+                    "The Bluetooth passkey if the device must be paired (Linux; without it a "
+                    "terminal is asked, never with --json)")
+        ->option_text("N")
+        ->check([](const std::string& value) {
+            return ble::parsePasskey(value) ? std::string()
+                                            : std::string("a passkey is 1 to 6 digits (0-999999)");
+        });
+}
+
+// Answers the session's passkey requests from `source` (BleSession::passkeyRequested).
+void answerPasskeys(device::BleSession& session, PasskeySource& source) {
+    QObject::connect(
+        &session, &device::BleSession::passkeyRequested, &session,
+        [&session, &source](quint64 request) {
+            const auto passkey = source.answer();
+            if (const Status answered = session.providePasskey(request, passkey); !answered) {
+                qCWarning(lcCli) << "Passkey not passed on:" << toQString(answered.error().detail);
+            }
+        });
+}
+
 // ---- console and command ---------------------------------------------------------------------
 
 // The pairing prompt (ADR-0084): on stderr in human mode, logged only with --json (Q8).
@@ -431,12 +527,15 @@ Result<CommandResult> console(const Context& context, const ConsoleOptions& opti
         showPairingPrompt(context, **profile,
                           [&view](std::string_view text) { view.printStatus(text); });
     });
+    PasskeySource passkeys(context, **profile, options.device.passkey, resolved->id);
+    answerPasskeys(ble, passkeys);
     view.printStatus(std::format("Connecting to {}...", describe(*resolved)));
     if (const Status connected = waitForConsoleConnection(
             consoleContext, ble, view, options.autoReconnect, connectSafetyTimeout);
         !connected) {
-        return std::unexpected(withReason(connected.error()));
+        return std::unexpected(passkeys.explain(withReason(connected.error())));
     }
+    passkeys.stopPrompting(); // the console reads stdin from now on
     ConsoleUiOptions ui;
     ui.interactive = interactive;
     ui.prompt = std::string((*profile)->ble.value_or(device::BleProfile{}).shellPrompt);
@@ -499,11 +598,13 @@ Result<CommandResult> command(const Context& context, const CommandOptions& opti
         showPairingPrompt(context, **profile,
                           [](std::string_view text) { std::cerr << text << '\n'; });
     });
+    PasskeySource passkeys(context, **profile, options.device.passkey, resolved->id);
+    answerPasskeys(ble, passkeys);
     if (const Status connected =
             device::waitUntilConnected(ble, connectSafetyTimeout, context.stop);
         !connected) {
         ble.close();
-        return std::unexpected(connected.error());
+        return std::unexpected(passkeys.explain(connected.error()));
     }
     // The M1 semantics (plan 0011): the timeout counts from the last echo; the prompt after it
     // ends the collection early.
@@ -518,7 +619,7 @@ Result<CommandResult> command(const Context& context, const CommandOptions& opti
     if (!status) {
         return std::unexpected(status.error());
     }
-    return commandResult(context, options.command, collector.response());
+    return commandResult(context, options.command, collector);
 }
 
 // ---- pair -----------------------------------------------------------------------------------
@@ -557,6 +658,7 @@ Result<CommandResult> pair(const Context& context, const DeviceOptions& options)
     if (context.mode == OutputMode::Human) {
         std::cerr << std::format("Pairing with {}...\n", describe(*resolved));
     }
+    PasskeySource passkeys(context, **profile, options.passkey, resolved->id);
     std::optional<ble::PairingResult> result;
     const Status waited = runEventsUntil(
         [&] {
@@ -564,6 +666,16 @@ Result<CommandResult> pair(const Context& context, const DeviceOptions& options)
             while (auto event = subscription->pop()) {
                 if (auto* pairing = std::get_if<ble::PairingResult>(&*event)) {
                     result = std::move(*pairing);
+                } else if (const auto* request = std::get_if<ble::PasskeyRequest>(&*event)) {
+                    // ADR-0471: the own agent asks (Linux); a cancelled request is ignored.
+                    if (Status answered =
+                            host.post(ble::ProvidePasskey{.device = request->device,
+                                                          .request = request->request,
+                                                          .passkey = passkeys.answer()});
+                        !answered) {
+                        qCWarning(lcCli)
+                            << "Passkey not passed on:" << toQString(answered.error().detail);
+                    }
                 }
             }
             return result.has_value();
@@ -577,7 +689,7 @@ Result<CommandResult> pair(const Context& context, const DeviceOptions& options)
         return std::unexpected(makeError(ErrorCode::Timeout, "no pairing result"));
     }
     if (!result->status) {
-        return std::unexpected(result->status.error());
+        return std::unexpected(passkeys.explain(result->status.error()));
     }
     QJsonObject data;
     data.insert(QStringLiteral("id"), toQString(resolved->id));
@@ -627,8 +739,10 @@ Result<OpenedBleSession> openBleSession(const Context& context, const BleDeviceS
     if (auto adapter = readyAdapter(context, *opened.host); !adapter) {
         return std::unexpected(std::move(adapter).error());
     }
-    const DeviceOptions device{
-        .address = selection.address, .name = selection.name, .profile = selection.profile};
+    const DeviceOptions device{.address = selection.address,
+                               .name = selection.name,
+                               .profile = selection.profile,
+                               .passkey = {}};
     auto resolved = resolveDevice(context, *opened.host, device, **profile);
     if (!resolved) {
         return std::unexpected(std::move(resolved).error());
@@ -714,6 +828,7 @@ void registerBleCommands(CLI::App& app, CommandSlot& slot, const GlobalOptions& 
     CLI::App* consoleCommand =
         ble->add_subcommand("console", "Start the interactive console over Bluetooth");
     addDeviceOptions(*consoleCommand, consoleOptions->device);
+    addPasskeyOption(*consoleCommand, consoleOptions->device);
     consoleCommand->add_option("--profile", consoleOptions->device.profile, "Device profile")
         ->capture_default_str()
         ->option_text("ID");
@@ -741,6 +856,7 @@ void registerBleCommands(CLI::App& app, CommandSlot& slot, const GlobalOptions& 
     CLI::App* commandCommand =
         ble->add_subcommand("command", "Send a command over Bluetooth and print the response");
     addDeviceOptions(*commandCommand, commandOptions->device);
+    addPasskeyOption(*commandCommand, commandOptions->device);
     commandCommand
         ->add_option("-t,--timeout", commandOptions->timeoutSeconds,
                      "Seconds to collect the response after sending (the prompt ends it earlier)")
@@ -791,8 +907,10 @@ void registerBleCommands(CLI::App& app, CommandSlot& slot, const GlobalOptions& 
     // pair
     auto pairOptions = std::make_shared<DeviceOptions>();
     CLI::App* pairCommand = ble->add_subcommand(
-        "pair", "Pair a Bluetooth device (the system asks for the passkey; not on macOS)");
+        "pair", "Pair a Bluetooth device (Linux: --passkey or a terminal prompt; Windows: the "
+                "system asks; not on macOS)");
     addDeviceOptions(*pairCommand, *pairOptions);
+    addPasskeyOption(*pairCommand, *pairOptions);
     pairCommand->callback([&slot, pairOptions] {
         slot.command = [pairOptions](const Context& context) {
             return pair(context, *pairOptions);

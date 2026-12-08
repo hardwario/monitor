@@ -28,6 +28,7 @@
 #include <QObject>
 #include <QTemporaryDir>
 #include <QtCore/qnamespace.h>
+#include <QtCore/qsystemdetection.h>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
@@ -92,6 +93,7 @@ struct Driver {
     std::optional<ErrorCode> scanError; // startScan() fails with it
     int actionsDone = 0;                // run() actions finished on the BLE thread
     hwio::Result<LinkId> nextConnect = LinkId{1};
+    bool paired = false; // IBleApi::isPaired (plan 0069 F1a)
 
     // Runs `action` with the listener on the BLE thread.
     void run(std::function<void(IBleListener&)> action) {
@@ -160,6 +162,10 @@ public:
             m_driver->listener = listener;
         });
         ON_CALL(*this, adapter()).WillByDefault(Return(hwio::ble::test::readyAdapter()));
+        ON_CALL(*this, isPaired(_)).WillByDefault([this](const auto&) {
+            const std::scoped_lock lock(m_driver->mutex);
+            return m_driver->paired;
+        });
         ON_CALL(*this, connect(_, _)).WillByDefault([this](const auto&, const auto&) {
             const std::scoped_lock lock(m_driver->mutex);
             ++m_driver->connects;
@@ -511,6 +517,10 @@ TEST_F(BleSessionTest, FirstFailureWithoutAutoReconnectIsStopped) {
     Events* events = nullptr;
     ASSERT_NE(openRecorded(options(false), events), nullptr);
     ASSERT_TRUE(waitFor([this] { return driver()->count(&Driver::connects) == 1; }));
+    {
+        const std::scoped_lock lock(driver()->mutex);
+        driver()->paired = true; // bonded: a drop is not a pairing failure (plan 0069 F1a)
+    }
     // During the CCCD write: not retried by NusLink (H6), so the first failure is final.
     driver()->run([](IBleListener& l) {
         l.onLinkConnecting(1, true);
@@ -519,6 +529,30 @@ TEST_F(BleSessionTest, FirstFailureWithoutAutoReconnectIsStopped) {
     ASSERT_TRUE(waitFor([events] { return events->reached(ConnectionState::Stopped); }));
     EXPECT_EQ(events->connections.back().error.value_or(hwio::Error{}).message,
               "Could not connect to CHESTER-ABC123 over Bluetooth.");
+}
+
+// Plan 0069 F1a: the same drop on an unbonded device is a pairing error that stops the session
+// also with auto-reconnect (ble.no_pairing_agent is fatal now).
+TEST_F(BleSessionTest, UnbondedDropDuringPairingStopsWithAPairingError) {
+#ifdef Q_OS_MACOS
+    GTEST_SKIP() << "isPaired() is unknown on macOS: the rule does not apply there";
+#endif
+    Events* events = nullptr;
+    ASSERT_NE(openRecorded(options(true), events), nullptr);
+    ASSERT_TRUE(waitFor([this] { return driver()->count(&Driver::connects) == 1; }));
+    driver()->run([](IBleListener& l) {
+        l.onLinkConnecting(1, true);
+        l.onLinkLost(1, hwio::makeError(ErrorCode::BleConnectFailed, "remote disconnect"));
+    });
+    ASSERT_TRUE(waitFor([events] { return events->reached(ConnectionState::Stopped); }));
+    const hwio::Error error = events->connections.back().error.value_or(hwio::Error{});
+#ifdef Q_OS_LINUX
+    EXPECT_EQ(error.code, ErrorCode::BleNoPairingAgent); // at once, no passkey request
+#else
+    EXPECT_EQ(error.code, ErrorCode::BlePairingFailed);
+#endif
+    spin(200ms);
+    EXPECT_EQ(driver()->count(&Driver::connects), 1); // not retried
 }
 
 TEST_F(BleSessionTest, ReconnectsOnlyWhileTheDeviceIsSeen) {

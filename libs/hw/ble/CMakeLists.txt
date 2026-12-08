@@ -20,6 +20,10 @@ hwio_add_backend_library(hwio_hw_ble
     src/controller_closer.cpp
     src/controller_closer.h
     src/nus_link.cpp
+    src/pairing_errors.cpp
+    src/pairing_errors.h
+    src/passkey_requests.cpp
+    src/passkey_requests.h
     src/qt_ble_api.cpp
     src/qt_ble_api.h
     src/types.cpp)
@@ -44,6 +48,14 @@ target_compile_definitions(hwio_hw_ble PRIVATE ${HWIO_TEST_OVERRIDES_DEFINE})
 
 target_include_directories(hwio_hw_ble PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_link_libraries(hwio_hw_ble PUBLIC hwio::core Qt6::Core Qt6::Bluetooth)
+
+# ADR-0471, ADR-0472 (plan 0069 F1b): the own BlueZ pairing agent, QtDBus on Linux only.
+if(LINUX)
+    target_sources(hwio_hw_ble PRIVATE src/linux/bluez_agent.cpp src/linux/bluez_agent.h
+        src/linux/bluez_pair.cpp src/linux/bluez_pair.h)
+    target_link_libraries(hwio_hw_ble PRIVATE Qt6::DBus)
+endif()
+target_include_directories(hwio_hw_ble PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 set_target_properties(hwio_hw_ble PROPERTIES AUTOMOC ON)
 
 if(HWIO_BUILD_TESTS)

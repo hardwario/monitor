@@ -349,7 +349,8 @@ QStringList WizardViewModel::illustrationSlots() {
     return {QStringLiteral("jlink-usb"),         QStringLiteral("chester-app-cable"),
             QStringLiteral("chester-lte-cable"), QStringLiteral("chester-lrw-cable"),
             QStringLiteral("chester-power"),     QStringLiteral("stm32-swd-cable"),
-            QStringLiteral("sticker-swd-cable"), QStringLiteral("setup-welcome"),
+            QStringLiteral("sticker-swd-cable"), QStringLiteral("nrf-swd-cable"),
+            QStringLiteral("setup-welcome"),
             QStringLiteral("placeholder")};
 }
 

@@ -211,12 +211,28 @@ inline constexpr int stm32ReadAttempts = 3;
 // specifications; to confirm in Phase 0). Review R15: under the mask both values are the same
 // Nordic CTRL-AP ID, so the IDR only proves that a Nordic CTRL-AP sits at that AP index; the AP
 // index (1 vs 4) is what tells the families apart. An AP that does not exist reads 0 or fails.
+//
+// Plan 0057 (ADR-0395): `identification` and `recoverKind` say how a family is identified and
+// recovered. Data only in step 1: every shipped family (nRF52, nRF91) uses FICR INFO.PART and the
+// CTRL-AP ERASEALL; the nRF51 kinds are filled after its hardware check (plan 0057 A5).
+enum class ChipIdentification : std::uint8_t {
+    FicrPart,      // FICR INFO.PART / INFO.VARIANT (nRF52, nRF53, nRF54L, nRF91)
+    Nrf51ConfigId, // nRF51: CPUID + FICR CONFIGID (no INFO.PART), after its Phase 0
+};
+enum class RecoverKind : std::uint8_t {
+    CtrlApEraseAll,    // Nordic CTRL-AP ERASEALL (JLinkProgrammer::recover)
+    Nrf51NvmcEraseAll, // nRF51: NVMC ERASEALL over SWD, after its Phase 0
+    None,              // no recover
+};
+
 struct ChipFamily {
     std::string_view name; // "nRF52", "nRF91" (logs)
     std::uint32_t ficrPart = 0;
     std::uint32_t ficrVariant = 0;
     std::uint8_t ctrlApIndex = 0;
     std::uint32_t ctrlApIdr = 0;
+    ChipIdentification identification = ChipIdentification::FicrPart;
+    RecoverKind recoverKind = RecoverKind::CtrlApEraseAll;
 };
 
 inline constexpr std::uint32_t ctrlApIdrMask = 0x0FFFFFFFU;

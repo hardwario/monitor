@@ -43,7 +43,8 @@ target_compile_definitions(hwio_cli_tests PRIVATE
     "HWIO_FAKE_JLINK_BASIC_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink_basic>\""
     "HWIO_FAKE_NRFUTIL=\"$<TARGET_FILE:hwio_fake_nrfutil>\""
     "HWIO_BLE_SCENARIOS_DIR=\"${PROJECT_SOURCE_DIR}/tests/ble_scenarios\""
-    "HWIO_NFC_SCENARIOS_DIR=\"${PROJECT_SOURCE_DIR}/tests/nfc_scenarios\"")
+    "HWIO_NFC_SCENARIOS_DIR=\"${PROJECT_SOURCE_DIR}/tests/nfc_scenarios\""
+    "HWIO_FAKE_JLINK_SCENARIOS_DIR=\"${PROJECT_SOURCE_DIR}/tests/fake_jlink/scenarios\"")
 add_dependencies(hwio_cli_tests hwio hwio_fake_jlink hwio_fake_jlink_basic hwio_fake_nrfutil)
 target_compile_definitions(hwio_cli_tests PRIVATE ${HWIO_TEST_OVERRIDES_DEFINE})
 

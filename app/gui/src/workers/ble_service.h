@@ -32,6 +32,7 @@
 
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -89,7 +90,16 @@ public:
     using PairDone = std::function<void(const Status& status, bool alreadyPaired)>;
     static constexpr std::chrono::milliseconds pairTimeout{90000};
     static constexpr std::size_t maxPendingPairings = 8;
-    [[nodiscard]] Status pair(const ble::BleDeviceId& device, QObject* context, PairDone done);
+    // Plan 0069 F1b (ADR-0471): `passkey` (optional) is called on this thread when the app's own
+    // pairing agent asks for the passkey (`requested` true; answer with providePasskey()) and when
+    // that request ended without an answer (`requested` false: close the dialog). Without it a
+    // request is cancelled at once.
+    using PasskeyEvent = std::function<void(std::uint64_t request, bool requested)>;
+    [[nodiscard]] Status pair(const ble::BleDeviceId& device, QObject* context, PairDone done,
+                              PasskeyEvent passkey = {});
+    // The answer to a passkey request (nullopt = cancel). Errors: internal.queue_full, cancelled.
+    [[nodiscard]] Status providePasskey(const ble::BleDeviceId& device, std::uint64_t request,
+                                        std::optional<std::uint32_t> passkey);
 
     // Stops scanning and the host (AppViewModel, after the tabs closed their sessions). Idempotent.
     void stop();
@@ -105,9 +115,20 @@ private:
         QPointer<QObject> context;
         PairDone done;
         std::chrono::steady_clock::time_point deadline;
+        ble::BleDeviceId device;
+        PasskeyEvent passkey;
+    };
+    // A passkey request or cancel taken from a pairing subscription, delivered after the drain.
+    struct PasskeyCall {
+        QPointer<QObject> context;
+        PasskeyEvent handler;
+        ble::BleDeviceId device;
+        std::uint64_t request = 0;
+        bool requested = false;
     };
 
     Q_INVOKABLE void drainPairings();
+    void deliverPasskeyCalls(std::vector<PasskeyCall>& calls);
     void pollAdapter();
     void checkReply();
     void onAdapter(const ble::AdapterInfo& adapter);

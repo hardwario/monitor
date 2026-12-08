@@ -45,7 +45,9 @@ protected:
         env.remove(QStringLiteral("HWIO_STICKER_TEST_KEYS"));
         env.remove(QStringLiteral("HWIO_STICKER_KEYS"));
         // Plan 0047: the J-Link USB scan (no probe listed) reads this private sysfs tree, never the
-        // machine's /sys (test builds only; empty: no SEGGER device unless a test adds one).
+        // machine's /sys (test builds only; empty: no SEGGER device unless a test adds one). The
+        // USB access check (Linux) reads the same tree and the sibling "dev" as the device-node
+        // root: a test that adds a SEGGER device creates its node there to make it accessible.
         QDir().mkpath(root + QStringLiteral("/sys/bus/usb/devices"));
         env.insert(QStringLiteral("HWIO_TEST_USB_SYSFS_ROOT"), root + QStringLiteral("/sys"));
         return env;

@@ -187,6 +187,9 @@ enum class ErrorCode : std::uint8_t {
     StickerDbBusy,
     StickerDbImportInvalid,
     StickerDbKeyUnavailable,
+    // Generic Nordic chips (plan/features/0057-generic-nordic-device.md, ADR-0395, ADR-0397)
+    TargetUnknownPart,
+    TargetFamilyNotSupported,
 };
 
 // Wizards the UI can offer to fix an error (M4). Serialized as kebab-case ids.
@@ -606,6 +609,12 @@ inline constexpr std::array errorTable{
     ErrorInfo{.code = ErrorCode::StickerDbKeyUnavailable,
               .id = "stickerdb.key_unavailable",
               .category = ErrorCategory::Dependency},
+    ErrorInfo{.code = ErrorCode::TargetUnknownPart,
+              .id = "target.unknown_part",
+              .category = ErrorCategory::Target},
+    ErrorInfo{.code = ErrorCode::TargetFamilyNotSupported,
+              .id = "target.family_not_supported",
+              .category = ErrorCategory::Target},
 };
 
 // Compile-time checks of errorTable (ids unique and well-formed, index == enum value, every

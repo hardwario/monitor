@@ -29,6 +29,7 @@
 #include <QStringLiteral>
 #include <QTemporaryDir>
 #include <QtEnvironmentVariables>
+#include <QtSystemDetection>
 
 #include <gtest/gtest.h>
 
@@ -37,6 +38,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <memory>
 #include <optional>
 #include <string>
@@ -90,9 +92,31 @@ protected:
             hwio::device::RegistryOptions{.instanceRoot = root() / "instances",
                                           .lockDirectory = root() / "locks",
                                           .consoleDirectory = root() / "console",
-                                          .usbScanner = m_usbScanner});
+                                          .usbScanner = m_usbScanner,
+                                          // Plan 0047 Amendment 1: hermetic access check (no
+                                          // SEGGER device unless a test adds one).
+                                          .usbSysfsRoot = root() / "sys",
+                                          .usbDevRoot = root() / "dev"});
     }
     [[nodiscard]] hwio::test::FakeUsbProbeScanner& usbScanner() { return *m_usbScanner; }
+    // A SEGGER USB device 1-4 (bus 1, device 9) in the temporary sysfs tree; its device node exists
+    // (read and write for this user) only when `accessible` (a missing node is not accessible, also
+    // for root).
+    void addSeggerDevice(bool accessible) const {
+        const fs::path device = root() / "sys/bus/usb/devices/1-4";
+        fs::create_directories(device);
+        std::ofstream(device / "idVendor") << "1366\n";
+        std::ofstream(device / "idProduct") << "0105\n";
+        std::ofstream(device / "busnum") << "1\n";
+        std::ofstream(device / "devnum") << "9\n";
+        const fs::path node = root() / "dev/bus/usb/001/009";
+        std::error_code ignored;
+        fs::remove(node, ignored);
+        if (accessible) {
+            fs::create_directories(node.parent_path());
+            std::ofstream(node) << "";
+        }
+    }
 
     [[nodiscard]] fs::path root() const { return {m_dir.path().toStdString()}; }
     [[nodiscard]] SessionRegistry& registry() { return *m_registry; }
@@ -347,10 +371,13 @@ TEST_F(FakeLibrarySession, OpenDoesNotWaitForASlowConnect) {
 
 // ADR-0176 (plan 0021 review): output already waiting in the target's buffer when a line is sent
 // comes before the line's echo, although the next read cycle is far away (1 s latency).
+// ADR-0425: at 1 s latency the boot settle's quiet read comes 1 s after the attach (Connected then,
+// and one read cycle at once), so "pending" arrives 1250 ms after boot, between that read and the
+// line sent 450 ms later.
 TEST_F(FakeLibrarySession, BufferedOutputComesBeforeTheEcho) {
     useScenario(R"({"probes": [{"serialNumber": 7,
         "rtt": {"output": [{"atMs": 0, "buffer": 0, "text": "first\n"},
-                           {"atMs": 250, "buffer": 0, "text": "pending\n"}]}}]})");
+                           {"atMs": 1250, "buffer": 0, "text": "pending\n"}]}}]})");
     auto opts = options(7);
     opts.latencyMs = hwio::device::maxLatencyMs;
     auto session = DeviceSession::open(registry(), location(), std::move(opts));
@@ -371,10 +398,11 @@ TEST_F(FakeLibrarySession, BufferedOutputComesBeforeTheEcho) {
 }
 
 // ADR-0176: when that read fails, the link is reported down and the line is not written.
+// ADR-0425: the reads fail from 1250 ms after boot, after the boot settle's quiet read (as above).
 TEST_F(FakeLibrarySession, ALineIsNotWrittenWhenTheReadBeforeItFails) {
     useScenario(R"({"probes": [{"serialNumber": 7,
         "rtt": {"output": [{"atMs": 0, "buffer": 0, "text": "first\n"}],
-                "readErrors": [[300, 600000]]}}]})");
+                "readErrors": [[1250, 600000]]}}]})");
     auto opts = options(7);
     opts.latencyMs = hwio::device::maxLatencyMs;
     auto session = DeviceSession::open(registry(), location(), std::move(opts));
@@ -451,6 +479,87 @@ TEST_F(FakeLibrarySession, NetworkProbesAreNotUsedForSessions) {
     ASSERT_TRUE(list);
     EXPECT_EQ(list->probes.size(), 2U);
 }
+
+// Plan 0047 Amendment 1 (R2): the error of a network J-Link's serial number is never refined —
+// not by the USB scan (here: a missing driver) and not replaced — in a session and in the tools.
+TEST_F(FakeLibrarySession, NetworkProbeErrorIsNotRefined) {
+    useScenario(R"({"probes": [{"serialNumber": 70, "product": "Test Probe IP",
+                                "connection": "ip"}]})");
+    usbScanner().setResult(std::vector<hwio::diag::UsbProbeDevice>{
+        {.instanceId = "1-4",
+         .productId = 0x0105,
+         .serialNumber = std::nullopt,
+         .driver = hwio::diag::UsbProbeDevice::Driver::Problem,
+         .driverDetail = "problem code 10",
+         .problemCode = 10}});
+#ifdef Q_OS_LINUX
+    addSeggerDevice(false); // and not usb.access_denied either
+#endif
+    const hwio::Error plain = hwio::makeError(ErrorCode::ProbeNotFound);
+    const auto expectNetworkError = [&plain](const hwio::Error& error) {
+        EXPECT_EQ(error.code, ErrorCode::ProbeNotFound);
+        EXPECT_EQ(error.message, "The J-Link 70 is a network J-Link; network J-Links are not "
+                                 "supported for sessions yet.");
+        EXPECT_EQ(error.cause, plain.cause);
+        EXPECT_EQ(error.suggestion, plain.suggestion);
+    };
+
+    auto session = DeviceSession::open(registry(), location(), options(70U));
+    ASSERT_TRUE(session);
+    const auto status =
+        hwio::device::waitUntilConnected(**session, std::chrono::milliseconds(10000));
+    ASSERT_FALSE(status);
+    expectNetworkError(status.error());
+    (*session)->close();
+
+    const auto tools = hwio::device::inspectProbe(registry(), location(), 70U);
+    ASSERT_FALSE(tools);
+    expectNetworkError(tools.error());
+    const auto registryFree = hwio::device::inspectProbe(registry().options(), location(), 70U);
+    ASSERT_FALSE(registryFree);
+    expectNetworkError(registryFree.error());
+    EXPECT_EQ(usbScanner().scanCount(), 0);
+}
+
+#ifdef Q_OS_LINUX
+// Plan 0047 Amendment 1 (R1): with no probe listed, a J-Link USB node this user cannot open is
+// usb.access_denied before the USB scan, in refineNoProbeError() (`jlink list`), the probe tools
+// (`jlink info`, `jlink update-firmware`, the GUI firmware worker) and a session alike.
+TEST_F(FakeLibrarySession, UsbAccessDeniedComesBeforeTheUsbScan) {
+    useScenario(R"({"probes": []})");
+    addSeggerDevice(false);
+
+    const hwio::Error listed = hwio::device::refineNoProbeError(
+        registry().options(), hwio::makeError(ErrorCode::ProbeNotFound));
+    EXPECT_EQ(listed.code, ErrorCode::UsbAccessDenied);
+    EXPECT_NE(listed.detail.find("/dev/bus/usb/001/009"), std::string::npos) << listed.detail;
+
+    const auto bySerial = hwio::device::inspectProbe(registry().options(), location(), 6U);
+    ASSERT_FALSE(bySerial);
+    EXPECT_EQ(bySerial.error().code, ErrorCode::UsbAccessDenied);
+    const auto first = hwio::device::inspectProbe(registry(), location(), std::nullopt);
+    ASSERT_FALSE(first);
+    EXPECT_EQ(first.error().code, ErrorCode::UsbAccessDenied);
+    const auto update = hwio::device::updateProbeFirmware(registry(), location(), 6U);
+    ASSERT_FALSE(update);
+    EXPECT_EQ(update.error().code, ErrorCode::UsbAccessDenied);
+
+    auto session = DeviceSession::open(registry(), location(), options(std::nullopt));
+    ASSERT_TRUE(session);
+    const auto status =
+        hwio::device::waitUntilConnected(**session, std::chrono::milliseconds(10000));
+    ASSERT_FALSE(status);
+    EXPECT_EQ(status.error().code, ErrorCode::UsbAccessDenied);
+    EXPECT_EQ(usbScanner().scanCount(), 0);
+
+    // With access the same paths reach the USB scan (plan 0047).
+    addSeggerDevice(true);
+    const hwio::Error scanned = hwio::device::refineNoProbeError(
+        registry().options(), hwio::makeError(ErrorCode::ProbeNotFound));
+    EXPECT_EQ(scanned.code, ErrorCode::ProbeNotFound);
+    EXPECT_EQ(usbScanner().scanCount(), 1);
+}
+#endif
 
 // ---- M2 flashing through the real loader and the fake flash model (plan/features/0003, E2) ----
 
@@ -750,6 +859,35 @@ TEST_F(FakeLibrarySession, RttAddressIsPassedToTheLibrary) {
     ASSERT_TRUE(hwio::device::waitUntilConnected(**session, std::chrono::milliseconds(10000)));
     ASSERT_TRUE(waitFor([&] { return !events.lines.empty(); }));
     EXPECT_EQ(events.lines.front().text, "found");
+}
+
+// Plan 0057 (ADR-0398, D7): a generic Nordic chip whose firmware names no RTT buffer gets its
+// console from up / down buffer 0 and its log from up buffer 1 (rttt's default indexes).
+TEST_F(FakeLibrarySession, GenericNordicConsoleFallsBackToBuffers0And1) {
+    useScenario(R"json({"probes": [{"serialNumber": 801000001,
+        "rtt": {"up": [{"name": "", "size": 1024}, {"name": "", "size": 512}],
+                "down": [{"name": "", "size": 16}],
+                "output": [{"atMs": 0, "buffer": 0, "text": "uart:~$ unnamed\n"},
+                           {"atMs": 0, "buffer": 1, "text": "<inf> app: log\n"}],
+                "responses": {"version": "Firmware version: X\n"}}}]})json");
+    SessionOptions opts = options(801000001);
+    opts.profile = hwio::device::ProfileRegistry::find("nrf");
+    opts.targetId = "nrf52";
+    auto session = DeviceSession::open(registry(), location(), opts);
+    ASSERT_TRUE(session) << session.error().message;
+    Recorder recorder(**session);
+    ASSERT_TRUE(hwio::device::waitUntilConnected(**session, std::chrono::milliseconds(10000)));
+    ASSERT_TRUE(waitFor([&] {
+        return !recorder.texts(Channel::Shell, Direction::Out).empty() &&
+               !recorder.texts(Channel::Log, Direction::Out).empty();
+    }));
+    EXPECT_EQ(recorder.texts(Channel::Shell, Direction::Out).front(), "uart:~$ unnamed");
+    EXPECT_EQ(recorder.texts(Channel::Log, Direction::Out).front(), "<inf> app: log");
+    EXPECT_TRUE(recorder.warnings.empty());
+    ASSERT_TRUE((*session)->sendLine("version"));
+    ASSERT_TRUE(
+        waitFor([&] { return recorder.texts(Channel::Shell, Direction::Out).size() >= 2; }));
+    EXPECT_EQ(recorder.texts(Channel::Shell, Direction::Out)[1], "Firmware version: X");
 }
 
 } // namespace
