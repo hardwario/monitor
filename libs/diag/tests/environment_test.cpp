@@ -55,6 +55,7 @@ using hwio::diag::CheckResult;
 using hwio::diag::CheckRunner;
 using hwio::diag::CheckStatus;
 using hwio::diag::IProcessSource;
+using hwio::diag::OwnProbeFirmware;
 using hwio::jlink::FirmwareStatus;
 
 class ListSource final : public IProcessSource {
@@ -564,9 +565,9 @@ TEST_F(Environment, OwnSessionFirmwareIsReportedNotInUse) {
     ASSERT_TRUE(lock.has_value());
     std::vector<std::uint32_t> asked;
     const auto lookup = [&asked](FirmwareStatus status) {
-        return [&asked, status](std::uint32_t serial) -> std::optional<FirmwareStatus> {
+        return [&asked, status](std::uint32_t serial) -> std::optional<OwnProbeFirmware> {
             asked.push_back(serial);
-            return status;
+            return OwnProbeFirmware{.status = status, .firmware = {}};
         };
     };
 
@@ -595,12 +596,46 @@ TEST_F(Environment, OwnSessionFirmwareIsReportedNotInUse) {
 
     // No status from the lookup (no session of this process read it): in use, as before.
     context = this->context();
-    context.ownSessionFirmware = [](std::uint32_t) -> std::optional<FirmwareStatus> {
+    context.ownSessionFirmware = [](std::uint32_t) -> std::optional<OwnProbeFirmware> {
         return std::nullopt;
     };
     results = run(context);
     EXPECT_EQ(find(results, "probe-firmware").status, CheckStatus::Skipped);
     EXPECT_EQ(find(results, "probe-firmware").result, "Not checked: the J-Link is in use");
+}
+
+// Plan 0069 F5: the firmware string the own session read reaches the facts (the report's J-Link
+// list), not only the status; the library's probe list has no firmware string for it.
+TEST_F(Environment, OwnSessionFirmwareTextIsReported) {
+    auto context = this->context();
+    auto lock = hwio::device::ProbeLock::acquire(801000001, context.lockDirectory);
+    ASSERT_TRUE(lock.has_value());
+    context.ownSessionFirmware = [](std::uint32_t) -> std::optional<OwnProbeFirmware> {
+        return OwnProbeFirmware{.status = FirmwareStatus::Current,
+                                .firmware = "J-Link EDU Mini V1 compiled Sep 23 2026"};
+    };
+    const auto results = run(context);
+    EXPECT_EQ(find(results, "probe-firmware").status, CheckStatus::Ok);
+    ASSERT_EQ(context.facts->probes.size(), 1U);
+    EXPECT_EQ(context.facts->probes.front().info.firmware,
+              "J-Link EDU Mini V1 compiled Sep 23 2026");
+    const QJsonArray probes =
+        hwio::diag::toJson(*context.facts).value(QStringLiteral("probes")).toArray();
+    ASSERT_EQ(probes.size(), 1);
+    EXPECT_EQ(probes.at(0).toObject().value(QStringLiteral("firmware")).toString(),
+              QStringLiteral("J-Link EDU Mini V1 compiled Sep 23 2026"));
+    EXPECT_EQ(probes.at(0).toObject().value(QStringLiteral("firmwareStatus")).toString(),
+              QStringLiteral("current"));
+
+    // An empty string from the session keeps what the library listed.
+    context = this->context();
+    context.ownSessionFirmware = [](std::uint32_t) -> std::optional<OwnProbeFirmware> {
+        return OwnProbeFirmware{.status = FirmwareStatus::Current, .firmware = {}};
+    };
+    const auto again = run(context);
+    EXPECT_EQ(find(again, "probe-firmware").status, CheckStatus::Ok);
+    ASSERT_EQ(context.facts->probes.size(), 1U);
+    EXPECT_EQ(context.facts->probes.front().info.firmware, "");
 }
 
 TEST_F(Environment, NrfUtilMissingTooOldOrWithoutDeviceIsAWarning) {

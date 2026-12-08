@@ -161,7 +161,9 @@ passes it to `recordFirmware()`.
 - [ ] S3 F2 drawings (light, dark), README row; `tools/check-lfs.sh`.
 - [ ] S4 F3 CHESTER-Z entry, hint texts, tests (`stm32_e2e_test.cpp`, `probe_picker_test.cpp`, `tst_stm32.qml`),
       docs `docs/*/flashing.md`.
-- [ ] S5 F5 firmware text, test `Environment.OwnSessionFirmwareTextIsReported`.
+- [x] S5 F5 firmware text, test `Environment.OwnSessionFirmwareTextIsReported`. Done: the lookup returns
+      `diag::OwnProbeFirmware` (status + string); the string reaches `EnvironmentFacts` and the report's J-Link
+      list (`report.cpp` "firmware … (status)" line). No new strings.
 - [ ] S6 Plan 0060 B1 and B2 (that plan's steps; after S0).
 - [ ] S7 Translations cs/de/pl/sk (one pass, last), docs `docs/*/bluetooth.md` (five languages), troubleshooting
       topics, release notes `packaging/release-notes/v2.0.0-rc.7.md`, plan 0060 B6 together.
