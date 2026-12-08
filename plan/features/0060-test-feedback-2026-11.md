@@ -1,6 +1,6 @@
 # 0060 — Tester feedback of 2026-11-20 / 2026-11-23 (Freelo, app-monitor)
 
-- **Status:** In progress (phase A done for rc.5; B0, B3, B4, B5 done; B1, B2, B6 for 2.0.0-rc.7, plan 0069). Approved 2026-11-24, Matej Strnad: "Approve D2 to D13" — D2 to D13 as recommended; D1 rejected the same day: item 5 is not fixed
+- **Status:** In progress (phase A done for rc.5; B0, B3, B4, B5 done; B1, B2 implemented 2026-12-08, hardware check pending; B6 for 2.0.0-rc.7, plan 0069). Approved 2026-11-24, Matej Strnad: "Approve D2 to D13" — D2 to D13 as recommended; D1 rejected the same day: item 5 is not fixed
 - **Milestone:** 2.0.0-rc.5 (phase A) and 2.0.0-rc.6 (phase B), see "Release split"
 - **Author:** Claude (triage), for Matej Strnad
 - **Related ADRs:** proposed ADR-0422 (J-Link library without a display in the CLI and the stdio MCP server),
@@ -269,16 +269,47 @@ Phase B (rc.6)
       longer than 300 ms after reset, raise it). Item 12b: firmware status still Unknown with 9.82 (accepted;
       B4 presentation verified). 2026-12-08, Matej Strnad: B1 and B2 are implemented for 2.0.0-rc.7 (plan 0069
       U3), B1 after plan 0057 is merged (U4).
-- [ ] B1 RTT late fallback + power-cycle texts (D4). Tests: `Rtt.ChesterFallsBackToBuffer0AfterTheNameIsMissing`,
+- [x] B1 RTT late fallback + power-cycle texts (D4). Tests: `Rtt.ChesterFallsBackToBuffer0AfterTheNameIsMissing`,
       `Rtt.BootloaderBlockIsNotTakenBeforeFallbackAfter` (block without Terminal replaced by a named one within
       the window), `Rtt.FallbackSkipsZeroSizedBuffer0`; fake J-Link scenario "stale block with garbage names" in
       a CLI e2e console test.
+      Done 2026-12-08 (plan 0069 S6, `strnad/impl-0069-b12-rtt`): `RttNames::lateIndexFallback` /
+      `TargetProfile::rttLateIndexFallback` (CHESTER app: buffers 0 / 1, late); `RttChannel` keeps
+      `terminalMissingSince` across the re-armed searches and uses the index fallbacks (terminal and logger) only
+      after `RttTiming::indexFallbackAfter` = `jlink::rttIndexFallbackAfter` (5 s); the generic profiles stay
+      immediate (ADR-0398). The power-cycle cause / suggestion are set on the "terminal never found" error
+      (`RttChannel::deadlineError()`); the default texts of `target.rtt_buffer_not_found` (`error.cpp`, also
+      used by the missing-logger warning) are unchanged. Also `Rtt.LateFallbackKeepsTheLoggerByName`; scenario file
+      `tests/fake_jlink/scenarios/stale_rtt_block.json`, CLI e2e
+      `FakeJLinkCli.ConsoleOnAStaleControlBlockFallsBackToBuffer0`. Verified with the fake J-Link only (B0 could
+      not reproduce the stale block). **Hardware check pending.** Not changed: Diagnose's `rtt` step searches
+      for at most `diagnoseRttBudget` (3 s), shorter than the 5 s, so Diagnose never takes the late fallback.
+      Left for B6: docs `troubleshooting.md` (`target.rtt_buffer_not_found`, five languages) and translations.
 - [ ] B2 Ready after boot + no-output signal (D5). Tests (fake J-Link scenario with boot output after reset):
       `SessionWorker.ResetReportsConnectedAfterBootQuiet`, `…AfterBootSettleMax`, `…LineSentDuringSettleIsWrittenAfter`;
       `…AttachAtOpenWaitsForQuiet`, `…IdleDeviceConnectedAfterBootQuiet`; MCP `send_command` `no_output`; CLI
       `CommandWithoutOutputWarns`; HIL `Hil.CommandRightAfterResetAnswers` (one in-process `DeviceSession`: reset
       + `kernel uptime` ×10) and `Hil.CommandInNewProcessDuringRebootAnswers` (`kernel reboot cold`, then a new
       session at once).
+      Done 2026-12-08 (plan 0069 S6, `strnad/impl-0069-b12-rtt`): `SessionWorker::settleAfterAttach()` after every
+      successful console attach in `connect()` (open, reconnect, auto-reconnect, reacquire) and in
+      `restoreAfterOperation()` (reset Go, flash, recover, LTE bundle step 2, Diagnose): it reads RTT on (lines
+      forwarded, `readCycle()` does not report Connected meanwhile) until no data for `bootQuiet` or
+      `bootSettleMax`; the worker pops no command meanwhile, so lines wait in the command queue (its bound). After
+      an in-session reset the state stays Connected and the operation finishes only after the settle (no new
+      state event); at open / reconnect the state stays Connecting / Disconnected until then. The boot banner
+      scan (plan 0028) starts at the settle. Named constants `device::bootQuiet` (300 ms) and
+      `device::bootSettleMax` (3 s) in `device_session.h`, in `SessionTiming`; `ConnectTimeoutBudget` gains
+      `bootSettle` (connect timeout 38.5 s / 83.5 s). `CaptureResult::noOutput` (timeout, no shell output line
+      after the echo); MCP `send_command` `no_output: true` (local and remote); CLI `noOutput: true` in `--json`
+      and `Warning: the device sent no output.` on stderr (`chester app command`, `ble command`, `remote join
+      --command`; BLE: not when the prompt answered). Fake J-Link `shellReadyAfterMs` (lines written before are
+      lost) and scenario `tests/fake_jlink/scenarios/boot_output_after_reset.json`, CLI e2e
+      `FakeJLinkCli.CommandDuringBootIsAnsweredAfterTheBootSettles`. Also `SessionWorker.BootBannerDuringTheSettleIsTheFallbackIdentity`,
+      `…PowerLossDuringTheSettleIsNotConnected`, `ConnectTimeout.BootSettleTermCoversAStreamingBoot`,
+      `CommandCaptureTest.NoOutputOnlyForATimeoutWithoutOutputLines`. **Hardware check pending** (the HIL tests
+      and a timestamped boot log: B0 saw a command about 0.5 s after a reset go unanswered, so 300 ms of quiet
+      may be too short if the firmware is silent before its shell is up).
 - [x] B3 `probe.not_found` with connected probes listed (D10). Tests: `Probe.NotFoundListsConnectedSerialNumbers`,
       network probes excluded, empty list unchanged (0047 path).
       Done 2026-11-29 (`strnad/impl-0060-b3`, on plan 0047's branch): `diag::serialNotConnectedError()` next to

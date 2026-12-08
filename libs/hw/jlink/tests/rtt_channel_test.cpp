@@ -389,6 +389,77 @@ TEST_F(Rtt, NamesOnlyIgnoreUnnamedBuffers) {
     EXPECT_EQ(layout.error().code, ErrorCode::TargetRttBufferNotFound);
 }
 
+// ---- ADR-0424 (plan 0060 B1): late index fallback of the CHESTER app target ---------------------
+
+const RttNames chesterAppNames{.terminal = "Terminal",
+                               .logger = "Logger",
+                               .terminalIndexFallback = 0,
+                               .loggerIndexFallback = 1,
+                               .lateIndexFallback = true};
+
+// A stale control block of the previous firmware: the names point to garbage. Buffers 0 / 1 are
+// taken once "Terminal" has been missing for rttIndexFallbackAfter (re-armed searches meanwhile).
+TEST_F(Rtt, ChesterFallsBackToBuffer0AfterTheNameIsMissing) {
+    target().up = {{.name = "\x01\x7f?", .size = 1024}, {.name = "G#", .size = 512}};
+    target().down = {{.name = "", .size = 16}};
+    int starts = 0;
+    ON_CALL(api(), rttStart(_)).WillByDefault([&](std::optional<std::uint32_t>) {
+        ++starts;
+        return 0;
+    });
+    const auto layout = rtt().attach(chesterAppNames, {});
+    ASSERT_TRUE(layout) << layout.error().detail;
+    EXPECT_EQ(layout->terminalUp.index, 0);
+    EXPECT_EQ(layout->terminalUp.size, 1024U);
+    EXPECT_EQ(layout->loggerUp.value_or(hwio::jlink::RttBuffer{}).index, 1);
+    EXPECT_EQ(layout->terminalDown.index, 0);
+    EXPECT_GE(clock().slept(), hwio::jlink::rttIndexFallbackAfter);
+    EXPECT_LT(clock().slept(), hwio::jlink::rttIndexFallbackAfter + std::chrono::milliseconds(500));
+    EXPECT_GT(starts, 2); // several searches before the fallback
+}
+
+// HIL H6: right after a reset the first block found is the bootloader's (no "Terminal"); the
+// application replaces it within about one retry. That block's buffer 0 is never taken.
+TEST_F(Rtt, BootloaderBlockIsNotTakenBeforeFallbackAfter) {
+    target().up = {{.name = "Bootloader", .size = 256}};
+    int starts = 0;
+    ON_CALL(api(), rttStart(_)).WillByDefault([&](std::optional<std::uint32_t>) {
+        if (++starts == 3) {
+            target().up = {{.name = "Terminal", .size = 1024}, {.name = "Logger", .size = 1024}};
+        }
+        return 0;
+    });
+    const auto layout = rtt().attach(chesterAppNames, {});
+    ASSERT_TRUE(layout) << layout.error().detail;
+    EXPECT_EQ(starts, 3);
+    EXPECT_EQ(layout->terminalUp.size, 1024U); // the application's block, by name
+    EXPECT_EQ(layout->loggerUp.value_or(hwio::jlink::RttBuffer{}).index, 1);
+    EXPECT_LT(clock().slept(), hwio::jlink::rttIndexFallbackAfter);
+}
+
+// A block whose buffer 0 has size 0 is never taken, also after the fallback is due: the attach
+// ends with target.rtt_buffer_not_found and the power-cycle hint.
+TEST_F(Rtt, FallbackSkipsZeroSizedBuffer0) {
+    target().up = {{.name = "\x01", .size = 0}, {.name = "\x02", .size = 512}};
+    const auto layout = rtt().attach(chesterAppNames, {});
+    ASSERT_FALSE(layout);
+    EXPECT_EQ(layout.error().code, ErrorCode::TargetRttBufferNotFound);
+    EXPECT_EQ(layout.error().message, "RTT buffer \"Terminal\" not found.");
+    EXPECT_EQ(layout.error().suggestion, "Switch the device off and on (disconnect the battery or "
+                                         "the power supply), then connect again.");
+    EXPECT_GE(clock().slept(), std::chrono::milliseconds(15000)); // until the attach deadline
+}
+
+// A named "Terminal" without "Logger" does not take buffer 1 as the log early: the late
+// fallback is not due when the terminal was found by name.
+TEST_F(Rtt, LateFallbackKeepsTheLoggerByName) {
+    target().up = {{.name = "Terminal", .size = 1024}, {.name = "Other", .size = 64}};
+    const auto layout = rtt().attach(chesterAppNames, {});
+    ASSERT_TRUE(layout);
+    EXPECT_EQ(layout->terminalUp.index, 0);
+    EXPECT_FALSE(layout->loggerUp.has_value());
+}
+
 TEST_F(Rtt, RttStartFailure) {
     ON_CALL(api(), rttStart(_)).WillByDefault(Return(-1));
     const auto layout = rtt().attach(chesterNames, {});

@@ -196,8 +196,12 @@ constexpr std::array chesterTargets{
                   .dataEeprom = std::nullopt,
                   .modemFirmware = false,
                   .supported = true,
-                  .rttTerminalIndexFallback = std::nullopt, // ADR-0398: names only
-                  .rttLoggerIndexFallback = std::nullopt},
+                  // ADR-0424: buffers 0 / 1 only after "Terminal" has been missing for 5 s
+                  // (a stale control block of the previous firmware; the bootloader's block,
+                  // replaced within about one retry, is still skipped by name).
+                  .rttTerminalIndexFallback = 0,
+                  .rttLoggerIndexFallback = 1,
+                  .rttLateIndexFallback = true},
     // LTE modem MCU (nRF9151 or nRF9160). Programming only; no RTT console. Connected with the
     // first part's J-Link name, then with the exact part's name (to confirm in Phase 0). The PIB
     // lies in the UICR OTP area, which a UICR erase does not touch.

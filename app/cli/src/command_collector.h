@@ -23,6 +23,7 @@
 #include <optional>
 #include <stop_token>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace hwio::cli {
@@ -43,6 +44,11 @@ public:
     [[nodiscard]] bool disconnected() const { return m_disconnected; }
     // The shell prompt was seen after the last echo (BLE, ADR-0082).
     [[nodiscard]] bool promptAfterLastEcho() const { return m_promptAfterEcho; }
+    // ADR-0425 (plan 0060 B2): no output line arrived (and no prompt answered the last line):
+    // the device did not answer, or the command prints nothing.
+    [[nodiscard]] bool noOutput() const {
+        return m_response.output().empty() && !m_promptAfterEcho;
+    }
 
     // Warnings that mean a command line did not reach the device (J-Link and BLE link loss).
     [[nodiscard]] static bool endsTheCommand(ErrorCode code);
@@ -102,8 +108,11 @@ struct CommandTiming {
 // The lines of a CMD argument ("\r\n" or "\n").
 [[nodiscard]] std::vector<std::string> splitLines(const std::string& text);
 
-// data = {"command","output":[...],"log":[...],"truncated"}; humanText = the output lines.
+// data = {"command","output":[...],"log":[...],"truncated"} and "noOutput": true when no output
+// line arrived (ADR-0425; then also a warning on stderr in human mode, the exit code is
+// unchanged); humanText = the output lines.
+inline constexpr std::string_view noOutputWarning = "Warning: the device sent no output.";
 [[nodiscard]] CommandResult commandResult(const Context& context, const std::string& command,
-                                          const CommandResponse& response);
+                                          const ResponseCollector& collector);
 
 } // namespace hwio::cli

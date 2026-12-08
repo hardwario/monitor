@@ -363,6 +363,9 @@ private:
         result.insert(QStringLiteral("terminal_cursor_end"), seqJson(cursor));
         result.insert(QStringLiteral("truncated"), captured.truncated);
         result.insert(QStringLiteral("paused_by_operation"), false);
+        if (captured.noOutput) {
+            result.insert(QStringLiteral("no_output"), true); // ADR-0425: only when true
+        }
         result.insert(QStringLiteral("remote"), true);
         release();
         complete(result);

@@ -86,12 +86,14 @@ template <class... Ts> struct Overloaded : Ts... {
     using Ts::operator()...;
 };
 
-// The RTT buffers of `target`: by name, with its index fallbacks (ADR-0398; CHESTER: none).
+// The RTT buffers of `target`: by name, with its index fallbacks (ADR-0398; CHESTER app: late,
+// ADR-0424).
 jlink::RttNames rttNamesOf(const TargetProfile& target) {
     return jlink::RttNames{.terminal = std::string(target.rttTerminal),
                            .logger = std::string(target.rttLogger),
                            .terminalIndexFallback = target.rttTerminalIndexFallback,
-                           .loggerIndexFallback = target.rttLoggerIndexFallback};
+                           .loggerIndexFallback = target.rttLoggerIndexFallback,
+                           .lateIndexFallback = target.rttLateIndexFallback};
 }
 
 bool isFatalOnFirstConnect(const Error& error) {
@@ -191,6 +193,7 @@ private:
         }
         m_reported = state;
         m_reportedCode = code;
+        m_settleInterrupted = m_settleInterrupted || m_settling; // ADR-0425: e.g. a power loss
         if (state == ConnectionState::Disconnected) {
             m_nextReconnect = clock().now() + m_config.timing.reconnectInterval;
         }
@@ -205,9 +208,10 @@ private:
         if (m_sink) {
             sinkResult(m_sink->writeConnection(text, std::chrono::system_clock::now()));
         }
-        if (state == ConnectionState::Connected) {
+        if (state == ConnectionState::Connected && !m_bannerArmed) {
             m_banner.attached(clock().now()); // plan 0028: a new attach
         }
+        m_bannerArmed = false;
         emitEvent(ConnectionEvent{.state = state,
                                   .error = std::move(error),
                                   .targetMillivolts = m_lastMillivolts,
@@ -220,8 +224,10 @@ private:
         if (m_sink) {
             sinkResult(m_sink->write(line));
         }
-        if (line.dir == Direction::Out && m_reported == ConnectionState::Connected) {
-            // Plan 0028 (D10): the boot banner of this attach.
+        if (line.dir == Direction::Out &&
+            (m_reported == ConnectionState::Connected || m_bannerArmed)) {
+            // Plan 0028 (D10): the boot banner of this attach (ADR-0425: also during the boot
+            // settle before Connected).
             if (auto banner = m_banner.feed(line.text, clock().now())) {
                 adoptIdentity(*banner);
             }
@@ -508,10 +514,63 @@ private:
                 return;
             }
         }
-        if (m_config.attachRtt && !step(attachRtt(stop))) {
+        if (m_config.attachRtt && (!step(attachRtt(stop)) || !settleAfterAttach(stop))) {
             return;
         }
         report(ConnectionState::Connected);
+    }
+
+    // ADR-0425 (plan 0060 B2): right after a successful console attach the firmware may still be
+    // booting, and a command written then is lost. RTT is read on (lines are forwarded as usual)
+    // until no data has arrived for bootQuiet, or for at most bootSettleMax while the firmware
+    // keeps printing; only then does the caller report Connected (or finish its operation).
+    // Commands wait in the command queue meanwhile (its bound applies). False when a read failed
+    // or the power was lost (both reported as Disconnected), or on a stop request.
+    [[nodiscard]] bool settleAfterAttach(const std::stop_token& stop) {
+        const std::chrono::milliseconds quiet = m_config.timing.bootQuiet;
+        if (quiet <= std::chrono::milliseconds(0) || !m_attached) {
+            return m_attached;
+        }
+        const Clock::TimePoint start = clock().now();
+        m_lastData = start;
+        if (m_reported != ConnectionState::Connected) {
+            // Plan 0028: the boot banner arrives now; the Connected below is this attach.
+            m_banner.attached(start);
+            m_bannerArmed = true;
+        }
+        m_settling = true;
+        m_settleInterrupted = false;
+        bool settled = false;
+        bool quietReached = false;
+        while (!stop.stop_requested()) {
+            if (!readCycle() || m_settleInterrupted) {
+                break; // a read failure or a power loss, reported as Disconnected
+            }
+            const Clock::TimePoint now = clock().now();
+            quietReached = now - m_lastData >= quiet;
+            if (quietReached || now - start >= m_config.timing.bootSettleMax) {
+                settled = true;
+                break;
+            }
+            if (m_api) {
+                m_api->flushMessages();
+            }
+            flushSink();
+            if (!clock().sleepFor(std::chrono::milliseconds(m_config.latencyMs), stop)) {
+                break;
+            }
+        }
+        m_settling = false;
+        if (!settled) {
+            m_bannerArmed = false;
+            return false;
+        }
+        qCInfo(log::lcDevice).noquote()
+            << QStringLiteral("Boot settle: %1 after %2 ms")
+                   .arg(quietReached ? QStringLiteral("quiet") : QStringLiteral("output continues"))
+                   .arg(std::chrono::duration_cast<std::chrono::milliseconds>(clock().now() - start)
+                            .count());
+        return true;
     }
 
     // Plan 0033 (ADR-0233): target.other_connector when the probe reaches another target of the
@@ -624,6 +683,7 @@ private:
                 return;
             }
             gotData = true;
+            m_lastData = clock().now(); // ADR-0425: the boot settle
             for (ConsoleLine& line : assembler.feed(std::span(m_readBuffer).first(*bytes),
                                                     std::chrono::system_clock::now())) {
                 emitLine(std::move(line));
@@ -648,7 +708,7 @@ private:
             return false;
         }
         const bool powered = checkPower();
-        if (gotData && powered) {
+        if (gotData && powered && !m_settling) { // ADR-0425: not before the boot settle ends
             report(ConnectionState::Connected);
         }
         return true;
@@ -1083,6 +1143,9 @@ private:
                 report(ConnectionState::Disconnected, attached.error());
             }
             return;
+        }
+        if (!settleAfterAttach(stop)) {
+            return; // a failed read or a power loss was reported (Disconnected)
         }
         restored();
     }
@@ -2285,6 +2348,12 @@ private:
     Clock::TimePoint m_nextPowerCheck;
     Clock::TimePoint m_nextReconnect;
     bool m_attached = false;
+    // ADR-0425: in settleAfterAttach() (no Connected from readCycle()); the time of the last RTT
+    // data read; the banner scan was started for the coming Connected (plan 0028).
+    bool m_settling = false;
+    bool m_settleInterrupted = false; // a state was reported during the settle (Disconnected)
+    Clock::TimePoint m_lastData;
+    bool m_bannerArmed = false;
     bool m_suspended = false;
     bool m_held = false; // plan 0033 (D4): DeviceSession::hold()
     // M6 releaseProbe() until a successful reattachProbe() (review R19); implies m_suspended.
