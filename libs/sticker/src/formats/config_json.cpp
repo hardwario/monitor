@@ -85,6 +85,9 @@ Result<std::optional<proto::FieldValue>> finish(const Setting& setting, proto::F
 Result<proto::FieldValue> valueFromJson(const Setting& setting, const QJsonValue& value) {
     if (value.isString()) {
         const std::string text = value.toString().toStdString();
+        if (Status notHidden = refuseHiddenKey(setting, text); !notHidden) {
+            return std::unexpected(std::move(notHidden).error());
+        }
         if (setting.type == SettingType::Bytes) {
             auto bytes = detail::fromBase64(text);
             if (!bytes) {

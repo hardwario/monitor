@@ -340,7 +340,10 @@ Monitor never writes the keys anywhere else: not into logs, diagnostic reports, 
 MCP tools.
 
 The same care applies to the files of **LoRaWAN keys** (**Export…**, **Copy**): they contain the LoRaWAN keys in
-plain text. Templates and configuration exports leave the keys out.
+plain text. Templates and the app's configuration exports leave the keys out. On the command line,
+`hwio sticker config get` hides the LoRaWAN keys unless you add `--with-keys`; `--out FILE` writes them into the
+configuration export, so that `hwio sticker config set --from FILE` can apply the file again. Keep such a file as safe as
+the keys.
 
 <a id="command-line"></a>
 ## Command line

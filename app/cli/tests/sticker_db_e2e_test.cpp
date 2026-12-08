@@ -31,6 +31,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <memory>
@@ -656,6 +657,121 @@ TEST_F(StickerDbCli, ConfigSetTakesLoRaWANKeysOnlyFromAFile) {
               QStringLiteral("set"), QStringLiteral("--from"), file});
     EXPECT_EQ(fromFile.exitCode, 0) << fromFile.err << fromFile.out;
     EXPECT_EQ(data(fromFile).value(QStringLiteral("changed")).toInt(), 1) << fromFile.out;
+}
+
+// ---- ADR-0470: `config get` hides the LoRaWAN keys unless asked ---------------------------------
+
+TEST_F(StickerDbCli, ConfigGetHidesTheLoRaWANKeys) {
+    importKeys();
+    // hwio() checks stdout and stderr for every spelling of the keys.
+    const RunResult human =
+        hwio({QStringLiteral("sticker"), QStringLiteral("config"), QStringLiteral("get"),
+              QStringLiteral("--section"), QStringLiteral("lorawan")});
+    ASSERT_EQ(human.exitCode, 0) << human.err << human.out;
+    for (const char* key : {"lorawan.lrw_nwkkey", "lorawan.radio_appkey"}) {
+        const std::size_t row = human.out.find(key);
+        ASSERT_NE(row, std::string::npos) << key << human.out;
+        const std::string line = human.out.substr(row, human.out.find('\n', row) - row);
+        EXPECT_NE(line.find("<redacted>"), std::string::npos) << line;
+    }
+    EXPECT_NE(human.err.find("The LoRaWAN keys are hidden. Show them with --with-keys or write "
+                             "them to a file with --out FILE."),
+              std::string::npos)
+        << human.err;
+    const RunResult json = hwio({QStringLiteral("--json"), QStringLiteral("sticker"),
+                                 QStringLiteral("config"), QStringLiteral("get")});
+    ASSERT_EQ(json.exitCode, 0) << json.err << json.out;
+    const QJsonObject lorawan = data(json).value(QStringLiteral("lorawan")).toObject();
+    EXPECT_EQ(lorawan.value(QStringLiteral("lrw_nwkkey")).toString(), QStringLiteral("<redacted>"));
+    EXPECT_EQ(lorawan.value(QStringLiteral("radio_appkey")).toString(),
+              QStringLiteral("<redacted>"));
+    EXPECT_EQ(lorawan.value(QStringLiteral("radio_deveui")).toString().size(), 16); // not a key
+    EXPECT_NE(json.err.find("--with-keys"), std::string::npos) << json.err;
+    // No key in the section asked for: nothing hidden, nothing said.
+    const RunResult application =
+        hwio({QStringLiteral("sticker"), QStringLiteral("config"), QStringLiteral("get"),
+              QStringLiteral("--section"), QStringLiteral("application")});
+    ASSERT_EQ(application.exitCode, 0) << application.err;
+    EXPECT_EQ(application.err.find("hidden"), std::string::npos) << application.err;
+}
+
+TEST_F(StickerDbCli, ConfigGetWithKeysShowsThem) {
+    importKeys();
+    // Not hwio(): the keys are asked for. TearDown still checks every log file for them.
+    const RunResult human = run({QStringLiteral("sticker"), QStringLiteral("config"),
+                                 QStringLiteral("get"), QStringLiteral("--with-keys")},
+                                scenarioEnvironment("sticker.json"));
+    ASSERT_EQ(human.exitCode, 0) << human.err << human.out;
+    EXPECT_NE(human.out.find(lorawanKeyHex), std::string::npos) << human.out;
+    EXPECT_EQ(human.out.find("<redacted>"), std::string::npos) << human.out;
+    expectNoKeys(human.err, "stderr");
+    EXPECT_EQ(human.err.find("hidden"), std::string::npos) << human.err;
+    const RunResult json =
+        run({QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("config"),
+             QStringLiteral("get"), QStringLiteral("--with-keys")},
+            scenarioEnvironment("sticker.json"));
+    ASSERT_EQ(json.exitCode, 0) << json.err << json.out;
+    const QJsonObject lorawan = data(json).value(QStringLiteral("lorawan")).toObject();
+    EXPECT_EQ(lorawan.value(QStringLiteral("lrw_nwkkey")).toString(),
+              QString::fromLatin1(lorawanKeyHex));
+    EXPECT_EQ(lorawan.value(QStringLiteral("radio_appkey")).toString(),
+              QString::fromLatin1(lorawanKeyHex));
+    expectNoKeys(json.err, "stderr");
+}
+
+TEST_F(StickerDbCli, ConfigGetOutWritesTheKeysToTheFileOnly) {
+    importKeys();
+    const QString json = home() + QStringLiteral("/config.json");
+    const QString csv = home() + QStringLiteral("/config.csv");
+    // hwio(): standard output and stderr (and the --json envelope) stay without the keys.
+    const RunResult toJson =
+        hwio({QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("config"),
+              QStringLiteral("get"), QStringLiteral("--out"), json});
+    ASSERT_EQ(toJson.exitCode, 0) << toJson.err << toJson.out;
+    EXPECT_EQ(data(toJson).value(QStringLiteral("file")).toString(), json);
+    EXPECT_EQ(data(toJson)
+                  .value(QStringLiteral("lorawan"))
+                  .toObject()
+                  .value(QStringLiteral("lrw_nwkkey"))
+                  .toString(),
+              QStringLiteral("<redacted>"));
+    EXPECT_TRUE(readBytes(json).contains(QByteArray::fromHex(lorawanKeyHex).toBase64()));
+    const RunResult toCsv = hwio({QStringLiteral("sticker"), QStringLiteral("config"),
+                                  QStringLiteral("get"), QStringLiteral("--out"), csv});
+    ASSERT_EQ(toCsv.exitCode, 0) << toCsv.err << toCsv.out;
+    EXPECT_EQ(toCsv.out, "Written to " + csv.toStdString() + ".\n");
+    EXPECT_TRUE(readBytes(csv).contains(QByteArray(lorawanKeyHex).toUpper()));
+    // The file is applied again as it is, keys included.
+    for (const QString& file : {json, csv}) {
+        const RunResult applied =
+            hwio({QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("config"),
+                  QStringLiteral("set"), QStringLiteral("--from"), file});
+        EXPECT_EQ(applied.exitCode, 0) << file.toStdString() << applied.err << applied.out;
+    }
+}
+
+TEST_F(StickerDbCli, ConfigSetRefusesTheHiddenKeyMarker) {
+    importKeys();
+    // KEY=VALUE: a key is refused by its name already (ADR-0469).
+    const RunResult argument =
+        hwio({QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("config"),
+              QStringLiteral("set"), QStringLiteral("lorawan.lrw_nwkkey=<redacted>")});
+    EXPECT_EQ(argument.exitCode, 2) << argument.out;
+    EXPECT_EQ(errorCode(argument), QStringLiteral("usage.invalid_argument"));
+    // From a file (proto3 JSON, the Manager's CSV, the output of `config get` saved as a file).
+    const QString json = home() + QStringLiteral("/hidden.json");
+    ASSERT_TRUE(writeBytes(json, R"({"lorawan":{"appkey":"<redacted>"}})"));
+    const QString csv = home() + QStringLiteral("/hidden.csv");
+    ASSERT_TRUE(writeBytes(csv, "serial,lorawan.nwkkey\r\n2162190413,<redacted>\r\n"));
+    for (const QString& file : {json, csv}) {
+        const RunResult refused =
+            hwio({QStringLiteral("--json"), QStringLiteral("sticker"), QStringLiteral("config"),
+                  QStringLiteral("set"), QStringLiteral("--from"), file});
+        EXPECT_EQ(refused.exitCode, 2) << file.toStdString() << refused.out;
+        EXPECT_EQ(errorCode(refused), QStringLiteral("usage.invalid_argument"));
+        EXPECT_TRUE(errorMessage(refused).contains(QStringLiteral("hidden LoRaWAN key")))
+            << refused.out;
+    }
 }
 
 } // namespace

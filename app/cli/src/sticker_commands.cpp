@@ -149,8 +149,9 @@ std::string serialLine(const StickerContext& sticker) {
     return line;
 }
 
-// The config values as {group: {name: value}} (JSON) and "group.name  value" lines.
-QJsonObject configJson(const proto::ConfigValues& config, bool redactSecrets) {
+// The config values as {group: {name: value}} (JSON) and "group.name  value" lines; the LoRaWAN
+// keys as sticker::hiddenKeyMarker unless `withKeys` (ADR-0470).
+QJsonObject configJson(const proto::ConfigValues& config, bool withKeys) {
     QJsonObject root;
     for (const auto& [group, fields] : config.groups) {
         QJsonObject object;
@@ -159,26 +160,34 @@ QJsonObject configJson(const proto::ConfigValues& config, bool redactSecrets) {
             if (setting == nullptr) {
                 continue;
             }
-            object[q(setting->name)] = redactSecrets && setting->secret
-                                           ? QStringLiteral("<redacted>")
-                                           : q(sticker::formatSettingValue(*setting, value));
+            object[q(setting->name)] = q(sticker::shownSettingValue(*setting, value, withKeys));
         }
         root[q(proto::configGroupName(group))] = object;
     }
     return root;
 }
 
-std::string configText(const proto::ConfigValues& config) {
+std::string configText(const proto::ConfigValues& config, bool withKeys) {
     std::vector<std::pair<std::string, std::string>> rows;
     for (const auto& [group, fields] : config.groups) {
         for (const auto& [number, value] : fields) {
             if (const sticker::Setting* setting = sticker::findSetting(group, number)) {
                 rows.emplace_back(sticker::settingKey(*setting),
-                                  sticker::formatSettingValue(*setting, value));
+                                  sticker::shownSettingValue(*setting, value, withKeys));
             }
         }
     }
     return keyValues(rows);
+}
+
+// True when `config` holds a LoRaWAN key (Setting::secret).
+bool hasLorawanKey(const proto::ConfigValues& config) {
+    return std::ranges::any_of(config.groups, [](const auto& group) {
+        return std::ranges::any_of(group.second, [&group](const auto& field) {
+            const sticker::Setting* setting = sticker::findSetting(group.first, field.first);
+            return setting != nullptr && setting->secret;
+        });
+    });
 }
 
 std::string restartText(const std::optional<sticker::RestartResult>& restart) {
@@ -217,7 +226,8 @@ struct BasicOptions {
 struct ConfigGetOptions {
     NfcOptions nfc;
     std::string section;
-    std::string out; // Manager config export (.json / .csv)
+    std::string out;       // Manager config export (.json / .csv), with the LoRaWAN keys
+    bool withKeys = false; // ADR-0470: the LoRaWAN keys on standard output / --json
 };
 
 struct ConfigSetOptions {
@@ -493,9 +503,10 @@ Result<CommandResult> configGet(const Context& context, const ConfigGetOptions& 
     }
     const StickerContext& s = *sticker;
     const std::string out = options.out;
+    const bool withKeys = options.withKeys;
     return runOnSticker(
         *sticker, "config-get",
-        [section, &s, out](sticker::StickerClient& client) -> Result<CommandResult> {
+        [section, &s, out, withKeys](sticker::StickerClient& client) -> Result<CommandResult> {
             auto config = client.config();
             if (!config) {
                 return std::unexpected(std::move(config).error());
@@ -504,17 +515,22 @@ Result<CommandResult> configGet(const Context& context, const ConfigGetOptions& 
                 std::erase_if(config->groups,
                               [&section](const auto& entry) { return entry.first != *section; });
             }
-            CommandResult result{.data = configJson(*config, false),
-                                 .humanText = configText(*config),
+            CommandResult result{.data = configJson(*config, withKeys),
+                                 .humanText = configText(*config, withKeys),
                                  .streamed = false};
             if (!out.empty()) {
-                // ADR-0350: the Manager's config export (never the LoRaWAN keys).
+                // ADR-0470: the Manager's config export with the LoRaWAN keys, so that the file
+                // can be applied again with `config set --from` (standard output stays without
+                // them unless --with-keys).
                 const std::vector<formats::DeviceConfig> devices{
                     deviceConfig(s.basic, s.device, *config)};
                 const std::string text =
                     endsWith(out, ".csv")
-                        ? formats::buildConfigExportCsv(devices, formats::allExportSections())
-                        : formats::buildConfigExportJson(devices, isoNow());
+                        ? formats::buildConfigExportCsv(devices, formats::allExportSections(),
+                                                        formats::ExportKeys::With)
+                        : formats::buildConfigExportJson(devices, isoNow(),
+                                                         formats::allExportSections(),
+                                                         formats::ExportKeys::With);
                 if (Status written = writeTextFile(out, text); !written) {
                     return std::unexpected(std::move(written).error());
                 }
@@ -522,6 +538,10 @@ Result<CommandResult> configGet(const Context& context, const ConfigGetOptions& 
                 QJsonObject data = result.data.toObject();
                 data[QStringLiteral("file")] = q(out);
                 result.data = data;
+            } else if (!withKeys && hasLorawanKey(*config)) {
+                // Every output mode: stderr is not the JSON channel (ADR-0470).
+                std::cerr << "The LoRaWAN keys are hidden. Show them with --with-keys or write "
+                             "them to a file with --out FILE.\n";
             }
             return result;
         });
@@ -715,8 +735,8 @@ Result<CommandResult> paramGet(const Context& context, const ParamGetOptions& op
                             if (!values) {
                                 return std::unexpected(std::move(values).error());
                             }
-                            return CommandResult{.data = configJson(*values, false),
-                                                 .humanText = configText(*values),
+                            return CommandResult{.data = configJson(*values, true),
+                                                 .humanText = configText(*values, true),
                                                  .streamed = false};
                         });
 }
@@ -908,8 +928,8 @@ Result<CommandResult> lrwKeys(const Context& context, const OutOptions& options)
                             if (!out.empty()) {
                                 return writeLorawanKeys(out, serial, keys);
                             }
-                            return CommandResult{.data = configJson(keys, false),
-                                                 .humanText = configText(keys),
+                            return CommandResult{.data = configJson(keys, true),
+                                                 .humanText = configText(keys, true),
                                                  .streamed = false};
                         });
 }
@@ -1257,7 +1277,7 @@ QJsonObject templateJson(const formats::ConfigTemplate& t) {
     if (t.sourceSerial) {
         object[QStringLiteral("sourceSerial")] = static_cast<qint64>(*t.sourceSerial);
     }
-    object[QStringLiteral("config")] = configJson(t.config, false);
+    object[QStringLiteral("config")] = configJson(t.config, true);
     return object;
 }
 
@@ -1305,7 +1325,7 @@ Result<CommandResult> templateShow(const Context& /*context*/, const TemplateOpt
         return std::unexpected(std::move(t).error());
     }
     QJsonObject data = templateJson(*t);
-    std::string text = configText(t->config);
+    std::string text = configText(t->config, true);
     if (options.showHex) {
         const std::string hex = formats::templateToHex(*t);
         data[QStringLiteral("hex")] = q(hex);
@@ -1999,8 +2019,11 @@ void registerStickerCommands(CLI::App& app, CommandSlot& slot, const GlobalOptio
                     "Only one section (lorawan, application, sensors, alarms, p2p)")
         ->option_text("S");
     get->add_option("--out", getOptions->out,
-                    "Write a config export (.json or .csv, Manager format)")
+                    "Write a config export (.json or .csv, Manager format, with the LoRaWAN keys)")
         ->option_text("FILE");
+    get->add_flag("--with-keys", getOptions->withKeys,
+                  "Show the LoRaWAN keys (hidden as " + std::string(sticker::hiddenKeyMarker) +
+                      " without it)");
     onCommand(get, slot, getOptions, configGet);
     auto setOptions = std::make_shared<ConfigSetOptions>();
     CLI::App* set = config->add_subcommand(

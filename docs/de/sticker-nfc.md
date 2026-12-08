@@ -395,8 +395,10 @@ E-Mail und geben Sie sie nur Personen, die die Geräte verwalten. Monitor schrei
 nicht in Logs, Diagnoseberichte, das Änderungsprotokoll, die `--json`-Ausgabe oder die MCP-Tools.
 
 Dieselbe Sorgfalt gilt für die Dateien von **LoRaWAN keys** (LoRaWAN-Schlüssel; **Export…**, Exportieren…,
-**Copy**, Kopieren): Sie enthalten die LoRaWAN-Schlüssel im Klartext. Vorlagen und Konfigurationsexporte lassen die
-Schlüssel weg.
+**Copy**, Kopieren): Sie enthalten die LoRaWAN-Schlüssel im Klartext. Vorlagen und die Konfigurationsexporte der App
+lassen die Schlüssel weg. Auf der Kommandozeile verbirgt `hwio sticker config get` die LoRaWAN-Schlüssel, außer mit
+`--with-keys`; `--out FILE` schreibt sie in den Konfigurationsexport, damit `hwio sticker config set --from FILE` die
+Datei wieder anwenden kann. Schützen Sie eine solche Datei wie die Schlüssel selbst.
 
 <a id="command-line"></a>
 ## Kommandozeile

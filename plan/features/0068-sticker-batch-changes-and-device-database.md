@@ -323,7 +323,7 @@ Phase E — CLI, checks, packaging, docs
 - [x] E3 Packaging: Qt SQL + SQLite plugin, Qt Multimedia (ADR-0469), QtKeychain, deb dependencies, macOS entitlement, third-party notices; CI Qt
       modules and `libsecret-1-dev`. **Open:** the macOS entitlement (not added) and the Qt Multimedia plugins (not
       shipped) are deviations to confirm, see the implementation notes of E2–E4.
-- [ ] E5 ADR-0470: `hwio sticker config get` hides the four LoRaWAN keys unless `--with-keys` or `--out FILE`;
+- [x] E5 ADR-0470: `hwio sticker config get` hides the four LoRaWAN keys unless `--with-keys` or `--out FILE`;
       end-to-end tests; docs.
 - [x] E4 Docs in five languages (`sticker-nfc.md`: Batch, Saved STICKERs, import / export, key protection, backup;
       `cli.md`, `mcp.md`, `troubleshooting.md`, `CLAUDE.md` Commands).
@@ -716,3 +716,32 @@ Implementation agent, branch `strnad/sticker-support-c12656`, after the E1 merge
   installers; the result sound is checked by hand on each OS, the plugins are added only if it is silent.
 - **`db add --yes`, `db export --force`:** "Keep both" (now in the CLI section).
 - **`hwio sticker config get` and the LoRaWAN keys:** "Hide unless asked" - ADR-0470, step E5.
+
+## Implementation notes (2026-12-07, step E5)
+
+Implementation agent, branch `strnad/sticker-support-c12656`.
+
+- **One marker, in the backend** (`config_schema.h`): `sticker::hiddenKeyMarker` (`<redacted>`, the text MCP already
+  used), `shownSettingValue(setting, value, withKeys)` (used by MCP `sticker_config` and the CLI) and
+  `refuseHiddenKey(setting, text)`. The marker is refused as the value of a LoRaWAN key by `parseSettingValue`, the
+  proto3 JSON reader and the config CSV reader (usage.invalid_argument, "… marks a hidden LoRaWAN key, it is not a
+  key …"; the setting named, the value never quoted). New translatable string, cs / de / pl / sk translated.
+- **`config get`**: keys as `<redacted>` on standard output and in `--json` (also the `--json` envelope of
+  `--out FILE`); one stderr line "The LoRaWAN keys are hidden. Show them with --with-keys or write them to a file with
+  --out FILE." in every output mode, only when a key was hidden and without `--out`. `--with-keys` shows them.
+- **Deviation from "as today" — `--out FILE` did not contain the keys before.** The Manager export left them out
+  (ADR-0350, `ConfigExportAndImportFiles` asserted it). As ADR-0470 decides, `config get --out` now writes them:
+  `formats::ExportKeys::With` (new last parameter of `buildConfigExportJson` / `buildConfigExportCsv`, default
+  `Without`; the GUI and `batch scan --out` stay without keys); the JSON as base64, the CSV as four extra upper-case
+  hex columns (`lorawan.nwkkey`, `appkey`, `nwkskey`, `appskey`); both read back by `config set --from`. The file is
+  written as before (QSaveFile, overwrites, normal permissions; as `lrw-keys --out`).
+- **Not changed (other outputs that show keys, outside ADR-0470):** `hwio sticker param get lorawan.lrw_nwkkey` and
+  `hwio sticker lrw-keys` still print the keys they are asked for; to decide whether they need the same rule.
+- Tests: `StickerDbCli.ConfigGetHidesTheLoRaWANKeys`, `ConfigGetWithKeysShowsThem`,
+  `ConfigGetOutWritesTheKeysToTheFileOnly`, `ConfigSetRefusesTheHiddenKeyMarker` (stdout, stderr and the log files
+  checked for every spelling of the keys); `ConfigExportKeys.*` (2, `libs/sticker`); `FakeNfcCli.ConfigExportAndImportFiles`
+  now expects the key in the `--out` file. Docs: `cli.md` row; `sticker-nfc.md` (five languages) key-care paragraph.
+- Verification (2026-12-08): linux-debug build and ctest (2813 tests; `StdinLineReader.NotifyAfterEachPushAndBlockingWhenFull`
+  failed once under machine load, unrelated to E5, passed on every rerun), linux-tidy zero findings (one
+  `misc-include-cleaner` fix, `<cstddef>` in `sticker_db_e2e_test.cpp`), clang-format-21 clean, `check_translations`
+  0 unfinished in cs / de / pl / sk.

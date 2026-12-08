@@ -414,7 +414,11 @@ TEST_F(FakeNfcCli, ConfigExportAndImportFiles) {
     ASSERT_TRUE(file.open(QIODevice::ReadOnly));
     const QByteArray exported = file.readAll();
     EXPECT_TRUE(exported.contains("com.hardwario.sticker.config-export"));
-    EXPECT_FALSE(exported.contains("2B7E151628AED2A6")); // LoRaWAN keys are never exported
+    // ADR-0470: `config get --out` writes the LoRaWAN keys (base64), so the file can be applied
+    // again; standard output says only where.
+    EXPECT_TRUE(
+        exported.contains(QByteArray::fromHex("2b7e151628aed2a6abf7158809cf4f3c").toBase64()));
+    EXPECT_EQ(out.out.find("2b7e151628aed2a6"), std::string::npos) << out.out;
     const RunResult in = withKeys(
         "sticker.json", {QStringLiteral("--json"), QStringLiteral("sticker"),
                          QStringLiteral("config"), QStringLiteral("set"), QStringLiteral("--from"),

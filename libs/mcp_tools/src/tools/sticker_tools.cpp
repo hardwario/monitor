@@ -336,9 +336,8 @@ QJsonObject redactedConfig(const proto::ConfigValues& config) {
             if (setting == nullptr) {
                 continue;
             }
-            object[q(setting->name)] = setting->secret
-                                           ? QStringLiteral("<redacted>")
-                                           : q(hwio::sticker::formatSettingValue(*setting, value));
+            object[q(setting->name)] =
+                q(hwio::sticker::shownSettingValue(*setting, value, /*withKeys=*/false));
         }
         root[q(proto::configGroupName(group))] = object;
     }

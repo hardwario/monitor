@@ -378,7 +378,10 @@ ktorí zariadenia spravujú. Monitor kľúče nikam inam nezapisuje: do logov, d
 výstupu `--json` ani do nástrojov MCP.
 
 Rovnaká opatrnosť platí pre súbory z nástroja **LoRaWAN keys** (Kľúče LoRaWAN; **Export…** (Exportovať…),
-**Copy** (Kopírovať)): obsahujú kľúče LoRaWAN v nešifrovanej podobe. Šablóny a exporty konfigurácie kľúče vynechávajú.
+**Copy** (Kopírovať)): obsahujú kľúče LoRaWAN v nešifrovanej podobe. Šablóny a exporty konfigurácie z aplikácie kľúče
+vynechávajú. Na príkazovom riadku `hwio sticker config get` kľúče LoRaWAN skryje, ak nepridáte `--with-keys`;
+`--out FILE` ich zapíše do exportu konfigurácie, aby ho `hwio sticker config set --from FILE` mohol znova použiť. Taký
+súbor chráňte rovnako ako kľúče.
 
 <a id="command-line"></a>
 ## Príkazový riadok

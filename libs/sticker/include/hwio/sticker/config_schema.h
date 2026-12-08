@@ -51,8 +51,8 @@ struct Setting {
     bool nfcWritable = true;
     bool vendorReadable = true; // over the vendor channel 0x02
     bool vendorWritable = true;
-    // LoRaWAN key material (lrw_nwkkey, radio_appkey, lrw_nwkskey, lrw_appskey): redacted in MCP
-    // output (ADR-0347).
+    // LoRaWAN key material (lrw_nwkkey, radio_appkey, lrw_nwkskey, lrw_appskey): hidden in MCP
+    // output (ADR-0347) and by `hwio sticker config get` unless asked (ADR-0470).
     bool secret = false;
     std::string_view help; // the yml help text (English, CLI / MCP)
 };
@@ -71,6 +71,18 @@ struct Setting {
 // selection (GUI Batch tool, `hwio sticker batch change`) never contains one; a template or file
 // used for a batch leaves them out and names them.
 [[nodiscard]] bool isPerDeviceSetting(const Setting& setting) noexcept;
+
+// ADR-0347, ADR-0470: what MCP replies and `hwio sticker config get` (without --with-keys) show
+// instead of a LoRaWAN key (Setting::secret). Never a key: refused as the value of a key by
+// parseSettingValue and by the config file readers (refuseHiddenKey).
+inline constexpr std::string_view hiddenKeyMarker = "<redacted>";
+// The value as shown where the LoRaWAN keys are hidden: hiddenKeyMarker for a Setting::secret
+// unless `withKeys`, else formatSettingValue.
+[[nodiscard]] std::string shownSettingValue(const Setting& setting, const proto::FieldValue& value,
+                                            bool withKeys);
+// ADR-0470: usage.invalid_argument (the setting in the message, never the text) when `text`
+// (white space around it ignored) is hiddenKeyMarker given as the value of a LoRaWAN key.
+[[nodiscard]] Status refuseHiddenKey(const Setting& setting, std::string_view text);
 
 // Parses a value as the CLI, templates and config files write it: bool
 // true/false/1/0/yes/no/on/off; integers decimal (or 0x hex); enums by name or shell spelling
