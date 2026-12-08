@@ -150,7 +150,8 @@ passes it to `recordFirmware()`.
 
 ## Implementation steps
 
-- [ ] S0 Merge `strnad/impl-0057-generic-nordic` into main (PR); `update_translations`; build, ctest, tidy.
+- [x] S0 Merge `strnad/impl-0057-generic-nordic` into main (PR); `update_translations`; build, ctest, tidy.
+      Done 2026-12-08: merge commit fd274e97 (linux-debug ctest 2322/2322, linux-tidy clean, 0 unfinished).
 - [ ] S1 F1a pairing failure mapping + fake BLE fields + tests (`NusLink.DropDuringPairingIsPairingFailed`,
       `NusLink.DropDuringPairingDoesNotRetry`, `NusLink.PairingWaitResetPerAttempt`, CLI e2e
       `FakeBleCli.PairingDropReportsPairingFailed`, GUI `ConnectionViewModel` shows Pair).
