@@ -12,6 +12,7 @@
 #include <QByteArray>
 #include <QFile>
 #include <QIODevice>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QString>
@@ -81,6 +82,11 @@ TEST_F(Stm32Tools, InfoReportsTheChip) {
     EXPECT_EQ(json.value(QStringLiteral("rdp")).toInt(), 1);
     EXPECT_TRUE(json.value(QStringLiteral("matches")).toBool());
     EXPECT_EQ(json.value(QStringLiteral("chip")).toString(), QStringLiteral("stm32l0-cat3-64k"));
+    // Plan 0069 F3 (ADR-0473): the same DEV_ID and flash size is also CHESTER-Z.
+    const QJsonArray candidates = json.value(QStringLiteral("candidates")).toArray();
+    ASSERT_EQ(candidates.size(), 2);
+    EXPECT_EQ(candidates.at(0).toString(), QStringLiteral("stm32l0-cat3-64k"));
+    EXPECT_EQ(candidates.at(1).toString(), QStringLiteral("chester-z"));
     EXPECT_TRUE(harness.consent.requests.empty());
 }
 

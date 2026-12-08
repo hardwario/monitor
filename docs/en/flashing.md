@@ -216,8 +216,10 @@ choose the probe, then **STM32 chip** under **Device**, choose the part under **
 
 **Chip** lists the supported STM32L0 parts by category and flash size, for example **STM32L0 cat. 3, 64 KiB**; the
 hint names the chips the entry covers. Chips of one category with the same flash size have the same ID and the app
-cannot tell them apart, so one entry covers them all. The STM32L010 value line is not covered. `hwio stm32 chips`
-prints the list.
+cannot tell them apart, so one entry covers them all. **CHESTER-Z** is the CHESTER-Z1 extension module
+(STM32L010K8: 64 KiB flash, 256 B data EEPROM). Its chip has the same ID and flash size as **STM32L0 cat. 3, 64 KiB**,
+so the app cannot tell the two apart (`hwio stm32 info` names both): choose **CHESTER-Z** for a CHESTER-Z. Other chips
+of the STM32L010 value line are not covered. `hwio stm32 chips` prints the list.
 
 **Flash page:** step 1 has one card, **Firmware for &lt;chip&gt;**, which takes a **.hex or .bin file**. A `.bin` file has
 no addresses: enter its **Start address** (default `0x08000000`, the start of the flash). Options:

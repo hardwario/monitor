@@ -61,10 +61,10 @@ TestCase {
         window.height = 1400;
     }
 
-    function openChip(rdp) {
+    function openChip(rdp, chipId = "stm32l0-cat3-64k", eepromBytes = 2048) {
         verify(testSupport.useScenario(`{"probes": [{"serialNumber": 801000001, "product": "Test Probe",
-            "chip": {"family": "stm32l0", "devId": 1047, "flashKib": 64, "eepromBytes": 2048, "rdp": ${rdp}}}]}`));
-        verify(testSupport.configureStm32Tab(0, "stm32l0-cat3-64k", 801000001, "Test Probe"));
+            "chip": {"family": "stm32l0", "devId": 1047, "flashKib": 64, "eepromBytes": ${eepromBytes}, "rdp": ${rdp}}}]}`));
+        verify(testSupport.configureStm32Tab(0, chipId, 801000001, "Test Probe"));
         AppViewModel.showPage("flash");
         tryVerify(() => find("flashPage") !== null);
         tryVerify(() => find("kindCard2") !== null && find("kindCard2").width > 100, 5000); // Stm32Firmware
@@ -124,6 +124,16 @@ TestCase {
         compare(flash.error.code, "target.protected");
         tryVerify(() => find("resultError") !== null);
         compare(flash.errorCustomActionText, "Unlock…");
+    }
+
+    // Plan 0069 F3 (ADR-0473): the CHESTER-Z entry flashes the cat. 3 die of a CHESTER-Z and names it.
+    function test_chesterZFlashes() {
+        const flash = openChip(0, "chester-z", 256);
+        flash.source.loadFile(testSupport.writeBin("fw.bin", 64));
+        tryVerify(() => find("flashButton") !== null && find("flashButton").enabled, 5000);
+        mouseClick(find("flashButton"));
+        tryVerify(() => flash.opState === FlashViewModel.Succeeded, 20000);
+        compare(flash.chipText, "Chip: CHESTER-Z");
     }
 
     function test_consoleExplainsNoConsole() {

@@ -10,7 +10,9 @@
 // of one entry share DEV_ID, flash size and J-Link flash banks and cannot be told apart. The
 // J-Link name is the plain one (never "(allow opt. bytes)", which adds the option bytes as a flash
 // bank). The STM32L010 value line shares DEV_IDs but has a smaller data EEPROM: only named in the
-// hint (ADR-0353).
+// hint (ADR-0353), except the CHESTER-Z product entry (ADR-0473, plan 0069 F3) after the family
+// entries: STM32L010K8, a category 3 device (DEV_ID 0x417, 64 KiB) with 256 B of data EEPROM.
+// DEV_ID and flash size cannot tell it from stm32l0-cat3-64k; the user picks it.
 
 #include "hwio/device/profile.h"
 #include "hwio/firmware/designated_firmware.h"
@@ -98,51 +100,71 @@ constexpr Stm32Memory l0Memory(std::string_view id, std::uint32_t flashKib,
 // Display names are English source texts (QT_TRANSLATE_NOOP, context "hwio::device"): the same
 // literal is the target's display name in the `stm32` profile.
 inline constexpr std::array stm32PartList{
-    detail::l0Part(
-        "stm32l0-cat1-8k", QT_TRANSLATE_NOOP("hwio::device", "STM32L0 cat. 1, 8 KiB"),
-        "STM32L011K3", 0x457, 8,
-        QT_TRANSLATE_NOOP("hwio::device", "STM32L011 / L021 with 8 KiB flash. Not for STM32L010.")),
+    detail::l0Part("stm32l0-cat1-8k", QT_TRANSLATE_NOOP("hwio::device", "STM32L0 cat. 1, 8 KiB"),
+                   "STM32L011K3", 0x457, 8,
+                   QT_TRANSLATE_NOOP("hwio::device",
+                                     "STM32L011 / L021 with 8 KiB flash. Not for STM32L010: "
+                                     "for CHESTER-Z, use the CHESTER-Z entry.")),
     detail::l0Part("stm32l0-cat1-16k", QT_TRANSLATE_NOOP("hwio::device", "STM32L0 cat. 1, 16 KiB"),
                    "STM32L011K4", 0x457, 16,
                    QT_TRANSLATE_NOOP("hwio::device",
-                                     "STM32L011 / L021 with 16 KiB flash. Not for STM32L010.")),
+                                     "STM32L011 / L021 with 16 KiB flash. Not for STM32L010: "
+                                     "for CHESTER-Z, use the CHESTER-Z entry.")),
     detail::l0Part("stm32l0-cat2-16k", QT_TRANSLATE_NOOP("hwio::device", "STM32L0 cat. 2, 16 KiB"),
                    "STM32L031K4", 0x425, 16,
                    QT_TRANSLATE_NOOP("hwio::device",
-                                     "STM32L031 / L041 with 16 KiB flash. Not for STM32L010.")),
+                                     "STM32L031 / L041 with 16 KiB flash. Not for STM32L010: "
+                                     "for CHESTER-Z, use the CHESTER-Z entry.")),
     detail::l0Part("stm32l0-cat2-32k", QT_TRANSLATE_NOOP("hwio::device", "STM32L0 cat. 2, 32 KiB"),
                    "STM32L031K6", 0x425, 32,
                    QT_TRANSLATE_NOOP("hwio::device",
-                                     "STM32L031 / L041 with 32 KiB flash. Not for STM32L010.")),
+                                     "STM32L031 / L041 with 32 KiB flash. Not for STM32L010: "
+                                     "for CHESTER-Z, use the CHESTER-Z entry.")),
     detail::l0Part("stm32l0-cat3-32k", QT_TRANSLATE_NOOP("hwio::device", "STM32L0 cat. 3, 32 KiB"),
                    "STM32L051K6", 0x417, 32,
-                   QT_TRANSLATE_NOOP("hwio::device", "STM32L051 / L052 / L053 with 32 KiB flash. "
-                                                     "Not for STM32L010.")),
+                   QT_TRANSLATE_NOOP("hwio::device",
+                                     "STM32L051 / L052 / L053 with 32 KiB flash. "
+                                     "Not for STM32L010: for CHESTER-Z, use the CHESTER-Z entry.")),
     detail::l0Part("stm32l0-cat3-64k", QT_TRANSLATE_NOOP("hwio::device", "STM32L0 cat. 3, 64 KiB"),
                    "STM32L053R8", 0x417, 64,
                    QT_TRANSLATE_NOOP("hwio::device",
                                      "STM32L051 / L052 / L053 / L062 / L063 with 64 KiB flash, "
-                                     "e.g. CHESTER-S1 (Clime IAQ). Not for STM32L010.")),
-    detail::l0Part("stm32l0-cat5-64k", QT_TRANSLATE_NOOP("hwio::device", "STM32L0 cat. 5, 64 KiB"),
-                   "STM32L071K8", 0x447, 64,
-                   QT_TRANSLATE_NOOP("hwio::device",
-                                     "STM32L071 / L072 / L073 / L083 with 64 KiB flash (data "
-                                     "EEPROM not supported). Not for STM32L010.")),
+                                     "e.g. CHESTER-S1 (Clime IAQ). Not for STM32L010: for "
+                                     "CHESTER-Z, use the CHESTER-Z entry.")),
+    detail::l0Part(
+        "stm32l0-cat5-64k", QT_TRANSLATE_NOOP("hwio::device", "STM32L0 cat. 5, 64 KiB"),
+        "STM32L071K8", 0x447, 64,
+        QT_TRANSLATE_NOOP(
+            "hwio::device",
+            "STM32L071 / L072 / L073 / L083 with 64 KiB flash (data "
+            "EEPROM not supported). Not for STM32L010: for CHESTER-Z, use the CHESTER-Z entry.")),
     detail::l0Part(
         "stm32l0-cat5-128k", QT_TRANSLATE_NOOP("hwio::device", "STM32L0 cat. 5, 128 KiB"),
         "STM32L072CB", 0x447, 128,
-        QT_TRANSLATE_NOOP("hwio::device", "STM32L071 / L072 / L073 / L081 / L082 / L083 with 128 "
-                                          "KiB flash. Not for STM32L010.")),
+        QT_TRANSLATE_NOOP("hwio::device",
+                          "STM32L071 / L072 / L073 / L081 / L082 / L083 with 128 "
+                          "KiB flash. Not for STM32L010: for CHESTER-Z, use the CHESTER-Z entry.")),
     detail::l0Part("stm32l0-cat5-192k",
                    QT_TRANSLATE_NOOP("hwio::device", "STM32L0 cat. 5, 192 KiB"), "STM32L072CZ",
                    0x447, 192,
                    QT_TRANSLATE_NOOP("hwio::device",
                                      "STM32L071 / L072 / L073 / L081 / L082 / L083 with 192 KiB "
                                      "flash, e.g. Murata Type ABZ (CHESTER LoRaWAN).")),
+    // ADR-0473: J-Link name from flash.jlink of hio-chester-z-v1.4.0.zip.
+    detail::l0Part("chester-z", QT_TRANSLATE_NOOP("hwio::device", "CHESTER-Z"), "STM32L010K8",
+                   0x417, 64,
+                   QT_TRANSLATE_NOOP("hwio::device",
+                                     "CHESTER-Z1 extension module, STM32L010K8 with 64 KiB flash "
+                                     "and 256 B data EEPROM.")),
 };
 
 // Data EEPROM: cat. 1 512 B, cat. 2 1 KiB, cat. 3 2 KiB, cat. 5 6 KiB (two banks, contiguous);
 // cat. 5 64 KiB: J-Link maps 3 KiB at 0x08080C00, not confirmed by ST -> not supported.
+// STM32L010K8 (CHESTER-Z): a category 3 device (RM0451 Rev 3 table 1; DBGMCU_IDCODE DEV_ID 0x417,
+// F_SIZE at 0x1FF8007C), data EEPROM 0x08080000-0x080800FF, 256 B (RM0451 table 8, CMSIS
+// stm32l010x8.h DATA_EEPROM_BASE / _END; the STM32L010K8/R8 datasheet: "64-Kbyte Flash memory,
+// 8-Kbyte SRAM, 256-byte EEPROM"). Flash, 128 B pages, NVM interface and keys as cat. 3: only the
+// data EEPROM (256 B, not 2 KiB) and the J-Link name differ from stm32l0-cat3-64k.
 inline constexpr std::array stm32PartMemory{
     detail::l0Memory("stm32l0-cat1-8k", 8, 512, 2),
     detail::l0Memory("stm32l0-cat1-16k", 16, 512, 2),
@@ -153,6 +175,7 @@ inline constexpr std::array stm32PartMemory{
     detail::l0Memory("stm32l0-cat5-64k", 64, 0, 20),
     detail::l0Memory("stm32l0-cat5-128k", 128, 6144, 20),
     detail::l0Memory("stm32l0-cat5-192k", 192, 6144, 20),
+    detail::l0Memory("chester-z", 64, 256, 8),
 };
 
 static_assert(stm32PartList.size() == stm32PartMemory.size());

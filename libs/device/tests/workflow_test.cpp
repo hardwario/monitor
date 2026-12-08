@@ -966,6 +966,48 @@ TEST_F(Stm32Workflow, WrongChipStopsBeforeAnyWrite) {
     EXPECT_EQ(found->id, "stm32l0-cat5-192k");
 }
 
+// Plan 0069 F3 (ADR-0473): a cat. 3 64 KiB die is stm32l0-cat3-64k or CHESTER-Z; the error names
+// both and the CHESTER-Z entry flashes it.
+TEST_F(Stm32Workflow, WrongChipNamesEveryPartWithTheSameDevIdAndSize) {
+    EXPECT_CALL(programmer(), identify()).WillOnce(Return(stm32Chip(0x417, 64)));
+    EXPECT_CALL(programmer(), program(_, _, _)).Times(0);
+    auto ctx = context("stm32l0-cat5-192k", "stm32");
+    const auto result = hwio::device::detail::runFlash(ctx, image({{0x08000000, 16}}), {});
+    ASSERT_FALSE(result);
+    EXPECT_EQ(result.error().code, ErrorCode::TargetWrongChip);
+    EXPECT_EQ(result.error().message,
+              "The connected chip is STM32L0 cat. 3, 64 KiB / CHESTER-Z (ID 0x417), not the "
+              "selected STM32L0 cat. 5, 192 KiB.");
+    EXPECT_EQ(result.error().suggestion,
+              "Check that the cable is on the right connector, or choose STM32L0 cat. 3, 64 KiB / "
+              "CHESTER-Z (stm32l0-cat3-64k / chester-z) as the chip.");
+    EXPECT_NE(result.error().detail.find("found stm32l0-cat3-64k / chester-z"), std::string::npos);
+}
+
+TEST_F(Stm32Workflow, ChesterZFlashesItsChip) {
+    auto ctx = context("chester-z", "stm32");
+    const auto result = hwio::device::detail::runFlash(ctx, image({{0x08000000, 1024}}), {});
+    ASSERT_TRUE(result) << result.error().detail;
+    EXPECT_EQ(result->name, "CHESTER-Z");
+}
+
+TEST(Stm32TargetOfChip, SharedDevIdPrefersTheSelectedTargetElseNone) {
+    const auto* profile = hwio::device::ProfileRegistry::find("stm32");
+    ASSERT_NE(profile, nullptr);
+    const auto* chesterZ = hwio::device::findTarget(*profile, "chester-z");
+    const auto* cat3 = hwio::device::findTarget(*profile, "stm32l0-cat3-64k");
+    const auto* cat5 = hwio::device::findTarget(*profile, "stm32l0-cat5-192k");
+    ASSERT_NE(chesterZ, nullptr);
+    ASSERT_NE(cat3, nullptr);
+    ASSERT_NE(cat5, nullptr);
+    const ChipInfo die = stm32Chip(0x417, 64);
+    EXPECT_EQ(hwio::device::detail::targetOfChip(*profile, die), nullptr);
+    EXPECT_EQ(hwio::device::detail::targetOfChip(*profile, die, chesterZ), chesterZ);
+    EXPECT_EQ(hwio::device::detail::targetOfChip(*profile, die, cat3), cat3);
+    EXPECT_EQ(hwio::device::detail::targetOfChip(*profile, die, cat5), nullptr);
+    EXPECT_EQ(hwio::device::detail::targetOfChip(*profile, stm32Chip(0x447, 192), chesterZ), cat5);
+}
+
 TEST_F(Stm32Workflow, UnknownChip) {
     EXPECT_CALL(programmer(), identify()).WillOnce(Return(stm32Chip(0x123, 0)));
     auto ctx = s1();

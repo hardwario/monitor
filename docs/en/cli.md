@@ -289,8 +289,9 @@ names the chip it found.
 | `--halt` | Leave the CPU halted after flashing |
 
 Chip IDs are those of `hwio stm32 chips`, for example `stm32l0-cat3-64k` (STM32L0 cat. 3, 64 KiB: STM32L051 / L052 /
-L053 / L062 / L063, the CHESTER-S1 controller) or `stm32l0-cat5-192k` (Murata Type ABZ). On a chip with read-out
-protection level 1, `flash` and `erase` fail with [`target.protected`](troubleshooting.md#target.protected):
+L053 / L062 / L063, the CHESTER-S1 controller), `stm32l0-cat5-192k` (Murata Type ABZ) or `chester-z` (the CHESTER-Z1
+extension module, STM32L010K8; its chip reads like `stm32l0-cat3-64k`, so `info` lists both under `candidates`). On a
+chip with read-out protection level 1, `flash` and `erase` fail with [`target.protected`](troubleshooting.md#target.protected):
 run `hwio stm32 unlock` first. Level 2 ([`target.permanently_protected`](troubleshooting.md#target.permanently_protected))
 cannot be removed. The probe options (`-n`, `--jlink-speed`) work as for the CHESTER commands.
 

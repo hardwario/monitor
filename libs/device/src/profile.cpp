@@ -24,6 +24,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace hwio::device {
 
@@ -282,6 +283,30 @@ const ChipPart* findStm32PartById(std::string_view id) noexcept {
 
 const ChipPart* findStm32PartByChip(std::uint16_t devId, std::uint16_t flashSizeKib) noexcept {
     return matchStm32(stm32Parts(), devId, flashSizeKib);
+}
+
+std::vector<const ChipPart*> stm32PartsByChip(std::uint16_t devId, std::uint16_t flashSizeKib) {
+    std::vector<const ChipPart*> found;
+    for (const ChipPart& part : stm32Parts()) {
+        if (part.stm32 && part.stm32->devId == devId &&
+            (flashSizeKib == 0 || part.stm32->flashSizeKib == 0 ||
+             part.stm32->flashSizeKib == flashSizeKib)) {
+            found.push_back(&part);
+        }
+    }
+    return found;
+}
+
+std::string stm32PartsText(std::span<const ChipPart* const> parts, bool withIds) {
+    std::string text;
+    for (const ChipPart* part : parts) {
+        if (!text.empty()) {
+            text += " / ";
+        }
+        text += withIds ? std::format("{} ({})", part->displayName, part->id)
+                        : std::string(part->displayName);
+    }
+    return text;
 }
 
 QString partHint(const ChipPart& part) {

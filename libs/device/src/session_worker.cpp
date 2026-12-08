@@ -590,7 +590,7 @@ private:
         if (!chip) {
             return std::nullopt;
         }
-        const TargetProfile* found = targetOfChip(*m_config.profile, *chip);
+        const TargetProfile* found = targetOfChip(*m_config.profile, *chip, m_config.target);
         if (found == nullptr || found == m_config.target) {
             return std::nullopt;
         }
@@ -950,7 +950,7 @@ private:
         if (!chip) {
             return skipped(chip.error().detail);
         }
-        if (chip->protectedChip || targetOfChip(*m_config.profile, *chip) != &target) {
+        if (chip->protectedChip || targetOfChip(*m_config.profile, *chip, &target) != &target) {
             return skipped(chip->protectedChip ? "protected" : "another MCU answers");
         }
         constexpr std::array allOnes{std::byte{0xFF}, std::byte{0xFF}, std::byte{0xFF},
@@ -1008,7 +1008,7 @@ private:
                      chip.error().detail + ")");
             return failed;
         }
-        if (chip->protectedChip || targetOfChip(*m_config.profile, *chip) != &target) {
+        if (chip->protectedChip || targetOfChip(*m_config.profile, *chip, &target) != &target) {
             flashLog(std::format("Reset reason not read after the failure ({})",
                                  chip->protectedChip ? "protected" : "another MCU answers"));
             return failed;
@@ -1362,13 +1362,21 @@ private:
         jlink::JLinkProgrammer programmer(*m_api, *m_probe, clock(),
                                           programmerConfigFor(run.target));
         if (auto chip = programmer.identify(); chip) {
-            if (const TargetProfile* found = targetOfChip(*m_config.profile, *chip)) {
+            if (const TargetProfile* found = targetOfChip(*m_config.profile, *chip, &run.target)) {
                 match.foundTargetId = std::string(found->id);
             }
             match.protectedChip = chip->protectedChip;
             if (chip->part != 0 || chip->devId != 0) { // plan 0039: STM32 chips report a DEV_ID
-                if (const ChipPart* part = curatedPartOf(*chip); part != nullptr) {
+                // Plan 0069 F3 (ADR-0473): the selected part when it matches, else every curated
+                // part sharing DEV_ID and flash size ("STM32L0 cat. 3, 64 KiB / CHESTER-Z").
+                if (const ChipPart* part = chip->devId != 0 ? findStm32Part(run.target, chip->devId,
+                                                                            chip->flashSizeKib)
+                                                            : nullptr;
+                    part != nullptr) {
                     chip->name = std::string(part->displayName);
+                } else if (curatedPartOf(*chip) != nullptr) {
+                    chip->name =
+                        stm32PartsText(stm32PartsByChip(chip->devId, chip->flashSizeKib), false);
                 }
                 result.chip = *chip;
             }

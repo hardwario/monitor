@@ -191,8 +191,20 @@ passes it to `recordFirmware()`.
       `FakeBleApi.UnansweredPasskeyEndsBeforeThePairingDeadline` (scaled times: expiry 300 ms, deadline 3 s; the real
       values pinned). Docs `docs/*/bluetooth.md`: passkey within 60 s, the connection waits up to 65 s. No new strings.
 - [ ] S3 F2 drawings (light, dark), README row; `tools/check-lfs.sh`.
-- [ ] S4 F3 CHESTER-Z entry, hint texts, tests (`stm32_e2e_test.cpp`, `probe_picker_test.cpp`, `tst_stm32.qml`),
+- [x] S4 F3 CHESTER-Z entry, hint texts, tests (`stm32_e2e_test.cpp`, `probe_picker_test.cpp`, `tst_stm32.qml`),
       docs `docs/*/flashing.md`.
+      Done 2026-12-08 (branch `strnad/impl-0069-f3-chester-z`), **hardware check H4 (flash a CHESTER-Z) pending**
+      (no board available):
+      `chester-z` after the family entries, J-Link `STM32L010K8`, 64 KiB flash, 8 KiB RAM, data EEPROM 256 B
+      (0x08080000-0x080800FF; RM0451 table 8, STM32L010K8/R8 datasheet "256-byte EEPROM"; DEV_ID 0x417 = category
+      3 in RM0451 DBGMCU_IDCODE; NVM interface, keys and pages as cat. 3);
+      `maxStm32Parts` 32 unchanged (10 parts). Family hints: "Not for STM32L010: for CHESTER-Z, use the CHESTER-Z
+      entry." Same DEV_ID and flash size: new `stm32PartsByChip()` / `stm32PartsText()`; `hwio stm32 info` chip line
+      "one of … / … (cannot be told apart)" and JSON `candidates` (CLI and MCP `stm32_info`, `chip` unchanged = the
+      first); `target.wrong_chip` names every candidate; `targetOfChip()` prefers the selected target and gives none
+      for an ambiguous STM32 die; identify names the selected part. Docs `docs/*/flashing.md` (five languages),
+      `docs/en/cli.md`. New strings for S7. DEV_ID 0x417 and the EEPROM from RM0451 Rev 3, DS12324 and CMSIS (see O1);
+      no CHESTER-Z available (the board on 801047277 is a CHESTER-S1: read-only regression check only).
 - [x] S5 F5 firmware text, test `Environment.OwnSessionFirmwareTextIsReported`. Done: the lookup returns
       `diag::OwnProbeFirmware` (status + string); the string reaches `EnvironmentFacts` and the report's J-Link
       list (`report.cpp` "firmware … (status)" line). No new strings.
@@ -234,6 +246,12 @@ Parallelism: S0 first. Then S1+S2 (one agent, same files), S3, S4, S5, S6 can ru
   (schematic R2.1: "STM32L010 MCU"). The connected board (J-Link EDU Mini 801047277) reads DEV_ID 0x417,
   REV_ID 0x1038, 64 KiB flash, RDP level 0, i.e. the cat. 3 die; the data EEPROM size must come from ST's
   STM32L010K8 datasheet (not from the cat. 3 entry's 2048 B).
+  **Correction (2026-12-08, user):** the board on J-Link EDU Mini 801047277 is a **CHESTER-S1**, not a CHESTER-Z;
+  its reading is the S1's chip and no evidence for the CHESTER-Z. No CHESTER-Z is available. The STM32L010K8 data
+  come from ST only: RM0451 Rev 3 (table 1: STM32L010x8 = category 3; DBG_IDCODE: category 3 DEV_ID 0x417; table 8:
+  data EEPROM 0x08080000-0x080800FF, 256 B; 128 B pages, F_SIZE at 0x1FF8007C), the STM32L010K8/R8 datasheet
+  (DS12324; the copy read on st.com carries the footer "DS12325 Rev 3": 64 KiB flash, 8 KiB SRAM, 256 B EEPROM) and
+  CMSIS `stm32l010x8.h` (DATA_EEPROM_BASE 0x08080000, DATA_EEPROM_END 0x080800FF).
 - **O2** (resolved 2026-12-08) LoRaWAN programming connector: SWD header labelled **`LRW`** (10-pin, 2×5, 1.27 mm,
   red wire = pin 1 toward the black dot), on the **right board edge**, directly **below the `LTE` header**, right of
   the LRW module (Murata CMWX1ZZABZ, below the LTE module in the top right corner) and above the BTN/LED connector.
