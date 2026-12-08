@@ -222,6 +222,7 @@ struct SharedLog {
     std::mutex mutex;
     std::vector<std::string> events;
     std::string data;
+    std::string downDetail;
     bool closed = false;
 };
 
@@ -241,7 +242,15 @@ public:
     void onLineRejected(std::string line, hwio::Error /*error*/) override {
         add("rejected " + line);
     }
-    void onDown(hwio::Error error) override { add("down " + std::string(hwio::idOf(error.code))); }
+    void onDown(hwio::Error error) override {
+        {
+            const std::scoped_lock lock(m_log->mutex);
+            m_log->downDetail = error.detail;
+        }
+        add("down " + std::string(hwio::idOf(error.code)));
+    }
+    void onPasskeyRequested(std::uint64_t /*request*/) override { add("passkey requested"); }
+    void onPasskeyCancelled(std::uint64_t /*request*/) override { add("passkey cancelled"); }
     void onPairingFinished(hwio::Status status, bool alreadyPaired) override {
         add(std::string("paired ") + (status ? "ok" : "fail") + (alreadyPaired ? " already" : ""));
     }
@@ -391,6 +400,45 @@ TEST(FakeBleApi, CancelledPasskeyIsPairingFailedCancelled) {
     ASSERT_FALSE(result.status.has_value());
     EXPECT_EQ(result.status.error().code, ErrorCode::BlePairingFailed);
     EXPECT_EQ(result.status.error().causeEn, "Pairing was cancelled.");
+}
+
+// Plan 0069 U8: the link's pairing deadline is longer than the passkey request expiry and the app's
+// own Device1.Pair timeout (passkeyTimeout), so a passkey left unanswered on the connect path ends
+// with "passkey not entered in time" (ble.pairing_failed), not ble.not_paired. The real values
+// (65 s, 60 s) are pinned here and by the static_assert in nus_link.h; the flow runs at scaled
+// times (the fake's expiry 300 ms, the link's pairing deadline 3 s).
+TEST(FakeBleApi, UnansweredPasskeyEndsBeforeThePairingDeadline) {
+    EXPECT_EQ(hwio::ble::LinkTiming{}.pairingDeadline, 65s);
+    EXPECT_EQ(hwio::ble::passkeyTimeout, 60s);
+
+    auto log = std::make_shared<SharedLog>();
+    BleHost host([file = scenario("passkey.json")]() -> std::unique_ptr<hwio::ble::IBleApi> {
+        auto loaded = hwio::ble::loadFakeScenario(file);
+        if (!loaded) {
+            return nullptr;
+        }
+        loaded->passkeyTimeout = 300ms;
+        return std::make_unique<FakeBleApi>(std::move(*loaded));
+    });
+    ASSERT_TRUE(host.post(hwio::ble::OpenLink{.client = 1,
+                                              .device = "F1:22:33:44:55:66",
+                                              .uuids = {},
+                                              .handler = std::make_unique<LogHandler>(log),
+                                              .timing = {.pairingDeadline = 3s}}));
+    ASSERT_TRUE(runUntil(
+        [&] {
+            const std::scoped_lock lock(log->mutex);
+            return std::ranges::any_of(
+                log->events, [](const std::string& event) { return event.starts_with("down "); });
+        },
+        10s));
+    EXPECT_TRUE(hasEvent(*log, "passkey requested"));
+    EXPECT_TRUE(hasEvent(*log, "passkey cancelled"));
+    EXPECT_TRUE(hasEvent(*log, "down ble.pairing_failed"));
+    EXPECT_FALSE(hasEvent(*log, "down ble.not_paired"));
+    const std::scoped_lock lock(log->mutex);
+    EXPECT_NE(log->downDetail.find("passkey not entered in time"), std::string::npos)
+        << log->downDetail;
 }
 
 TEST(FakeBleApi, MacOsDoesNotPairOnRequest) {

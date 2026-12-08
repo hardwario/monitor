@@ -50,9 +50,14 @@
 
 namespace hwio::ble {
 
+// Plan 0069 U8 (ADR-0471): the pairing deadline is longer than the passkey request expiry and
+// the app's own Device1.Pair timeout (both passkeyTimeout), so a passkey left unanswered ends with
+// "passkey not entered in time" (ble.pairing_failed), not with ble.not_paired.
+inline constexpr std::chrono::milliseconds pairingDeadlineMargin{5000};
+
 struct LinkTiming {
     std::chrono::milliseconds connectDeadline{30000}; // HIL H3: BlueZ needs 6-20 s
-    std::chrono::milliseconds pairingDeadline{60000};
+    std::chrono::milliseconds pairingDeadline{passkeyTimeout + pairingDeadlineMargin}; // 65 s (U8)
     std::chrono::milliseconds pairingPromptDelay{2000};
     std::chrono::milliseconds writeTimeout{2000};
     std::chrono::milliseconds flushInterval{250};
@@ -75,6 +80,9 @@ struct LinkTiming {
     // (detail::noAgentWindow of QtBleApi, HIL H1).
     std::chrono::milliseconds noAgentWindow{2000};
 };
+
+static_assert(LinkTiming{}.pairingDeadline > passkeyTimeout,
+              "plan 0069 U8: the passkey timeout must end an unanswered pairing first");
 
 class NusLink {
 public:

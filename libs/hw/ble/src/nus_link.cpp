@@ -245,7 +245,7 @@ void NusLink::onLinkConnecting(bool waitingForPairing) {
     m_pairingUnbonded = !m_api->isPaired(m_device);
 #endif
     m_deadlineAt = m_pairingStarted + m_timing.pairingDeadline;
-    m_deadline.start(m_timing.pairingDeadline); // ADR-0084: 60 s while the CCCD write is pending
+    m_deadline.start(m_timing.pairingDeadline); // ADR-0084: 65 s (U8), CCCD write pending
     m_prompt.start(m_timing.pairingPromptDelay);
 }
 

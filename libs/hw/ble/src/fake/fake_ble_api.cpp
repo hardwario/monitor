@@ -182,11 +182,13 @@ Result<FakeScenario> loadFakeScenario(const std::filesystem::path& file) {
 FakeBleApi::FakeBleApi(FakeScenario scenario)
     : m_scenario(std::move(scenario)), m_thread(QThread::currentThread()),
       m_context(std::make_unique<QObject>()),
-      m_passkeys([this](const BleDeviceId& device, std::uint64_t request) {
-          if (m_listener != nullptr) {
-              m_listener->onPasskeyCancelled(device, request); // timed out
-          }
-      }) {
+      m_passkeys(
+          [this](const BleDeviceId& device, std::uint64_t request) {
+              if (m_listener != nullptr) {
+                  m_listener->onPasskeyCancelled(device, request); // timed out
+              }
+          },
+          m_scenario.passkeyTimeout) {
     qCInfo(log::lcBle) << "Using the fake Bluetooth backend (" << m_scenario.devices.size()
                        << "devices)";
 }
@@ -546,13 +548,18 @@ void FakeBleApi::askPasskey(const BleDeviceId& deviceId, std::uint32_t expected,
             if (m_listener == nullptr) {
                 return;
             }
+            const auto asked = std::chrono::steady_clock::now();
             const auto request =
-                m_passkeys.add(deviceId, [this, deviceId, expected, done = std::move(done)](
+                m_passkeys.add(deviceId, [this, deviceId, expected, asked, done = std::move(done)](
                                              std::optional<std::uint32_t> passkey) mutable {
                     // Called inside providePasskey() (an IBleApi call): the result follows
                     // from the event loop. The passkey is compared, never logged.
                     std::optional<Error> error;
-                    if (!passkey) {
+                    if (!passkey &&
+                        std::chrono::steady_clock::now() - asked >= m_scenario.passkeyTimeout) {
+                        // As QtBleApi when Device1.Pair gives up (plan 0069 U8).
+                        error = detail::pairingCancelled("fake: passkey not entered in time");
+                    } else if (!passkey) {
                         error = detail::pairingCancelled("fake: passkey request cancelled");
                     } else if (*passkey != expected) {
                         error =

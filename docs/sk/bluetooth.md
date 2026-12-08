@@ -85,7 +85,7 @@ neukladá ani ho nezapisuje do logu.
 | Windows | Pri prvom pripojení, tlačidlom **Pair** v aplikácii alebo príkazom `hwio ble pair -a ID`. Na prístupový kľúč sa spýta Windows. |
 | macOS | Len pri prvom pripojení; na prístupový kľúč sa spýta macOS. `hwio ble pair` ani **Pair** nie sú v macOS dostupné. |
 
-Keď zariadenie čaká na prístupový kľúč, pripojenie čaká až 60 sekúnd.
+Keď zariadenie čaká na prístupový kľúč, zadajte ho do 60 sekúnd. Pripojenie čaká na spárovanie až 65 sekúnd.
 
 **Linux: okno pre prístupový kľúč.** Pri prvom pripojení k zariadeniu, ktoré nie je spárované, aplikácia najprv spáruje
 a zobrazí okno **Bluetooth pairing** (párovanie Bluetooth) s poľom pre prístupový kľúč vyplneným hodnotou 123456. Ak bol

@@ -88,7 +88,8 @@ den Passkey nie und schreibt ihn nie in ein Log.
 | Windows | Beim ersten Verbinden, mit **Pair** in der App oder mit `hwio ble pair -a ID`. Windows fragt nach dem Passkey. |
 | macOS | Nur beim ersten Verbinden; macOS fragt nach dem Passkey. `hwio ble pair` und **Pair** sind unter macOS nicht verfügbar. |
 
-Wartet das Gerät auf den Passkey, wartet die Verbindung bis zu 60 Sekunden.
+Wartet das Gerät auf den Passkey, geben Sie ihn innerhalb von 60 Sekunden ein. Die Verbindung wartet bis zu
+65 Sekunden auf die Kopplung.
 
 **Linux: das Passkey-Fenster.** Beim ersten Verbinden mit einem Gerät, das nicht gekoppelt ist, koppelt die App zuerst
 und zeigt **Bluetooth pairing** (Bluetooth-Kopplung) mit dem Passkey-Feld, in dem 123456 vorausgefüllt ist. Ändern Sie

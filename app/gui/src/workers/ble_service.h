@@ -24,6 +24,7 @@
 #include "hwio/hw/ble/ble_api.h"
 #include "hwio/hw/ble/ble_host.h"
 #include "hwio/hw/ble/ble_scanner.h"
+#include "hwio/hw/ble/nus_link.h"
 #include "hwio/hw/ble/types.h"
 
 #include <QObject>
@@ -89,6 +90,10 @@ public:
     // Errors (returned, `done` not called): internal.queue_full, cancelled (stopped).
     using PairDone = std::function<void(const Status& status, bool alreadyPaired)>;
     static constexpr std::chrono::milliseconds pairTimeout{90000};
+    // Longer than the pairing's own limits: the passkey request and Device1.Pair (passkeyTimeout)
+    // and a link's pairing deadline (plan 0069 U8).
+    static_assert(pairTimeout > ble::LinkTiming{}.pairingDeadline &&
+                  ble::LinkTiming{}.pairingDeadline > ble::passkeyTimeout);
     static constexpr std::size_t maxPendingPairings = 8;
     // Plan 0069 F1b (ADR-0471): `passkey` (optional) is called on this thread when the app's own
     // pairing agent asks for the passkey (`requested` true; answer with providePasskey()) and when

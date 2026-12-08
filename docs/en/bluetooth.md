@@ -81,7 +81,8 @@ the device was configured. HARDWARIO Monitor never stores the passkey and never 
 | Windows | On the first connect, with **Pair** in the app, or with `hwio ble pair -a ID`. Windows asks for the passkey. |
 | macOS | On the first connect only; macOS asks for the passkey. `hwio ble pair` and **Pair** are not available on macOS. |
 
-When the device waits for the passkey, the connection waits up to 60 seconds.
+When the device waits for the passkey, enter it within 60 seconds. The connection waits up to 65 seconds for the
+pairing.
 
 **Linux: the passkey window.** On the first connect to a device that is not paired, the app pairs first and shows
 **Bluetooth pairing** with the passkey field filled in with 123456. Change it if the passkey of your device was changed,

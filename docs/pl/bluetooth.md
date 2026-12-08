@@ -86,7 +86,7 @@ Monitor nigdy nie przechowuje passkey i nigdy nie zapisuje go w logu.
 | Windows | Przy pierwszym połączeniu, przyciskiem **Pair** w aplikacji lub za pomocą `hwio ble pair -a ID`. Windows pyta o passkey. |
 | macOS | Tylko przy pierwszym połączeniu; macOS pyta o passkey. `hwio ble pair` i **Pair** nie są dostępne w macOS. |
 
-Gdy urządzenie czeka na passkey, połączenie czeka do 60 sekund.
+Gdy urządzenie czeka na passkey, wpisz go w ciągu 60 sekund. Połączenie czeka na sparowanie do 65 sekund.
 
 **Linux: okno passkey.** Przy pierwszym połączeniu z urządzeniem, które nie jest sparowane, aplikacja najpierw paruje
 i wyświetla okno **Bluetooth pairing** (parowanie Bluetooth) z polem passkey wypełnionym wartością 123456. Zmień ją,

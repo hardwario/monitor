@@ -126,6 +126,9 @@ struct FakeScenario {
     std::optional<ErrorCode> scanError;
     int advertiseIntervalMs = 1000;
     std::vector<FakeDevice> devices;
+    // Plan 0069 S2b: the expiry of an unanswered passkey request (as QtBleApi's, passkeyTimeout);
+    // tests set it shorter (not read from the JSON scenario).
+    std::chrono::milliseconds passkeyTimeout = ble::passkeyTimeout;
 };
 
 // Errors: io.file_not_found, io.read_failed (not a JSON object).

@@ -181,8 +181,14 @@ passes it to `recordFirmware()`.
       `AlreadyExists` → paired; `Authentication*` and other errors → as Qt's `PairingError`; `NoReply` → "passkey
       not entered in time"; adapter or device object not found → `ble.pairing_failed` (no fallback to Qt).
       Unit tests `BluezPair.*` (pure functions); the D-Bus call is checked in H1. No new strings.
-- [ ] S2b U8: `LinkTiming::pairingDeadline` 65 s (> `passkeyTimeout` 60 s, `static_assert`); test that a passkey
+- [x] S2b U8: `LinkTiming::pairingDeadline` 65 s (> `passkeyTimeout` 60 s, `static_assert`); test that a passkey
       left unanswered ends with "passkey not entered in time", not `ble.not_paired`.
+      Done 2026-12-08: `pairingDeadline = passkeyTimeout + pairingDeadlineMargin` (5 s) and the `static_assert` in
+      `nus_link.h`; CLI `connectSafetyTimeout` 95 → 100 s (30 + 65 + 3 s, `static_assert`), CLI `pairTimeout` 95 s and
+      GUI `BleService::pairTimeout` 90 s kept (`static_assert`s). `FakeScenario::passkeyTimeout` (tests only); an
+      expired request reports "passkey not entered in time" as `QtBleApi` does. Test
+      `FakeBleApi.UnansweredPasskeyEndsBeforeThePairingDeadline` (scaled times: expiry 300 ms, deadline 3 s; the real
+      values pinned). Docs `docs/*/bluetooth.md`: passkey within 60 s, the connection waits up to 65 s. No new strings.
 - [ ] S3 F2 drawings (light, dark), README row; `tools/check-lfs.sh`.
 - [ ] S4 F3 CHESTER-Z entry, hint texts, tests (`stm32_e2e_test.cpp`, `probe_picker_test.cpp`, `tst_stm32.qml`),
       docs `docs/*/flashing.md`.

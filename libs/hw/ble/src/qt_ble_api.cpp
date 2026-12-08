@@ -83,8 +83,9 @@ WriteMode writeModeFor(QLowEnergyCharacteristic::PropertyTypes properties) {
 // QLowEnergyController::AuthorizationError (CCCD or RX write). Qt exposes no ATT error code for
 // service errors, so a failed CCCD write without that detail is ble.connect_failed (also while the
 // OS pairs) and a failed RX write ble.write_failed. HIL (F1/F2) must confirm per OS which error Qt
-// reports for an unbonded link; a passkey never entered ends as ble.not_paired by the 60 s pairing
-// deadline (NusLink, Q6) in any case.
+// reports for an unbonded link; a passkey never entered ends as ble.not_paired by the 65 s pairing
+// deadline (NusLink, Q6) in any case, or earlier as ble.pairing_failed "passkey not entered in
+// time" when the app's own Device1.Pair call (passkeyTimeout, 60 s) gives up first (plan 0069 U8).
 Error mapLinkError(const QtLinkError& error) {
     const bool ready = error.phase == LinkPhase::Ready;
     if (error.controller) {
