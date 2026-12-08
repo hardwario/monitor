@@ -10,6 +10,7 @@
 #include "hwio/device/device_session.h"
 #include "hwio/device/profile.h"
 #include "hwio/device/session_events.h"
+#include "hwio/hw/ble/types.h"
 #include "hwio/hw/jlink/types.h"
 #include "settings_store.h"
 #include "viewmodels/device_tab_view_model.h"
@@ -37,6 +38,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <functional>
 #include <limits>
 #include <optional>
 #include <string>
@@ -196,6 +198,80 @@ bool ConnectionViewModel::canOpenPrivacySettings() {
 
 void ConnectionViewModel::pairDevice() { m_tab->pairDevice(); }
 
+// ---- plan 0069 F1b: the passkey dialog (ADR-0471) ----
+
+QString ConnectionViewModel::passkeyPrompt() const {
+    if (!m_passkey) {
+        return {};
+    }
+    //: %1 the device's name, %2 the product (CHESTER), %3 its Bluetooth address.
+    return tr("Enter the passkey of %1 (%2 %3).")
+        .arg(deviceName(), toQString(m_tab->profile().displayName), m_bleId);
+}
+
+void ConnectionViewModel::requestPasskey(std::uint64_t request, PasskeyAnswer answer) {
+    if (auto previous = std::exchange(m_passkey, std::nullopt); previous && previous->answer) {
+        previous->answer(std::nullopt); // replaced by a newer request
+    }
+    m_passkey = PendingPasskey{.request = request, .answer = std::move(answer)};
+    m_passkeyError.clear();
+    qCInfo(lcGui) << "Passkey requested for" << m_bleId;
+    const device::DeviceProfile& profile = m_tab->profile();
+    emit passkeyChanged();
+    emit stateChanged();
+    emit passkeyRequested(deviceName(),
+                          profile.ble ? toQString(profile.ble->defaultPasskey) : QString());
+}
+
+void ConnectionViewModel::closePasskey(std::optional<std::uint64_t> request) {
+    if (!m_passkey || (request && m_passkey->request != *request)) {
+        return;
+    }
+    m_passkey.reset();
+    m_passkeyError.clear();
+    emit passkeyChanged();
+    emit stateChanged();
+    emit passkeyClosed();
+}
+
+void ConnectionViewModel::submitPasskey(const QString& passkey) {
+    if (!m_passkey) {
+        return;
+    }
+    const std::optional<std::uint32_t> value = ble::parsePasskey(passkey.toStdString());
+    if (!value) {
+        m_passkeyError = tr("The passkey is 1 to 6 digits (0–999999).");
+        emit passkeyChanged();
+        return;
+    }
+    PendingPasskey pending = std::move(*m_passkey);
+    m_passkey.reset();
+    m_passkeyError.clear();
+    qCInfo(lcGui) << "Passkey entered (passkey=<redacted>)"; // ADR-0186
+    emit passkeyChanged();
+    emit stateChanged();
+    emit passkeyClosed();
+    if (pending.answer) {
+        pending.answer(value);
+    }
+}
+
+void ConnectionViewModel::cancelPasskey() {
+    if (!m_passkey) {
+        return;
+    }
+    PendingPasskey pending = std::move(*m_passkey);
+    m_passkey.reset();
+    m_passkeyError.clear();
+    qCInfo(lcGui) << "Passkey dialog cancelled";
+    emit passkeyChanged();
+    emit stateChanged();
+    emit passkeyClosed();
+    if (pending.answer) {
+        pending.answer(std::nullopt);
+    }
+}
+
 QString ConnectionViewModel::customActionText() const {
     return pairingError() && canPair() ? tr("Pair") : QString();
 }
@@ -254,7 +330,7 @@ QString ConnectionViewModel::stateKind() const {
     if (m_tab->isBusy()) {
         return QStringLiteral("busy");
     }
-    if (m_pairing) {
+    if (m_pairing || m_passkey) {
         return QStringLiteral("connecting");
     }
     if (!m_connection) {
@@ -279,6 +355,9 @@ QString ConnectionViewModel::stateKind() const {
 QString ConnectionViewModel::stateText() const {
     if (m_tab->isBusy()) {
         return m_tab->busyText();
+    }
+    if (m_passkey) {
+        return tr("Pairing…"); // plan 0069: the app's own passkey dialog is open
     }
     if (m_pairing) {
         return tr("Pairing — confirm the passkey in the system dialog…");

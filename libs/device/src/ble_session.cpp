@@ -25,6 +25,7 @@
 #include <QCoreApplication>
 #include <QList>
 #include <QLoggingCategory>
+#include <QMetaMethod>
 #include <QMetaObject>
 #include <QObject>
 #include <QString>
@@ -78,6 +79,7 @@ bool isFatalBleError(ErrorCode code) noexcept {
     case ErrorCode::BleServiceNotFound:
     case ErrorCode::BleNotPaired:
     case ErrorCode::BlePairingFailed:
+    case ErrorCode::BleNoPairingAgent: // plan 0069 F1a: a link lost while pairing
     case ErrorCode::BleInUseByOtherProcess:
     case ErrorCode::InternalSessionLimit:
         return true;
@@ -229,6 +231,14 @@ void BleConsoleHandler::onConnecting(bool automatic) {
 }
 
 void BleConsoleHandler::onPairingPrompt() { emitEvent(BlePairingPrompt{}); }
+
+void BleConsoleHandler::onPasskeyRequested(std::uint64_t request) {
+    emitEvent(BlePasskeyRequested{.request = request});
+}
+
+void BleConsoleHandler::onPasskeyCancelled(std::uint64_t request) {
+    emitEvent(BlePasskeyCancelled{.request = request});
+}
 
 void BleConsoleHandler::onReady(ble::LinkReady ready) {
     m_mtu = ready.mtu;
@@ -579,6 +589,14 @@ Status BleSession::pair() {
         .device = m_internals->deviceId, .subscriber = nullptr, .client = m_internals->client});
 }
 
+Status BleSession::providePasskey(std::uint64_t request, std::optional<std::uint32_t> passkey) {
+    if (m_closed) {
+        return fail(ErrorCode::Cancelled);
+    }
+    return m_host->post(ble::ProvidePasskey{
+        .device = m_internals->deviceId, .request = request, .passkey = passkey});
+}
+
 const ConsoleLog& BleSession::log() const { return *m_internals->log; }
 
 SessionIdentity BleSession::identity() const {
@@ -752,66 +770,86 @@ bool BleSession::handleEvent(detail::BleSessionEvent& event, QList<ConsoleLine>&
         }
     };
     bool stateChanged = false;
-    std::visit(Overloaded{
-                   [&](ConsoleLine& line) {
-                       if (line.dir == Direction::In && !m_linesInFlight.empty()) {
-                           // The echo: written (B4).
-                           line.origin = m_linesInFlight.front().origin;
-                           line.source = m_linesInFlight.front().source;
-                           m_linesInFlight.pop_front();
-                       }
-                       if (captureLine(line)) {
-                           return; // a silent shell query took it (plan 0021, ADR-0175)
-                       }
-                       line.seq = m_internals->log->append(line);
-                       batch.push_back(std::move(line));
-                   },
-                   [&](ConnectionEvent& connection) {
-                       flushBatch();
-                       m_connection = connection;
-                       if (connection.mtu) {
-                           m_mtu = *connection.mtu;
-                       }
-                       stateChanged = true;
-                       emit connectionChanged(m_connection);
-                   },
-                   [&](const Warning& item) {
-                       flushBatch();
-                       emit warning(item.error);
-                   },
-                   [&](const detail::BlePromptSeen&) {
-                       flushBatch();
-                       emit promptSeen();
-                   },
-                   [&](const detail::BlePairingPrompt&) {
-                       flushBatch();
-                       emit pairingPrompt();
-                   },
-                   [&](const detail::BlePairingFinished& item) {
-                       flushBatch();
-                       if (!item.status) {
-                           emit warning(item.status.error());
-                       }
-                       emit pairingFinished(item.status);
-                   },
-                   [&](detail::BleConsoleFileChanged& changed) {
-                       m_consoleFile = std::move(changed.file);
-                   },
-                   [&](detail::BleIdentityAdopted& adopted) {
-                       flushBatch();
-                       setAdoptedIdentity(std::move(adopted.identity));
-                   },
-                   [&](const detail::BleLineRejected&) {
-                       if (!m_linesInFlight.empty()) {
-                           m_linesInFlight.pop_front();
-                       }
-                   },
-                   [&](const detail::BleAttemptEnded&) {
-                       m_attemptPending = false;
-                       m_nextRetry = Clock::now() + m_internals->timing.reconnectInterval;
-                   },
-               },
-               event);
+    std::visit(
+        Overloaded{
+            [&](ConsoleLine& line) {
+                if (line.dir == Direction::In && !m_linesInFlight.empty()) {
+                    // The echo: written (B4).
+                    line.origin = m_linesInFlight.front().origin;
+                    line.source = m_linesInFlight.front().source;
+                    m_linesInFlight.pop_front();
+                }
+                if (captureLine(line)) {
+                    return; // a silent shell query took it (plan 0021, ADR-0175)
+                }
+                line.seq = m_internals->log->append(line);
+                batch.push_back(std::move(line));
+            },
+            [&](ConnectionEvent& connection) {
+                flushBatch();
+                m_connection = connection;
+                if (connection.mtu) {
+                    m_mtu = *connection.mtu;
+                }
+                stateChanged = true;
+                emit connectionChanged(m_connection);
+            },
+            [&](const Warning& item) {
+                flushBatch();
+                emit warning(item.error);
+            },
+            [&](const detail::BlePromptSeen&) {
+                flushBatch();
+                emit promptSeen();
+            },
+            [&](const detail::BlePairingPrompt&) {
+                flushBatch();
+                emit pairingPrompt();
+            },
+            [&](const detail::BlePasskeyRequested& item) {
+                flushBatch();
+                if (!isSignalConnected(QMetaMethod::fromSignal(&BleSession::passkeyRequested))) {
+                    // Nobody can ask the user (e.g. `ble info save`): cancelled at once
+                    // instead of BlueZ waiting for the timeout.
+                    qCInfo(log::lcBle) << "Passkey request cancelled: nobody asks";
+                    if (const Status answered = providePasskey(item.request, std::nullopt);
+                        !answered) {
+                        qCWarning(log::lcBle) << "Passkey request not cancelled:"
+                                              << toQString(answered.error().detail);
+                    }
+                    return;
+                }
+                emit passkeyRequested(item.request);
+            },
+            [&](const detail::BlePasskeyCancelled& item) {
+                flushBatch();
+                emit passkeyCancelled(item.request);
+            },
+            [&](const detail::BlePairingFinished& item) {
+                flushBatch();
+                if (!item.status) {
+                    emit warning(item.status.error());
+                }
+                emit pairingFinished(item.status);
+            },
+            [&](detail::BleConsoleFileChanged& changed) {
+                m_consoleFile = std::move(changed.file);
+            },
+            [&](detail::BleIdentityAdopted& adopted) {
+                flushBatch();
+                setAdoptedIdentity(std::move(adopted.identity));
+            },
+            [&](const detail::BleLineRejected&) {
+                if (!m_linesInFlight.empty()) {
+                    m_linesInFlight.pop_front();
+                }
+            },
+            [&](const detail::BleAttemptEnded&) {
+                m_attemptPending = false;
+                m_nextRetry = Clock::now() + m_internals->timing.reconnectInterval;
+            },
+        },
+        event);
     return stateChanged;
 }
 

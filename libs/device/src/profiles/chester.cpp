@@ -306,6 +306,7 @@ constinit const DeviceProfile chester{
                 "hwio::device",
                 "The passkey is 123456 unless it was changed when the device was configured."),
             .pairingGuide = blePairingGuide,
+            .defaultPasskey = "123456",
         },
     .firmwareDocsUrl = firmwareDocs,
     .infoFileCommands = infoFileCommands};

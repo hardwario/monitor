@@ -14,6 +14,7 @@
 #include <QLoggingCategory>
 #include <QMetaObject>
 #include <QObject>
+#include <QPointer>
 #include <QtCore/qnamespace.h>
 #include <QtCore/qtconfigmacros.h>
 
@@ -22,6 +23,7 @@
 #endif
 
 #include <chrono>
+#include <cstdint>
 #include <expected>
 #include <memory>
 #include <optional>
@@ -227,7 +229,17 @@ void BleService::setAdapterError(std::optional<Error> error) {
     }
 }
 
-Status BleService::pair(const ble::BleDeviceId& device, QObject* context, PairDone done) {
+Status BleService::providePasskey(const ble::BleDeviceId& device, std::uint64_t request,
+                                  std::optional<std::uint32_t> passkey) {
+    if (m_stopped || !m_host) {
+        return std::unexpected(makeError(ErrorCode::Cancelled, "Bluetooth stopped"));
+    }
+    return m_host->post(
+        ble::ProvidePasskey{.device = device, .request = request, .passkey = passkey});
+}
+
+Status BleService::pair(const ble::BleDeviceId& device, QObject* context, PairDone done,
+                        PasskeyEvent passkey) {
     if (m_stopped) {
         return std::unexpected(makeError(ErrorCode::Cancelled, "Bluetooth stopped"));
     }
@@ -244,11 +256,12 @@ Status BleService::pair(const ble::BleDeviceId& device, QObject* context, PairDo
         return posted;
     }
     qCInfo(lcGui) << "Bluetooth: pairing" << toQString(device);
-    m_pairings.push_back(
-        PendingPairing{.subscription = std::move(subscription),
-                       .context = context,
-                       .done = std::move(done),
-                       .deadline = std::chrono::steady_clock::now() + pairTimeout});
+    m_pairings.push_back(PendingPairing{.subscription = std::move(subscription),
+                                        .context = context,
+                                        .done = std::move(done),
+                                        .deadline = std::chrono::steady_clock::now() + pairTimeout,
+                                        .device = device,
+                                        .passkey = std::move(passkey)});
     m_pairTimer.start();
     return {};
 }
@@ -257,11 +270,31 @@ void BleService::drainPairings() {
     const auto now = std::chrono::steady_clock::now();
     // Finished entries are moved out first: a callback may start another pairing.
     std::vector<std::pair<PendingPairing, std::optional<ble::PairingResult>>> finished;
+    struct PasskeyCall {
+        QPointer<QObject> context;
+        PasskeyEvent handler;
+        ble::BleDeviceId device;
+        std::uint64_t request = 0;
+        bool requested = false;
+    };
+    std::vector<PasskeyCall> passkeyCalls; // after the loop: a handler may start a pairing
     for (auto it = m_pairings.begin(); it != m_pairings.end();) {
         std::optional<ble::PairingResult> result;
         while (auto event = it->subscription->pop()) {
             if (auto* pairing = std::get_if<ble::PairingResult>(&*event)) {
                 result = std::move(*pairing);
+            } else if (const auto* request = std::get_if<ble::PasskeyRequest>(&*event)) {
+                passkeyCalls.push_back({.context = it->context,
+                                        .handler = it->passkey,
+                                        .device = request->device,
+                                        .request = request->request,
+                                        .requested = true});
+            } else if (const auto* cancelled = std::get_if<ble::PasskeyCancelled>(&*event)) {
+                passkeyCalls.push_back({.context = it->context,
+                                        .handler = it->passkey,
+                                        .device = cancelled->device,
+                                        .request = cancelled->request,
+                                        .requested = false});
             }
         }
         if (result || now >= it->deadline || it->context.isNull()) {
@@ -274,6 +307,18 @@ void BleService::drainPairings() {
     }
     if (m_pairings.empty()) {
         m_pairTimer.stop();
+    }
+    for (PasskeyCall& call : passkeyCalls) {
+        if (!call.context.isNull() && call.handler) {
+            call.handler(call.request, call.requested);
+        } else if (call.requested) {
+            // Nobody can ask the user: cancelled at once (ADR-0471).
+            if (const Status answered = providePasskey(call.device, call.request, std::nullopt);
+                !answered) {
+                qCInfo(lcGui) << "Passkey request not cancelled:"
+                              << toQString(answered.error().detail);
+            }
+        }
     }
     for (auto& [pairing, result] : finished) {
         if (pairing.context.isNull() || !pairing.done) {

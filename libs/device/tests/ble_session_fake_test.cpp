@@ -23,6 +23,7 @@
 #include <gtest/gtest.h>
 
 #include <chrono>
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <memory>
@@ -234,3 +235,80 @@ TEST_F(BleSessionFake, ConsoleFileDir) {
 }
 
 } // namespace
+
+namespace {
+
+// Plan 0069 F1b (ADR-0471): an unpaired device whose own-agent passkey request the session owner
+// answers (passkey.json expects 123456, passkey_wrong.json 654321); nullopt = no answer handler.
+struct PasskeyRun {
+    int requests = 0;
+    std::optional<hwio::device::ConnectionEvent> end;
+};
+
+PasskeyRun connectWithPasskey(hwio::device::SessionRegistry& registry, const char* scenarioName,
+                              std::optional<std::optional<std::uint32_t>> answer) {
+    hwio::ble::BleHost host(fake(scenarioName));
+    auto session = BleSession::open(registry, host,
+                                    {.profile = hwio::device::ProfileRegistry::find("chester"),
+                                     .deviceId = "F1:22:33:44:55:66",
+                                     .deviceName = "CHESTER-ABC123",
+                                     .autoReconnect = false,
+                                     .consoleFile = fs::path(),
+                                     .consoleLog = nullptr});
+    EXPECT_TRUE(session);
+    PasskeyRun run;
+    if (!session) {
+        return run;
+    }
+    BleSession& ble = **session;
+    if (answer) {
+        QObject::connect(&ble, &BleSession::passkeyRequested, &ble,
+                         [&run, &ble, value = *answer](quint64 request) {
+                             ++run.requests;
+                             EXPECT_TRUE(ble.providePasskey(request, value));
+                         });
+    }
+    QObject::connect(&ble, &BleSession::connectionChanged, &ble,
+                     [&run](const hwio::device::ConnectionEvent& event) {
+                         if (event.state == ConnectionState::Connected ||
+                             event.state == ConnectionState::Stopped) {
+                             run.end = event;
+                         }
+                     });
+    EXPECT_TRUE(waitFor([&run] { return run.end.has_value(); }, 10s));
+    ble.close();
+    return run;
+}
+
+} // namespace
+
+TEST_F(BleSessionFake, PasskeyRequestIsAnsweredAndConnects) {
+    hwio::device::SessionRegistry registry(registryOptions());
+    const PasskeyRun run =
+        connectWithPasskey(registry, "passkey.json", std::optional<std::uint32_t>(123456U));
+    EXPECT_EQ(run.requests, 1);
+    ASSERT_TRUE(run.end);
+    EXPECT_EQ(run.end->state, ConnectionState::Connected);
+}
+
+TEST_F(BleSessionFake, WrongPasskeyStopsWithPairingFailed) {
+    hwio::device::SessionRegistry registry(registryOptions());
+    const PasskeyRun run =
+        connectWithPasskey(registry, "passkey_wrong.json", std::optional<std::uint32_t>(123456U));
+    ASSERT_TRUE(run.end && run.end->error);
+    EXPECT_EQ(run.end->state, ConnectionState::Stopped);
+    EXPECT_EQ(run.end->error->code, hwio::ErrorCode::BlePairingFailed);
+    EXPECT_EQ(run.end->error->messageEn, "Pairing with CHESTER-ABC123 failed.");
+    EXPECT_EQ(run.end->error->causeEn, "The passkey was wrong or the device rejected the pairing.");
+}
+
+// Nobody connected to passkeyRequested (e.g. `ble info save`): the request is cancelled at once.
+TEST_F(BleSessionFake, UnhandledPasskeyRequestIsCancelledAtOnce) {
+    hwio::device::SessionRegistry registry(registryOptions());
+    const auto started = std::chrono::steady_clock::now();
+    const PasskeyRun run = connectWithPasskey(registry, "passkey.json", std::nullopt);
+    ASSERT_TRUE(run.end && run.end->error);
+    EXPECT_EQ(run.end->error->code, hwio::ErrorCode::BlePairingFailed);
+    EXPECT_EQ(run.end->error->causeEn, "Pairing was cancelled.");
+    EXPECT_LT(std::chrono::steady_clock::now() - started, 5s);
+}
