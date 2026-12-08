@@ -10,6 +10,7 @@
 #include "hwio/core/settings.h"
 #include "hwio/core/version.h"
 #include "hwio/device/device_session.h"
+#include "hwio/device/session_events.h"
 #include "hwio/device/session_registry.h"
 #include "hwio/diag/environment.h"
 #include "hwio/firmware/firmware_cache.h"
@@ -1362,11 +1363,11 @@ diag::EnvironmentContext AppViewModel::diagEnvironment() const {
     context.logDir = log::defaultLogDirectory();
     context.instanceRoot = m_options.registry.instanceRoot;
     context.lockDirectory = m_options.registry.lockDirectory;
-    // Plan 0060 B5 (ADR-0428): the firmware status each tab's session read when it opened its
-    // probe (every GUI J-Link session belongs to a tab), so that `probe-firmware` reports the
-    // GUI's own probe instead of "in use". The checks run on another thread: the lookup gets a
-    // copy taken here, on the GUI thread, never the sessions themselves.
-    std::vector<std::pair<std::uint32_t, jlink::FirmwareStatus>> ownFirmware;
+    // Plan 0060 B5 (ADR-0428), plan 0069 F5: the firmware status and string each tab's session
+    // read when it opened its probe (every GUI J-Link session belongs to a tab), so that
+    // `probe-firmware` reports the GUI's own probe instead of "in use". The checks run on another
+    // thread: the lookup gets a copy taken here, on the GUI thread, never the sessions themselves.
+    std::vector<std::pair<std::uint32_t, diag::OwnProbeFirmware>> ownFirmware;
     for (int i = 0; i < m_tabs->count(); ++i) {
         const device::DeviceSession* session = m_tabs->at(i)->session();
         if (session == nullptr || !session->probeFirmwareNotice()) {
@@ -1374,13 +1375,18 @@ diag::EnvironmentContext AppViewModel::diagEnvironment() const {
         }
         const std::uint32_t serial = session->probe().serialNumber;
         if (serial != 0) {
-            ownFirmware.emplace_back(serial, session->probeFirmwareNotice()->status);
+            const device::ProbeFirmwareNotice& notice = *session->probeFirmwareNotice();
+            ownFirmware.emplace_back(serial, diag::OwnProbeFirmware{
+                                                 .status = notice.status,
+                                                 .firmware = notice.probeFirmware,
+                                             });
         }
     }
-    context.ownSessionFirmware = [ownFirmware = std::move(ownFirmware)](
-                                     std::uint32_t serial) -> std::optional<jlink::FirmwareStatus> {
+    context.ownSessionFirmware =
+        [ownFirmware = std::move(ownFirmware)](
+            std::uint32_t serial) -> std::optional<diag::OwnProbeFirmware> {
         const auto it = std::ranges::find(ownFirmware, serial,
-                                          &std::pair<std::uint32_t, jlink::FirmwareStatus>::first);
+                                          &std::pair<std::uint32_t, diag::OwnProbeFirmware>::first);
         if (it == ownFirmware.end()) {
             return std::nullopt;
         }
