@@ -78,20 +78,47 @@ Z urządzeniem może być połączony tylko jeden program. Jeśli połączony je
 
 CHESTER chroni swoją powłokę Bluetooth kluczem dostępu (passkey), więc komputer musi się z nim jednorazowo sparować
 (utworzyć powiązanie, bond). Passkey to 123456, chyba że zmieniono go podczas konfiguracji urządzenia. HARDWARIO
-Monitor nigdy nie przechowuje passkey i nigdy nie wpisuje go za Ciebie: pyta o niego system operacyjny.
+Monitor nigdy nie przechowuje passkey i nigdy nie zapisuje go w logu.
 
 | System | Sposób |
 |---|---|
-| Linux | Przy pierwszym połączeniu, przyciskiem **Pair** w aplikacji lub za pomocą `hwio ble pair -a ID`. O passkey pytają ustawienia Bluetooth środowiska graficznego. |
+| Linux | Przy pierwszym połączeniu, przyciskiem **Pair** w aplikacji lub za pomocą `hwio ble pair -a ID`. HARDWARIO Monitor sam pyta o passkey: aplikacja wyświetla okno **Bluetooth pairing** (parowanie Bluetooth), `hwio` pyta w terminalu lub przyjmuje `--passkey N`. |
 | Windows | Przy pierwszym połączeniu, przyciskiem **Pair** w aplikacji lub za pomocą `hwio ble pair -a ID`. Windows pyta o passkey. |
 | macOS | Tylko przy pierwszym połączeniu; macOS pyta o passkey. `hwio ble pair` i **Pair** nie są dostępne w macOS. |
 
 Gdy urządzenie czeka na passkey, połączenie czeka do 60 sekund.
 
-**Linux bez agenta parowania.** Niektóre środowiska graficzne (GNOME) pytają o passkey tylko wtedy, gdy ich
-ustawienia Bluetooth są otwarte. Jeśli nic nie zapyta, pojawi się błąd
-[ble.no_pairing_agent](troubleshooting.md#ble.no_pairing_agent). Sparuj urządzenie w systemowych ustawieniach
-Bluetooth lub za pomocą `bluetoothctl`:
+**Linux: okno passkey.** Przy pierwszym połączeniu z urządzeniem, które nie jest sparowane, aplikacja najpierw paruje
+i wyświetla okno **Bluetooth pairing** (parowanie Bluetooth) z polem passkey wypełnionym wartością 123456. Zmień ją,
+jeśli passkey Twojego urządzenia został zmieniony, a następnie kliknij **Pair** (sparuj). **Cancel** (anuluj) kończy
+parowanie ([ble.pairing_failed](troubleshooting.md#ble.pairing_failed), „Parowanie zostało anulowane.”); **Pair**
+w panelu błędu uruchamia je ponownie. Ustawienia Bluetooth środowiska graficznego nie muszą być otwarte.
+
+**Linux: wiersz poleceń.** `hwio ble pair`, `hwio ble console` i `hwio ble command` pytają w terminalu, gdy urządzenie
+trzeba sparować:
+
+```text
+$ hwio ble pair -a F1:22:33:44:55:66
+Pairing with CHESTER-ABC123 (F1:22:33:44:55:66)...
+Passkey for CHESTER F1:22:33:44:55:66 [123456]:
+Paired.
+```
+
+Enter akceptuje wartość w nawiasach kwadratowych. W skryptach, z `--json` lub bez terminala `hwio` nigdy nie pyta: podaj
+passkey za pomocą `--passkey N` (na przykład `hwio ble pair -a F1:22:33:44:55:66 --passkey 123456`), w przeciwnym razie
+parowanie kończy się błędem [ble.pairing_failed](troubleshooting.md#ble.pairing_failed) z sugestią „Run again with
+--passkey N.”. `hwio mcp` również nigdy nie pyta.
+
+**Jeśli parowanie się nie uda.** Błędny passkey lub urządzenie, które nadal ma powiązanie z innym komputerem, kończy się
+od razu błędem [ble.pairing_failed](troubleshooting.md#ble.pairing_failed); aplikacja oferuje **Pair**, aby spróbować
+ponownie. Jeśli urządzenie było wcześniej sparowane z innym komputerem, usuń je tam lub zresetuj jego powiązanie, a
+jeśli passkey został zmieniony w urządzeniu, usuń urządzenie w systemowych ustawieniach Bluetooth i sparuj je ponownie.
+
+**Linux bez własnego agenta parowania aplikacji.** HARDWARIO Monitor rejestruje w BlueZ własnego agenta parowania. Jeśli
+nie może (brak systemowej magistrali D-Bus, na przykład w piaskownicy), o passkey pyta jak dotąd agent środowiska
+graficznego; niektóre środowiska graficzne (GNOME) pytają tylko wtedy, gdy ich ustawienia Bluetooth są otwarte. Jeśli
+nic nie zapyta, pojawi się błąd [ble.no_pairing_agent](troubleshooting.md#ble.no_pairing_agent). Sparuj urządzenie
+w systemowych ustawieniach Bluetooth lub za pomocą `bluetoothctl`:
 
 ```text
 $ bluetoothctl
@@ -99,9 +126,6 @@ $ bluetoothctl
 [bluetooth]# default-agent
 [bluetooth]# pair F1:22:33:44:55:66
 ```
-
-Jeśli parowanie nie powiedzie się po zmianie passkey w urządzeniu, usuń urządzenie w systemowych ustawieniach
-Bluetooth i sparuj je ponownie ([ble.pairing_failed](troubleshooting.md#ble.pairing_failed)).
 
 ## Uprawnienia i adapter
 

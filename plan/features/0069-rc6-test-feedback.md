@@ -151,12 +151,24 @@ passes it to `recordFirmware()`.
 ## Implementation steps
 
 - [ ] S0 Merge `strnad/impl-0057-generic-nordic` into main (PR); `update_translations`; build, ctest, tidy.
-- [ ] S1 F1a pairing failure mapping + fake BLE fields + tests (`NusLink.DropDuringPairingIsPairingFailed`,
+- [x] S1 F1a pairing failure mapping + fake BLE fields + tests (`NusLink.DropDuringPairingIsPairingFailed`,
       `NusLink.DropDuringPairingDoesNotRetry`, `NusLink.PairingWaitResetPerAttempt`, CLI e2e
       `FakeBleCli.PairingDropReportsPairingFailed`, GUI `ConnectionViewModel` shows Pair).
+      Done 2026-12-08 (branch `strnad/impl-0069-f1-ble-pairing`): rule in `NusLink::attemptFailed` via
+      `detail::linkPairingFailure` (`libs/hw/ble/src/pairing_errors.*`, `LinkTiming::noAgentWindow`); not on macOS
+      (`isPaired()` unknown there); `ble.no_pairing_agent` added to `isFatalBleError`; fake `pairingDrop`,
+      `pairing_drop.json`; GUI test `BleGuiTest.PairingDropShowsPair`, `BleSessionTest.UnbondedDropDuringPairing…`.
 - [ ] S2 F1b `BluezAgent` + explicit pair before the CCCD write (Linux) + CLI `--passkey` / prompt + GUI dialog.
       Unit tests against the fake (`passkey.json`, `passkey_wrong.json`), CLI e2e for TTY-less `--json` without
       `--passkey`; a D-Bus-free build on Windows / macOS. Hardware check H1 before S2 is marked done.
+      Implemented 2026-12-08, **hardware check H1 pending**: `libs/hw/ble/src/linux/bluez_agent.*`
+      (QDBusVirtualObject), `passkey_requests.*` (shared with the fake), `IBleListener::onPasskeyRequested/
+      Cancelled`, `IBleApi::providePasskey`, `BleEvent` `PasskeyRequest/PasskeyCancelled`, `ProvidePasskey`
+      command, `BleSession::providePasskey` + `passkeyRequested/Cancelled` (unanswered requests cancelled at once),
+      `BleProfile::defaultPasskey`, `ConnectionViewModel` dialog API + `qml/shell/PasskeyDialog.qml`,
+      `BleService::pair` passkey callback, CLI `--passkey` / TTY prompt. Windows / macOS builds not run here.
+      H1 must also check: Qt's `Device1.Pair` has the default 25 s D-Bus timeout (a slower user gets
+      `ble.pairing_failed` "passkey not entered in time" although BlueZ would wait longer).
 - [ ] S3 F2 drawings (light, dark), README row; `tools/check-lfs.sh`.
 - [ ] S4 F3 CHESTER-Z entry, hint texts, tests (`stm32_e2e_test.cpp`, `probe_picker_test.cpp`, `tst_stm32.qml`),
       docs `docs/*/flashing.md`.

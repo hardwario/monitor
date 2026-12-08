@@ -80,19 +80,48 @@ Nur ein Programm kann mit einem Gerät verbunden sein. Ist ein anderes `hwio` da
 
 CHESTER schützt seine Bluetooth-Shell mit einem Passkey, daher muss der Computer sich einmal mit ihm koppeln (Bond).
 Der Passkey ist 123456, sofern er bei der Konfiguration des Geräts nicht geändert wurde. HARDWARIO Monitor speichert
-den Passkey nie und gibt ihn nie für Sie ein: Das Betriebssystem fragt danach.
+den Passkey nie und schreibt ihn nie in ein Log.
 
 | System | Wie |
 |---|---|
-| Linux | Beim ersten Verbinden, mit **Pair** in der App oder mit `hwio ble pair -a ID`. Die Bluetooth-Einstellungen des Desktops fragen nach dem Passkey. |
+| Linux | Beim ersten Verbinden, mit **Pair** in der App oder mit `hwio ble pair -a ID`. HARDWARIO Monitor fragt selbst nach dem Passkey: Die App zeigt ein Fenster **Bluetooth pairing** (Bluetooth-Kopplung), `hwio` fragt im Terminal oder übernimmt `--passkey N`. |
 | Windows | Beim ersten Verbinden, mit **Pair** in der App oder mit `hwio ble pair -a ID`. Windows fragt nach dem Passkey. |
 | macOS | Nur beim ersten Verbinden; macOS fragt nach dem Passkey. `hwio ble pair` und **Pair** sind unter macOS nicht verfügbar. |
 
 Wartet das Gerät auf den Passkey, wartet die Verbindung bis zu 60 Sekunden.
 
-**Linux ohne Pairing-Agent.** Manche Desktops (GNOME) fragen nur nach dem Passkey, solange ihre
-Bluetooth-Einstellungen geöffnet sind. Fragt nichts, erhalten Sie
-[ble.no_pairing_agent](troubleshooting.md#ble.no_pairing_agent). Koppeln Sie das Gerät in den
+**Linux: das Passkey-Fenster.** Beim ersten Verbinden mit einem Gerät, das nicht gekoppelt ist, koppelt die App zuerst
+und zeigt **Bluetooth pairing** (Bluetooth-Kopplung) mit dem Passkey-Feld, in dem 123456 vorausgefüllt ist. Ändern Sie
+den Wert, falls der Passkey Ihres Geräts geändert wurde, und klicken Sie dann auf **Pair** (Koppeln). **Cancel**
+(Abbrechen) beendet die Kopplung ([ble.pairing_failed](troubleshooting.md#ble.pairing_failed), „Die Kopplung wurde
+abgebrochen.“); **Pair** im Fehlerbereich startet sie erneut. Die Bluetooth-Einstellungen des Desktops müssen nicht
+geöffnet sein.
+
+**Linux: die Befehlszeile.** `hwio ble pair`, `hwio ble console` und `hwio ble command` fragen im Terminal, wenn das
+Gerät gekoppelt werden muss:
+
+```text
+$ hwio ble pair -a F1:22:33:44:55:66
+Pairing with CHESTER-ABC123 (F1:22:33:44:55:66)...
+Passkey for CHESTER F1:22:33:44:55:66 [123456]:
+Paired.
+```
+
+Enter übernimmt den Wert in eckigen Klammern. In Skripten, mit `--json` oder ohne Terminal fragt `hwio` nie: Geben Sie
+den Passkey mit `--passkey N` an (zum Beispiel `hwio ble pair -a F1:22:33:44:55:66 --passkey 123456`), sonst schlägt
+die Kopplung mit [ble.pairing_failed](troubleshooting.md#ble.pairing_failed) und dem Vorschlag „Run again with
+--passkey N.“ fehl. Auch `hwio mcp` fragt nie.
+
+**Wenn die Kopplung fehlschlägt.** Ein falscher Passkey oder ein Gerät, das noch einen Bond mit einem anderen Computer
+hat, endet sofort mit [ble.pairing_failed](troubleshooting.md#ble.pairing_failed); die App bietet **Pair** für einen
+neuen Versuch an. Wurde das Gerät zuvor mit einem anderen Computer gekoppelt, entfernen Sie es dort oder setzen Sie
+seinen Bond zurück, und wurde der Passkey auf dem Gerät geändert, entfernen Sie das Gerät in den Bluetooth-Einstellungen
+des Systems und koppeln Sie es erneut.
+
+**Linux ohne den eigenen Pairing-Agent der App.** HARDWARIO Monitor registriert bei BlueZ einen eigenen Pairing-Agent.
+Gelingt das nicht (kein System-D-Bus, zum Beispiel in einer Sandbox), fragt wie bisher der Agent des Desktops nach dem
+Passkey; manche Desktops (GNOME) fragen nur, solange ihre Bluetooth-Einstellungen geöffnet sind. Fragt nichts, erhalten
+Sie [ble.no_pairing_agent](troubleshooting.md#ble.no_pairing_agent). Koppeln Sie das Gerät in den
 Bluetooth-Einstellungen des Systems oder mit `bluetoothctl`:
 
 ```text
@@ -101,10 +130,6 @@ $ bluetoothctl
 [bluetooth]# default-agent
 [bluetooth]# pair F1:22:33:44:55:66
 ```
-
-Schlägt die Kopplung fehl, nachdem der Passkey auf dem Gerät geändert wurde, entfernen Sie das Gerät in den
-Bluetooth-Einstellungen des Systems und koppeln Sie es erneut
-([ble.pairing_failed](troubleshooting.md#ble.pairing_failed)).
 
 ## Berechtigungen und Adapter
 
