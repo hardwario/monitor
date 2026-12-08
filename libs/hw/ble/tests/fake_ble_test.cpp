@@ -21,6 +21,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <memory>
 #include <mutex>
@@ -28,6 +29,7 @@
 #include <span>
 #include <string>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace {
@@ -338,6 +340,57 @@ TEST(FakeBleApi, PairingOutcomes) {
         std::get<hwio::ble::PairingResult>(subscriber->pop().value_or(hwio::ble::BleEvent{}))
             .alreadyPaired);
     subscriber->detach();
+}
+
+// Plan 0069 F1b: the fake's own agent asks for the passkey (as BluezAgent); the subscriber that
+// pairs answers. passkey.json expects 123456, passkey_wrong.json 654321.
+hwio::ble::PairingResult pairWithPasskey(const char* scenarioName,
+                                         std::optional<std::uint32_t> passkey,
+                                         int* requests = nullptr) {
+    BleHost host(fakeFactory(scenarioName));
+    auto subscriber = BleHost::subscribe([] {});
+    EXPECT_TRUE(host.post(hwio::ble::PairDevice{
+        .device = "F1:22:33:44:55:66", .subscriber = subscriber, .client = std::nullopt}));
+    std::optional<hwio::ble::PairingResult> result;
+    EXPECT_TRUE(runUntil([&] {
+        while (auto event = subscriber->pop()) {
+            if (const auto* request = std::get_if<hwio::ble::PasskeyRequest>(&*event)) {
+                if (requests != nullptr) {
+                    ++*requests;
+                }
+                EXPECT_EQ(request->device, "F1:22:33:44:55:66");
+                EXPECT_TRUE(host.post(hwio::ble::ProvidePasskey{
+                    .device = request->device, .request = request->request, .passkey = passkey}));
+            } else if (auto* pairing = std::get_if<hwio::ble::PairingResult>(&*event)) {
+                result = std::move(*pairing);
+            }
+        }
+        return result.has_value();
+    }));
+    subscriber->detach();
+    return result.value_or(hwio::ble::PairingResult{});
+}
+
+TEST(FakeBleApi, PasskeyRequestPairsWithTheRightPasskey) {
+    int requests = 0;
+    const auto result = pairWithPasskey("passkey.json", 123456U, &requests);
+    EXPECT_EQ(requests, 1);
+    EXPECT_TRUE(result.status.has_value());
+}
+
+TEST(FakeBleApi, WrongPasskeyIsPairingFailed) {
+    const auto result = pairWithPasskey("passkey_wrong.json", 123456U);
+    ASSERT_FALSE(result.status.has_value());
+    EXPECT_EQ(result.status.error().code, ErrorCode::BlePairingFailed);
+    EXPECT_EQ(result.status.error().causeEn,
+              "The passkey was wrong or the device rejected the pairing.");
+}
+
+TEST(FakeBleApi, CancelledPasskeyIsPairingFailedCancelled) {
+    const auto result = pairWithPasskey("passkey.json", std::nullopt);
+    ASSERT_FALSE(result.status.has_value());
+    EXPECT_EQ(result.status.error().code, ErrorCode::BlePairingFailed);
+    EXPECT_EQ(result.status.error().causeEn, "Pairing was cancelled.");
 }
 
 TEST(FakeBleApi, MacOsDoesNotPairOnRequest) {

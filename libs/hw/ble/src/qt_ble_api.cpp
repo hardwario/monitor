@@ -7,6 +7,8 @@
 #include "hwio/core/result.h"
 #include "hwio/hw/ble/ble_api.h"
 #include "hwio/hw/ble/types.h"
+#include "pairing_errors.h"
+#include "passkey_requests.h"
 
 #include <QBluetoothAddress>
 #include <QBluetoothDeviceDiscoveryAgent>
@@ -28,6 +30,7 @@
 #include <QTimer>
 #include <QUuid>
 #include <QtCore/qnamespace.h>
+#include <QtCore/qsystemdetection.h>
 #include <QtCore/qtconfigmacros.h>
 #include <QtGlobal>
 #include <QtLogging>
@@ -36,6 +39,10 @@
 
 #if QT_CONFIG(permissions)
 #include <QPermissions>
+#endif
+
+#ifdef Q_OS_LINUX
+#include "linux/bluez_agent.h"
 #endif
 
 #include <algorithm>
@@ -130,26 +137,6 @@ Error mapLinkError(const QtLinkError& error) {
     return failed;
 }
 
-Error pairingFailed(std::string detail) {
-    Error error = makeError(ErrorCode::BlePairingFailed, std::move(detail));
-#ifdef Q_OS_LINUX
-    // HIL H1 rework: with the host's bond removed and no agent, BlueZ connects first and fails
-    // after ~24 s, so only the instant failure is known to be "no agent".
-    setText(error, ErrorText::Cause, "hwio::ble",
-            QT_TRANSLATE_NOOP("hwio::ble",
-                              "No passkey dialog appeared (no pairing agent is running), or "
-                              "the passkey was wrong, or one side still has an old bond."));
-    setText(
-        error, ErrorText::Suggestion, "hwio::ble",
-        QT_TRANSLATE_NOOP(
-            "hwio::ble",
-            "Pair from the system Bluetooth settings, or with bluetoothctl (scan le, pair <id>). "
-            "If a dialog appeared, check the passkey, remove the device in the system Bluetooth "
-            "settings and pair again."));
-#endif
-    return error;
-}
-
 Error pairingFailure(QBluetoothLocalDevice::Error error, std::chrono::milliseconds sinceRequest) {
     const std::string detail = std::format("QBluetoothLocalDevice error {} after {} ms",
                                            static_cast<int>(error), sinceRequest.count());
@@ -241,10 +228,19 @@ BleDeviceId deviceIdOf(const QBluetoothDeviceInfo& info) {
     return info.deviceUuid().toString(QUuid::WithoutBraces).toStdString(); // macOS
 }
 
-QtBleApi::QtBleApi() = default;
+QtBleApi::QtBleApi()
+    : m_passkeys([this](const BleDeviceId& device, std::uint64_t request) {
+          if (m_listener != nullptr) {
+              m_listener->onPasskeyCancelled(device, request); // timed out (event loop)
+          }
+      }) {}
 
 QtBleApi::~QtBleApi() {
     m_listener = nullptr;
+#ifdef Q_OS_LINUX
+    m_ownAgent.reset(); // unregistered before the waiting requests are cancelled
+#endif
+    static_cast<void>(m_passkeys.cancel(std::nullopt));
     for (auto& [id, link] : m_links) {
         release(link);
     }
@@ -270,30 +266,25 @@ QBluetoothLocalDevice& QtBleApi::local() {
                 std::erase_if(m_pairing, [&id](const PendingPairing& pending) {
                     return sameDeviceId(pending.device, id);
                 });
-                if (m_listener == nullptr) {
-                    return;
-                }
-                m_listener->onPairingFinished(
-                    id, pairing == QBluetoothLocalDevice::Unpaired
-                            ? std::unexpected(detail::pairingFailed("still unpaired"))
-                            : Status{});
+                finishPairing(id, pairing == QBluetoothLocalDevice::Unpaired
+                                      ? Status(std::unexpected(pairingError(
+                                            id, std::nullopt, std::chrono::milliseconds::max())))
+                                      : Status{});
             });
-        QObject::connect(
-            m_local.get(), &QBluetoothLocalDevice::errorOccurred, this,
-            [this](QBluetoothLocalDevice::Error error) {
-                // The error names no device: every pending request failed.
-                const auto pending = std::exchange(m_pairing, {});
-                const auto now = std::chrono::steady_clock::now();
-                for (const PendingPairing& request : pending) {
-                    if (m_listener != nullptr) {
-                        m_listener->onPairingFinished(
-                            request.device,
-                            std::unexpected(detail::pairingFailure(
-                                error, std::chrono::duration_cast<std::chrono::milliseconds>(
-                                           now - request.requested))));
-                    }
-                }
-            });
+        QObject::connect(m_local.get(), &QBluetoothLocalDevice::errorOccurred, this,
+                         [this](QBluetoothLocalDevice::Error error) {
+                             // The error names no device: every pending request failed.
+                             const auto pending = std::exchange(m_pairing, {});
+                             const auto now = std::chrono::steady_clock::now();
+                             for (const PendingPairing& request : pending) {
+                                 finishPairing(
+                                     request.device,
+                                     std::unexpected(pairingError(
+                                         request.device, error,
+                                         std::chrono::duration_cast<std::chrono::milliseconds>(
+                                             now - request.requested))));
+                             }
+                         });
     }
     return *m_local;
 }
@@ -484,6 +475,9 @@ void QtBleApi::lost(LinkId id, Error error) {
     if (link == nullptr) {
         return;
     }
+    if (link->pairFirst && link->cccdPending) {
+        cancelPasskeys(link->device);
+    }
     release(*link);
     m_links.erase(id);
     // Review B5: reported from the event loop, never from inside an IBleApi call (a controller may
@@ -499,6 +493,7 @@ void QtBleApi::lost(LinkId id, Error error) {
 }
 
 Result<LinkId> QtBleApi::connect(const BleDeviceId& device, const NusUuids& uuids) {
+    ensureOwnAgent(); // ADR-0471: before the first pairing may start
     QBluetoothDeviceInfo info;
     if (const auto known = m_known.find(device); known != m_known.end()) {
         info = known->second;
@@ -728,10 +723,39 @@ void QtBleApi::detailsDiscovered(LinkId id) {
         return;
     }
     link->cccdPending = true;
+    const BleDeviceId device = link->device;
+    // ADR-0471 (Linux): with the own agent an unbonded device pairs first, explicitly, so that
+    // BlueZ asks this process's agent for the passkey; the CCCD write follows the pairing.
+    const bool pairFirst = ownAgent() && !isPaired(device);
+    link->pairFirst = pairFirst;
     if (m_listener != nullptr) {
         m_listener->onLinkConnecting(id, true);
     }
+    if (find(id) == nullptr) {
+        return; // the listener dropped the link
+    }
+    if (pairFirst) {
+        qCInfo(log::lcBle) << "Pairing" << toQString(device) << "before enabling the console";
+        if (Status started = startPairing(device); !started) {
+            lost(id, std::move(started).error());
+        }
+        return;
+    }
     // An unbonded link pairs here: the OS shows its passkey dialog (ADR-0084).
+    writeCccd(id);
+}
+
+void QtBleApi::writeCccd(LinkId id) {
+    Link* link = find(id);
+    if (link == nullptr || link->service.isNull() || !link->tx.isValid()) {
+        return;
+    }
+    const QLowEnergyDescriptor cccd = link->tx.descriptor(
+        QBluetoothUuid(QBluetoothUuid::DescriptorType::ClientCharacteristicConfiguration));
+    if (!cccd.isValid()) {
+        lost(id, makeError(ErrorCode::BleServiceNotFound, "TX has no CCCD"));
+        return;
+    }
     link->service->writeDescriptor(cccd, QLowEnergyCharacteristic::CCCDEnableNotification);
 }
 
@@ -766,6 +790,9 @@ Status QtBleApi::write(LinkId id, std::span<const std::byte> chunk, WriteMode mo
 void QtBleApi::disconnect(LinkId id) {
     m_pendingLoss.erase(id); // no onLinkLost after disconnect()
     if (Link* link = find(id)) {
+        if (link->pairFirst && link->cccdPending) {
+            cancelPasskeys(link->device); // the dialog closes; BlueZ gets Canceled
+        }
         release(*link);
         m_links.erase(id);
         stopResolveScan();
@@ -785,14 +812,134 @@ Status QtBleApi::requestPairing(const BleDeviceId& device) {
         return std::unexpected(
             makeError(ErrorCode::UsageInvalidArgument, "not a Bluetooth address: " + device));
     }
-    if (std::ranges::none_of(m_pairing, [&device](const PendingPairing& pending) {
+    ensureOwnAgent(); // ADR-0471
+    return startPairing(device);
+#endif
+}
+
+Status QtBleApi::startPairing(const BleDeviceId& device) {
+#ifdef Q_OS_MACOS
+    static_cast<void>(device);
+    return std::unexpected(makeError(ErrorCode::BlePairingNotSupported, "macOS"));
+#else
+    const QBluetoothAddress address(QString::fromStdString(device));
+    if (address.isNull()) {
+        return std::unexpected(
+            makeError(ErrorCode::UsageInvalidArgument, "not a Bluetooth address: " + device));
+    }
+    if (std::ranges::any_of(m_pairing, [&device](const PendingPairing& pending) {
             return sameDeviceId(pending.device, device);
         })) {
-        m_pairing.push_back(
-            PendingPairing{.device = device, .requested = std::chrono::steady_clock::now()});
+        return {}; // runs already; its result ends every request of the device
     }
+    m_passkeys.forget(device);
+    m_pairing.push_back(
+        PendingPairing{.device = device, .requested = std::chrono::steady_clock::now()});
+    // Qt's BlueZ backend calls Device1.Pair on the shared system bus connection, so BlueZ asks
+    // this process's agent (ADR-0471; to be confirmed on hardware, plan 0069 H1).
     local().requestPairing(address, QBluetoothLocalDevice::Paired);
     return {};
+#endif
+}
+
+void QtBleApi::finishPairing(const BleDeviceId& device, const Status& status) {
+    cancelPasskeys(device);
+    m_passkeys.forget(device);
+    std::vector<LinkId> waiting;
+    for (const auto& [id, link] : m_links) {
+        if (link.pairFirst && link.cccdPending && sameDeviceId(link.device, device)) {
+            waiting.push_back(id);
+        }
+    }
+    for (const LinkId id : waiting) {
+        if (status) {
+            qCInfo(log::lcBle) << "Paired" << toQString(device) << "- enabling the console";
+            writeCccd(id);
+        } else {
+            lost(id, status.error());
+        }
+    }
+    if (m_listener != nullptr) {
+        m_listener->onPairingFinished(device, status);
+    }
+}
+
+Error QtBleApi::pairingError(const BleDeviceId& device,
+                             std::optional<QBluetoothLocalDevice::Error> error,
+                             std::chrono::milliseconds sinceRequest) const {
+    // Plan 0069 F1b: once the own agent asked, the failure is never "no agent".
+    const std::string text = error ? std::format("QBluetoothLocalDevice error {} after {} ms",
+                                                 static_cast<int>(*error), sinceRequest.count())
+                                   : std::string("still unpaired");
+    switch (m_passkeys.outcome(device)) {
+    case detail::PasskeyOutcome::Cancelled:
+        return detail::pairingCancelled(text);
+    case detail::PasskeyOutcome::Answered:
+        return detail::pairingFailed(text, detail::PairingAgent::Own);
+    case detail::PasskeyOutcome::None:
+        break;
+    }
+    if (m_passkeys.waiting(device)) {
+        // Qt's Pair() call gave up (D-Bus timeout) while the user still had the dialog open.
+        return detail::pairingCancelled(text + ", passkey not entered in time");
+    }
+    return error ? detail::pairingFailure(*error, sinceRequest) : detail::pairingFailed(text);
+}
+
+void QtBleApi::cancelPasskeys(const BleDeviceId& device) {
+    auto cancelled = m_passkeys.cancel(device);
+    if (cancelled.empty()) {
+        return;
+    }
+    // Possibly inside an IBleApi call: reported from the event loop.
+    QTimer::singleShot(0, this, [this, cancelled = std::move(cancelled)] {
+        for (const auto& [id, request] : cancelled) {
+            if (m_listener != nullptr) {
+                m_listener->onPasskeyCancelled(id, request);
+            }
+        }
+    });
+}
+
+void QtBleApi::providePasskey(const BleDeviceId& device, std::uint64_t request,
+                              std::optional<std::uint32_t> passkey) {
+    static_cast<void>(m_passkeys.answer(device, request, passkey));
+}
+
+void QtBleApi::ensureOwnAgent() {
+#ifdef Q_OS_LINUX
+    if (m_ownAgentTried) {
+        return;
+    }
+    m_ownAgentTried = true;
+    m_ownAgent = detail::BluezAgent::create(detail::BluezAgent::Handlers{
+        .passkey =
+            [this](const BleDeviceId& device, detail::BluezAgent::PasskeyReply reply) {
+                if (m_listener == nullptr) {
+                    reply(std::nullopt);
+                    return;
+                }
+                if (const auto request = m_passkeys.add(device, std::move(reply))) {
+                    m_listener->onPasskeyRequested(device, *request);
+                }
+            },
+        .cancel =
+            [this] {
+                for (const auto& [id, request] : m_passkeys.cancel(std::nullopt)) {
+                    if (m_listener != nullptr) {
+                        m_listener->onPasskeyCancelled(id, request);
+                    }
+                }
+            },
+    });
+#endif
+}
+
+bool QtBleApi::ownAgent() const {
+#ifdef Q_OS_LINUX
+    return static_cast<bool>(m_ownAgent);
+#else
+    return false;
 #endif
 }
 

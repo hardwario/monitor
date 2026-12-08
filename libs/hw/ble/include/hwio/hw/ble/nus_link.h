@@ -14,7 +14,10 @@
 //    (H12, 2026-11-03); once
 //    the CCCD write is pending (an unbonded link pairs) the deadline becomes pairingDeadline from
 //    then (ble.not_paired when it passes, Q6) and onPairingPrompt() follows after
-//    pairingPromptDelay.
+//    pairingPromptDelay. Plan 0069 F1a: when the device is not bonded (IBleApi::isPaired; not on
+//    macOS, where that is unknown), a lost link during that wait is a pairing failure
+//    (ble.pairing_failed, or ble.no_pairing_agent on Linux within noAgentWindow without a passkey
+//    request), never retried. The pairing wait and its state are reset for every attempt.
 //  - sendLine(): line + "\n" in chunks of MTU - 3 bytes. Write-with-response: one chunk in flight;
 //    write-without-response (only when the RX characteristic has that property bit): up to
 //    maxChunksInFlight chunks handed to the stack. The handler's onLineWritten (the echo) follows
@@ -67,6 +70,10 @@ struct LinkTiming {
     // one last attempt starts this long before the deadline instead of giving up early (BlueZ
     // often completes its pending connect then; a reused link is ready within ~50 ms).
     std::chrono::milliseconds connectLastAttemptLead{1000};
+    // Plan 0069 F1a: a link of an unbonded device lost within this time after the pairing started,
+    // without a passkey request of the app's own agent, is ble.no_pairing_agent on Linux
+    // (detail::noAgentWindow of QtBleApi, HIL H1).
+    std::chrono::milliseconds noAgentWindow{2000};
 };
 
 class NusLink {
@@ -111,6 +118,9 @@ public:
     void onLinkData(std::span<const std::byte> data);
     void onWriteDone(std::uint64_t token, std::optional<Error> error);
     void onLinkLost(Error error);
+    // Plan 0069 F1b: a passkey request of the own agent for this link's device.
+    void onPasskeyRequested(std::uint64_t request);
+    void onPasskeyCancelled(std::uint64_t request) { m_handler->onPasskeyCancelled(request); }
 
     [[nodiscard]] const BleDeviceId& device() const noexcept { return m_device; }
     [[nodiscard]] State state() const noexcept { return m_state; }
@@ -134,6 +144,9 @@ private:
     State m_state = State::Idle;
     std::optional<LinkId> m_link;
     bool m_pairingWait = false;
+    bool m_pairingUnbonded = false; // F1a: the device had no bond when the pairing wait began
+    bool m_passkeySeen = false;     // F1a: the app's own agent asked for the passkey (ADR-0471)
+    std::chrono::steady_clock::time_point m_pairingStarted;
     bool m_automaticBlocked = false; // stop(): until a non-automatic connect()
     LinkReady m_ready;
 

@@ -7,6 +7,8 @@
 #include "hwio/hw/ble/types.h"
 #include "mock_ble_api.h"
 
+#include <QtCore/qsystemdetection.h>
+
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
@@ -48,6 +50,9 @@ class NusLinkTest : public ::testing::Test {
 protected:
     void SetUp() override {
         ON_CALL(m_api, connect(_, _)).WillByDefault(Return(hwio::Result<LinkId>(7)));
+        // Bonded unless a test says otherwise (plan 0069 F1a: an unbonded device's lost link
+        // during the pairing wait is a pairing failure).
+        ON_CALL(m_api, isPaired(_)).WillByDefault(Return(true));
         ON_CALL(m_api, write(_, _, _, _))
             .WillByDefault([this](LinkId, std::span<const std::byte> chunk, WriteMode mode,
                                   std::uint64_t token) {
@@ -485,6 +490,86 @@ TEST_F(NusLinkTest, FatalConnectErrorsAndThePairingWaitAreNotRetried) {
     EXPECT_EQ(log().events.back(), "down ble.connect_failed");
     runFor(50ms);
     EXPECT_EQ(link->state(), NusLink::State::Down);
+    ::testing::Mock::VerifyAndClearExpectations(&api());
+}
+
+// Plan 0069 F1a: BlueZ drops the link of an unbonded device whose pairing failed; that is a
+// pairing failure (ble.pairing_failed with the pairing help), not a weak signal.
+TEST_F(NusLinkTest, DropDuringPairingIsPairingFailed) {
+    ON_CALL(api(), isPaired(_)).WillByDefault(Return(false));
+    auto link = makeLink(LinkTiming{.connectDeadline = 20s,
+                                    .pairingDeadline = 60s,
+                                    .pairingPromptDelay = 2s,
+                                    .writeTimeout = 2s,
+                                    .flushInterval = 250ms,
+                                    .noAgentWindow = 0ms});
+    link->connect(false);
+    link->onLinkConnecting(true);
+    link->onLinkLost(hwio::makeError(ErrorCode::BleConnectFailed, "remote disconnect"));
+    EXPECT_EQ(log().events.back(), "down ble.pairing_failed");
+    EXPECT_EQ(link->state(), NusLink::State::Down);
+    // A drop at once after the pairing started: no agent asked for the passkey (Linux, HIL H1).
+    const LinkTiming instant{.noAgentWindow = 60s};
+    auto quick = makeLink(instant);
+    quick->connect(false);
+    quick->onLinkConnecting(true);
+    quick->onLinkLost(hwio::makeError(ErrorCode::BleConnectFailed, "remote disconnect"));
+#ifdef Q_OS_LINUX
+    EXPECT_EQ(log().events.back(), "down ble.no_pairing_agent");
+#elif defined(Q_OS_MACOS)
+    EXPECT_EQ(log().events.back(), "down ble.connect_failed"); // isPaired() is unknown there
+#else
+    EXPECT_EQ(log().events.back(), "down ble.pairing_failed");
+#endif
+}
+
+// Plan 0069 F1a: the failed pairing is not retried until the connect deadline (the tester's ~10
+// attempts in 30 s); a bonded device's drop in the same phase stays ble.connect_failed.
+TEST_F(NusLinkTest, DropDuringPairingDoesNotRetry) {
+    ON_CALL(api(), isPaired(_)).WillByDefault(Return(false));
+    EXPECT_CALL(api(), connect(_, _)).Times(1);
+    auto link = makeLink(LinkTiming{.connectDeadline = 20s,
+                                    .pairingDeadline = 60s,
+                                    .pairingPromptDelay = 2s,
+                                    .writeTimeout = 2s,
+                                    .flushInterval = 250ms,
+                                    .connectRetryDelay = 10ms,
+                                    .connectBusyAttempt = 20s,
+                                    .connectImmediateFailure = 0ms,
+                                    .connectBusyRetryDelay = 10ms,
+                                    .connectLastAttemptLead = 1s,
+                                    .noAgentWindow = 0ms});
+    link->connect(false);
+    link->onLinkConnecting(true);
+    link->onLinkLost(hwio::makeError(ErrorCode::BleDisconnected, "remote disconnect"));
+    runFor(80ms);
+    EXPECT_EQ(link->state(), NusLink::State::Down);
+    EXPECT_EQ(log().events, (std::vector<std::string>{"connecting", "down ble.pairing_failed"}));
+    ::testing::Mock::VerifyAndClearExpectations(&api());
+}
+
+// Plan 0069 F1a: the pairing wait belongs to one attempt. A CCCD event that arrives while the
+// next attempt is pending does not stop that attempt from being retried.
+TEST_F(NusLinkTest, PairingWaitResetPerAttempt) {
+    EXPECT_CALL(api(), connect(_, _))
+        .WillOnce(Return(hwio::Result<LinkId>(hwio::fail(ErrorCode::BleConnectFailed))))
+        .WillOnce(Return(hwio::Result<LinkId>(hwio::fail(ErrorCode::BleConnectFailed))))
+        .WillOnce(Return(hwio::Result<LinkId>(7)));
+    auto link = makeLink(LinkTiming{.connectDeadline = 20s,
+                                    .pairingDeadline = 60s,
+                                    .pairingPromptDelay = 2s,
+                                    .writeTimeout = 2s,
+                                    .flushInterval = 250ms,
+                                    .connectRetryDelay = 10ms,
+                                    .connectBusyAttempt = 20s,
+                                    .connectImmediateFailure = 0ms,
+                                    .connectBusyRetryDelay = 10ms});
+    link->connect(false);         // attempt 1 fails, attempt 2 is pending
+    link->onLinkConnecting(true); // a late CCCD event in between
+    ASSERT_TRUE(runUntil([&] { return link->link().has_value(); })); // attempt 3 runs
+    EXPECT_EQ(link->state(), NusLink::State::Connecting);
+    link->onLinkReady(LinkReady{.mtu = 247, .writeMode = WriteMode::WithResponse});
+    EXPECT_EQ(log().events, (std::vector<std::string>{"connecting", "ready 247"}));
     ::testing::Mock::VerifyAndClearExpectations(&api());
 }
 

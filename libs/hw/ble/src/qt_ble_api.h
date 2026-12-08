@@ -13,6 +13,8 @@
 #include "hwio/core/result.h"
 #include "hwio/hw/ble/ble_api.h"
 #include "hwio/hw/ble/types.h"
+#include "pairing_errors.h"
+#include "passkey_requests.h"
 
 #include <QBluetoothDeviceDiscoveryAgent>
 #include <QBluetoothDeviceInfo>
@@ -23,6 +25,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QString>
+#include <QtCore/qsystemdetection.h>
 
 #include <chrono>
 #include <cstddef>
@@ -36,6 +39,12 @@
 #include <vector>
 
 namespace hwio::ble {
+
+#ifdef Q_OS_LINUX
+namespace detail {
+class BluezAgent;
+} // namespace detail
+#endif
 
 // The mapping of QtBluetooth results (plan 0011; kept here so that HIL findings change one
 // place, and unit-tested for the legacy defects).
@@ -61,9 +70,8 @@ struct QtLinkError {
 // passkey request that is never answered after ~25 s with a descriptor write error).
 [[nodiscard]] Error mapLinkError(const QtLinkError& error);
 
-// ble.pairing_failed; on Linux with a text that names both causes (H1 rework): no agent (BlueZ
-// may connect first, so a missing agent is not always instant) or a wrong passkey / stale bond.
-[[nodiscard]] Error pairingFailed(std::string detail);
+// ble.pairing_failed: detail::pairingFailed() in pairing_errors.h (shared with NusLink and the
+// fake backend).
 // A pairing request failed (HIL H1): on Linux a PairingError within noAgentWindow of the request
 // is ble.no_pairing_agent (BlueZ cancels at once without an agent), otherwise ble.pairing_failed;
 // MissingPermissionsError is ble.permission_denied. The one place of that rule.
@@ -103,6 +111,8 @@ public:
     void disconnect(LinkId id) override;
     [[nodiscard]] Status requestPairing(const BleDeviceId& device) override;
     [[nodiscard]] bool isPaired(const BleDeviceId& device) override;
+    void providePasskey(const BleDeviceId& device, std::uint64_t request,
+                        std::optional<std::uint32_t> passkey) override;
 
 private:
     struct Link {
@@ -118,6 +128,9 @@ private:
         bool ready = false;
         bool resolving = false; // H13: scanning for the device before the controller starts
         bool resolved = false;  // H13: at most one such scan per link
+        // Plan 0069 F1b (Linux, own agent): the unbonded device pairs explicitly before the CCCD
+        // write, which follows the successful pairing.
+        bool pairFirst = false;
         std::deque<std::uint64_t> writes; // with-response tokens in write order
     };
 
@@ -131,6 +144,20 @@ private:
     void resolve(LinkId id);
     void stopResolveScan();
     void ensureAgent();
+    // ADR-0471: registers the own BlueZ agent once (Linux); afterwards ownAgent() tells whether
+    // it is active.
+    void ensureOwnAgent();
+    [[nodiscard]] bool ownAgent() const;
+    [[nodiscard]] Status startPairing(const BleDeviceId& device);
+    // A pairing ended: closes its passkey requests, continues or fails the links that paired
+    // first and reports it to the listener (event loop only).
+    void finishPairing(const BleDeviceId& device, const Status& status);
+    [[nodiscard]] Error pairingError(const BleDeviceId& device,
+                                     std::optional<QBluetoothLocalDevice::Error> error,
+                                     std::chrono::milliseconds sinceRequest) const;
+    void writeCccd(LinkId id);
+    // Cancels the passkey requests of `device` and reports that from the event loop.
+    void cancelPasskeys(const BleDeviceId& device);
     [[nodiscard]] static detail::LinkPhase phaseOf(const Link& link);
     void release(Link& link);
     [[nodiscard]] Link* find(LinkId id);
@@ -156,6 +183,12 @@ private:
     };
     std::vector<PendingPairing> m_pairing; // pairing requests in progress (bounded: the worker's)
     LinkId m_nextLink = 1;
+    // Plan 0069 F1b: the passkey requests of the own agent (delayed D-Bus replies).
+    detail::PasskeyRequests m_passkeys;
+#ifdef Q_OS_LINUX
+    std::unique_ptr<detail::BluezAgent> m_ownAgent; // destroyed (unregistered) before m_passkeys
+    bool m_ownAgentTried = false;
+#endif
 };
 
 // The BleDeviceId of a discovered device (address, or the CoreBluetooth UUID on macOS).
