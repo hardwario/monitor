@@ -115,7 +115,7 @@ connected. `target` is `app` or `lte` (default: the console's target).
 
 | Tool | Does |
 |---|---|
-| `send_command` | Sends one shell command and returns its output; ends at the prompt, after 300 ms of silence, or at `timeout` (default 5 s) |
+| `send_command` | Sends one shell command and returns its output; ends at the prompt, after 300 ms of silence, or at `timeout` (default 5 s); `no_output: true` when the device sent no output at all |
 | `read_terminal` | Shell lines (`lines`, default 100; continue with `after_cursor`) |
 | `read_log` | Log lines, optionally filtered by `pattern` (a regular expression); flashing does not clear them |
 | `wait_for_state` | Waits for a line matching `pattern` in the log, the shell or both; can send `command` every `poll_interval` seconds (for example `lte state` until `attached: yes`) |
