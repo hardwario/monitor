@@ -148,7 +148,8 @@ passes it to `recordFirmware()`.
 | U5 | Release | **2.0.0-rc.7** (2026-12-08) | — |
 | U6 | F4 flash over Bluetooth in 2.0 | **No** (2026-12-08) | — |
 | U7 | F1: Qt's `Device1.Pair` call times out after the default ~25 s D-Bus timeout | **The app calls `Device1.Pair` itself with a 60 s timeout** (Linux, own agent registered; 2026-12-08: "Yes, 60 s") | ADR-0471 |
-| U8 | F1: NusLink's 60 s pairing deadline fires before the app's 60 s `Device1.Pair` timeout on the connect path | **Pairing deadline 65 s** when the link pairs an unbonded device first, so the `Pair` timeout ("passkey not entered in time") ends it (2026-12-08: "Yes, 65 s") | ADR-0471 |
+| U8 | F1: NusLink's 60 s pairing deadline fires before the app's 60 s `Device1.Pair` timeout on the connect path | **Pairing deadline 65 s** when the link pairs an unbonded device first, so the `Pair` timeout ("passkey not entered in time") ends it (2026-12-08: "Yes, 65 s") | ADR-0471, ADR-0482 |
+| U9 | Plan 0060 B2: the boot settle adds 3 s to the J-Link connect timeout (35.5 → 38.5 s, 80.5 → 83.5 s) | **Accepted** (2026-12-08: "Yes, keep it") | ADR-0425, ADR-0482 |
 
 ## Implementation steps
 
