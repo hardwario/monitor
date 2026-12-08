@@ -79,10 +79,12 @@ Update check (ADR-0483)
       language); no new duplicate numbers.
 - [x] R3 Merge R1 into `strnad/release-2.1-alpha` (`c3315210`; linux-debug ctest 2890/2890, 0 unfinished
       translations).
-- [ ] R3b Push `release/2.1` with the `release/**` CI trigger; CI green on all jobs.
-- [ ] R4 Docs links: the app already links `v2.1.0-alpha.1` to the docs at its tag (ADR-0259, no code change);
+- [x] R3b Push `release/2.1` with the `release/**` CI trigger. First run red; fixed in `40f10f72`: Qt 6.8
+      lupdate lost the namespace after `enum X : type` (STICKER view models) and skipped a `translate()` with a cast
+      as `%n` argument; MSVC STL `ranges::find` iterator; a release-only unused test helper; `<QStringLiteral>`.
+- [x] R4 Docs links: the app already links `v2.1.0-alpha.1` to the docs at its tag (ADR-0259, no code change);
       the release notes link to `blob/v2.1.0-alpha.1/docs/…` instead of `blob/main/…`; check that they resolve.
-- [ ] R5 Release notes `packaging/release-notes/v2.1.0-alpha.1.md`; roadmap row "2.1 — STICKER".
+- [x] R5 Release notes `packaging/release-notes/v2.1.0-alpha.1.md` (links to the tag); roadmap row.
 - [ ] R6 Gate (below) on the commit to be tagged.
 - [ ] R7 CI green on the commit to tag, signed tag `v2.1.0-alpha.1` (user), review the draft release,
       publish it as pre-release (user).
