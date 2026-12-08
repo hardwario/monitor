@@ -455,20 +455,22 @@ Result<jlink::ChipInfo> identifyStm32(WorkflowContext& context, jlink::ChipInfo 
 constexpr std::uint64_t maxFirmwareEraseBytes = 240ULL * 1024;
 
 // Plan 0058 (D11): the writable flash of `target` filled with its family's erased value, read
-// back after the firmware-only erase. The programmer's eraseCode() writes 0xFF, so only a family
-// whose erased value is 0xFF qualifies (internal.unexpected otherwise).
-Result<FirmwareImage> erasedFlashImage(const TargetProfile& target) {
-    if (!target.stm32 || target.stm32->erasedValue != 0xFF || target.flash.empty() ||
-        target.flash.size() > maxFirmwareEraseBytes) {
+// back after the firmware-only erase (plan 0057: the flash of the identified `part`, flashOf()).
+// The programmer's eraseCode() writes 0xFF, so only a family whose erased value is 0xFF qualifies
+// (internal.unexpected otherwise).
+Result<FirmwareImage> erasedFlashImage(const TargetProfile& target, const ChipPart* part) {
+    const firmware::AddressRange flash = flashOf(target, part);
+    if (!target.stm32 || target.stm32->erasedValue != 0xFF || flash.empty() ||
+        flash.size() > maxFirmwareEraseBytes) {
         return std::unexpected(makeError(
             ErrorCode::InternalUnexpected,
             std::format("{}: no firmware-only erase (erased value, range 0x{:08X}-0x{:08X})",
-                        target.id, target.flash.start, target.flash.end)));
+                        target.id, flash.start, flash.end)));
     }
     std::vector<Segment> segments;
     segments.push_back(
-        Segment{.address = static_cast<std::uint32_t>(target.flash.start),
-                .data = std::vector<std::byte>(static_cast<std::size_t>(target.flash.size()),
+        Segment{.address = static_cast<std::uint32_t>(flash.start),
+                .data = std::vector<std::byte>(static_cast<std::size_t>(flash.size()),
                                                std::byte{target.stm32->erasedValue})});
     return FirmwareImage::fromSegments(std::move(segments));
 }
@@ -694,14 +696,15 @@ Status eraseStm32Firmware(WorkflowContext& context, const jlink::ChipInfo& chip)
     if (Status prepared = haltAndConfirmStm32(context, chip); !prepared) {
         return prepared;
     }
-    auto blank = erasedFlashImage(target);
+    const firmware::AddressRange flash = flashOf(target, context.part);
+    auto blank = erasedFlashImage(target, context.part);
     if (!blank) {
         return std::unexpected(std::move(blank).error());
     }
     log(context,
         std::format("Erasing the firmware 0x{:08X}-0x{:08X} (the preserved ranges are kept)",
-                    target.flash.start, target.flash.end));
-    auto report = context.programmer->eraseCode(target.flash, context.progress, context.stop);
+                    flash.start, flash.end));
+    auto report = context.programmer->eraseCode(flash, context.progress, context.stop);
     if (!report) {
         return std::unexpected(forTarget(std::move(report).error(), profile, target));
     }

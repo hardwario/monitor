@@ -129,7 +129,8 @@ consteval TargetProfile stickerApp() {
     target.rttLogger = "Logger";
     target.shellPrompt = "";
     // ADR-0407: the writable range is code + history; `storage` is preserved.
-    target.flash = firmware::AddressRange{.start = stm32FlashStart, .end = storageStart};
+    constexpr firmware::AddressRange writable{.start = stm32FlashStart, .end = storageStart};
+    target.flash = writable; // target-range-ok: defines the target's range
     target.preserved = stickerPreserved;
     // ADR-0410 (unverified until P0.3 / P0.10): connect under reset as a fallback, then a 60 s
     // window for the user to reinsert the battery.

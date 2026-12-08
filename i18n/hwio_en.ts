@@ -64,7 +64,7 @@
 <context>
     <name>hwio::diag</name>
     <message numerus="yes">
-        <location filename="../../../libs/diag/src/environment.cpp" line="583"/>
+        <location filename="../../../libs/diag/src/environment.cpp" line="586"/>
         <source>%n reader(s): %1</source>
         <translation>
             <numerusform>%n reader: %1</numerusform>

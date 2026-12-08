@@ -30,7 +30,8 @@ TEST(Profiles, ChesterIsRegistered) {
     ASSERT_NE(chester, nullptr);
     EXPECT_EQ(chester->displayName, "CHESTER");
     EXPECT_EQ(ProfileRegistry::find("nope"), nullptr);
-    ASSERT_EQ(ProfileRegistry::all().size(), 4U); // plan 0039: + stm32, 0041: + sticker, 0057: + nrf
+    // Plan 0039: + stm32, plan 0041: + sticker, plan 0057: + nrf.
+    ASSERT_EQ(ProfileRegistry::all().size(), 4U);
     EXPECT_EQ(ProfileRegistry::all().front(), chester);
 }
 
