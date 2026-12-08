@@ -165,6 +165,11 @@ Result<QJsonObject> csvRowToJson(const std::vector<std::string>& header,
         QJsonValue jsonValue = value;
         const auto group = proto::configGroupFromName(groupName);
         const Setting* setting = group ? findSettingByJsonName(*group, fieldName) : nullptr;
+        if (setting != nullptr) {
+            if (Status notHidden = refuseHiddenKey(*setting, value.toStdString()); !notHidden) {
+                return std::unexpected(std::move(notHidden).error());
+            }
+        }
         if (setting != nullptr && setting->type == SettingType::Bytes) {
             const auto bytes = detail::fromHex(value.toStdString());
             if (!bytes) {
@@ -198,7 +203,7 @@ std::set<ExportSection> allExportSections() {
 
 std::string buildConfigExportJson(std::span<const DeviceConfig> devices,
                                   std::string_view exportedAtIso,
-                                  const std::set<ExportSection>& sections) {
+                                  const std::set<ExportSection>& sections, ExportKeys keys) {
     if (sections == std::set<ExportSection>{ExportSection::Lorawan}) {
         QJsonArray maps;
         for (const DeviceConfig& device : devices) {
@@ -236,8 +241,10 @@ std::string buildConfigExportJson(std::span<const DeviceConfig> devices,
             object.insert(QStringLiteral("config_version"),
                           static_cast<double>(device.configVersion.value_or(0)));
         }
-        object.insert(QStringLiteral("config"),
-                      configToProto3Json(config, JsonExportOptions{.withoutSecrets = true}));
+        object.insert(
+            QStringLiteral("config"),
+            configToProto3Json(config,
+                               JsonExportOptions{.withoutSecrets = keys == ExportKeys::Without}));
         list.append(object);
     }
     QJsonObject root;
@@ -253,7 +260,7 @@ std::string buildConfigExportJson(std::span<const DeviceConfig> devices,
 }
 
 std::string buildConfigExportCsv(std::span<const DeviceConfig> devices,
-                                 const std::set<ExportSection>& sections) {
+                                 const std::set<ExportSection>& sections, ExportKeys keys) {
     struct Column {
         proto::ConfigGroup group;
         const Setting* setting;
@@ -267,7 +274,7 @@ std::string buildConfigExportCsv(std::span<const DeviceConfig> devices,
             continue;
         }
         for (const Setting* setting : groupSettings(group)) {
-            if (!setting->secret) {
+            if (!setting->secret || keys == ExportKeys::With) {
                 columns.push_back(Column{.group = group, .setting = setting});
             }
         }

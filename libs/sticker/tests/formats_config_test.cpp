@@ -345,6 +345,41 @@ TEST(ConfigExportCsv, ExportImportRoundTrip) {
     EXPECT_EQ(file->devices[0].serial, 1U);
 }
 
+// ---- ADR-0470: the export with the LoRaWAN keys, the hidden-key marker ----------------------
+
+TEST(ConfigExportKeys, WithKeysRoundTripsInJsonAndCsv) {
+    const std::vector<DeviceConfig> one{dev(1, "One", managerConfig())};
+    auto json = parseConfigJson(
+        buildConfigExportJson(one, "2026-12-07T10:00:00Z", allExportSections(), ExportKeys::With));
+    ASSERT_TRUE(json) << json.error().message;
+    EXPECT_EQ(json->devices[0].config, managerConfig());
+    const std::string csvText = buildConfigExportCsv(one, allExportSections(), ExportKeys::With);
+    EXPECT_NE(csvText.find("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"), std::string::npos);
+    auto csv = parseConfigCsv(csvText);
+    ASSERT_TRUE(csv) << csv.error().message;
+    EXPECT_EQ(csv->devices[0].config, managerConfig());
+}
+
+TEST(ConfigExportKeys, HiddenKeyMarkerIsShownAndNeverAKey) {
+    const Setting& nwkKey = setting("lorawan.lrw_nwkkey");
+    const proto::FieldValue key = filled(16, 0xAA);
+    EXPECT_EQ(shownSettingValue(nwkKey, key, false), hiddenKeyMarker);
+    EXPECT_EQ(shownSettingValue(nwkKey, key, true), std::string(32, 'a'));
+    EXPECT_EQ(shownSettingValue(setting("application.interval_report"), std::uint32_t{900}, false),
+              "900");
+    // Refused as a key value: KEY=VALUE, proto3 JSON and the CSV.
+    const auto hidden = [](const auto& result) {
+        return !result && result.error().message.find("hidden LoRaWAN key") != std::string::npos;
+    };
+    EXPECT_TRUE(hidden(parseSettingValue(nwkKey, " <redacted> ")));
+    std::vector<ConfigNote> notes;
+    EXPECT_TRUE(hidden(configFromProto3Json(
+        QJsonObject{{"lorawan", QJsonObject{{"appkey", "<redacted>"}}}}, notes)));
+    EXPECT_TRUE(hidden(parseConfigCsv("serial,lorawan.nwkskey\r\n1,<redacted>\r\n")));
+    // Only a key: the marker is no special value of another setting.
+    EXPECT_TRUE(refuseHiddenKey(setting("lorawan.radio_deveui"), hiddenKeyMarker));
+}
+
 // ---- sample files ----------------------------------------------------------------------------
 
 TEST(ConfigFiles, ReadsManagerExportEnvelope) {

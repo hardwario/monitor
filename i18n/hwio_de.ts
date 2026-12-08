@@ -7753,7 +7753,7 @@
         <translation>Der neue Schlüssel konnte nicht gespeichert werden, daher wurde nichts an den STICKER gesendet.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1683"/>
+        <location filename="../libs/core/src/error.cpp" line="1684"/>
         <source>The database of saved STICKERs could not be written.</source>
         <comment>sticker.keys_write_failed cause</comment>
         <translation>Die Datenbank der gespeicherten STICKER konnte nicht geschrieben werden.</translation>
@@ -9115,12 +9115,12 @@
         <translation>Adapter bereit</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="712"/>
+        <location filename="../libs/diag/src/environment.cpp" line="711"/>
         <source>Not used in this program run</source>
         <translation>In diesem Programmlauf nicht verwendet</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="720"/>
+        <location filename="../libs/diag/src/environment.cpp" line="719"/>
         <source>Not created yet (no STICKER saved)</source>
         <translation>Noch nicht angelegt (kein STICKER gespeichert)</translation>
     </message>
@@ -9160,7 +9160,7 @@
         <translation>Noch keine Datenbank der gespeicherten STICKER</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="792"/>
+        <location filename="../libs/diag/src/environment.cpp" line="793"/>
         <source>The database of saved STICKERs cannot be used</source>
         <translation>Die Datenbank der gespeicherten STICKER kann nicht verwendet werden</translation>
     </message>
@@ -16207,54 +16207,59 @@ Die Freigabe endet nach 30 Minuten ohne Aktivität oder nach 8 Stunden.</transla
         <translation>Ungültiger Wert für %1: %2</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/config_schema.cpp" line="1638"/>
-        <location filename="../libs/sticker/src/config_schema.cpp" line="1700"/>
+        <location filename="../libs/sticker/src/config_schema.cpp" line="1618"/>
+        <source>%1 marks a hidden LoRaWAN key, it is not a key. Use a configuration that contains the key itself.</source>
+        <translation>%1 kennzeichnet einen verborgenen LoRaWAN-Schlüssel, es ist kein Schlüssel. Verwenden Sie eine Konfiguration, die den Schlüssel selbst enthält.</translation>
+    </message>
+    <message>
+        <location filename="../libs/sticker/src/config_schema.cpp" line="1659"/>
+        <location filename="../libs/sticker/src/config_schema.cpp" line="1721"/>
         <source>expected true or false</source>
         <translation>erwartet: true oder false</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/config_schema.cpp" line="1644"/>
-        <location filename="../libs/sticker/src/config_schema.cpp" line="1706"/>
+        <location filename="../libs/sticker/src/config_schema.cpp" line="1665"/>
+        <location filename="../libs/sticker/src/config_schema.cpp" line="1727"/>
         <source>expected a number</source>
         <translation>erwartet: eine Zahl</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/config_schema.cpp" line="1652"/>
+        <location filename="../libs/sticker/src/config_schema.cpp" line="1673"/>
         <source>expected 0 to 255</source>
         <translation>erwartet: 0 bis 255</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/config_schema.cpp" line="1656"/>
+        <location filename="../libs/sticker/src/config_schema.cpp" line="1677"/>
         <source>expected %1 to %2</source>
         <translation>erwartet: %1 bis %2</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/config_schema.cpp" line="1665"/>
+        <location filename="../libs/sticker/src/config_schema.cpp" line="1686"/>
         <source>expected a name</source>
         <translation>erwartet: ein Name</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/config_schema.cpp" line="1671"/>
+        <location filename="../libs/sticker/src/config_schema.cpp" line="1692"/>
         <source>unknown value %1</source>
         <translation>unbekannter Wert %1</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/config_schema.cpp" line="1679"/>
+        <location filename="../libs/sticker/src/config_schema.cpp" line="1700"/>
         <source>expected %1 bytes</source>
         <translation>erwartet: %1 Bytes</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/config_schema.cpp" line="1729"/>
+        <location filename="../libs/sticker/src/config_schema.cpp" line="1750"/>
         <source>expected one of %1</source>
         <translation>erwartet: einer der Werte %1</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/config_schema.cpp" line="1745"/>
+        <location filename="../libs/sticker/src/config_schema.cpp" line="1766"/>
         <source>expected hexadecimal digits</source>
         <translation>erwartet: Hexadezimalziffern</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/config_schema.cpp" line="1757"/>
+        <location filename="../libs/sticker/src/config_schema.cpp" line="1778"/>
         <source>expected an even number of hexadecimal digits</source>
         <translation>erwartet: eine gerade Anzahl von Hexadezimalziffern</translation>
     </message>
@@ -16325,13 +16330,13 @@ Die Freigabe endet nach 30 Minuten ohne Aktivität oder nach 8 Stunden.</transla
     </message>
     <message>
         <location filename="../libs/sticker/src/formats/config_file.cpp" line="106"/>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="390"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="396"/>
         <source>The file contains no configurations.</source>
         <translation>Die Datei enthält keine Konfigurationen.</translation>
     </message>
     <message>
         <location filename="../libs/sticker/src/formats/config_file.cpp" line="110"/>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="410"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="416"/>
         <source>The file has more than %1 devices.</source>
         <translation>Die Datei enthält mehr als %1 Geräte.</translation>
     </message>
@@ -16351,40 +16356,40 @@ Die Freigabe endet nach 30 Minuten ohne Aktivität oder nach 8 Stunden.</transla
         <translation>die Spalte alarms ist kein JSON-Objekt.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="172"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="177"/>
         <source>%1 is not hexadecimal.</source>
         <translation>%1 ist nicht hexadezimal.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="332"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="338"/>
         <location filename="../libs/sticker/src/formats/format_util.cpp" line="70"/>
         <location filename="../libs/sticker/src/formats/format_util.cpp" line="87"/>
         <source>The file is larger than %1 KiB.</source>
         <translation>Die Datei ist größer als %1 KiB.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="340"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="346"/>
         <source>The file is not valid JSON (at byte %1).</source>
         <translation>Die Datei ist kein gültiges JSON (bei Byte %1).</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="347"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="353"/>
         <source>The file is not a STICKER configuration.</source>
         <translation>Die Datei ist keine STICKER-Konfiguration.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="353"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="359"/>
         <source>The file is a STICKER change log of the Manager app, which Monitor cannot read. Export the configuration in the Manager app instead.</source>
         <translation>Die Datei ist ein STICKER-Änderungsprotokoll der Manager-App, das Monitor nicht lesen kann. Exportieren Sie stattdessen die Konfiguration in der Manager-App.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="402"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="408"/>
         <location filename="../libs/sticker/src/key_store.cpp" line="410"/>
         <source>Line %1: the header has no &quot;serial&quot; column.</source>
         <translation>Zeile %1: Die Kopfzeile hat keine Spalte „serial“.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="418"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="424"/>
         <source>Line %1: %2</source>
         <translation>Zeile %1: %2</translation>
     </message>
@@ -16394,7 +16399,7 @@ Die Freigabe endet nach 30 Minuten ohne Aktivität oder nach 8 Stunden.</transla
         <translation>Ungültiger Wert für %1 in der Datei.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/formats/config_json.cpp" line="247"/>
+        <location filename="../libs/sticker/src/formats/config_json.cpp" line="250"/>
         <source>The data is not a STICKER configuration.</source>
         <translation>Die Daten sind keine STICKER-Konfiguration.</translation>
     </message>

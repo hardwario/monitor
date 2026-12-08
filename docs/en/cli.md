@@ -423,7 +423,7 @@ there (without a key if none is known); keys are never printed, also not with `-
 | `hwio sticker claim-info` | Serial number and claim token while the claim window is open (no key needed) |
 | `hwio sticker info` | Device info: status, battery, uptime, DevEUI, active alarms |
 | `hwio sticker radio-state` | Radio link state and counters |
-| `hwio sticker config get [--section S] [--out FILE]` | The configuration (`lorawan`, `application`, `sensors`, `alarms`, `p2p`); `--out` writes a config export (`.json` or `.csv`, Manager format) |
+| `hwio sticker config get [--section S] [--with-keys] [--out FILE]` | The configuration (`lorawan`, `application`, `sensors`, `alarms`, `p2p`). The four LoRaWAN keys (`lrw_nwkkey`, `radio_appkey`, `lrw_nwkskey`, `lrw_appskey`) are shown as `<redacted>` on standard output and in `--json`, with one stderr line on how to get them; `--with-keys` shows them. `--out` writes a config export (`.json` or `.csv`, Manager format) with the keys, which `config set --from FILE` applies again; `config set` refuses `<redacted>` as a key |
 | `hwio sticker config set KEY=VALUE… [--from FILE] [--save]` | Changes settings, e.g. `application.interval_report=900`, or those of a config file (`KEY=VALUE` wins); with `--save`* stored and the STICKER restarts. The LoRaWAN keys (`lrw_nwkkey`, `radio_appkey`, `lrw_nwkskey`, `lrw_appskey`) are taken only from `--from FILE`, never as `KEY=VALUE` (the shell history would keep them) |
 | `hwio sticker param get KEY…` | Reads the named settings |
 | `hwio sticker history [--max-pages N] [--from T] [--to T] [--out FILE]` | The measurement history (default at most 400 pages); `--out` writes it as CSV (Manager columns) |

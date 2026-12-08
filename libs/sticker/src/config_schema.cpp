@@ -1603,6 +1603,26 @@ bool isPerDeviceSetting(const Setting& setting) noexcept {
            setting.name == "lrw_devaddr";
 }
 
+std::string shownSettingValue(const Setting& setting, const proto::FieldValue& value,
+                              bool withKeys) {
+    if (setting.secret && !withKeys) {
+        return std::string(hiddenKeyMarker);
+    }
+    return formatSettingValue(setting, value);
+}
+
+Status refuseHiddenKey(const Setting& setting, std::string_view text) {
+    if (!setting.secret || trimmed(text) != hiddenKeyMarker) {
+        return {};
+    }
+    return invalid(setting,
+                   QCoreApplication::translate(
+                       "hwio::sticker", "%1 marks a hidden LoRaWAN key, it is not a key. Use a "
+                                        "configuration that contains the key itself.")
+                       .arg(QString::fromUtf8(hiddenKeyMarker.data(),
+                                              static_cast<qsizetype>(hiddenKeyMarker.size()))));
+}
+
 const Setting* findSetting(std::string_view key) noexcept {
     const std::size_t dot = key.find('.');
     if (dot == std::string_view::npos) {
@@ -1777,6 +1797,9 @@ Result<proto::FieldValue> parseByType(const Setting& setting, std::string_view t
 } // namespace
 
 Result<proto::FieldValue> parseSettingValue(const Setting& setting, std::string_view text) {
+    if (Status notHidden = refuseHiddenKey(setting, text); !notHidden) {
+        return std::unexpected(std::move(notHidden).error());
+    }
     auto value = parseByType(setting, trimmed(text));
     if (!value) {
         return value;

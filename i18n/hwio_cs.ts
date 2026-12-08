@@ -7759,7 +7759,7 @@
         <translation>Nový klíč nelze uložit, proto do zařízení STICKER nebylo nic odesláno.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1683"/>
+        <location filename="../libs/core/src/error.cpp" line="1684"/>
         <source>The database of saved STICKERs could not be written.</source>
         <comment>sticker.keys_write_failed cause</comment>
         <translation>Do databáze uložených zařízení STICKER nelze zapisovat.</translation>
@@ -9079,12 +9079,12 @@
         <translation>Adaptér připraven</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="712"/>
+        <location filename="../libs/diag/src/environment.cpp" line="711"/>
         <source>Not used in this program run</source>
         <translation>V tomto běhu programu se nepoužívá</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="720"/>
+        <location filename="../libs/diag/src/environment.cpp" line="719"/>
         <source>Not created yet (no STICKER saved)</source>
         <translation>Zatím nevytvořena (žádný STICKER není uložen)</translation>
     </message>
@@ -9124,7 +9124,7 @@
         <translation>Databáze uložených zařízení STICKER zatím neexistuje</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="792"/>
+        <location filename="../libs/diag/src/environment.cpp" line="793"/>
         <source>The database of saved STICKERs cannot be used</source>
         <translation>Databázi uložených zařízení STICKER nelze použít</translation>
     </message>
@@ -16222,54 +16222,59 @@ Sdílení skončí po 30 minutách bez aktivity nebo po 8 hodinách.</translatio
         <translation>Neplatná hodnota pro %1: %2</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/config_schema.cpp" line="1638"/>
-        <location filename="../libs/sticker/src/config_schema.cpp" line="1700"/>
+        <location filename="../libs/sticker/src/config_schema.cpp" line="1618"/>
+        <source>%1 marks a hidden LoRaWAN key, it is not a key. Use a configuration that contains the key itself.</source>
+        <translation>%1 označuje skrytý klíč LoRaWAN, není to klíč. Použijte konfiguraci, která obsahuje samotný klíč.</translation>
+    </message>
+    <message>
+        <location filename="../libs/sticker/src/config_schema.cpp" line="1659"/>
+        <location filename="../libs/sticker/src/config_schema.cpp" line="1721"/>
         <source>expected true or false</source>
         <translation>očekává se true nebo false</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/config_schema.cpp" line="1644"/>
-        <location filename="../libs/sticker/src/config_schema.cpp" line="1706"/>
+        <location filename="../libs/sticker/src/config_schema.cpp" line="1665"/>
+        <location filename="../libs/sticker/src/config_schema.cpp" line="1727"/>
         <source>expected a number</source>
         <translation>očekává se číslo</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/config_schema.cpp" line="1652"/>
+        <location filename="../libs/sticker/src/config_schema.cpp" line="1673"/>
         <source>expected 0 to 255</source>
         <translation>očekává se 0 až 255</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/config_schema.cpp" line="1656"/>
+        <location filename="../libs/sticker/src/config_schema.cpp" line="1677"/>
         <source>expected %1 to %2</source>
         <translation>očekává se %1 až %2</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/config_schema.cpp" line="1665"/>
+        <location filename="../libs/sticker/src/config_schema.cpp" line="1686"/>
         <source>expected a name</source>
         <translation>očekává se název</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/config_schema.cpp" line="1671"/>
+        <location filename="../libs/sticker/src/config_schema.cpp" line="1692"/>
         <source>unknown value %1</source>
         <translation>neznámá hodnota %1</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/config_schema.cpp" line="1679"/>
+        <location filename="../libs/sticker/src/config_schema.cpp" line="1700"/>
         <source>expected %1 bytes</source>
         <translation>očekává se %1 bajtů</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/config_schema.cpp" line="1729"/>
+        <location filename="../libs/sticker/src/config_schema.cpp" line="1750"/>
         <source>expected one of %1</source>
         <translation>očekává se jedna z hodnot %1</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/config_schema.cpp" line="1745"/>
+        <location filename="../libs/sticker/src/config_schema.cpp" line="1766"/>
         <source>expected hexadecimal digits</source>
         <translation>očekávají se šestnáctkové číslice</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/config_schema.cpp" line="1757"/>
+        <location filename="../libs/sticker/src/config_schema.cpp" line="1778"/>
         <source>expected an even number of hexadecimal digits</source>
         <translation>očekává se sudý počet šestnáctkových číslic</translation>
     </message>
@@ -16340,13 +16345,13 @@ Sdílení skončí po 30 minutách bez aktivity nebo po 8 hodinách.</translatio
     </message>
     <message>
         <location filename="../libs/sticker/src/formats/config_file.cpp" line="106"/>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="390"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="396"/>
         <source>The file contains no configurations.</source>
         <translation>Soubor neobsahuje žádné konfigurace.</translation>
     </message>
     <message>
         <location filename="../libs/sticker/src/formats/config_file.cpp" line="110"/>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="410"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="416"/>
         <source>The file has more than %1 devices.</source>
         <translation>Soubor obsahuje více než %1 zařízení.</translation>
     </message>
@@ -16366,40 +16371,40 @@ Sdílení skončí po 30 minutách bez aktivity nebo po 8 hodinách.</translatio
         <translation>sloupec alarms není objekt JSON.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="172"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="177"/>
         <source>%1 is not hexadecimal.</source>
         <translation>%1 není šestnáctkové číslo.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="332"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="338"/>
         <location filename="../libs/sticker/src/formats/format_util.cpp" line="70"/>
         <location filename="../libs/sticker/src/formats/format_util.cpp" line="87"/>
         <source>The file is larger than %1 KiB.</source>
         <translation>Soubor je větší než %1 KiB.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="340"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="346"/>
         <source>The file is not valid JSON (at byte %1).</source>
         <translation>Soubor není platný JSON (na bajtu %1).</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="347"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="353"/>
         <source>The file is not a STICKER configuration.</source>
         <translation>Soubor není konfigurace STICKER.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="353"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="359"/>
         <source>The file is a STICKER change log of the Manager app, which Monitor cannot read. Export the configuration in the Manager app instead.</source>
         <translation>Soubor je protokol změn STICKER z aplikace Manager, který Monitor neumí přečíst. Místo toho exportujte konfiguraci v aplikaci Manager.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="402"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="408"/>
         <location filename="../libs/sticker/src/key_store.cpp" line="410"/>
         <source>Line %1: the header has no &quot;serial&quot; column.</source>
         <translation>Řádek %1: záhlaví nemá sloupec „serial“.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/formats/config_file.cpp" line="418"/>
+        <location filename="../libs/sticker/src/formats/config_file.cpp" line="424"/>
         <source>Line %1: %2</source>
         <translation>Řádek %1: %2</translation>
     </message>
@@ -16409,7 +16414,7 @@ Sdílení skončí po 30 minutách bez aktivity nebo po 8 hodinách.</translatio
         <translation>Neplatná hodnota pro %1 v souboru.</translation>
     </message>
     <message>
-        <location filename="../libs/sticker/src/formats/config_json.cpp" line="247"/>
+        <location filename="../libs/sticker/src/formats/config_json.cpp" line="250"/>
         <source>The data is not a STICKER configuration.</source>
         <translation>Data nejsou konfigurace STICKER.</translation>
     </message>

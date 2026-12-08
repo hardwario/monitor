@@ -53,15 +53,22 @@ struct DeviceConfig {
     proto::ConfigValues config;
 };
 
+// ADR-0470: whether a config export carries the four LoRaWAN keys (Setting::secret). Only
+// `hwio sticker config get --out FILE` asks for them; every other export (the GUI's, a batch's)
+// is without them, as the Manager's.
+enum class ExportKeys : std::uint8_t { Without, With };
+
 [[nodiscard]] std::string
 buildConfigExportJson(std::span<const DeviceConfig> devices, std::string_view exportedAtIso,
-                      const std::set<ExportSection>& sections = allExportSections());
+                      const std::set<ExportSection>& sections = allExportSections(),
+                      ExportKeys keys = ExportKeys::Without);
 // One row per device: serial, name, firmware, build, config_version, then `lorawan.<field>`,
 // `application.<field>`, `sensors.<field>` of the chosen sections (proto3 JSON names, field
-// order; never the LoRaWAN keys), then an `alarms` column holding the alarms group as proto3
-// JSON. Rectangular; an unset field is blank. CRLF.
+// order; the LoRaWAN keys only with ExportKeys::With, upper-case hex), then an `alarms` column
+// holding the alarms group as proto3 JSON. Rectangular; an unset field is blank. CRLF.
 [[nodiscard]] std::string buildConfigExportCsv(std::span<const DeviceConfig> devices,
-                                               const std::set<ExportSection>& sections);
+                                               const std::set<ExportSection>& sections,
+                                               ExportKeys keys = ExportKeys::Without);
 // "sticker-<serial>-<yyyymmdd-hhmm>.<ext>" for one device, "stickers-<n>-<stamp>.<ext>" for
 // several (UTC).
 [[nodiscard]] std::string configExportFilename(std::span<const DeviceConfig> devices,

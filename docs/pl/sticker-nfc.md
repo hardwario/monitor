@@ -362,7 +362,10 @@ które zarządzają urządzeniami. Monitor nigdzie indziej nie zapisuje kluczy: 
 diagnostycznych, ani w dzienniku zmian, ani w wyjściu `--json`, ani w narzędziach MCP.
 
 Ta sama ostrożność dotyczy plików z **Klucze LoRaWAN** (**Eksportuj…**, **Kopiuj**): zawierają klucze LoRaWAN w
-postaci jawnego tekstu. Szablony i eksporty konfiguracji pomijają klucze.
+postaci jawnego tekstu. Szablony i eksporty konfiguracji z aplikacji pomijają klucze. W wierszu poleceń
+`hwio sticker config get` ukrywa klucze LoRaWAN, chyba że dodasz `--with-keys`; `--out FILE` zapisuje je w eksporcie
+konfiguracji, aby `hwio sticker config set --from FILE` mógł ponownie zastosować plik. Chroń taki plik tak samo jak
+klucze.
 
 <a id="command-line"></a>
 ## Wiersz poleceń
