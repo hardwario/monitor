@@ -1,0 +1,23 @@
+{
+  "_comment": "Plan 0060 B2 (ADR-0425): after every boot (open, reset) the firmware prints for 700 ms and its shell loses lines written in the first 800 ms (hardware, 2026-12-07: a command 0.5 s after a reset went unanswered).",
+  "probes": [
+    {
+      "serialNumber": 801000001,
+      "product": "Test Probe",
+      "rtt": {
+        "shellReadyAfterMs": 800,
+        "output": [
+          {"atMs": 0, "buffer": 0, "text": "*** Booting nRF Connect SDK v2.8.0 ***\n"},
+          {"atMs": 100, "buffer": 0, "text": "*** Booting CHESTER Clime v4.0.1 ***\n"},
+          {"atMs": 200, "buffer": 1, "text": "[00:00:00.200,000] <inf> app: Build version: v4.0.1\n"},
+          {"atMs": 300, "buffer": 1, "text": "[00:00:00.300,000] <inf> app: boot 1\n"},
+          {"atMs": 400, "buffer": 1, "text": "[00:00:00.400,000] <inf> app: boot 2\n"},
+          {"atMs": 500, "buffer": 1, "text": "[00:00:00.500,000] <inf> app: boot 3\n"},
+          {"atMs": 600, "buffer": 1, "text": "[00:00:00.600,000] <inf> app: boot 4\n"},
+          {"atMs": 700, "buffer": 1, "text": "[00:00:00.700,000] <inf> app: Shell ready\n"}
+        ],
+        "responses": {"kernel uptime": "Uptime: 1000 ms\n"}
+      }
+    }
+  ]
+}

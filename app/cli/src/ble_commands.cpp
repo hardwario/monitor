@@ -619,7 +619,7 @@ Result<CommandResult> command(const Context& context, const CommandOptions& opti
     if (!status) {
         return std::unexpected(status.error());
     }
-    return commandResult(context, options.command, collector.response());
+    return commandResult(context, options.command, collector);
 }
 
 // ---- pair -----------------------------------------------------------------------------------

@@ -200,9 +200,13 @@ struct TargetProfile {
     // refuses it with target.family_not_supported, pickers do not list it.
     bool supported = true;
     // ADR-0398: when no RTT up buffer is named `rttTerminal` (`rttLogger`), the buffer at this
-    // index is used if its size is non-zero. nullopt = by name only (CHESTER).
+    // index is used if its size is non-zero. nullopt = by name only.
     std::optional<int> rttTerminalIndexFallback = std::nullopt;
     std::optional<int> rttLoggerIndexFallback = std::nullopt;
+    // ADR-0424 (plan 0060 B1): the fallbacks above apply only after the terminal name has been
+    // missing for jlink::rttIndexFallbackAfter (CHESTER app: a stale control block of the
+    // previous firmware); false = at once (ADR-0398).
+    bool rttLateIndexFallback = false;
     // ---- plan 0059 (ADR-0416) ----
     // Shell output lines whose first words are one of these (words as in sensitiveCommandPrefixes)
     // carry a secret without a "key:" (STICKER debug `config secret-key <hex>`). The console file,

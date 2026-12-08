@@ -371,10 +371,13 @@ TEST_F(FakeLibrarySession, OpenDoesNotWaitForASlowConnect) {
 
 // ADR-0176 (plan 0021 review): output already waiting in the target's buffer when a line is sent
 // comes before the line's echo, although the next read cycle is far away (1 s latency).
+// ADR-0425: at 1 s latency the boot settle's quiet read comes 1 s after the attach (Connected then,
+// and one read cycle at once), so "pending" arrives 1250 ms after boot, between that read and the
+// line sent 450 ms later.
 TEST_F(FakeLibrarySession, BufferedOutputComesBeforeTheEcho) {
     useScenario(R"({"probes": [{"serialNumber": 7,
         "rtt": {"output": [{"atMs": 0, "buffer": 0, "text": "first\n"},
-                           {"atMs": 250, "buffer": 0, "text": "pending\n"}]}}]})");
+                           {"atMs": 1250, "buffer": 0, "text": "pending\n"}]}}]})");
     auto opts = options(7);
     opts.latencyMs = hwio::device::maxLatencyMs;
     auto session = DeviceSession::open(registry(), location(), std::move(opts));
@@ -395,10 +398,11 @@ TEST_F(FakeLibrarySession, BufferedOutputComesBeforeTheEcho) {
 }
 
 // ADR-0176: when that read fails, the link is reported down and the line is not written.
+// ADR-0425: the reads fail from 1250 ms after boot, after the boot settle's quiet read (as above).
 TEST_F(FakeLibrarySession, ALineIsNotWrittenWhenTheReadBeforeItFails) {
     useScenario(R"({"probes": [{"serialNumber": 7,
         "rtt": {"output": [{"atMs": 0, "buffer": 0, "text": "first\n"}],
-                "readErrors": [[300, 600000]]}}]})");
+                "readErrors": [[1250, 600000]]}}]})");
     auto opts = options(7);
     opts.latencyMs = hwio::device::maxLatencyMs;
     auto session = DeviceSession::open(registry(), location(), std::move(opts));

@@ -77,16 +77,20 @@ TEST(NrfProfile, ShippedFamiliesShareTheChesterFamilyData) {
         EXPECT_EQ(generic->defaultErase, hwio::device::EraseScope::Code);
         EXPECT_FALSE(generic->hashPrefixIsLog);
         EXPECT_FALSE(generic->defaultSpeedKhz.has_value());
-        // ADR-0398: names first, then buffers 0 / 1; CHESTER by name only.
+        // ADR-0398: names first, then buffers 0 / 1 at once; CHESTER app the same indexes, but
+        // only late (ADR-0424, below).
         EXPECT_EQ(generic->rttTerminal, "Terminal");
         EXPECT_EQ(generic->rttLogger, "Logger");
         EXPECT_EQ(generic->rttTerminalIndexFallback, 0);
         EXPECT_EQ(generic->rttLoggerIndexFallback, 1);
-        EXPECT_FALSE(chester->rttTerminalIndexFallback.has_value());
-        EXPECT_FALSE(chester->rttLoggerIndexFallback.has_value());
+        EXPECT_FALSE(generic->rttLateIndexFallback);
         ASSERT_EQ(generic->connectionGuide.size(), 1U);
         EXPECT_EQ(generic->connectionGuide.front().illustrationSlot, "nrf-swd-cable");
     }
+    EXPECT_EQ(app.rttTerminalIndexFallback, 0);
+    EXPECT_EQ(app.rttLoggerIndexFallback, 1);
+    EXPECT_TRUE(app.rttLateIndexFallback);
+    EXPECT_FALSE(lte.rttTerminalIndexFallback.has_value()); // no console
     // The modem firmware is a target property, not the id `lte`.
     EXPECT_TRUE(lte.modemFirmware);
     EXPECT_TRUE(nrf91.modemFirmware);
