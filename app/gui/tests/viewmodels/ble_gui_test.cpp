@@ -434,17 +434,21 @@ TEST_F(BleGuiTest, PairFromTheErrorPanelThenConnects) {
 }
 
 // Plan 0069 F1a: a link lost while an unbonded device pairs is a pairing error with [Pair] and the
-// pairing help, not "the signal is weak".
+// pairing help, not "the signal is weak". macOS cannot tell (isPaired() is unknown there): the
+// connect error, without a retry loop.
 TEST_F(BleGuiTest, PairingDropShowsPair) {
     useBleScenario("pairing_drop.json");
     BlePickerViewModel& picker = scannedPicker(1);
     picker.choose(0);
     picker.connectSelected();
     hwio::gui::ConnectionViewModel& connection = *tab().connection();
+#ifdef Q_OS_MACOS
+    ASSERT_TRUE(waitFor([&] { return connection.error().valid(); }, 10s));
+    EXPECT_EQ(connection.error().code(), QStringLiteral("ble.connect_failed"));
+#else
     ASSERT_TRUE(waitFor([&] { return connection.pairingError(); }, 10s));
     EXPECT_EQ(connection.error().code(), QStringLiteral("ble.pairing_failed"));
     EXPECT_FALSE(connection.pairingHelp().isEmpty());
-#ifndef Q_OS_MACOS
     EXPECT_EQ(connection.customActionText(), QStringLiteral("Pair"));
 #endif
 }

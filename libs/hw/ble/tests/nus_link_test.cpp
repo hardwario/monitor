@@ -494,7 +494,9 @@ TEST_F(NusLinkTest, FatalConnectErrorsAndThePairingWaitAreNotRetried) {
 }
 
 // Plan 0069 F1a: BlueZ drops the link of an unbonded device whose pairing failed; that is a
-// pairing failure (ble.pairing_failed with the pairing help), not a weak signal.
+// pairing failure (ble.pairing_failed with the pairing help), not a weak signal. On macOS
+// isPaired() is unknown, so NusLink cannot tell a failed pairing from a lost link there: the
+// drop keeps its own code (ble.connect_failed / ble.disconnected) and is not retried either.
 TEST_F(NusLinkTest, DropDuringPairingIsPairingFailed) {
     ON_CALL(api(), isPaired(_)).WillByDefault(Return(false));
     auto link = makeLink(LinkTiming{.connectDeadline = 20s,
@@ -506,7 +508,11 @@ TEST_F(NusLinkTest, DropDuringPairingIsPairingFailed) {
     link->connect(false);
     link->onLinkConnecting(true);
     link->onLinkLost(hwio::makeError(ErrorCode::BleConnectFailed, "remote disconnect"));
+#ifdef Q_OS_MACOS
+    EXPECT_EQ(log().events.back(), "down ble.connect_failed"); // isPaired() is unknown there
+#else
     EXPECT_EQ(log().events.back(), "down ble.pairing_failed");
+#endif
     EXPECT_EQ(link->state(), NusLink::State::Down);
     // A drop at once after the pairing started: no agent asked for the passkey (Linux, HIL H1).
     const LinkTiming instant{.noAgentWindow = 60s};
@@ -544,7 +550,12 @@ TEST_F(NusLinkTest, DropDuringPairingDoesNotRetry) {
     link->onLinkLost(hwio::makeError(ErrorCode::BleDisconnected, "remote disconnect"));
     runFor(80ms);
     EXPECT_EQ(link->state(), NusLink::State::Down);
+#ifdef Q_OS_MACOS
+    // isPaired() is unknown there: the drop keeps its code, still without a retry.
+    EXPECT_EQ(log().events, (std::vector<std::string>{"connecting", "down ble.disconnected"}));
+#else
     EXPECT_EQ(log().events, (std::vector<std::string>{"connecting", "down ble.pairing_failed"}));
+#endif
     ::testing::Mock::VerifyAndClearExpectations(&api());
 }
 

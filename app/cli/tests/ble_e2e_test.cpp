@@ -456,6 +456,7 @@ TEST_F(FakeBleCli, PairWithoutAgent) {
 
 // Plan 0069 F1a: the link of an unbonded device drops while it pairs (BlueZ after a failed
 // pairing): ble.pairing_failed at once (exit 6), not ble.connect_failed after 30 s of retries.
+// macOS cannot tell (isPaired() is unknown there): ble.connect_failed, also at once.
 TEST_F(FakeBleCli, PairingDropReportsPairingFailed) {
     const auto started = std::chrono::steady_clock::now();
     const RunResult result =
@@ -463,7 +464,11 @@ TEST_F(FakeBleCli, PairingDropReportsPairingFailed) {
              {QStringLiteral("--json"), QStringLiteral("ble"), QStringLiteral("command"),
               QStringLiteral("version"), QStringLiteral("-a"), device});
     EXPECT_EQ(result.exitCode, 6) << result.out << result.err;
+#ifdef Q_OS_MACOS
+    EXPECT_EQ(errorCode(result), QStringLiteral("ble.connect_failed"));
+#else
     EXPECT_EQ(errorCode(result), QStringLiteral("ble.pairing_failed"));
+#endif
     EXPECT_LT(std::chrono::steady_clock::now() - started, 20s); // no retry loop
 }
 
