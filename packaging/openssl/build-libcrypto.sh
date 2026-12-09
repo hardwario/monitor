@@ -138,7 +138,9 @@ if [ "$os" = macos ]; then
         exit 1
     fi
     # Only the system library: nothing from Homebrew or the build machine.
-    if otool -L "$out_dir/$output" | tail -n +2 | awk '{ print $1 }' \
+    # A universal file lists each architecture under a "<file> (architecture …):" header; only
+    # the indented lines are libraries.
+    if otool -L "$out_dir/$output" | grep -E '^[[:space:]]' | awk '{ print $1 }' \
         | grep -v -e "^@rpath/$output\$" -e '^/usr/lib/libSystem\.B\.dylib$' | grep -q .; then
         echo "$output links an unexpected library:" >&2
         otool -L "$out_dir/$output" >&2
