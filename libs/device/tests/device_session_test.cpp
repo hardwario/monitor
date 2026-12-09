@@ -567,8 +567,10 @@ TEST_F(SessionWorker, ResetReportsConnectedAfterBootQuiet) {
     EXPECT_TRUE(events->result(*reset)->status);
     EXPECT_TRUE(events->reached(ConnectionState::Connected));
     EXPECT_EQ(events->count(ConnectionState::Disconnected), 0);
-    EXPECT_EQ(events->count(ConnectionState::Connecting), 1);             // only the open's
-    EXPECT_GE(events->texts(Channel::Shell, Direction::Out).size(), 10U); // forwarded meanwhile
+    EXPECT_EQ(events->count(ConnectionState::Connecting), 1); // only the open's
+    // Forwarded meanwhile. Not a rate check: the printer's 20 ms sleeps last much longer on a busy
+    // CI runner (the macOS runner forwarded 6 lines in 500 ms).
+    EXPECT_GE(events->texts(Channel::Shell, Direction::Out).size(), 3U);
 }
 
 // A firmware that keeps printing: the settle ends after bootSettleMax.

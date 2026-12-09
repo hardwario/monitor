@@ -3,7 +3,9 @@
 #include <QLatin1String>
 #include <QString>
 
-#include <memory>
+#ifndef HWIO_HAVE_QT_MULTIMEDIA
+#include <memory> // only the silent createResultSound() below uses it
+#endif
 
 namespace hwio::gui {
 

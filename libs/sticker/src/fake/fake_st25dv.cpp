@@ -128,6 +128,7 @@ struct FakeSt25dv::State {
     Bytes request;
     Bytes reply;
     int pollsSinceWrite = 0;
+    std::chrono::steady_clock::time_point writtenAt; // real time, for the hung watchdog
     int commandCount = 0;
     int ehReads = 0;
     std::size_t maxChunkSeen = 0;
@@ -628,15 +629,20 @@ struct FakeSt25dv::State {
     }
 
     // The firmware side: consumes the request a couple of polls after it lands.
-    // A hung firmware leaves the request unread until the mailbox watchdog releases it.
+    // A hung firmware leaves the request unread until the mailbox watchdog releases it. The
+    // ST25DV watchdog runs in time; the fake counts host polls (a manual test clock advances
+    // only with them) or, whichever comes first, real time: on a slow machine the host's
+    // time-based waits make far fewer than hungWatchdogPolls polls (seen on the macOS CI runner).
     static constexpr int hungWatchdogPolls = 130;
+    static constexpr std::chrono::milliseconds hungWatchdogTime{1300};
 
     void tick() {
         if (!rfPut) {
             return;
         }
         if (!options.readsRequests) {
-            if (++pollsSinceWrite >= hungWatchdogPolls) {
+            if (++pollsSinceWrite >= hungWatchdogPolls ||
+                std::chrono::steady_clock::now() - writtenAt >= hungWatchdogTime) {
                 rfPut = false;
                 hostMiss = true;
             }
@@ -695,6 +701,7 @@ struct FakeSt25dv::State {
         request.assign(p.begin() + 1, p.end());
         rfPut = true;
         pollsSinceWrite = 0;
+        writtenAt = std::chrono::steady_clock::now();
         return ok();
     }
 
