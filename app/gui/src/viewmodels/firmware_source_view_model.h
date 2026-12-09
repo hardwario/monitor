@@ -52,6 +52,7 @@
 // never outlives FirmwareServices (see firmware_services.h). GUI thread only.
 
 #include "hwio/device/application_backup.h"
+#include "hwio/device/lte_update_procedure.h"
 #include "viewmodels/error_info.h"
 #include "viewmodels/recent_sources_model.h"
 #include "workers/firmware_loader.h"
@@ -314,6 +315,9 @@ public:
 
     // The loaded source when it fits the kind (Ready), else nullptr.
     [[nodiscard]] const LoadedSource* readySource() const;
+    // The ready source as the LTE update procedure's input (a modem zip, an LTE bundle or an
+    // image; allowUicr as chosen); nullopt while nothing is ready (ADR-0494).
+    [[nodiscard]] std::optional<device::LteUpdateProcedure::Source> lteUpdateSource() const;
     // The loaded source whatever the kind (nullptr while none).
     [[nodiscard]] const LoadedSource* loadedSource() const;
     // A live language switch.

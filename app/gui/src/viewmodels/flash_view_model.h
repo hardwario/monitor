@@ -19,8 +19,9 @@
 // The session is held only as QPointer and re-read on sessionChanged (review S3). A session that
 // goes away during an operation ends it as failed with the session's error.
 //
-// Plan 0033 (ADR-0233, ADR-0234, ADR-0236): the LTE kind does not flash from this page - it starts
-// the LTE firmware update wizard (lteUpdateRequested; the Flash bar is disabled for it). The
+// Plan 0033 (ADR-0233, ADR-0234, ADR-0236): the LTE kind does not flash from this page - plan 0073
+// F5 (ADR-0491, ADR-0494): [Flash] of the LTE kind opens the LTE firmware update wizard with the
+// page's LTE source (lteUpdateRequested, takeLteRequest; no Halt, no UICR gate). The
 // maintenance actions work on their own MCU (maintenanceTarget): the application MCU, unless the
 // expert actions are on (Expert mode, plan 0045 / ADR-0360), which add Erase everything, Recover
 // and the choice of the LTE MCU (cross-target, ADR-0057). revealRecover() (the troubleshooting
@@ -36,6 +37,7 @@
 // only.
 
 #include "hwio/device/lrw_update_procedure.h"
+#include "hwio/device/lte_update_procedure.h"
 #include "hwio/device/operation.h"
 #include "viewmodels/error_info.h"
 #include "viewmodels/firmware_source_view_model.h"
@@ -242,8 +244,6 @@ public:
     Q_INVOKABLE void reset(bool halt);
     // Refused where eraseCodeAvailable is false.
     Q_INVOKABLE void eraseCode();
-    // Plan 0033 (ADR-0234): [Update LTE firmware…] of the LTE kind (opens the LTE update wizard).
-    Q_INVOKABLE void requestLteUpdate();
     // ConfirmDialog texts (ADR-0038): {title, body, items, consequence, acceptText}.
     Q_INVOKABLE [[nodiscard]] QVariantMap describeEraseAll() const;
     Q_INVOKABLE void eraseAll();
@@ -271,6 +271,9 @@ public:
     // Plan 0040: the request the LoRaWAN module wizard runs; set just before the page opens it
     // (flash() of the LoRaWAN kind, the `lrw` maintenance actions) and taken once by the wizard.
     [[nodiscard]] std::optional<device::LrwUpdateProcedure::Request> takeLrwRequest();
+    // Plan 0073 F5 (ADR-0494): the LTE source the LTE update wizard takes when [Flash] of the
+    // LTE kind opens it (set just before, taken once; the wizard then skips its source step).
+    [[nodiscard]] std::optional<device::LteUpdateProcedure::Source> takeLteRequest();
     // Back from the result card to the form (the source stays loaded).
     Q_INVOKABLE void dismissResult();
     // [Open console] of the success card.
@@ -299,7 +302,7 @@ signals:
     void optionsChanged();
     // The user mode changed (advancedOptions).
     void modeChanged();
-    // [Update LTE firmware…] (plan 0033): the tab opens the LTE update wizard.
+    // [Flash] of the LTE kind (plan 0073 F5): the tab opens the LTE update wizard.
     void lteUpdateRequested();
     // A text for screen readers (operation started / finished; design system § 6).
     void announcement(const QString& text);
@@ -407,6 +410,8 @@ private:
     std::optional<PendingConfirmation> m_pending; // of the open confirmation
     // Plan 0040: the request of the LoRaWAN module wizard while it opens.
     std::optional<device::LrwUpdateProcedure::Request> m_lrwRequest;
+    // ADR-0494: the LTE update wizard's source while it opens.
+    std::optional<device::LteUpdateProcedure::Source> m_lteRequest;
     // 0021: the window after an application flash in which `info show` answers.
     QTimer m_deviceInfoDeadline;
     QTimer m_deviceInfoRetry;

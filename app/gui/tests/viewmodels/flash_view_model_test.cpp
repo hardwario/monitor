@@ -426,7 +426,7 @@ TEST_F(FlashTest, EveryLteInputFitsTheLteKind) {
     EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::Ready);
     EXPECT_TRUE(source().sourceSummary().startsWith(QStringLiteral("lte.hex · LTE application")));
     EXPECT_FALSE(source().modemNoteVisible());
-    EXPECT_TRUE(flash().haltAvailable());
+    EXPECT_FALSE(flash().haltAvailable()); // ADR-0494: the LTE update ignores Halt
     ASSERT_TRUE(load(bundleFile()));
     EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::Ready);
     EXPECT_TRUE(source().sourceSummary().contains(QStringLiteral("LTE bundle")));
@@ -712,24 +712,64 @@ TEST_F(FlashTest, CancelDuringVerify) {
     EXPECT_TRUE(tab().busyPage().isEmpty());
 }
 
-// Plan 0033 (ADR-0234): LTE firmware is not flashed from the page; [Update LTE firmware…] opens
-// the guided update and the Flash bar says why it is disabled.
+// Plan 0073 F5 (ADR-0491, ADR-0494): [Flash] of the LTE kind opens the guided update with the
+// page's source - no source step, the procedure started at once; no Halt and no UICR gate.
 TEST_F(FlashTest, TheLteKindOpensTheLteUpdateWizard) {
+    startBoard();
+    flash().setKind(Kind::LteFirmware);
+    std::vector<Segment> segments;
+    segments.push_back(
+        Segment{.address = 0x1000, .data = std::vector<std::byte>(16, std::byte{1})});
+    segments.push_back(
+        Segment{.address = 0x00FF8000, .data = std::vector<std::byte>(4, std::byte{2})});
+    ASSERT_TRUE(load(hexFile("lte.hex", *FirmwareImage::fromSegments(std::move(segments)))));
+    ASSERT_TRUE(source().hasUicr());
+    EXPECT_FALSE(source().allowUicr());
+    EXPECT_FALSE(flash().haltAvailable());
+    EXPECT_FALSE(flash().optionsVisible());
+    ASSERT_TRUE(flash().canFlash()) << flash().cannotFlashReason().toStdString();
+    EXPECT_EQ(flash().flashSummary(), QStringLiteral("LTE firmware · lte.hex"));
+    QSignalSpy requested(&flash(), &FlashViewModel::lteUpdateRequested);
+    flash().flash();
+    EXPECT_EQ(requested.count(), 1);
+    EXPECT_EQ(flash().opState(), FlashViewModel::Idle); // the wizard runs it, not the page
+    EXPECT_FALSE(flash().takeLteRequest().has_value()); // taken by the wizard
+    ASSERT_TRUE(tab().wizard()->isOpen());
+    EXPECT_EQ(tab().wizard()->wizardId(), QStringLiteral("lte-update"));
+    auto* wizard = qobject_cast<hwio::gui::LteUpdateWizard*>(tab().wizard()->wizard());
+    ASSERT_NE(wizard, nullptr);
+    const std::vector<hwio::gui::WizardStep> steps = wizard->plannedSteps();
+    ASSERT_EQ(steps.size(), 7U);
+    EXPECT_EQ(steps.front().id, QStringLiteral("app-connector"));
+    EXPECT_EQ(steps.back().id, QStringLiteral("done"));
+    ASSERT_NE(wizard->procedure(), nullptr); // started without the source step
+    EXPECT_NE(wizard->stage(), hwio::gui::LteUpdateWizard::Firmware);
+    ASSERT_TRUE(reachStage(*wizard, hwio::gui::LteUpdateWizard::Confirm));
+    EXPECT_EQ(wizard->current().id,
+              QStringLiteral("app-connector")); // the APP connector (step 1 of 7)
+    // The wizard's own source is untouched; the page keeps its file.
+    EXPECT_EQ(wizard->lteSource()->sourceState(), FirmwareSourceViewModel::None);
+    EXPECT_EQ(source().sourceName(), QStringLiteral("lte.hex"));
+    tab().wizard()->cancel(true);
+    ASSERT_TRUE(waitFor([&] { return !tab().wizard()->isOpen(); }));
+}
+
+// ADR-0494: from every other opener (here the tab's openWizard, as the connector banner,
+// troubleshooting, an error or the launcher) the wizard keeps its source step, also when the page
+// has a ready LTE source.
+TEST_F(FlashTest, TheLteWizardFromElsewhereKeepsItsSourceStep) {
     start(probeScenario());
     flash().setKind(Kind::LteFirmware);
     ASSERT_TRUE(load(hexFile("lte.hex")));
-    EXPECT_FALSE(flash().canFlash());
-    EXPECT_EQ(flash().cannotFlashReason(),
-              QStringLiteral("Use Update LTE firmware… above: the J-Link has to be moved between "
-                             "the connectors."));
-    flash().flash(); // refused
-    EXPECT_EQ(flash().opState(), FlashViewModel::Idle);
-    EXPECT_EQ(tab().session(), nullptr);
-    QSignalSpy requested(&flash(), &FlashViewModel::lteUpdateRequested);
-    flash().requestLteUpdate();
-    EXPECT_EQ(requested.count(), 1);
+    tab().openWizard(QStringLiteral("lte-update"));
     ASSERT_TRUE(tab().wizard()->isOpen());
-    EXPECT_EQ(tab().wizard()->wizardId(), QStringLiteral("lte-update"));
+    auto* wizard = qobject_cast<hwio::gui::LteUpdateWizard*>(tab().wizard()->wizard());
+    ASSERT_NE(wizard, nullptr);
+    EXPECT_EQ(wizard->stage(), hwio::gui::LteUpdateWizard::Firmware);
+    ASSERT_EQ(wizard->plannedSteps().size(), 8U);
+    EXPECT_EQ(wizard->plannedSteps().front().id, QStringLiteral("firmware"));
+    EXPECT_EQ(wizard->procedure(), nullptr);
+    EXPECT_EQ(wizard->lteSource()->lteSource(), FirmwareSourceViewModel::Designated);
     tab().wizard()->cancel(false);
     EXPECT_FALSE(tab().wizard()->isOpen());
 }
@@ -1662,6 +1702,12 @@ TEST_F(FlashTest, RemoteLteUpdateQuestionsGoToSupport) {
             QCryptographicHash::hash(bundle, QCryptographicHash::Sha256).toHex());
     qputenv("HWIO_NRFUTIL", QByteArray(HWIO_FAKE_NRFUTIL));
     startBoard();
+    // ADR-0494 / ADR-0492: the page's LTE choice (an own file) is neither used nor changed by the
+    // remote unattended start (it takes the recommended firmware in the wizard's own source).
+    flash().setKind(Kind::LteFirmware);
+    ASSERT_TRUE(load(hexFile("lte.hex")));
+    ASSERT_EQ(source().lteSource(), FirmwareSourceViewModel::OwnFile);
+    flash().setKind(Kind::AppFirmware);
     using hwio::remote::SupportAnswer;
     for (const SupportAnswer given :
          {SupportAnswer::No, SupportAnswer::NoAnswer, SupportAnswer::Yes}) {
@@ -1684,6 +1730,13 @@ TEST_F(FlashTest, RemoteLteUpdateQuestionsGoToSupport) {
         ASSERT_NE(wizard, nullptr);
         const QPointer<hwio::gui::LteUpdateWizard> guard(wizard);
         ASSERT_TRUE(reachStage(*wizard, hwio::gui::LteUpdateWizard::Confirm));
+        EXPECT_EQ(wizard->plannedSteps().size(), 8U); // its own source step
+        EXPECT_EQ(wizard->lteSource()->lteSource(), FirmwareSourceViewModel::Designated);
+        EXPECT_EQ(flash().kind(), Kind::AppFirmware);
+        flash().setKind(Kind::LteFirmware);
+        EXPECT_EQ(source().lteSource(), FirmwareSourceViewModel::OwnFile);
+        EXPECT_EQ(source().sourceName(), QStringLiteral("lte.hex"));
+        flash().setKind(Kind::AppFirmware);
         ASSERT_TRUE(waitFor([&] { return !questions.empty(); }));
         EXPECT_EQ(questions.front(), hwio::remote::tunnel::OpQuestionKind::Continue);
         EXPECT_TRUE(wizard->supportDecides());

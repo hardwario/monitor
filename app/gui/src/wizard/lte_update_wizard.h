@@ -28,6 +28,12 @@
 // and BackupFailed show no button (support's answer moves on, a no cancels), and the copy is always
 // written back; without a copy support is told at once.
 //
+// Plan 0073 F5 (ADR-0494): opened by the Flash page's [Flash] with its ready LTE source
+// (FlashViewModel::takeLteRequest() at start()), the wizard takes that source, has no Firmware
+// step (2-8 become 1-7) and starts the procedure at once. Every other opener (banner,
+// troubleshooting, the flash / connect wizard, an error, the launcher) and a remote request keep
+// step 1 and the wizard's own source.
+//
 // Ownership: created by the WizardRegistry factory with the WizardViewModel as Qt parent; keeps
 // the tab as QPointer (wizard contract). GUI thread only.
 
@@ -43,6 +49,7 @@
 #include <QtQmlIntegration>
 
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace hwio::remote {
@@ -148,6 +155,8 @@ signals:
 private:
     // The step index of plannedSteps() for the procedure's state.
     [[nodiscard]] int stepIndex() const;
+    // The index in all eight steps (stepIndex() without the Flash page's skip).
+    [[nodiscard]] int procedureStepIndex() const;
     [[nodiscard]] bool needsNrfUtil() const;
     // ADR-0381: the Cancel confirmation offers Write back (a local update after the erase with a
     // copy, not yet writing it back).
@@ -163,6 +172,8 @@ private:
     FirmwareServices& m_services;
     QPointer<DeviceTabViewModel> m_tab;
     FirmwareSourceViewModel* m_lteSource = nullptr; // child
+    // ADR-0494: the Flash page's LTE source (no Firmware step); unset for every other opener.
+    std::optional<device::LteUpdateProcedure::Source> m_pageSource;
     FirmwareSourceViewModel* m_appSource = nullptr; // child
     std::unique_ptr<device::LteUpdateProcedure> m_procedure;
     std::optional<Error> m_startError; // the procedure could not start

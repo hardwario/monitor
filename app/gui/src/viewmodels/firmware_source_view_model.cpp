@@ -1409,6 +1409,28 @@ void FirmwareSourceViewModel::acceptSuggestedKind() {
     }
 }
 
+std::optional<device::LteUpdateProcedure::Source> FirmwareSourceViewModel::lteUpdateSource() const {
+    const LoadedSource* loaded = readySource();
+    if (loaded == nullptr) {
+        return std::nullopt;
+    }
+    using Source = device::LteUpdateProcedure::Source;
+    Source source;
+    source.name = toStdString(sourceName());
+    source.options.allowUicr = hasUicr() && allowUicr();
+    if (loaded->sourceClass == SourceClass::ModemZip) {
+        source.kind = Source::Kind::Modem;
+        source.modemZip = loaded->path;
+    } else if (loaded->sourceClass == SourceClass::LteBundle) {
+        source.kind = Source::Kind::Bundle;
+        source.bundle = loaded->bundle;
+    } else {
+        source.kind = Source::Kind::Image;
+        source.image = loaded->image;
+    }
+    return source;
+}
+
 const LoadedSource* FirmwareSourceViewModel::readySource() const {
     if (designatedActive()) {
         const DesignatedEntry* entry = currentDesignated();

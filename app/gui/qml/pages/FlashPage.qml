@@ -163,11 +163,10 @@ Item {
                                 vm: page.model
                             }
 
+                            // Plan 0073 F5 (ADR-0491, ADR-0494): the same card for every kind;
+                            // [Flash] of LTE opens the guided update with this source.
                             SourceCard {
                                 Layout.fillWidth: true
-                                visible: page.model.kind === FirmwareSourceViewModel.AppFirmware
-                                         || page.model.kind === FirmwareSourceViewModel.Stm32Firmware
-                                         || page.model.kind === FirmwareSourceViewModel.LrwFirmware
                                 source: page.model.source
                                 // Plan 0040: the cabling note of the LoRaWAN module (always shown).
                                 cableNote: page.model.kind === FirmwareSourceViewModel.LrwFirmware ? page.model.lrwCableText : ""
@@ -179,31 +178,6 @@ Item {
                                 objectName: "optionsCard"
                                 Layout.fillWidth: true
                                 vm: page.model
-                            }
-
-                            // Plan 0033 (ADR-0234): the LTE MCU is updated by the guided procedure.
-                            FlashCard {
-                                objectName: "lteUpdateCard"
-                                Layout.fillWidth: true
-                                visible: page.model.kind === FirmwareSourceViewModel.LteFirmware
-                                number: 2
-                                title: qsTr("LTE firmware update")
-
-                                Label {
-                                    textFormat: Text.PlainText
-                                    Layout.fillWidth: true
-                                    text: qsTr("Updating the LTE MCU needs the J-Link moved between the APP and LTE connectors. The guide stops the application, updates the LTE MCU and puts the application back.")
-                                    color: Theme.text
-                                    wrapMode: Text.Wrap
-                                }
-
-                                HButton {
-                                    objectName: "lteUpdateButton"
-                                    kind: "primary"
-                                    text: qsTr("Update LTE firmware…")
-                                    enabled: page.model.canRunMaintenance
-                                    onClicked: page.model.requestLteUpdate()
-                                }
                             }
 
                             // Plan 0073 F4 (ADR-0490): Basic shows it only when troubleshooting
@@ -241,9 +215,6 @@ Item {
         objectName: "flashDropArea"
         anchors.fill: parent
         enabled: !page.running && !page.showResult && page.model !== null
-                 && (page.model.kind === FirmwareSourceViewModel.AppFirmware
-                     || page.model.kind === FirmwareSourceViewModel.Stm32Firmware
-                     || page.model.kind === FirmwareSourceViewModel.LrwFirmware)
         onDropped: drop => page.model.source.loadFile(drop.urls[0])
     }
 
