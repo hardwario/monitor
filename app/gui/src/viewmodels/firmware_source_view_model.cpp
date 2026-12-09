@@ -885,9 +885,12 @@ QVariantMap FirmwareSourceViewModel::catalogInfo() const {
 bool FirmwareSourceViewModel::catalogInfoVisible() const {
     // Plan 0073 F8 (ADR-0493): hidden once the download of this ID is the ready source (its card
     // shows the name); a failed download shows it again.
-    return m_lookupState != QStringLiteral("none") &&
-           !(m_state == Ready && m_loaded && !m_lookupId.isEmpty() &&
-             m_recentSource == RecentSourcesModel::catalogPrefix + m_lookupId);
+    if (m_lookupState == QStringLiteral("none")) {
+        return false;
+    }
+    const bool downloaded = m_state == Ready && m_loaded && !m_lookupId.isEmpty() &&
+                            m_recentSource == RecentSourcesModel::catalogPrefix + m_lookupId;
+    return !downloaded;
 }
 
 QString FirmwareSourceViewModel::catalogInfoText() const {
