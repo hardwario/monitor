@@ -3,8 +3,9 @@
 - **Status:** In progress (decisions taken 2026-12-08 by Matej Strnad; R1–R3 done)
 - **Milestone:** 2.1
 - **Author:** Matej Strnad (with Claude)
-- **Related ADRs:** ADR-0482 (release branch `release/2.1`), ADR-0483 (alpha offered through the update check),
-  ADR-0484 (alpha.1 scope), ADR-0485 (alpha release gate); ADR-0125, ADR-0135, ADR-0116, ADR-0259
+- **Related ADRs:** ADR-0500 (release branch `release/2.1`), ADR-0501 (alpha offered through the update check),
+  ADR-0502 (alpha.1 scope), ADR-0503 (alpha release gate), ADR-0504 (OpenSSL 3.5 LTS built from source);
+  ADR-0125, ADR-0135, ADR-0116, ADR-0259
 - **Depends on:** 0041, 0043, 0058, 0068 (STICKER), 0069 (2.0.0 rc.7 line)
 
 ## Context
@@ -22,7 +23,7 @@ Goals
 - A long-lived branch `release/2.1` that keeps receiving 2.0 fixes until 2.0.0 is out.
 
 Non-goals
-- WIMBER (0070, 0071) and multiline paste for Excel data (0072): a later alpha (ADR-0484).
+- WIMBER (0070, 0071) and multiline paste for Excel data (0072): a later alpha (ADR-0502).
 - The full RC gate of ADR-0135 (two weeks, manual matrix, HIL): it applies from 2.1.0-rc.1.
 - Changes to the update check.
 
@@ -54,7 +55,7 @@ Branches
   no cherry-picks). When 2.0.0 ships, `release/2.1` is merged into `main` and the branch is deleted.
 - Numbering: features and ADRs are allocated from one sequence across both lines; the merge reports any duplicate.
 
-Update check (ADR-0483)
+Update check (ADR-0501)
 - Running a 2.0.0-rc.x, `update/includePrerelease` defaults to true (0016), so RC testers will be offered
   2.1.0-alpha.1. This is accepted: the audience is staff (ADR-0135). The release notes say how to stay on / go back to
   2.0.0-rc.x (Settings → About → turn off pre-releases does not hide it once installed; they reinstall rc.x).
@@ -65,10 +66,10 @@ Update check (ADR-0483)
 
 | Question | Options | Decision (by user) | ADR |
 |---|---|---|---|
-| Where the alpha lives | `release/2.1` branch, tag there / merge into `main` | `release/2.1`, `main` stays 2.0 (2026-12-08) | ADR-0482 |
-| Alpha offered to RC testers | publish and accept / keep draft / wait for 2.0.0 | publish as GitHub pre-release, accept the offer (2026-12-08) | ADR-0483 |
-| Scope | STICKER + rc.7 only / + Excel paste / + Excel + WIMBER | STICKER + rc.7 only (2026-12-08) | ADR-0484 |
-| Gate | reduced alpha gate / + fix 0068 deviations / full RC gate | reduced gate, 0068 deviations as known issues (2026-12-08) | ADR-0485 |
+| Where the alpha lives | `release/2.1` branch, tag there / merge into `main` | `release/2.1`, `main` stays 2.0 (2026-12-08) | ADR-0500 |
+| Alpha offered to RC testers | publish and accept / keep draft / wait for 2.0.0 | publish as GitHub pre-release, accept the offer (2026-12-08) | ADR-0501 |
+| Scope | STICKER + rc.7 only / + Excel paste / + Excel + WIMBER | STICKER + rc.7 only (2026-12-08) | ADR-0502 |
+| Gate | reduced alpha gate / + fix 0068 deviations / full RC gate | reduced gate, 0068 deviations as known issues (2026-12-08) | ADR-0503 |
 
 ## Implementation steps
 
@@ -85,11 +86,20 @@ Update check (ADR-0483)
 - [x] R4 Docs links: the app already links `v2.1.0-alpha.1` to the docs at its tag (ADR-0259, no code change);
       the release notes link to `blob/v2.1.0-alpha.1/docs/…` instead of `blob/main/…`; check that they resolve.
 - [x] R5 Release notes `packaging/release-notes/v2.1.0-alpha.1.md` (links to the tag); roadmap row.
+- [ ] R5b OpenSSL libcrypto for Windows and macOS (plan 0041 step 15, ADR-0342, ADR-0504; decided 2026-12-09):
+      a CI script builds libcrypto of the pinned OpenSSL 3.5 LTS release from the official tarball (macOS universal
+      dylib, Windows x64 DLL), cached; `release.yml` packaging passes `HWIO_LIBCRYPTO` / `_SHA256` /
+      `HWIO_OPENSSL_VERSION`; the macOS and Windows CI test jobs use the same build. Found by the third CI run:
+      131 STICKER tests failed on macOS (libcrypto not found) and the job timed out.
+- [ ] R5c Remaining CI findings of the third run: `readability-implicit-bool-conversion` on QPointer (fixed in
+      `520511f5`, 94 places), `key_store.cpp` move-only row for the MSVC STL (fixed), `NusLinkTest.DropDuringPairing*`
+      expecting `ble.pairing_failed` on macOS where `isPaired()` is unknown (2.0 line test; macOS gives
+      `ble.connect_failed`).
 - [ ] R6 Gate (below) on the commit to be tagged.
 - [ ] R7 CI green on the commit to tag, signed tag `v2.1.0-alpha.1` (user), review the draft release,
       publish it as pre-release (user).
 
-## Tests and verification (alpha gate, ADR-0485)
+## Tests and verification (alpha gate, ADR-0503)
 
 - CI green on the tagged commit: Linux build + tests, macOS and Windows builds, ASan + UBSan, TSan, clang-tidy (0
   findings), clang-format, `all_qmllint`, `check-lfs`, `check-includes`.
@@ -102,7 +112,7 @@ Update check (ADR-0483)
 
 ## Risks and open points
 
-- RC testers updating to the alpha unintentionally (ADR-0483); mitigated by the release notes.
+- RC testers updating to the alpha unintentionally (ADR-0501); mitigated by the release notes.
 - 2.0 fixes after rc.7 must be merged forward before each 2.1 alpha.
 - The two 0068 E3 deviations may break the keychain on macOS or sounds on all OSes; checked in the smoke test.
 

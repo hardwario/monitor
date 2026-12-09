@@ -1,4 +1,4 @@
-# ADR-0482 — 2.1 pre-releases are built from the branch `release/2.1`
+# ADR-0500 — 2.1 pre-releases are built from the branch `release/2.1`
 
 - **Status:** Accepted
 - **Date:** 2026-12-08

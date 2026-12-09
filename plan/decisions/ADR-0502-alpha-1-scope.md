@@ -1,4 +1,4 @@
-# ADR-0484 — Scope of 2.1.0-alpha.1: STICKER and the 2.0.0 rc.7 line
+# ADR-0502 — Scope of 2.1.0-alpha.1: STICKER and the 2.0.0 rc.7 line
 
 - **Status:** Accepted
 - **Date:** 2026-12-08

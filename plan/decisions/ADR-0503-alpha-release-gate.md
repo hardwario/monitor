@@ -1,4 +1,4 @@
-# ADR-0485 — Release gate of 2.1 alphas
+# ADR-0503 — Release gate of 2.1 alphas
 
 - **Status:** Accepted
 - **Date:** 2026-12-08

@@ -1,4 +1,4 @@
-# ADR-0483 — 2.1 alphas are published pre-releases, offered to RC testers
+# ADR-0501 — 2.1 alphas are published pre-releases, offered to RC testers
 
 - **Status:** Accepted
 - **Date:** 2026-12-08
@@ -24,4 +24,4 @@ Option 1. The audience of pre-releases is HARDWARIO staff (ADR-0135).
 - No change to the update check.
 - The release notes say that it is an alpha and how to go back to 2.0.0-rc.x (install it over the alpha; the settings
   schema is the same).
-- 2.0 fixes reach alpha users only with the next 2.1 alpha, after the merge forward of ADR-0482.
+- 2.0 fixes reach alpha users only with the next 2.1 alpha, after the merge forward of ADR-0500.
