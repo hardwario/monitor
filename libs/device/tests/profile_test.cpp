@@ -314,7 +314,12 @@ TEST(Profiles, VendorInvariants) {
             EXPECT_TRUE(preserved || target.rttTerminal.empty()) << target.id;
             ASSERT_EQ(target.parts.size(), 1U) << target.id;
             const hwio::device::ChipPart& part = target.parts.front();
-            ASSERT_TRUE(part.stm32.has_value()) << target.id;
+            if (!part.stm32.has_value() || !target.stm32.has_value()) {
+                ADD_FAILURE() << target.id << ": no STM32 data";
+                continue;
+            }
+            const auto& partStm32 = *part.stm32;
+            const auto& targetStm32 = *target.stm32;
             EXPECT_EQ(part.part, 0U) << target.id;
             EXPECT_EQ(hwio::device::findStm32PartById(part.id), &part) << target.id;
             // The flash, EEPROM and RAM do not overlap; memory writes never reach the flash
@@ -326,15 +331,16 @@ TEST(Profiles, VendorInvariants) {
             }
             EXPECT_EQ(target.flash.start, 0x08000000U) << target.id;
             EXPECT_EQ(target.flash.size() + preservedBytes,
-                      std::uint64_t{part.stm32->flashSizeKib} * 1024)
+                      std::uint64_t{partStm32.flashSizeKib} * 1024)
                 << target.id;
-            if (target.dataEeprom) {
-                EXPECT_FALSE(target.dataEeprom->overlaps(target.flash)) << target.id;
-                EXPECT_TRUE(target.stm32->dataEepromArea.contains(*target.dataEeprom)) << target.id;
+            if (const auto& eeprom = target.dataEeprom; eeprom.has_value()) {
+                const hwio::firmware::AddressRange& range = *eeprom;
+                EXPECT_FALSE(range.overlaps(target.flash)) << target.id;
+                EXPECT_TRUE(targetStm32.dataEepromArea.contains(range)) << target.id;
             }
             EXPECT_FALSE(target.ram.overlaps(target.flash)) << target.id;
             const hwio::firmware::AddressRange flashInterface{
-                .start = target.stm32->flashInterface, .end = target.stm32->flashInterface + 4};
+                .start = targetStm32.flashInterface, .end = targetStm32.flashInterface + 4};
             EXPECT_TRUE(std::ranges::any_of(target.writeDenied,
                                             [&](const hwio::firmware::AddressRange& range) {
                                                 return range.contains(flashInterface);

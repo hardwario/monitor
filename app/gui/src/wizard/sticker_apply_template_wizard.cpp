@@ -257,7 +257,7 @@ bool StickerApplyTemplateWizard::canPrimary() const {
     case Step::Read:
         return !m_busy && !m_tab.isNull() && m_tab->sticker()->canRun();
     case Step::Review:
-        return m_changed == 0 || (m_tab && m_tab->sticker()->canRun());
+        return m_changed == 0 || (!m_tab.isNull() && m_tab->sticker()->canRun());
     case Step::Write:
         return false;
     case Step::Result:

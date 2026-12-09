@@ -189,7 +189,7 @@ void StickerDebugToolsViewModel::openConsole() {
 
 void StickerDebugToolsViewModel::startWorker() {
     m_opening = false;
-    NfcService* nfc = m_sticker ? m_sticker->hooks().nfc : nullptr;
+    NfcService* nfc = !m_sticker.isNull() ? m_sticker->hooks().nfc : nullptr;
     std::shared_ptr<hw::pcsc::IPcscApi> api = nfc != nullptr ? nfc->api() : nullptr;
     if (!api) {
         m_error = ErrorInfo(makeError(ErrorCode::DependencyPcscNotFound, "no PC/SC backend"));

@@ -18,6 +18,7 @@
 #include <QByteArray>
 #include <QFile>
 #include <QIODevice>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QString>
 #include <QStringLiteral>

@@ -175,7 +175,8 @@ StickerBatchViewModel::StickerBatchViewModel(DeviceTabViewModel* tab, QString bu
       // Qt parent ownership: this view model.
       m_devices(new StickerBatchDeviceListModel(*this)) { // NOLINT(cppcoreguidelines-owning-memory)
     connect(m_form, &StickerConfigViewModel::changed, this, &StickerBatchViewModel::changed);
-    m_recorder = std::make_unique<Recorder>(m_sticker ? m_sticker->hooks().keys : nullptr);
+    m_recorder =
+        std::make_unique<Recorder>(!m_sticker.isNull() ? m_sticker->hooks().keys : nullptr);
     if (!m_tab.isNull() && m_tab->wizard() != nullptr) {
         m_form->setAlarmWizardHost(m_tab->wizard(), QStringLiteral("sticker-batch-alarm"));
     }
@@ -514,7 +515,8 @@ void StickerBatchViewModel::onRead(std::uint32_t serial,
     device.firmware = r.firmware.toStdString();
     if (const auto& basic = m_engine->basicInfo(); basic && basic->serialNumber == serial) {
         device.configVersion = basic->configVersion;
-        if (StickerDatabaseService* stickers = m_sticker ? m_sticker->hooks().keys : nullptr;
+        if (StickerDatabaseService* stickers =
+                !m_sticker.isNull() ? m_sticker->hooks().keys : nullptr;
             stickers != nullptr) {
             stickers->recordRead(serial, *basic, *config); // ADR-0466: with the configuration
         }
@@ -621,7 +623,7 @@ void StickerBatchViewModel::finishRow(int row, device::StickerBatchResult result
 }
 
 void StickerBatchViewModel::holdNfc(bool hold) {
-    NfcService* nfc = m_sticker ? m_sticker->hooks().nfc : nullptr;
+    NfcService* nfc = !m_sticker.isNull() ? m_sticker->hooks().nfc : nullptr;
     if (nfc == nullptr || hold == m_nfcHeld) {
         return;
     }
@@ -717,7 +719,8 @@ void StickerBatchViewModel::stop() {
     m_waitingForRemoval = false;
     qCInfo(lcGui) << "STICKER batch: stopped;" << m_rows.size() << "STICKERs listed";
     // The tab's own STICKER on the reader: its session goes back to the tab.
-    const std::optional<std::uint32_t> own = m_sticker ? m_sticker->serial() : std::nullopt;
+    const std::optional<std::uint32_t> own =
+        !m_sticker.isNull() ? m_sticker->serial() : std::nullopt;
     const std::optional<sticker::proto::BasicInfo>& engineBasic = m_engine->basicInfo();
     if (m_engine->hasSession() && !m_engine->operationRunning() && !m_engine->stopping() && own &&
         m_engine->serial() == own && engineBasic && !m_sticker.isNull() &&

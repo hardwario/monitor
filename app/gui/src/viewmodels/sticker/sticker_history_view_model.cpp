@@ -315,7 +315,7 @@ QVariantList StickerHistoryViewModel::summaryRows() const {
 }
 
 QString StickerHistoryViewModel::exportFileName() const {
-    const QString serial = m_sticker ? m_sticker->serialText() : QString();
+    const QString serial = !m_sticker.isNull() ? m_sticker->serialText() : QString();
     return QStringLiteral("sticker-%1-history.csv")
         .arg(serial.isEmpty() ? QStringLiteral("unknown") : serial);
 }

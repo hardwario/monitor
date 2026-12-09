@@ -180,7 +180,7 @@ formats::SlotTypes StickerAlarmWizard::slotTypes() const {
     if (m_form) {
         return m_assumed; // plan 0043 point 9: the type the user named for a 1-Wire slot
     }
-    return m_config ? m_config->slotTypes() : formats::SlotTypes{};
+    return !m_config.isNull() ? m_config->slotTypes() : formats::SlotTypes{};
 }
 
 int StickerAlarmWizard::sensorSlot() const noexcept {
