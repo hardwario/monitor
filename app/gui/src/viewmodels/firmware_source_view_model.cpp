@@ -23,6 +23,7 @@
 #include <QLocale>
 #include <QLoggingCategory>
 #include <QObject>
+#include <QPointer>
 #include <QRegularExpression>
 #include <QRegularExpressionMatch>
 #include <QString>
@@ -1383,7 +1384,12 @@ void FirmwareSourceViewModel::acceptSuggestedKind() {
     moved.lteSource =
         suggested == LteFirmware || suggested == LrwFirmware ? OwnFile : before.lteSource;
     target = std::move(moved);
+    // A listener may close the owner (the flash wizard hands an LTE file to the LTE update).
+    const QPointer<FirmwareSourceViewModel> alive(this);
     kindSuggestionAccepted(suggested); // signal: the owner switches the kind
+    if (alive.isNull()) {
+        return;
+    }
     if (m_kind == static_cast<Kind>(suggested)) {
         // The origin keeps its radio choice, not the file.
         auto& left = m_kindSources.at(static_cast<std::size_t>(origin));

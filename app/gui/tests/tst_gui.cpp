@@ -13,7 +13,6 @@
 #include "hwio/core/app_identity.h"
 #include "hwio/core/error.h"
 #include "hwio/core/settings.h"
-#include "hwio/device/application_backup.h"
 #include "hwio/device/command_tree.h"
 #include "hwio/device/console_line.h"
 #include "hwio/device/session_registry.h"
@@ -40,6 +39,8 @@
 #include "viewmodels/device_tab_list_model.h"
 #include "viewmodels/device_tab_view_model.h"
 #include "viewmodels/error_info.h"
+#include "viewmodels/firmware_source_view_model.h"
+#include "viewmodels/flash_view_model.h"
 #include "viewmodels/history_store.h"
 #include "viewmodels/remote_join_view_model.h"
 #include "viewmodels/ui_mode_controller.h"
@@ -735,12 +736,15 @@ public:
                 {{.name = "firmware.update.image.segments.0.hex", .data = ":00000001FF\n"}}));
     }
 
-    // Plan 0073 F7: the application backups folder (ApplicationBackup::defaultDirectory(), in the
-    // test mode's AppLocalDataLocation) holds exactly the files `names` ("<serial>-<yyyyMMdd>-
-    // <HHmmss>.hex", a small Intel HEX each).
-    Q_INVOKABLE [[nodiscard]] bool writeBackups(const QStringList& names) const {
-        const QString folder = QString::fromStdU16String(
-            hwio::device::ApplicationBackup::defaultDirectory().u16string());
+    // Plan 0073 F7: the Flash page of tab `index` lists the backups of a folder in the test
+    // directory (never the shared default folder) holding exactly the files `names`
+    // ("<serial>-<yyyyMMdd>-<HHmmss>.hex", a small Intel HEX each).
+    Q_INVOKABLE [[nodiscard]] bool writeBackups(int index, const QStringList& names) const {
+        auto* flash = qobject_cast<hwio::gui::FlashViewModel*>(flashPage(index));
+        if (flash == nullptr) {
+            return false;
+        }
+        const QString folder = m_dir + QStringLiteral("/backups");
         QDir dir(folder);
         if (dir.exists() && !dir.removeRecursively()) {
             return false;
@@ -754,6 +758,7 @@ public:
                 return false;
             }
         }
+        flash->source()->setBackupDirectory(std::filesystem::path(folder.toStdU16String()));
         return true;
     }
 

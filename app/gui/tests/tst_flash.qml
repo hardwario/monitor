@@ -590,7 +590,7 @@ TestCase {
     // the button opens the other devices' copies; hidden in Basic.
     function test_backups() {
         const flash = vm();
-        verify(testSupport.writeBackups(["2159018-20261104-000000.hex", "1111111-20261103-000000.hex"]));
+        verify(testSupport.writeBackups(0, ["2159018-20261104-000000.hex", "1111111-20261103-000000.hex"]));
         flash.source.refreshBackups();
         tryVerify(() => find("backupLatest") !== null, 5000);
         const button = find("backupLatest");
@@ -609,7 +609,7 @@ TestCase {
         verify(testSupport.setSetting("ui/mode", "basic"));
         tryVerify(() => !find("backupLatest"));
         verify(testSupport.setSetting("ui/mode", "advanced"));
-        verify(testSupport.writeBackups([]));
+        verify(testSupport.writeBackups(0, []));
     }
 
     // Plan 0033 (ADR-0233): no connector warning; the maintenance stays on the application MCU.
