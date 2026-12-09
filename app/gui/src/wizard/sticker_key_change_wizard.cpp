@@ -280,8 +280,10 @@ void StickerKeyChangeWizard::run() {
         if (!staged) {
             m_running = false;
             setTabBusy(false);
+            // The detail (a path and the OS reason, never key material) shows the cause.
             qCInfo(lcGui) << "Key change: the new key was not saved:"
-                          << toQString(idOf(staged.error().code));
+                          << toQString(idOf(staged.error().code))
+                          << QString::fromStdString(staged.error().detail);
             finish(ValidKey::Old,
                    tr("The new key could not be saved, so nothing was sent to the STICKER."),
                    staged.error());

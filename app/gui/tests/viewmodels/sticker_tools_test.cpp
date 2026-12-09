@@ -1167,15 +1167,26 @@ TEST_F(StickerToolsTest, ChangeKeySavesTheNewKeyFirstAndTheNewKeyIsValid) {
     EXPECT_EQ(wizard->step(), StickerKeyChangeWizard::Step::Progress);
     EXPECT_FALSE(wizard->canCancel());
     EXPECT_TRUE(tab().isBusy()); // from the stage on
-    // Staged before anything is sent: the key file has the previous key.
-    EXPECT_TRUE(waitFor(
-        [&] {
-            return readFile(root() / "keys.csv").contains(QStringLiteral("previous_secret_key"));
-        },
-        readWait));
+    // keys.csv is not read while the key change runs: the database thread replaces it (QSaveFile:
+    // rename over the file), and on Windows a rename over a file that another handle has open
+    // without FILE_SHARE_DELETE (as QFile opens it) fails, so polling it here failed the stage.
     ASSERT_TRUE(
         waitFor([&] { return wizard->step() == StickerKeyChangeWizard::Step::Result; }, readWait));
     EXPECT_TRUE(wizard->succeeded()) << wizard->resultText().toStdString();
+    // Staged before the commit: each change copies the file to keys.csv.bak first, so the backup
+    // the commit made is the staged file, with the previous key and the new one.
+    QString staged; // the Front door row of the staged key file
+    for (const QString& line : readFile(root() / "keys.csv.bak").split(QLatin1Char('\n'))) {
+        if (line.startsWith(QStringLiteral("serial,"))) {
+            EXPECT_TRUE(line.contains(QStringLiteral("previous_secret_key"))) << line.toStdString();
+        }
+        if (line.startsWith(QStringLiteral("2162190413,"))) {
+            staged = line;
+        }
+    }
+    EXPECT_TRUE(staged.contains(QString::fromStdString(before))) << staged.toStdString();
+    EXPECT_TRUE(staged.contains(QString::fromStdString(sticker().secretKeyHex())))
+        << staged.toStdString();
     EXPECT_EQ(wizard->validKey(), QStringLiteral("new"));
     EXPECT_NE(sticker().secretKeyHex(), before);
     QString row; // the Front door row of the key file
