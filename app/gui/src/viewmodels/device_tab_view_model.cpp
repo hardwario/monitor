@@ -25,6 +25,7 @@
 #include "settings_store.h"
 #include "viewmodels/ble_picker_view_model.h"
 #include "viewmodels/connection_view_model.h"
+#include "viewmodels/console_view_model.h"
 #include "viewmodels/page_registry.h"
 #include "viewmodels/probe_picker_view_model.h"
 #include "viewmodels/remote_join_view_model.h"
@@ -321,6 +322,10 @@ QString DeviceTabViewModel::busyConfirmText() const {
 QObject* DeviceTabViewModel::pageViewModel(const QString& pageId) const {
     const auto index = m_pageIds.indexOf(pageId);
     return index >= 0 ? m_pageViewModels.at(index) : nullptr;
+}
+
+ConsoleViewModel* DeviceTabViewModel::console() const {
+    return qobject_cast<ConsoleViewModel*>(pageViewModel(QStringLiteral("console")));
 }
 
 device::DeviceSession* DeviceTabViewModel::session() const { return m_session.get(); }

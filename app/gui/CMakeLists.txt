@@ -76,6 +76,7 @@ set(HWIO_GUI_QML_FILES
     qml/settings/NrfUtilSection.qml
     qml/settings/RevealNote.qml
     qml/settings/SettingsGroup.qml
+    qml/settings/SettingsNav.qml
     qml/settings/SettingsRow.qml
     qml/shell/AdvancedPopover.qml
     qml/shell/BleDeviceList.qml

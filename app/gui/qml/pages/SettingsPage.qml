@@ -4,6 +4,10 @@
 // under its title; only those the user mode shows (plan 0045), plus one opened by an error or a guide
 // with a note (ADR-0361). Changes apply immediately; invalid input shows an inline error and is not saved.
 // A settings file of a newer version is read-only: a banner and all controls disabled.
+// Plan 0073 S2 (ADR-0487): the section list (SettingsNav) left of the column, from the window's
+// compact width up: a click scrolls to the section (animated unless reduced motion), and the
+// section at the top of the view is highlighted (scroll-spy: the last section whose top is at most
+// 8 px below the top of the view).
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -19,6 +23,10 @@ Item {
 
     // The section still to scroll to (plan 0034 B2): kept until the page is laid out.
     property string pendingSection: ""
+    // Plan 0073 S2: the pending scroll comes from the section list (animated).
+    property bool pendingAnimated: false
+    // Plan 0073 S2: the index in vm.sections of the section at the top of the view (scroll-spy).
+    property int currentSectionIndex: 0
 
     // 0021 (ADR-0172): scrolls to a section ("Open Settings" of an error panel, a wizard link).
     function showSection(sectionId: string) {
@@ -26,6 +34,25 @@ Item {
             return;
         page.pendingSection = sectionId;
         page.scrollToPending();
+    }
+
+    // Plan 0073 S2: a click in the section list.
+    function showSectionAnimated(sectionId: string) {
+        page.pendingAnimated = !AppViewModel.reducedMotion;
+        page.showSection(sectionId);
+    }
+
+    // Plan 0073 S2 (scroll-spy): the last section whose top is at or above the top of the view
+    // (+ 8 px).
+    function updateCurrentSection() {
+        const flickable = scroll.contentItem as Flickable;
+        let current = 0;
+        for (let i = 0; i < sections.count; ++i) {
+            const item = sections.itemAt(i);
+            if (item !== null && item.y <= flickable.contentY + 8)
+                current = i;
+        }
+        page.currentSectionIndex = current;
     }
 
     // Scrolls only once the section and the content below it are laid out (plan 0034 B2: on the
@@ -42,7 +69,15 @@ Item {
             if (item.y <= 0 || scroll.availableWidth <= 0 || flickable.height <= 0
                     || flickable.contentHeight < item.y + item.height)
                 return; // not laid out yet: retried by the layout change
-            flickable.contentY = Math.max(0, Math.min(item.y, flickable.contentHeight - flickable.height));
+            const target = Math.max(0, Math.min(item.y, flickable.contentHeight - flickable.height));
+            scrollAnimation.stop();
+            if (page.pendingAnimated) {
+                scrollAnimation.to = target;
+                scrollAnimation.start();
+            } else {
+                flickable.contentY = target;
+            }
+            page.pendingAnimated = false;
             page.pendingSection = "";
             AppViewModel.clearSettingsSection(); // used: never re-applied later (review F8)
             return;
@@ -50,6 +85,7 @@ Item {
         if (sections.count > 0) {
             // An unknown section id: nothing to scroll to, the request is dropped.
             page.pendingSection = "";
+            page.pendingAnimated = false;
             AppViewModel.clearSettingsSection();
         }
     }
@@ -77,6 +113,16 @@ Item {
         page.deferShowSection(AppViewModel.settingsSection);
     }
 
+    NumberAnimation {
+        id: scrollAnimation
+
+        objectName: "settingsScrollAnimation"
+        target: scroll.contentItem
+        property: "contentY"
+        duration: 250
+        easing.type: Easing.OutCubic
+    }
+
     Timer {
         id: deferredScroll
 
@@ -95,7 +141,12 @@ Item {
     Connections {
         target: scroll.contentItem as Flickable
 
+        function onContentYChanged() {
+            page.updateCurrentSection();
+        }
+
         function onContentHeightChanged() {
+            page.updateCurrentSection();
             page.retryScroll();
         }
 
@@ -139,84 +190,102 @@ Item {
             }
         }
 
-        ScrollView {
-            id: scroll
-
-            objectName: "settingsScroll"
-            onAvailableWidthChanged: page.retryScroll()
+        RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            contentWidth: availableWidth
+            spacing: 0
 
-            ColumnLayout {
-                x: Math.max(Theme.spacingXl, (scroll.availableWidth - width) / 2)
-                width: Math.min(760, scroll.availableWidth - 2 * Theme.spacingXl)
-                spacing: Theme.spacingL
-                enabled: page.vm !== null && !page.vm.readOnly
+            SettingsNav {
+                Layout.fillHeight: true
+                visible: !AppViewModel.railCompact
+                sections: page.vm ? page.vm.sections : []
+                currentIndex: page.currentSectionIndex
+                onSectionClicked: sectionId => page.showSectionAnimated(sectionId)
+            }
 
-                Item {
-                    implicitHeight: Theme.spacingS
-                }
+            ScrollView {
+                id: scroll
 
-                Label {
-                    textFormat: Text.PlainText
-                    objectName: "settingsTitle"
-                    text: AppViewModel.pages.revision >= 0 ? AppViewModel.pages.title("settings") : ""
-                    font: Theme.fontTitle
-                    color: Theme.text
-                    Accessible.role: Accessible.Heading
-                }
+                objectName: "settingsScroll"
+                onAvailableWidthChanged: page.retryScroll()
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                contentWidth: availableWidth
 
-                Repeater {
-                    id: sections
+                ColumnLayout {
+                    x: Math.max(Theme.spacingXl, (scroll.availableWidth - width) / 2)
+                    width: Math.min(760, scroll.availableWidth - 2 * Theme.spacingXl)
+                    spacing: Theme.spacingL
+                    enabled: page.vm !== null && !page.vm.readOnly
 
-                    model: page.vm ? page.vm.sections : []
+                    Item {
+                        implicitHeight: Theme.spacingS
+                    }
 
-                    delegate: ColumnLayout {
-                        id: section
+                    Label {
+                        textFormat: Text.PlainText
+                        objectName: "settingsTitle"
+                        text: AppViewModel.pages.revision >= 0 ? AppViewModel.pages.title("settings") : ""
+                        font: Theme.fontTitle
+                        color: Theme.text
+                        Accessible.role: Accessible.Heading
+                    }
 
-                        required property var modelData
+                    Repeater {
+                        id: sections
 
-                        objectName: "section_" + section.modelData.sectionId
-                        Layout.fillWidth: true
-                        spacing: Theme.spacingS
-                        onYChanged: page.retryScroll()
+                        model: page.vm ? page.vm.sections : []
+                        onCountChanged: page.updateCurrentSection()
 
-                        Label {
-                            textFormat: Text.PlainText
+                        delegate: ColumnLayout {
+                            id: section
+
+                            required property var modelData
+
+                            objectName: "section_" + section.modelData.sectionId
                             Layout.fillWidth: true
-                            Layout.topMargin: Theme.spacingS
-                            text: section.modelData.title
-                            font: Theme.fontUiStrong
-                            color: Theme.accent
-                            Accessible.role: Accessible.Heading
-                            Accessible.name: section.modelData.title
-                        }
+                            spacing: Theme.spacingS
+                            onYChanged: {
+                                page.retryScroll();
+                                page.updateCurrentSection();
+                            }
 
-                        Rectangle {
-                            Layout.fillWidth: true
-                            implicitHeight: 1
-                            color: Theme.border
-                        }
+                            Label {
+                                textFormat: Text.PlainText
+                                Layout.fillWidth: true
+                                Layout.topMargin: Theme.spacingS
+                                text: section.modelData.title
+                                font: Theme.fontUiStrong
+                                color: Theme.accent
+                                Accessible.role: Accessible.Heading
+                                Accessible.name: section.modelData.title
+                            }
 
-                        // Plan 0045 (ADR-0361): a section the mode hides, opened by an error or a
-                        // guide, is shown for this visit.
-                        RevealNote {
-                            Layout.fillWidth: true
-                            visible: section.modelData.revealed
-                            mode: section.modelData.minimumMode
-                        }
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: 1
+                                color: Theme.border
+                            }
 
-                        Loader {
-                            objectName: "sectionLoader"
-                            Layout.fillWidth: true
-                            source: section.modelData.qml
+                            // Plan 0045 (ADR-0361): a section the mode hides, opened by an error or a
+                            // guide, is shown for this visit.
+                            RevealNote {
+                                Layout.fillWidth: true
+                                visible: section.modelData.revealed
+                                mode: section.modelData.minimumMode
+                            }
+
+                            Loader {
+                                objectName: "sectionLoader"
+                                Layout.fillWidth: true
+                                source: section.modelData.qml
+                            }
                         }
                     }
-                }
 
-                Item {
-                    implicitHeight: Theme.spacingXl
+                    Item {
+                        implicitHeight: Theme.spacingXl
+                    }
                 }
             }
         }

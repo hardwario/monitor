@@ -311,6 +311,44 @@ TEST_F(AppViewModelTest, SettingsTab) {
     EXPECT_EQ(app->tabs()->rowCount(), app->tabs()->count());
 }
 
+// Plan 0073 S1 (ADR-0487): the rail on the Settings tab acts on the last device tab.
+TEST_F(AppViewModelTest, LastDeviceTabForTheRailOnSettings) {
+    const auto app = makeApp();
+    hwio::gui::DeviceTabListModel& tabs = *app->tabs();
+    app->newTab();
+    app->newTab();
+    ASSERT_EQ(tabs.count(), 3);
+    // On a device tab: that tab.
+    app->setCurrentTab(1);
+    EXPECT_EQ(app->lastDeviceTabViewModel(), tabs.at(1));
+    EXPECT_EQ(app->lastDeviceTabViewModel(), app->currentTabViewModel());
+
+    // On the Settings tab: the device tab shown last, the one a page click returns to.
+    QSignalSpy changed(app.get(), &AppViewModel::currentTabChanged);
+    app->openSettings();
+    EXPECT_EQ(app->currentTabViewModel(), nullptr);
+    EXPECT_EQ(app->lastDeviceTabViewModel(), tabs.at(1));
+
+    // That tab closes while Settings stays current: the property changes (notified) to the tab at
+    // its place, never to the closed one.
+    DeviceTabViewModel* const closed = tabs.at(1);
+    DeviceTabViewModel* const next = tabs.at(2);
+    changed.clear();
+    app->closeTab(1);
+    EXPECT_EQ(app->globalPage(), QStringLiteral("settings"));
+    EXPECT_GE(changed.count(), 1);
+    EXPECT_NE(app->lastDeviceTabViewModel(), closed);
+    EXPECT_EQ(app->lastDeviceTabViewModel(), next);
+    app->showPage(QStringLiteral("console"));
+    EXPECT_EQ(app->currentTabViewModel(), next);
+
+    // A tab before it closes: still the same tab.
+    app->openSettings();
+    app->closeTab(0);
+    EXPECT_EQ(app->lastDeviceTabViewModel(), next);
+    spin(std::chrono::milliseconds(20)); // retired tabs are deleted on the next turn
+}
+
 TEST_F(AppViewModelTest, PageModelUpdatesTitlesOnly) {
     // Review S9: a language switch changes the titles (dataChanged), not the rows.
     const auto app = makeApp();

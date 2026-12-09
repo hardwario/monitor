@@ -125,6 +125,32 @@ matchSensitiveCommand(std::string_view line, std::span<const std::string_view> p
     return std::nullopt;
 }
 
+std::optional<CommandAlias> aliasHint(std::string_view line, std::string_view reply,
+                                      std::span<const CommandAlias> aliases) {
+    std::size_t position = 0;
+    const std::string_view word = nextWord(line, position);
+    if (word.empty()) {
+        return std::nullopt;
+    }
+    const auto alias = std::ranges::find(aliases, word, &CommandAlias::typed);
+    if (alias == aliases.end()) {
+        return std::nullopt;
+    }
+    const std::string clean = stripAnsiCsi(reply);
+    const std::size_t first = clean.find_first_not_of(" \t");
+    if (first == std::string::npos) {
+        return std::nullopt;
+    }
+    const std::size_t last = clean.find_last_not_of(" \t");
+    const std::string_view trimmed = std::string_view(clean).substr(first, last - first + 1);
+    constexpr std::string_view notFound = ": command not found";
+    if (trimmed.size() != word.size() + notFound.size() || !trimmed.starts_with(word) ||
+        !trimmed.ends_with(notFound)) {
+        return std::nullopt;
+    }
+    return *alias;
+}
+
 std::span<const std::string_view> sensitiveOutputKeysOf(std::string_view profileId,
                                                         std::string_view targetId) noexcept {
     const DeviceProfile* profile = ProfileRegistry::find(profileId);

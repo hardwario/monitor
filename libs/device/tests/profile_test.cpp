@@ -593,4 +593,58 @@ TEST(Profiles, ChesterFirmwareDocsUrlPerLanguage) {
     EXPECT_EQ(chester.firmwareCatalogUrl, "https://firmware.hardwario.com/chester");
 }
 
+using hwio::device::aliasHint;
+using hwio::device::CommandAlias;
+
+// Plan 0073 C3 (ADR-0486): CHESTER's aliases for restarting the device.
+TEST(Profiles, ChesterCommandAliases) {
+    const auto& chester = *ProfileRegistry::find("chester");
+    ASSERT_EQ(chester.commandAliases.size(), 3U);
+    for (const std::string_view typed : {"reboot", "restart", "reset"}) {
+        const auto alias = std::ranges::find(chester.commandAliases, typed, &CommandAlias::typed);
+        ASSERT_NE(alias, chester.commandAliases.end()) << typed;
+        EXPECT_EQ(alias->use, "kernel reboot cold");
+    }
+    // Other profiles have none.
+    for (const auto* profile : ProfileRegistry::all()) {
+        if (profile->id != "chester") {
+            EXPECT_TRUE(profile->commandAliases.empty()) << profile->id;
+        }
+    }
+    EXPECT_TRUE(hwio::device::genericConsoleProfile().commandAliases.empty());
+}
+
+TEST(Profiles, AliasHintMatchesCommandNotFoundOfAnAlias) {
+    constexpr std::array aliases{CommandAlias{.typed = "reboot", .use = "kernel reboot cold"},
+                                 CommandAlias{.typed = "reset", .use = "kernel reboot cold"}};
+    const auto hint = aliasHint("reboot", "reboot: command not found", aliases);
+    ASSERT_TRUE(hint.has_value());
+    const CommandAlias alias = hint.value_or(CommandAlias{});
+    EXPECT_EQ(alias.typed, "reboot");
+    EXPECT_EQ(alias.use, "kernel reboot cold");
+    // The first word counts; spaces and tabs around the reply and ANSI colours are ignored.
+    EXPECT_TRUE(aliasHint("  reset now", "reset: command not found", aliases).has_value());
+    EXPECT_TRUE(
+        aliasHint("reboot", "\x1b[1;31mreboot: command not found\x1b[0m  ", aliases).has_value());
+    EXPECT_TRUE(aliasHint("reboot\t", "\treboot: command not found", aliases).has_value());
+}
+
+TEST(Profiles, AliasHintIgnoresOtherCommandsAndReplies) {
+    constexpr std::array aliases{CommandAlias{.typed = "reboot", .use = "kernel reboot cold"}};
+    // Not an alias: no hint, whatever the device answers.
+    EXPECT_FALSE(aliasHint("foo", "foo: command not found", aliases).has_value());
+    // An alias the device knows: no hint.
+    EXPECT_FALSE(aliasHint("reboot", "Rebooting...", aliases).has_value());
+    // The reply names another command, or is only similar.
+    EXPECT_FALSE(aliasHint("reboot", "restart: command not found", aliases).has_value());
+    EXPECT_FALSE(aliasHint("reboot", "reboot: command not found!", aliases).has_value());
+    EXPECT_FALSE(aliasHint("reboot", "xreboot: command not found", aliases).has_value());
+    EXPECT_FALSE(aliasHint("reboot", "", aliases).has_value());
+    // Case-sensitive, like the device's shell.
+    EXPECT_FALSE(aliasHint("Reboot", "Reboot: command not found", aliases).has_value());
+    // Nothing typed, no aliases.
+    EXPECT_FALSE(aliasHint("", ": command not found", aliases).has_value());
+    EXPECT_FALSE(aliasHint("reboot", "reboot: command not found", {}).has_value());
+}
+
 } // namespace

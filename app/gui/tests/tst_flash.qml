@@ -602,7 +602,9 @@ TestCase {
         for (const name of ["browseButton", "downloadButton", "clearSource"])
             checkInside(find(name), false);
         checkNoOverlap(["flashButton", "flashBarText"].map(find));
-        const buttons = ["resetButton", "resetHaltButton", "eraseCodeButton", "eraseAllButton", "recoverButton"].map(find);
+        // Plan 0073: the device bar's Reset has the same name; the maintenance one is on the page.
+        const inPage = name => findAll(find("flashPage"), name).filter(effectivelyVisible)[0];
+        const buttons = ["resetButton", "resetHaltButton", "eraseCodeButton", "eraseAllButton", "recoverButton"].map(inPage);
         checkNoOverlap(buttons);
         for (const button of buttons)
             verify(button.width >= button.implicitWidth - 0.5, `${button.objectName} is narrower than its text`);
