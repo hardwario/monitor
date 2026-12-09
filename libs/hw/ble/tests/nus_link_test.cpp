@@ -487,7 +487,11 @@ TEST_F(NusLinkTest, FatalConnectErrorsAndThePairingWaitAreNotRetried) {
     link->connect(false);
     link->onLinkConnecting(true);
     link->onLinkLost(hwio::makeError(ErrorCode::BleConnectFailed, "CCCD write refused"));
-    EXPECT_EQ(log().events.back(), "down ble.connect_failed");
+#ifdef Q_OS_MACOS
+    EXPECT_EQ(log().events.back(), "down ble.connect_failed"); // isPaired() is unknown there
+#else
+    EXPECT_EQ(log().events.back(), "down ble.pairing_failed"); // plan 0073 B1: stale bond
+#endif
     runFor(50ms);
     EXPECT_EQ(link->state(), NusLink::State::Down);
     ::testing::Mock::VerifyAndClearExpectations(&api());
@@ -524,7 +528,7 @@ TEST_F(NusLinkTest, DropDuringPairingIsPairingFailed) {
 }
 
 // Plan 0069 F1a: the failed pairing is not retried until the connect deadline (the tester's ~10
-// attempts in 30 s); a bonded device's drop in the same phase stays ble.connect_failed.
+// attempts in 30 s). A bonded device's drop in the same phase: StaleBondDropIsPairingFailed.
 TEST_F(NusLinkTest, DropDuringPairingDoesNotRetry) {
     ON_CALL(api(), isPaired(_)).WillByDefault(Return(false));
     EXPECT_CALL(api(), connect(_, _)).Times(1);
@@ -545,6 +549,47 @@ TEST_F(NusLinkTest, DropDuringPairingDoesNotRetry) {
     runFor(80ms);
     EXPECT_EQ(link->state(), NusLink::State::Down);
     EXPECT_EQ(log().events, (std::vector<std::string>{"connecting", "down ble.pairing_failed"}));
+    ::testing::Mock::VerifyAndClearExpectations(&api());
+}
+
+// Plan 0073 B1 (ADR-0484): the host still has a bond the device no longer accepts (for example
+// after a reflash); the link drops while waiting for pairing. That is ble.pairing_failed with the
+// stale-bond cause (Pair is offered), not retried; on macOS isPaired() is unknown, so the drop
+// stays ble.connect_failed.
+TEST_F(NusLinkTest, StaleBondDropIsPairingFailed) {
+    EXPECT_CALL(api(), isPaired(_)).WillRepeatedly(Return(true));
+    EXPECT_CALL(api(), connect(_, _)).Times(1);
+    auto link = makeLink(LinkTiming{.connectDeadline = 20s,
+                                    .pairingDeadline = 60s,
+                                    .pairingPromptDelay = 2s,
+                                    .writeTimeout = 2s,
+                                    .flushInterval = 250ms,
+                                    .connectRetryDelay = 10ms,
+                                    .connectBusyAttempt = 20s,
+                                    .connectImmediateFailure = 0ms,
+                                    .connectBusyRetryDelay = 10ms,
+                                    .connectLastAttemptLead = 1s,
+                                    .noAgentWindow = 60s});
+    link->connect(false);
+    link->onLinkConnecting(true);
+    link->onLinkLost(hwio::makeError(ErrorCode::BleConnectFailed, "remote disconnect"));
+    runFor(80ms);
+    EXPECT_EQ(link->state(), NusLink::State::Down);
+    ASSERT_TRUE(log().down.has_value());
+    const hwio::Error down = log().down.value_or(hwio::Error{});
+#ifdef Q_OS_MACOS
+    EXPECT_EQ(log().events, (std::vector<std::string>{"connecting", "down ble.connect_failed"}));
+    static_cast<void>(down);
+#else
+    // Not ble.no_pairing_agent although the drop came within the no-agent window.
+    EXPECT_EQ(log().events, (std::vector<std::string>{"connecting", "down ble.pairing_failed"}));
+    EXPECT_EQ(down.causeEn,
+              "This computer still has an old pairing with the device, but the device no longer "
+              "accepts it (for example after a firmware update).");
+    EXPECT_EQ(down.suggestionEn, "Remove the device in the system Bluetooth settings, then "
+                                 "connect again; the app will pair it.");
+    EXPECT_NE(down.detail.find("remote disconnect"), std::string::npos);
+#endif
     ::testing::Mock::VerifyAndClearExpectations(&api());
 }
 

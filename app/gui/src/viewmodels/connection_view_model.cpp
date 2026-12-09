@@ -257,6 +257,18 @@ void ConnectionViewModel::submitPasskey(const QString& passkey) {
     }
 }
 
+QString ConnectionViewModel::connectHelp() const {
+    if (!isBle() || !m_error ||
+        (m_error->code != ErrorCode::BleConnectFailed &&
+         m_error->code != ErrorCode::BleNoPairingAgent)) {
+        return {};
+    }
+    // Plan 0073 B1 (ADR-0484).
+    return tr("Is the device in range and switched on? Is it connected to a phone or another "
+              "computer? If it was paired with this computer before, remove it in the system "
+              "Bluetooth settings and connect again.");
+}
+
 void ConnectionViewModel::cancelPasskey() {
     if (!m_passkey) {
         return;

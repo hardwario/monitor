@@ -27,13 +27,24 @@ enum class PairingAgent : std::uint8_t {
 // answered in time; ADR-0471: there is no ble.pairing_cancelled code).
 [[nodiscard]] Error pairingCancelled(std::string detail);
 
-// Plan 0069 F1a: the link of an unbonded device dropped while it paired (BlueZ drops the link when
-// the pairing fails, Qt reports RemoteHostClosedError / UnknownError). With an own-agent passkey
-// request seen: ble.pairing_failed (Own). Otherwise on Linux a drop within `noAgentWindow` of the
-// start of the pairing is ble.no_pairing_agent (as detail::pairingFailure), a later one
-// ble.pairing_failed (System).
+// Whether the host had a bond with the device when the pairing wait began (IBleApi::isPaired;
+// unknown on macOS, where no rule applies).
+enum class HostBond : std::uint8_t {
+    None,
+    Bonded,
+};
+
+// Plan 0073 B1 (ADR-0484): ble.pairing_failed for a stale bond - this computer still has a bond,
+// the device no longer accepts it (for example after a firmware update).
+[[nodiscard]] Error staleBond(std::string detail);
+
+// Plan 0069 F1a: the link dropped while the device paired (BlueZ drops the link when the pairing
+// fails, Qt reports RemoteHostClosedError / UnknownError). On a bonded device: the stale bond
+// (plan 0073 B1, staleBond()). Otherwise with an own-agent passkey request seen:
+// ble.pairing_failed (Own); on Linux a drop within `noAgentWindow` of the start of the pairing is
+// ble.no_pairing_agent (as detail::pairingFailure), a later one ble.pairing_failed (System).
 [[nodiscard]] Error linkPairingFailure(std::string detail, std::chrono::milliseconds sincePairing,
-                                       bool passkeyRequested,
+                                       HostBond bond, bool passkeyRequested,
                                        std::chrono::milliseconds noAgentWindow);
 
 } // namespace hwio::ble::detail

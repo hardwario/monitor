@@ -54,6 +54,7 @@ struct HandlerLog {
     std::string data;
     int flushes = 0;
     bool closed = false;
+    std::optional<Error> down; // the error of the last onDown
 };
 
 class RecordingHandler : public ILinkHandler {
@@ -77,6 +78,7 @@ public:
     }
     void onDown(Error error) override {
         m_log->events.push_back("down " + std::string(idOf(error.code)));
+        m_log->down = std::move(error);
     }
     void onPairingFinished(Status status, bool alreadyPaired) override {
         m_log->events.push_back(std::string("paired ") + (status ? "ok" : "fail") +

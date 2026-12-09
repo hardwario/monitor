@@ -33,6 +33,10 @@
 //     "pairingDrop": false,           an unpaired device drops the link after the pairing delay
 //                                     instead of getting ready (BlueZ after a failed pairing,
 //                                     plan 0069 F1a; ble.connect_failed "remote disconnect")
+//     "staleBond": false,             the host is bonded ("paired" true) but the device lost the
+//                                     bond: the link drops after the pairing delay once the CCCD
+//                                     write started (plan 0073 B1, ADR-0484; ble.connect_failed
+//                                     "remote disconnect")
 //     "passkeyRequest": "123456",     unpaired: the fake's own agent asks for the passkey (plan
 //                                     0069 F1b, as BluezAgent): connect and requestPairing pair
 //                                     only when the answer is this value (a wrong one:
@@ -103,6 +107,7 @@ struct FakeDevice {
     bool connectErrorOnce = false;
     int pairingDelayMs = 0;
     bool pairingDrop = false;                    // plan 0069 F1a
+    bool staleBond = false;                      // plan 0073 B1
     std::optional<std::uint32_t> passkeyRequest; // plan 0069 F1b: the expected passkey
     std::uint16_t mtu = 247;
     bool writeWithoutResponse = false;

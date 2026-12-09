@@ -20,7 +20,8 @@
 // MTU when connected and "Waiting for pairing" while the system asks for the passkey; the options
 // are auto-reconnect (default off, ble/autoReconnect) and the log file, remembered per device
 // (ble/<sanitised id>/..., the 32 most recently changed devices, ble/recent). The ErrorPanel of
-// ble.not_paired / ble.pairing_failed offers [Pair] (Linux, Windows) or [Connect] (macOS).
+// ble.not_paired / ble.pairing_failed offers [Pair] (Linux, Windows) or [Connect] (macOS); the one
+// of ble.connect_failed / ble.no_pairing_agent a help note (plan 0073 B1, ADR-0484).
 //
 // Plan 0061 (ADR-0429): in a remote support tab the button is "Leave session" while the session
 // runs (connecting, waiting, joined, idle) and "Join again" after it ended or support left; it is
@@ -131,6 +132,9 @@ class ConnectionViewModel : public QObject {
     // The error is a pairing problem: the ErrorPanel shows pairingHelp and the pairing actions.
     Q_PROPERTY(bool pairingError READ pairingError NOTIFY errorChanged)
     Q_PROPERTY(QString pairingHelp READ pairingHelp NOTIFY errorChanged)
+    // Plan 0073 B1 (ADR-0484): the help note of ble.connect_failed / ble.no_pairing_agent ("" for
+    // other errors; never set together with pairingHelp).
+    Q_PROPERTY(QString connectHelp READ connectHelp NOTIFY errorChanged)
     // [Pair] is offered (Linux, Windows); macOS pairs when connecting (ADR-0084).
     Q_PROPERTY(bool canPair READ canPair CONSTANT)
     // [Open Bluetooth settings] (Windows, ms-settings:bluetooth).
@@ -190,6 +194,7 @@ public:
     [[nodiscard]] QString passkeyHint() const;
     [[nodiscard]] bool pairingError() const;
     [[nodiscard]] QString pairingHelp() const;
+    [[nodiscard]] QString connectHelp() const;
     [[nodiscard]] static bool canPair();
     [[nodiscard]] static bool canOpenBluetoothSettings();
     [[nodiscard]] static bool canOpenPrivacySettings();
