@@ -13,6 +13,7 @@
 #include "hwio/core/app_identity.h"
 #include "hwio/core/error.h"
 #include "hwio/core/settings.h"
+#include "hwio/device/application_backup.h"
 #include "hwio/device/command_tree.h"
 #include "hwio/device/console_line.h"
 #include "hwio/device/session_registry.h"
@@ -732,6 +733,28 @@ public:
             QStringLiteral("mfw_nrf91x1_2.0.2.zip"),
             hwio::firmware::test::zipBytes(
                 {{.name = "firmware.update.image.segments.0.hex", .data = ":00000001FF\n"}}));
+    }
+
+    // Plan 0073 F7: the application backups folder (ApplicationBackup::defaultDirectory(), in the
+    // test mode's AppLocalDataLocation) holds exactly the files `names` ("<serial>-<yyyyMMdd>-
+    // <HHmmss>.hex", a small Intel HEX each).
+    Q_INVOKABLE [[nodiscard]] bool writeBackups(const QStringList& names) const {
+        const QString folder = QString::fromStdU16String(
+            hwio::device::ApplicationBackup::defaultDirectory().u16string());
+        QDir dir(folder);
+        if (dir.exists() && !dir.removeRecursively()) {
+            return false;
+        }
+        if (!QDir().mkpath(folder)) {
+            return false;
+        }
+        const QUrl hex = writeHex(QStringLiteral("backup-source.hex"), 64, false);
+        for (const QString& name : names) {
+            if (!QFile::copy(hex.toLocalFile(), dir.filePath(name))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     // Shows a connection error in the tab's ErrorPanel (as a failed open() would).

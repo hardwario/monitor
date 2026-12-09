@@ -148,6 +148,7 @@ FlashViewModel::FlashViewModel(DeviceTabViewModel* tab, FirmwareServices& servic
     connect(&m_services, &FirmwareServices::languageChanged, this, &FlashViewModel::retranslate);
 
     m_source->setStm32TargetId(m_tab->consoleTargetId());
+    m_source->setAdvanced(advancedOptions());
     applyDefaultKind();
     m_source->setKind(m_kind);
     m_maintenanceTarget = m_tab->consoleTargetId();
@@ -335,6 +336,21 @@ QString FlashViewModel::prerequisiteText() const {
     return toQString(problem->message) + QLatin1Char(' ') + toQString(problem->suggestion);
 }
 
+bool FlashViewModel::advancedOptions() const { return m_mode.shows(UiMode::Advanced); }
+
+bool FlashViewModel::optionsVisible() const {
+    // Plan 0073 F4 (ADR-0490, ADR-0036): the UICR and STM32 options in every mode, Halt from
+    // Advanced. The LTE kind has no Options card (its update is guided, ADR-0234).
+    if (m_kind == FirmwareSourceViewModel::LteFirmware) {
+        return false;
+    }
+    return stm32() || m_source->hasUicr() || (haltAvailable() && advancedOptions());
+}
+
+bool FlashViewModel::maintenanceVisible() const {
+    return advancedOptions() || m_maintenanceExpanded || recoverAvailable();
+}
+
 void FlashViewModel::setHalt(bool halt) {
     if (halt == m_halt) {
         return;
@@ -452,7 +468,7 @@ void FlashViewModel::flash() {
             .kind = OperationKind::Flash,
             .targetId = targetId(),
             .source = std::move(placed),
-            .options = device::FlashOptions{.halt = m_halt,
+            .options = device::FlashOptions{.halt = haltApplies(),
                                             .allowUicr = m_source->hasEeprom() && !keepEeprom(),
                                             .eraseAll = m_eraseChip},
             .sourceName = m_source->sourceName()});
@@ -469,7 +485,7 @@ void FlashViewModel::flash() {
         .kind = kind,
         .targetId = targetId(),
         .source = *loaded,
-        .options = device::FlashOptions{.halt = haltAvailable() && m_halt,
+        .options = device::FlashOptions{.halt = haltApplies(),
                                         .allowUicr = m_source->hasUicr() && m_source->allowUicr(),
                                         .guided = false},
         .sourceName = m_source->sourceName()});
@@ -714,7 +730,10 @@ void FlashViewModel::onExpertActionsChanged() {
         m_maintenanceTarget != m_revealedRecover) {
         m_maintenanceTarget = m_tab->consoleTargetId();
     }
-    maintenanceChanged(); // signal
+    m_source->setAdvanced(advancedOptions()); // plan 0073 F4, F7, F8: backups, address range
+    modeChanged();                            // signal: advancedOptions
+    maintenanceChanged();                     // signal
+    stateChanged();                           // signal: optionsVisible
 }
 
 void FlashViewModel::setMaintenanceTarget(const QString& targetId) {
@@ -1230,8 +1249,9 @@ QString FlashViewModel::consoleNote() const {
     case OperationKind::EraseAll:
         return tr("The console is paused. The erased MCU stays halted: reconnect after flashing.");
     case OperationKind::Flash:
-        return m_halt ? tr("The console is paused. The CPU stays halted after flashing.")
-                      : tr("The console is paused and resumes automatically after flashing.");
+        return m_lastFlash && m_lastFlash->options.halt
+                   ? tr("The console is paused. The CPU stays halted after flashing.")
+                   : tr("The console is paused and resumes automatically after flashing.");
     case OperationKind::Reset:
     case OperationKind::Recover:
     case OperationKind::Unlock:

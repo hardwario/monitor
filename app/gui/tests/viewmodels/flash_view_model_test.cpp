@@ -296,6 +296,17 @@ TEST_F(FlashTest, LoadedHexIsReadyWithSummaryAndRecent) {
     ASSERT_EQ(source().sourceState(), FirmwareSourceViewModel::Ready);
     EXPECT_TRUE(source().sourceSummary().startsWith(QStringLiteral("app.hex · Intel HEX · ")));
     EXPECT_TRUE(source().sourceSummary().contains(QStringLiteral("0x00001000–0x00002000")));
+    // Plan 0073 F8 (ADR-0493): the card - title, detail without the range, range from Advanced.
+    EXPECT_EQ(source().sourceName(), QStringLiteral("app.hex"));
+    EXPECT_TRUE(source().sourceDetail().startsWith(QStringLiteral("Intel HEX · ")))
+        << source().sourceDetail().toStdString();
+    EXPECT_FALSE(source().sourceDetail().contains(QStringLiteral("0x")));
+    EXPECT_EQ(source().addressRange(), QStringLiteral("0x00001000–0x00002000"));
+    EXPECT_TRUE(source().sourceStatus().isEmpty()); // a file: no download status
+    ASSERT_TRUE(app().uiMode()->choose(hwio::gui::UiMode::Basic));
+    EXPECT_TRUE(source().addressRange().isEmpty());
+    ASSERT_TRUE(app().uiMode()->choose(hwio::gui::UiMode::Advanced));
+    EXPECT_FALSE(source().addressRange().isEmpty());
     EXPECT_FALSE(source().hasUicr());
     EXPECT_TRUE(flash().canFlash());
     EXPECT_EQ(flash().flashSummary(), QStringLiteral("Application firmware · app.hex"));
@@ -434,20 +445,32 @@ TEST_F(FlashTest, ApplicationCopiesAreOffered) {
                                                       start + std::chrono::hours(1), 0x2000, data));
     ASSERT_TRUE(hwio::device::ApplicationBackup::save(backups, "1111111", start, 0x2000, data));
     source().refreshBackups();
-    EXPECT_EQ(source().backups().size(), 3); // the serial is unknown: all, with the serial
-    EXPECT_TRUE(source()
-                    .backups()
-                    .at(0)
-                    .toMap()
-                    .value(QStringLiteral("text"))
+    // Plan 0073 F7: while the serial is unknown every copy is another device's ("Backups of other
+    // devices", no single latest entry); each names its serial and date.
+    ASSERT_EQ(source().backups().size(), 3);
+    EXPECT_EQ(source().ownBackupCount(), 0);
+    EXPECT_TRUE(source().backupsVisible());
+    EXPECT_EQ(source().backupButtonText(), QStringLiteral("Backups of other devices"));
+    const QVariantMap first = source().backups().at(0).toMap();
+    EXPECT_TRUE(first.value(QStringLiteral("text"))
                     .toString()
-                    .startsWith(QStringLiteral("Application copy of 2159018 from ")));
+                    .startsWith(QStringLiteral("Backup of 2159018 · ")))
+        << first.value(QStringLiteral("text")).toString().toStdString();
+    EXPECT_FALSE(first.value(QStringLiteral("own")).toBool());
+
+    // Known serial: this device's copies first (the button loads the newest), then "All backups".
     source().setDeviceSerial(QStringLiteral("2159018"));
-    ASSERT_EQ(source().backups().size(), 2);
+    ASSERT_EQ(source().backups().size(), 3);
+    EXPECT_EQ(source().ownBackupCount(), 2);
     const QVariantMap newest = source().backups().at(0).toMap();
-    EXPECT_TRUE(newest.value(QStringLiteral("text"))
+    EXPECT_TRUE(newest.value(QStringLiteral("own")).toBool());
+    EXPECT_TRUE(source().backups().at(1).toMap().value(QStringLiteral("own")).toBool());
+    const QVariantMap other = source().backups().at(2).toMap();
+    EXPECT_FALSE(other.value(QStringLiteral("own")).toBool());
+    EXPECT_TRUE(other.value(QStringLiteral("text"))
                     .toString()
-                    .startsWith(QStringLiteral("Application copy from ")));
+                    .startsWith(QStringLiteral("Backup of 1111111 · ")));
+    EXPECT_EQ(source().backupButtonText(), newest.value(QStringLiteral("text")).toString());
     EXPECT_TRUE(newest.value(QStringLiteral("path"))
                     .toString()
                     .endsWith(QStringLiteral("2159018-20261104-010000.hex")));
@@ -456,9 +479,22 @@ TEST_F(FlashTest, ApplicationCopiesAreOffered) {
     ASSERT_TRUE(
         waitFor([this] { return source().sourceState() != FirmwareSourceViewModel::Loading; }));
     EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::Ready);
+    EXPECT_TRUE(source().sourceName().startsWith(QStringLiteral("2159018-20261104-010000")));
+    // The index covers the other devices' copies too.
+    source().loadBackup(2);
+    ASSERT_TRUE(
+        waitFor([this] { return source().sourceState() != FirmwareSourceViewModel::Loading; }));
+    EXPECT_TRUE(source().sourceName().startsWith(QStringLiteral("1111111-")));
+    // Plan 0073 F4, F7 (ADR-0490): hidden in Basic (no backups folder for the file dialog).
+    ASSERT_TRUE(app().uiMode()->choose(hwio::gui::UiMode::Basic));
+    EXPECT_FALSE(source().backupsVisible());
+    EXPECT_TRUE(source().backupsFolder().isEmpty());
+    ASSERT_TRUE(app().uiMode()->choose(hwio::gui::UiMode::Advanced));
+    EXPECT_TRUE(source().backupsVisible());
     // Not for LTE firmware.
     flash().setKind(Kind::LteFirmware);
     EXPECT_TRUE(source().backups().isEmpty());
+    EXPECT_FALSE(source().backupsVisible());
 }
 
 // Plan 0051 (ADR-0385): a catalog entry shows the name and version of its page; older entries
@@ -1077,6 +1113,18 @@ TEST_F(FlashTest, CatalogInfoOfAnId) {
     EXPECT_EQ(source().sourceName(), QStringLiteral("hio-chester-push-fm v4.0.1"));
     EXPECT_EQ(flash().flashSummary(),
               QStringLiteral("Application firmware · hio-chester-push-fm v4.0.1"));
+    // Plan 0073 F8 (ADR-0493): one card - the detail line keeps the catalog facts, the lookup row
+    // is hidden once the download is the chosen firmware.
+    EXPECT_TRUE(source().sourceDetail().startsWith(
+        QStringLiteral("Catalog · uploaded 2026-09-07 · Intel HEX · ")))
+        << source().sourceDetail().toStdString();
+    EXPECT_FALSE(source().sourceDetail().contains(QStringLiteral("0x")));
+    EXPECT_EQ(source().sourceStatus(), QStringLiteral("Downloaded and checked"));
+    EXPECT_FALSE(source().catalogInfoVisible());
+    // A changed ID field drops the lookup; the card keeps what the catalog said.
+    EXPECT_FALSE(source().checkCatalogId(QStringLiteral("12")));
+    EXPECT_TRUE(
+        source().sourceDetail().startsWith(QStringLiteral("Catalog · uploaded 2026-09-07")));
 
     // A page that lists another hash: the download is refused as damaged.
     const QString other = randomId();
@@ -1093,6 +1141,8 @@ TEST_F(FlashTest, CatalogInfoOfAnId) {
     ASSERT_TRUE(
         waitFor([this] { return source().sourceState() != FirmwareSourceViewModel::Downloading; }));
     EXPECT_EQ(source().error().code(), QStringLiteral("firmware.checksum_mismatch"));
+    EXPECT_TRUE(source().catalogInfoVisible()); // shown again after a failure (F8)
+    EXPECT_TRUE(source().sourceDetail().isEmpty());
 
     // No page: unknown firmware (not an error); an invalid ID clears the info.
     EXPECT_TRUE(source().checkCatalogId(randomId()));
@@ -1245,6 +1295,48 @@ TEST_F(FlashTest, TheProtectedHandOffWorksInBasicMode) {
     EXPECT_TRUE(flash().recoverAvailable());
     EXPECT_FALSE(flash().eraseAllAvailable());
     EXPECT_EQ(app().uiMode()->mode(), hwio::gui::UiMode::Basic);
+    // Plan 0073 F4 (ADR-0490, ADR-0236): the hand-off still reaches Maintenance in Basic.
+    EXPECT_FALSE(flash().advancedOptions());
+    EXPECT_TRUE(flash().maintenanceVisible());
+}
+
+// Plan 0073 F4 (ADR-0490): Basic hides the Halt option, the Maintenance section (unless
+// troubleshooting opened it) and the backups; the UICR option stays (ADR-0036).
+TEST_F(FlashTest, BasicModeHidesAdvancedOptions) {
+    start(probeScenario());
+    ASSERT_TRUE(load(hexFile()));
+    EXPECT_TRUE(flash().advancedOptions());
+    EXPECT_TRUE(flash().optionsVisible()); // Halt
+    EXPECT_TRUE(flash().maintenanceVisible());
+
+    QSignalSpy modeChanged(&flash(), &FlashViewModel::modeChanged);
+    ASSERT_TRUE(app().uiMode()->choose(hwio::gui::UiMode::Basic));
+    EXPECT_GE(modeChanged.count(), 1);
+    EXPECT_FALSE(flash().advancedOptions());
+    EXPECT_FALSE(flash().optionsVisible()); // only Halt would be shown
+    EXPECT_FALSE(flash().maintenanceVisible());
+    // Unfolded by the user before (or by troubleshooting): still reachable.
+    flash().setMaintenanceExpanded(true);
+    EXPECT_TRUE(flash().maintenanceVisible());
+    flash().setMaintenanceExpanded(false);
+
+    // An image with UICR records keeps its option in every mode.
+    std::vector<Segment> segments;
+    segments.push_back(
+        Segment{.address = 0x1000, .data = std::vector<std::byte>(16, std::byte{1})});
+    segments.push_back(
+        Segment{.address = 0x10001200, .data = std::vector<std::byte>(4, std::byte{2})});
+    ASSERT_TRUE(load(hexFile("uicr.hex", *FirmwareImage::fromSegments(std::move(segments)))));
+    ASSERT_TRUE(source().hasUicr());
+    EXPECT_TRUE(flash().optionsVisible());
+
+    // Expert and Advanced show everything again.
+    ASSERT_TRUE(app().uiMode()->choose(hwio::gui::UiMode::Expert));
+    EXPECT_TRUE(flash().advancedOptions());
+    EXPECT_TRUE(flash().maintenanceVisible());
+    // The LTE kind has no Options card (guided update).
+    flash().setKind(Kind::LteFirmware);
+    EXPECT_FALSE(flash().optionsVisible());
 }
 
 // ---- plan 0033: the LTE firmware update wizard (ADR-0234)
@@ -1683,6 +1775,14 @@ TEST_F(Stm32FlashTest, OneCardForTheChipWithBinAndOptions) {
     EXPECT_EQ(source().binAddress(), QStringLiteral("0x08000000"));
     EXPECT_TRUE(source().sourceSummary().contains(QStringLiteral("from 0x08000000")))
         << source().sourceSummary().toStdString();
+    EXPECT_TRUE(source().sourceDetail().startsWith(QStringLiteral("binary · ")));
+    EXPECT_TRUE(source().sourceDetail().endsWith(QStringLiteral(" · from 0x08000000")));
+    EXPECT_TRUE(source().addressRange().isEmpty()); // a .bin shows its start address only
+    // Plan 0073 F4 (ADR-0490, ADR-0036): the STM32 options and Unlock stay in Basic.
+    ASSERT_TRUE(app().uiMode()->choose(hwio::gui::UiMode::Basic));
+    EXPECT_TRUE(flash().optionsVisible());
+    EXPECT_TRUE(flash().maintenanceVisible());
+    ASSERT_TRUE(app().uiMode()->choose(hwio::gui::UiMode::Advanced));
     source().setBinAddress(QStringLiteral("0x08000002"));
     EXPECT_FALSE(source().binAddressError().isEmpty()); // not a multiple of 4
     source().setBinAddress(QStringLiteral("nope"));

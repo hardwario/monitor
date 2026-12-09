@@ -137,7 +137,11 @@ TestCase {
         compare(flash.kind, FirmwareSourceViewModel.AppFirmware);
         flash.source.loadFile(testSupport.writeHex("app.hex", 4096, false));
         tryVerify(() => flash.source.sourceState === FirmwareSourceViewModel.Ready, 5000);
-        verify(find("summaryText").text.startsWith("app.hex · Intel HEX"));
+        // Plan 0073 F8 (ADR-0493): one card - title, detail line, address range (Advanced).
+        compare(find("summaryTitle").text, "app.hex");
+        verify(find("summaryDetail").text.startsWith("Intel HEX · "), find("summaryDetail").text);
+        verify(find("summaryRange").text.startsWith("0x"), find("summaryRange").text);
+        verify(!find("summaryStatus"));
         compare(find("flashBarText").text, "Application firmware · app.hex");
         verify(find("flashButton").enabled);
         verify(find("recentRow0") !== null);
@@ -538,6 +542,74 @@ TestCase {
         keyClick(Qt.Key_Escape);
         tryVerify(() => !dialog.visible);
         compare(flash.opState, FlashViewModel.Idle);
+    }
+
+    // Plan 0073 F3: "Guide me" is an outlined button with an icon; the header keeps its height
+    // when it is hidden (LTE), so the cards below do not move.
+    function test_guideMeButtonAndHeaderHeight() {
+        const guide = find("guideMe");
+        verify(guide !== null);
+        compare(guide.kind, "normal");
+        verify(guide.iconName !== "");
+        const header = find("flashHeader");
+        const height = header.height;
+        const cardY = rect(find("kindCard0")).y;
+        mouseClick(find("kindCard" + FirmwareSourceViewModel.LteFirmware));
+        verify(!find("guideMe"));
+        waitForRendering(window.contentItem);
+        compare(header.height, height);
+        compare(rect(find("kindCard0")).y, cardY);
+        mouseClick(find("kindCard" + FirmwareSourceViewModel.AppFirmware));
+    }
+
+    // Plan 0073 F4 (ADR-0490): Basic hides Halt, the Options card without another row and the
+    // Maintenance section; Advanced shows them again; troubleshooting still reaches Maintenance.
+    function test_basicModeHidesOptionsAndMaintenance() {
+        const flash = vm();
+        flash.source.loadFile(testSupport.writeHex("app.hex", 4096, false));
+        tryVerify(() => flash.source.sourceState === FirmwareSourceViewModel.Ready, 5000);
+        tryVerify(() => find("haltOption") !== null);
+        verify(find("maintenanceHeader") !== null);
+        verify(testSupport.setSetting("ui/mode", "basic"));
+        tryVerify(() => !find("haltOption"));
+        verify(!find("optionsCard"));
+        verify(!find("maintenanceHeader"));
+        // The UICR option stays (ADR-0036).
+        flash.source.loadFile(testSupport.writeHex("uicr.hex", 64, true));
+        tryVerify(() => find("uicrOption") !== null, 5000);
+        verify(find("optionsCard") !== null);
+        verify(!find("haltOption"));
+        // The target.protected hand-off unfolds Maintenance with Recover (ADR-0236).
+        flash.revealRecover("app");
+        tryVerify(() => find("recoverButton") !== null);
+        verify(testSupport.setSetting("ui/mode", "advanced"));
+        tryVerify(() => find("haltOption") !== null);
+    }
+
+    // Plan 0073 F7 (ADR-0490): the backups name their serial and date; while the serial is unknown
+    // the button opens the other devices' copies; hidden in Basic.
+    function test_backups() {
+        const flash = vm();
+        verify(testSupport.writeBackups(["2159018-20261104-000000.hex", "1111111-20261103-000000.hex"]));
+        flash.source.refreshBackups();
+        tryVerify(() => find("backupLatest") !== null, 5000);
+        const button = find("backupLatest");
+        compare(button.text, "Backups of other devices");
+        compare(button.toolTipText, "Copies of the application saved before an LTE update erased it. Flash one to go back.");
+        verify(!find("backupMenuButton"));
+        mouseClick(button);
+        const menu = findChild(find("flashPage"), "otherBackupMenu");
+        tryVerify(() => menu.opened);
+        verify(menu.width >= 200 && menu.width <= 480, `menu width ${menu.width}`);
+        const item = menu.itemAt(0);
+        verify(item.text.startsWith("Backup of 2159018 · "), item.text);
+        verify(item.width >= item.implicitWidth - 0.5, "the entry is not elided");
+        menu.close();
+        tryVerify(() => !menu.visible);
+        verify(testSupport.setSetting("ui/mode", "basic"));
+        tryVerify(() => !find("backupLatest"));
+        verify(testSupport.setSetting("ui/mode", "advanced"));
+        verify(testSupport.writeBackups([]));
     }
 
     // Plan 0033 (ADR-0233): no connector warning; the maintenance stays on the application MCU.

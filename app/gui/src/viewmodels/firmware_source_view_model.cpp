@@ -381,6 +381,82 @@ QString FirmwareSourceViewModel::sourceSummary() const {
     return {};
 }
 
+QString FirmwareSourceViewModel::fileDetail(const LoadedSource& loaded) const {
+    const QString separator = QStringLiteral(" · ");
+    switch (loaded.sourceClass) {
+    case SourceClass::IntelHex:
+        return (m_kind == LteFirmware ? tr("LTE application") : tr("Intel HEX")) + separator +
+               sizeText(loaded.fileBytes);
+    case SourceClass::LteBundle:
+        return tr("LTE bundle (application + modem firmware)") + separator +
+               sizeText(loaded.fileBytes);
+    case SourceClass::Binary: {
+        const std::uint64_t bytes =
+            loaded.image && !loaded.image->empty() ? loaded.image->totalBytes() : 0;
+        const QString text = tr("binary") + separator + sizeText(bytes);
+        return binStart() ? text + separator + tr("from %1").arg(hexAddress(*binStart())) : text;
+    }
+    case SourceClass::ModemZip: {
+        const QString version = modemVersion(m_loadedName);
+        return (version.isEmpty() ? tr("Modem firmware (modem only)")
+                                  : tr("Modem firmware %1 (modem only)").arg(version)) +
+               separator + sizeText(loaded.fileBytes);
+    }
+    }
+    return {};
+}
+
+QString FirmwareSourceViewModel::sourceDetail() const {
+    if (designatedActive()) {
+        if (currentDesignatedState() != DesignatedReady) {
+            return {};
+        }
+        return m_kind == LrwFirmware ? tr("LoRaWAN module firmware")
+                                     : tr("LTE bundle (application + modem firmware)");
+    }
+    if (!m_loaded || (m_state != Ready && m_state != Invalid)) {
+        return {};
+    }
+    QStringList parts;
+    if (m_loadedMeta.catalog) {
+        // Plan 0073 F8 (ADR-0493): "Catalog · uploaded 2026-09-07 · Intel HEX · 2 MB".
+        parts.append(tr("Catalog"));
+        if (!m_loadedMeta.uploaded.isEmpty()) {
+            parts.append(tr("uploaded %1").arg(m_loadedMeta.uploaded));
+        }
+    }
+    parts.append(fileDetail(*m_loaded));
+    return parts.join(QStringLiteral(" · "));
+}
+
+QString FirmwareSourceViewModel::addressRange() const {
+    // Plan 0073 F8 (ADR-0493): from Advanced only; an Intel HEX (a .bin shows its start address).
+    const LoadedSource* loaded = readySource();
+    if (!m_advanced || loaded == nullptr || loaded->sourceClass != SourceClass::IntelHex ||
+        !loaded->image || loaded->image->empty()) {
+        return {};
+    }
+    const auto& segments = loaded->image->segments();
+    return QStringLiteral("%1–%2").arg(hexAddress(segments.front().address),
+                                       hexAddress(segments.back().range().end));
+}
+
+QString FirmwareSourceViewModel::sourceStatus() const {
+    if (designatedActive() || m_state != Ready || !m_loaded || !m_loadedMeta.catalog) {
+        return {};
+    }
+    return m_loadedMeta.verified ? tr("Downloaded and checked") : tr("Downloaded");
+}
+
+void FirmwareSourceViewModel::setAdvanced(bool advanced) {
+    if (advanced == m_advanced) {
+        return;
+    }
+    m_advanced = advanced;
+    backupsChanged(); // signal: backupsVisible, backupsFolder
+    sourceChanged();  // signal: addressRange
+}
+
 bool FirmwareSourceViewModel::hasUicr() const {
     const LoadedSource* source = readySource();
     const device::TargetProfile* targetProfile = target();
@@ -766,6 +842,14 @@ QVariantMap FirmwareSourceViewModel::catalogInfo() const {
     return info;
 }
 
+bool FirmwareSourceViewModel::catalogInfoVisible() const {
+    // Plan 0073 F8 (ADR-0493): hidden once the download of this ID is the ready source (its card
+    // shows the name); a failed download shows it again.
+    return m_lookupState != QStringLiteral("none") &&
+           !(m_state == Ready && m_loaded && !m_lookupId.isEmpty() &&
+             m_recentSource == RecentSourcesModel::catalogPrefix + m_lookupId);
+}
+
 QString FirmwareSourceViewModel::catalogInfoText() const {
     if (m_lookupState == QStringLiteral("loading")) {
         return tr("Looking up the firmware…");
@@ -864,6 +948,7 @@ void FirmwareSourceViewModel::loadPath(const QString& path) {
         setLteSource(OwnFile); // 0021: a file (drop, Browse…, Recent) is the own-file source
     }
     cancelDownload();
+    m_pendingMeta = {};
     m_pendingName = QFileInfo(path).fileName();
     m_generation = m_services.loader().loadFile(this, std::filesystem::path(path.toStdU16String()));
     setState(Loading);
@@ -909,6 +994,7 @@ void FirmwareSourceViewModel::loadCatalogId(const QString& text) {
     cancelDownload();
     m_generation = 0; // a pending file load is stale now
     m_downloadId = toQString(id->value());
+    m_pendingMeta = SourceMeta{.catalog = true, .verified = false, .uploaded = {}};
     m_pendingName = tr("Catalog ID %1").arg(m_downloadId);
     m_downloadProgress = -1;
     startLookup(m_downloadId); // e.g. from the recent list (no-op when known)
@@ -937,6 +1023,7 @@ void FirmwareSourceViewModel::startCatalogDownload() {
     // unreadable page (unknown firmware) does not stop it.
     const std::optional<firmware::Sha256> expected =
         m_info && m_lookupId == m_downloadId ? m_info->sha256 : std::nullopt;
+    m_pendingMeta.verified = expected.has_value();
     m_download = catalog->download(
         *id, firmware::DownloadOptions{.noCache = false, .expectedSha256 = expected},
         [this](std::uint64_t done, std::uint64_t total) {
@@ -969,6 +1056,9 @@ void FirmwareSourceViewModel::onDownloadFinished() {
                                 << toQString(warning.detail);
     }
     m_pendingName = catalogName(id);
+    if (m_info && m_lookupId == id) {
+        m_pendingMeta.uploaded = toQString(m_info->uploaded).left(10);
+    }
     setLoaded(LoadedSource{.sourceClass = SourceClass::IntelHex,
                            .path = {},
                            .fileBytes = result->fileBytes,
@@ -993,6 +1083,7 @@ void FirmwareSourceViewModel::onFileLoaded(quint64 generation, const Result<Load
 void FirmwareSourceViewModel::setLoaded(LoadedSource loaded, QString recentSource) {
     m_loaded = std::move(loaded);
     m_loadedName = m_pendingName;
+    m_loadedMeta = m_pendingMeta;
     m_recentSource = std::move(recentSource);
     m_error.reset();
     m_allowUicr = false; // never carried over to another image (ADR-0036)
@@ -1025,19 +1116,33 @@ void FirmwareSourceViewModel::setBackupDirectory(const std::filesystem::path& di
 
 void FirmwareSourceViewModel::refreshBackups() {
     std::vector<device::ApplicationBackup::Entry> found;
+    std::size_t own = 0;
     if (m_kind == AppFirmware) {
         const std::filesystem::path directory = m_backupDirectory.empty()
                                                     ? device::ApplicationBackup::defaultDirectory()
                                                     : m_backupDirectory;
-        found = device::ApplicationBackup::list(
-            directory, m_deviceSerial.isEmpty()
-                           ? std::nullopt
-                           : std::optional<std::string>(toStdString(m_deviceSerial)));
+        // Plan 0073 F7: this device's copies first (once its serial is known), then the other
+        // devices' copies among the newest of the folder (each list <= keepFiles).
+        if (!m_deviceSerial.isEmpty()) {
+            found = device::ApplicationBackup::list(directory, toStdString(m_deviceSerial));
+            own = found.size();
+        }
+        const std::string ownSerial =
+            m_deviceSerial.isEmpty()
+                ? std::string()
+                : device::ApplicationBackup::fileSerial(toStdString(m_deviceSerial));
+        for (device::ApplicationBackup::Entry& entry : device::ApplicationBackup::list(directory)) {
+            if (ownSerial.empty() || entry.serial != ownSerial) {
+                found.push_back(std::move(entry));
+            }
+        }
     }
-    const bool same = std::ranges::equal(found, m_backups, [](const auto& a, const auto& b) {
-        return a.path == b.path && a.time == b.time;
-    });
+    const bool same = own == m_ownBackups &&
+                      std::ranges::equal(found, m_backups, [](const auto& a, const auto& b) {
+                          return a.path == b.path && a.time == b.time;
+                      });
     m_backups = std::move(found);
+    m_ownBackups = own;
     if (!same) {
         backupsChanged(); // signal
     }
@@ -1051,19 +1156,30 @@ QVariantList FirmwareSourceViewModel::backups() const {
                 .count(),
             QTimeZone::UTC);
         const QString when = QLocale().toString(time.toLocalTime(), QLocale::ShortFormat);
+        // Plan 0073 F7 (amends ADR-0381 wording): "Backup of 2159018864 · 11/19/26 1:08 PM".
         list.append(QVariantMap{
-            {QStringLiteral("text"),
-             m_deviceSerial.isEmpty()
-                 ? tr("Application copy of %1 from %2").arg(toQString(entry.serial), when)
-                 : tr("Application copy from %1").arg(when)},
+            {QStringLiteral("text"), tr("Backup of %1 · %2").arg(toQString(entry.serial), when)},
             {QStringLiteral("path"),
-             QDir::toNativeSeparators(QString::fromStdU16String(entry.path.u16string()))}});
+             QDir::toNativeSeparators(QString::fromStdU16String(entry.path.u16string()))},
+            {QStringLiteral("own"), std::cmp_less(list.size(), m_ownBackups)}});
     }
     return list;
 }
 
+QString FirmwareSourceViewModel::backupButtonText() const {
+    if (m_ownBackups > 0) {
+        return backups().constFirst().toMap().value(QStringLiteral("text")).toString();
+    }
+    return m_backups.empty() ? QString() : tr("Backups of other devices");
+}
+
+bool FirmwareSourceViewModel::backupsVisible() const {
+    // Plan 0073 F4, F7 (ADR-0490): hidden in Basic.
+    return m_advanced && m_kind == AppFirmware && !m_backups.empty();
+}
+
 QUrl FirmwareSourceViewModel::backupsFolder() const {
-    if (m_backups.empty()) {
+    if (m_backups.empty() || !m_advanced) {
         return {};
     }
     return QUrl::fromLocalFile(
@@ -1146,6 +1262,7 @@ void FirmwareSourceViewModel::setError(Error error) {
     qCInfo(lcGui).noquote() << "Firmware source:" << toQString(idOf(error.code))
                             << toQString(error.detail);
     m_loaded.reset();
+    m_loadedMeta = {};
     m_recentSource.clear();
     m_error = std::move(error);
     setState(Invalid);
@@ -1161,7 +1278,8 @@ void FirmwareSourceViewModel::restoreState() {
 
 void FirmwareSourceViewModel::setState(SourceState state) {
     m_state = state;
-    sourceChanged(); // signal
+    sourceChanged();      // signal
+    catalogInfoChanged(); // signal: catalogInfoVisible (plan 0073 F8)
 }
 
 void FirmwareSourceViewModel::loadRecent(int row) {
@@ -1182,6 +1300,7 @@ void FirmwareSourceViewModel::clear() {
     cancelDownload();
     m_generation = 0;
     m_loaded.reset();
+    m_loadedMeta = {};
     m_recentSource.clear();
     m_error.reset();
     m_allowUicr = false;
@@ -1257,6 +1376,7 @@ void FirmwareSourceViewModel::retranslate() {
     sourceChanged();      // signal
     catalogInfoChanged(); // signal
     designatedChanged();  // signal
+    backupsChanged();     // signal: "Backup of …" (plan 0073 F7)
 }
 
 } // namespace hwio::gui

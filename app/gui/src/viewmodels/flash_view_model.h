@@ -82,6 +82,11 @@ class FlashViewModel : public QObject {
     // nRF Util missing / too old for modem firmware or an LTE bundle (ADR-0016).
     Q_PROPERTY(QString prerequisiteText READ prerequisiteText NOTIFY stateChanged)
     Q_PROPERTY(bool haltAvailable READ haltAvailable NOTIFY stateChanged)
+    // Plan 0073 F4 (ADR-0490): the user mode is Advanced or higher - the Halt option, the
+    // Maintenance section and the application backups are shown (Basic hides them).
+    Q_PROPERTY(bool advancedOptions READ advancedOptions NOTIFY modeChanged)
+    // The Options card has a visible row (STM32 options, UICR, Halt from Advanced).
+    Q_PROPERTY(bool optionsVisible READ optionsVisible NOTIFY stateChanged)
     Q_PROPERTY(bool halt READ halt WRITE setHalt NOTIFY haltChanged)
     Q_PROPERTY(bool canFlash READ canFlash NOTIFY stateChanged)
     Q_PROPERTY(QString cannotFlashReason READ cannotFlashReason NOTIFY stateChanged)
@@ -127,6 +132,9 @@ class FlashViewModel : public QObject {
     Q_PROPERTY(bool recoverAvailable READ recoverAvailable NOTIFY maintenanceChanged)
     Q_PROPERTY(bool maintenanceExpanded READ maintenanceExpanded WRITE setMaintenanceExpanded NOTIFY
                    maintenanceChanged)
+    // Plan 0073 F4 (ADR-0490): from Advanced; in Basic only when troubleshooting opened it
+    // (maintenanceExpanded, recoverAvailable; ADR-0236).
+    Q_PROPERTY(bool maintenanceVisible READ maintenanceVisible NOTIFY maintenanceChanged)
     Q_PROPERTY(bool canRunMaintenance READ canRunMaintenance NOTIFY stateChanged)
     Q_PROPERTY(QString nrfUtilDownloadUrl READ nrfUtilDownloadUrl CONSTANT) // plan 0038 A0
     // The ConfirmDialog texts of the pending erase-all / recover (ADR-0038).
@@ -184,6 +192,9 @@ public:
     [[nodiscard]] QString prerequisiteText() const;
     [[nodiscard]] bool haltAvailable() const;
     [[nodiscard]] bool halt() const noexcept { return m_halt; }
+    [[nodiscard]] bool advancedOptions() const;
+    [[nodiscard]] bool optionsVisible() const;
+    [[nodiscard]] bool maintenanceVisible() const;
     void setHalt(bool halt);
     [[nodiscard]] bool canFlash() const { return cannotFlashReason().isEmpty(); }
     [[nodiscard]] QString cannotFlashReason() const;
@@ -286,6 +297,8 @@ signals:
     void confirmationRequested();
     void maintenanceChanged();
     void optionsChanged();
+    // The user mode changed (advancedOptions).
+    void modeChanged();
     // [Update LTE firmware…] (plan 0033): the tab opens the LTE update wizard.
     void lteUpdateRequested();
     // A text for screen readers (operation started / finished; design system § 6).
@@ -349,6 +362,10 @@ private:
     [[nodiscard]] static QString busyText(device::OperationKind kind);
     [[nodiscard]] QVariantMap describeErase(bool recover) const;
     void onExpertActionsChanged();
+    // The Halt option applies (available, and shown: Advanced or higher; plan 0073 F4).
+    [[nodiscard]] bool haltApplies() const {
+        return haltAvailable() && advancedOptions() && m_halt;
+    }
 
     DeviceTabViewModel* m_tab; // parent
     FirmwareServices& m_services;

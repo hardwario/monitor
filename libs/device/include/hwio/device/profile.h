@@ -270,6 +270,12 @@ struct DeviceProfile {
     // DeviceInfoCollector::maxCommands). Empty = the device has no such file.
     // NOLINTNEXTLINE(readability-redundant-member-init): keeps designated initializers optional
     std::span<const std::string_view> infoFileCommands = {};
+    // Plan 0073 F1 (ADR-0488): a hint under the Device choice of the GUI for a device that is
+    // reached through this entry (STM32 chip: "For the CHESTER-Z module, choose STM32 chip and
+    // then CHESTER-Z."); English source text in context "hwio::device" (QT_TRANSLATE_NOOP), "" =
+    // none. See deviceChoiceHint().
+    // NOLINTNEXTLINE(readability-redundant-member-init): keeps designated initializers optional
+    std::string_view deviceChoiceHintSourceText = {};
 };
 
 // Plan 0033 (ADR-0233): the target a J-Link console tab of `profile` always uses - the first
@@ -408,6 +414,9 @@ designatedFirmwareOf(const TargetProfile& target) noexcept;
 [[nodiscard]] QString guideStepTitle(const ConnectionGuideStep& step);
 [[nodiscard]] QString guideStepBody(const ConnectionGuideStep& step);
 [[nodiscard]] QString powerHint(const DeviceProfile& profile);
+// Plan 0073 F1 (ADR-0488): the translated device choice hints of every registry profile, one per
+// line, in registry order ("" when no profile has one).
+[[nodiscard]] QString deviceChoiceHint();
 // The translated BLE passkey hint of a profile ("" without BLE; ADR-0084).
 [[nodiscard]] QString passkeyHint(const DeviceProfile& profile);
 

@@ -163,6 +163,8 @@ QString ProbePickerViewModel::profileName() const {
     return profile != nullptr ? device::profileDisplayName(*profile) : QString();
 }
 
+QString ProbePickerViewModel::deviceHint() { return device::deviceChoiceHint(); }
+
 QVariantList ProbePickerViewModel::profiles() {
     QVariantList list;
     for (const device::DeviceProfile* profile : device::ProfileRegistry::all()) {

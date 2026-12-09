@@ -107,8 +107,12 @@ Item {
                             implicitHeight: Theme.spacingS
                         }
 
+                        // Plan 0073 F3: the same height for every kind ("Guide me" is shown for
+                        // application firmware only), so the cards below never move.
                         RowLayout {
+                            objectName: "flashHeader"
                             Layout.fillWidth: true
+                            Layout.minimumHeight: Theme.controlHeight
                             spacing: Theme.spacingM
 
                             Label {
@@ -123,9 +127,11 @@ Item {
 
                             // Amended by 0010: the flash wizard; hidden until it is registered and
                             // (0035, ADR-0245) shown only while Application firmware is selected.
+                            // Plan 0073 F3: an outlined button with an icon (looks clickable).
                             HButton {
                                 objectName: "guideMe"
-                                kind: "ghost"
+                                kind: "normal"
+                                iconName: "help"
                                 visible: AppViewModel.launcher.canOpen("flash-firmware") && page.model !== null
                                          && page.model.kind === FirmwareSourceViewModel.AppFirmware
                                 text: qsTr("Guide me")
@@ -168,12 +174,10 @@ Item {
                                 onBrowseRequested: page.browse()
                             }
 
+                            // Shown when it has a visible row (OptionsCard, plan 0073 F4).
                             OptionsCard {
+                                objectName: "optionsCard"
                                 Layout.fillWidth: true
-                                visible: (page.model.kind === FirmwareSourceViewModel.AppFirmware
-                                          && (page.model.haltAvailable || page.model.source.hasUicr))
-                                         || page.model.kind === FirmwareSourceViewModel.Stm32Firmware
-                                         || page.model.kind === FirmwareSourceViewModel.LrwFirmware
                                 vm: page.model
                             }
 
@@ -202,9 +206,12 @@ Item {
                                 }
                             }
 
+                            // Plan 0073 F4 (ADR-0490): Basic shows it only when troubleshooting
+                            // opened it (ADR-0236).
                             MaintenanceSection {
                                 objectName: "maintenance"
                                 Layout.fillWidth: true
+                                visible: page.model.maintenanceVisible
                                 vm: page.model
                                 onConfirmRequested: recover => page.model.requestConfirmation(recover)
                             }

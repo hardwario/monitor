@@ -58,6 +58,7 @@
 #include <QtQmlIntegration>
 #include <QtTypes>
 
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <functional>
@@ -90,6 +91,14 @@ class FirmwareSourceViewModel : public QObject {
     Q_PROPERTY(int sourceState READ sourceState NOTIFY sourceChanged)
     Q_PROPERTY(QString sourceName READ sourceName NOTIFY sourceChanged)
     Q_PROPERTY(QString sourceSummary READ sourceSummary NOTIFY sourceChanged)
+    // Plan 0073 F8 (ADR-0493): the card of the chosen firmware - title (sourceName), the detail
+    // line without the address range ("Catalog · uploaded 2026-09-07 · Intel HEX · 2 MB",
+    // "Intel HEX · 2 MB" for a file), the address range ("0x00000000–0x000A6740"; "" below
+    // Advanced, see setAdvanced) and the status of a catalog download ("Downloaded and checked",
+    // "Downloaded" when the catalog page had no checksum; "" for a file).
+    Q_PROPERTY(QString sourceDetail READ sourceDetail NOTIFY sourceChanged)
+    Q_PROPERTY(QString addressRange READ addressRange NOTIFY sourceChanged)
+    Q_PROPERTY(QString sourceStatus READ sourceStatus NOTIFY sourceChanged)
     // 0..1 while downloading; -1 = unknown size.
     Q_PROPERTY(qreal downloadProgress READ downloadProgress NOTIFY downloadProgressChanged)
     Q_PROPERTY(bool hasUicr READ hasUicr NOTIFY sourceChanged)
@@ -106,16 +115,26 @@ class FirmwareSourceViewModel : public QObject {
     // uploaded (date), text ("hio-chester-push-fm v4.0.1 · uploaded 2026-09-07" / "Unknown
     // firmware — it can still be flashed." / "Looking up the firmware…")}.
     Q_PROPERTY(QVariantMap catalogInfo READ catalogInfo NOTIFY catalogInfoChanged)
+    // Plan 0073 F8 (ADR-0493): the catalog info is shown until the ID's download is ready (and
+    // again when it failed).
+    Q_PROPERTY(bool catalogInfoVisible READ catalogInfoVisible NOTIFY catalogInfoChanged)
     // Modem firmware or an LTE bundle: "Modem update takes 1–3 minutes ...".
     Q_PROPERTY(bool modemNoteVisible READ modemNoteVisible NOTIFY sourceChanged)
     Q_PROPERTY(QStringList nameFilters READ nameFilters NOTIFY kindChanged)
     Q_PROPERTY(QString dropText READ dropText NOTIFY kindChanged)
     Q_PROPERTY(hwio::gui::RecentSourcesModel* recent READ recent CONSTANT)
     // Plan 0051 (ADR-0381): the application copies of the guided LTE update (application kind
-    // only): [{text: "Application copy from <local date and time>", path}], newest first (at
-    // most ApplicationBackup::keepFiles), of the device's serial (all copies, with the serial in
-    // the text, while it is unknown); the backups folder, for the file dialog when copies exist.
+    // only); the backups folder, for the file dialog when copies exist. Plan 0073 F7 (amends
+    // ADR-0381 wording, ADR-0490): [{text: "Backup of <serial> · <local date and time>", path,
+    // own}] - first this device's copies (own; none while the serial is unknown), then the copies
+    // of other devices ("All backups"), each newest first and at most
+    // ApplicationBackup::keepFiles; ownBackupCount of them are own. The button shows the newest
+    // own copy, or "Backups of other devices" (backupButtonText). Hidden below Advanced
+    // (backupsVisible, setAdvanced).
     Q_PROPERTY(QVariantList backups READ backups NOTIFY backupsChanged)
+    Q_PROPERTY(int ownBackupCount READ ownBackupCount NOTIFY backupsChanged)
+    Q_PROPERTY(QString backupButtonText READ backupButtonText NOTIFY backupsChanged)
+    Q_PROPERTY(bool backupsVisible READ backupsVisible NOTIFY backupsChanged)
     Q_PROPERTY(QUrl backupsFolder READ backupsFolder NOTIFY backupsChanged)
     // 0021 (ADR-0165): the LTE source and the designated LTE firmware.
     Q_PROPERTY(int lteSource READ lteSource WRITE setLteSource NOTIFY lteSourceChanged)
@@ -212,6 +231,13 @@ public:
     [[nodiscard]] int sourceState() const;
     [[nodiscard]] QString sourceName() const;
     [[nodiscard]] QString sourceSummary() const;
+    [[nodiscard]] QString sourceDetail() const;
+    [[nodiscard]] QString addressRange() const;
+    [[nodiscard]] QString sourceStatus() const;
+    // Plan 0073 F4, F7, F8 (ADR-0490): the owner's user mode is Advanced or higher (default true:
+    // the wizards keep every detail): the backups and the address range are shown.
+    void setAdvanced(bool advanced);
+    [[nodiscard]] bool advanced() const noexcept { return m_advanced; }
     [[nodiscard]] qreal downloadProgress() const noexcept { return m_downloadProgress; }
     [[nodiscard]] bool hasUicr() const;
     [[nodiscard]] bool allowUicr() const noexcept { return m_allowUicr; }
@@ -223,6 +249,7 @@ public:
     [[nodiscard]] bool catalogAvailable() const;
     [[nodiscard]] QUrl docsUrl() const;
     [[nodiscard]] QVariantMap catalogInfo() const;
+    [[nodiscard]] bool catalogInfoVisible() const;
     [[nodiscard]] bool modemNoteVisible() const;
     [[nodiscard]] QStringList nameFilters() const;
     [[nodiscard]] QString dropText() const;
@@ -257,6 +284,9 @@ public:
     // Opens the backups folder in the file manager (created when missing).
     Q_INVOKABLE void openBackupsFolder();
     [[nodiscard]] QVariantList backups() const;
+    [[nodiscard]] int ownBackupCount() const noexcept { return static_cast<int>(m_ownBackups); }
+    [[nodiscard]] QString backupButtonText() const;
+    [[nodiscard]] bool backupsVisible() const;
     [[nodiscard]] QUrl backupsFolder() const;
     // The device's serial number ("" = unknown); set by the owner (Flash page, LTE wizard).
     void setDeviceSerial(const QString& serial);
@@ -345,6 +375,15 @@ private:
     [[nodiscard]] QString catalogInfoText() const;
     // "hio-chester-push-fm v4.0.1" when the page of `id` was read, else "Catalog ID <id>".
     [[nodiscard]] QString catalogName(const QString& id) const;
+    // Plan 0073 F8: what the catalog said about a downloaded source, kept with it (the lookup
+    // info is cleared when the ID field changes).
+    struct SourceMeta {
+        bool catalog = false;  // downloaded from the catalog
+        bool verified = false; // against the catalog page's SHA-256
+        QString uploaded;      // upload date of the catalog page ("" = unknown)
+    };
+    // "Intel HEX · 2 MB" etc. of the loaded own file (without the catalog part).
+    [[nodiscard]] QString fileDetail(const LoadedSource& loaded) const;
 
     FirmwareServices& m_services;
     std::function<const device::DeviceProfile*()> m_profile;
@@ -357,9 +396,12 @@ private:
     bool m_downloadWaitsForLookup = false; // review F1: the download waits for the page's hash
     qreal m_downloadProgress = -1;
     std::optional<LoadedSource> m_loaded;
-    QString m_loadedName;   // file name or "Catalog ID <id>"
-    QString m_pendingName;  // of the running load / download
-    QString m_recentSource; // path or "catalog:<id>" of m_loaded
+    SourceMeta m_loadedMeta;  // of m_loaded
+    SourceMeta m_pendingMeta; // of the running load / download
+    bool m_advanced = true;   // plan 0073 F4 (setAdvanced)
+    QString m_loadedName;     // file name or "Catalog ID <id>"
+    QString m_pendingName;    // of the running load / download
+    QString m_recentSource;   // path or "catalog:<id>" of m_loaded
     std::optional<Error> m_error;
     bool m_allowUicr = false;
     QString m_catalogIdError;
@@ -380,10 +422,13 @@ private:
     std::unique_ptr<firmware::LookupOperation> m_nameLookup;
     QString m_nameLookupId;
     QStringList m_namesTried; // the IDs looked up in this run (<= maxNameLookups)
-    // ADR-0381: the copies of m_deviceSerial (all while it is empty), <= keepFiles.
+    // ADR-0381, plan 0073 F7: the copies of m_deviceSerial (the first m_ownBackups, <= keepFiles;
+    // none while the serial is empty), then the other devices' copies among the newest keepFiles
+    // of the folder: <= 2 * keepFiles entries.
     QString m_deviceSerial;
     std::filesystem::path m_backupDirectory;
     std::vector<device::ApplicationBackup::Entry> m_backups;
+    std::size_t m_ownBackups = 0;
     QString m_lookupId;
     QString m_lookupState = QStringLiteral("none");
     std::unique_ptr<firmware::CatalogInfo> m_info; // of m_lookupId when found
