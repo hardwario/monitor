@@ -2038,6 +2038,29 @@
     </message>
 </context>
 <context>
+    <name>PasskeyDialog</name>
+    <message>
+        <location filename="../app/gui/qml/shell/PasskeyDialog.qml" line="26"/>
+        <source>Bluetooth pairing</source>
+        <translation>Párovanie Bluetooth</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/shell/PasskeyDialog.qml" line="87"/>
+        <source>Passkey</source>
+        <translation>Prístupový kľúč</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/shell/PasskeyDialog.qml" line="124"/>
+        <source>Pair</source>
+        <translation>Spárovať</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/shell/PasskeyDialog.qml" line="133"/>
+        <source>Cancel</source>
+        <translation>Zrušiť</translation>
+    </message>
+</context>
+<context>
     <name>PhaseStepper</name>
     <message>
         <location filename="../app/gui/qml/components/PhaseStepper.qml" line="113"/>
@@ -2702,45 +2725,45 @@
         <translation>Vybrať súbor s firmvérom</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="471"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="472"/>
         <source>New device tab</source>
         <translation>Nová karta zariadenia</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="474"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="475"/>
         <source>Close the device tab</source>
         <translation>Zavrieť kartu zariadenia</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="477"/>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="480"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="478"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="481"/>
         <source>Next tab</source>
         <translation>Ďalšia karta</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="483"/>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="486"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="484"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="487"/>
         <source>Previous tab</source>
         <translation>Predchádzajúca karta</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="489"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="490"/>
         <source>Settings</source>
         <translation>Nastavenia</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="492"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="493"/>
         <source>Connect or disconnect</source>
         <translation>Pripojiť alebo odpojiť</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="495"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="496"/>
         <source>Reconnect</source>
         <translation>Znova pripojiť</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="498"/>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="501"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="499"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="502"/>
         <source>Keyboard shortcuts</source>
         <translation>Klávesové skratky</translation>
     </message>
@@ -3514,2001 +3537,2052 @@
 <context>
     <name>hwio::ble</name>
     <message>
-        <location filename="../libs/hw/ble/src/qt_ble_api.cpp" line="120"/>
+        <location filename="../libs/hw/ble/src/qt_ble_api.cpp" line="129"/>
         <source>The device refused to start the console: it may still be connected (to this or another computer) or the pairing was not completed.</source>
         <translation>Zariadenie odmietlo spustiť konzolu: môže byť stále pripojené (k tomuto alebo inému počítaču) alebo párovanie nebolo dokončené.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/ble/src/qt_ble_api.cpp" line="125"/>
+        <location filename="../libs/hw/ble/src/qt_ble_api.cpp" line="134"/>
         <source>Wait a few seconds and try again. If it repeats, disconnect the device in the system Bluetooth settings or restart it.</source>
         <translation>Počkajte niekoľko sekúnd a skúste to znova. Ak sa to opakuje, odpojte zariadenie v systémových nastaveniach Bluetooth alebo ho reštartujte.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/ble/src/qt_ble_api.cpp" line="139"/>
+        <location filename="../libs/hw/ble/src/pairing_errors.cpp" line="21"/>
+        <source>The passkey was wrong or the device rejected the pairing.</source>
+        <translation>Prístupový kľúč bol nesprávny alebo zariadenie párovanie odmietlo.</translation>
+    </message>
+    <message>
+        <location filename="../libs/hw/ble/src/pairing_errors.cpp" line="24"/>
+        <source>Check the passkey and try again with Pair. If the device was paired with another computer before, remove it there or reset its bond.</source>
+        <translation>Skontrolujte prístupový kľúč a skúste to znova tlačidlom Spárovať. Ak bolo zariadenie predtým spárované s iným počítačom, odstráňte ho tam alebo resetujte jeho spárovanie.</translation>
+    </message>
+    <message>
+        <location filename="../libs/hw/ble/src/pairing_errors.cpp" line="41"/>
         <source>No passkey dialog appeared (no pairing agent is running), or the passkey was wrong, or one side still has an old bond.</source>
         <translation>Nezobrazilo sa dialógové okno pre prístupový kľúč (nebeží žiadny párovací agent), prístupový kľúč bol nesprávny alebo jedna strana ešte má staré spárovanie.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/ble/src/qt_ble_api.cpp" line="144"/>
+        <location filename="../libs/hw/ble/src/pairing_errors.cpp" line="46"/>
         <source>Pair from the system Bluetooth settings, or with bluetoothctl (scan le, pair &lt;id&gt;). If a dialog appeared, check the passkey, remove the device in the system Bluetooth settings and pair again.</source>
         <translation>Spárujte zariadenie v systémových nastaveniach Bluetooth alebo pomocou bluetoothctl (scan le, pair &lt;id&gt;). Ak sa dialógové okno zobrazilo, skontrolujte prístupový kľúč, odoberte zariadenie v systémových nastaveniach Bluetooth a spárujte ho znova.</translation>
+    </message>
+    <message>
+        <location filename="../libs/hw/ble/src/pairing_errors.cpp" line="59"/>
+        <source>Pairing was cancelled.</source>
+        <translation>Párovanie bolo zrušené.</translation>
     </message>
 </context>
 <context>
     <name>hwio::core</name>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="207"/>
+        <location filename="../libs/core/src/error.cpp" line="209"/>
         <source>An unexpected internal error occurred.</source>
         <comment>internal.unexpected message</comment>
         <translation>Došlo k neočakávanej vnútornej chybe.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="209"/>
+        <location filename="../libs/core/src/error.cpp" line="211"/>
         <source>This is a bug in HARDWARIO Monitor.</source>
         <comment>internal.unexpected cause</comment>
         <translation>Ide o chybu v aplikácii HARDWARIO Monitor.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="212"/>
+        <location filename="../libs/core/src/error.cpp" line="214"/>
         <source>Please report it with the log file (see Details).</source>
         <comment>internal.unexpected suggestion</comment>
         <translation>Nahláste ju, prosím, a priložte súbor so záznamom (pozri Podrobnosti).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="217"/>
+        <location filename="../libs/core/src/error.cpp" line="219"/>
         <source>An internal buffer is full.</source>
         <comment>internal.queue_full message</comment>
         <translation>Vnútorná vyrovnávacia pamäť je plná.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="219"/>
+        <location filename="../libs/core/src/error.cpp" line="221"/>
         <source>This is a bug in HARDWARIO Monitor or the computer is overloaded.</source>
         <comment>internal.queue_full cause</comment>
         <translation>Ide o chybu v aplikácii HARDWARIO Monitor alebo je počítač preťažený.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="223"/>
+        <location filename="../libs/core/src/error.cpp" line="225"/>
         <source>Please report it with the log file (see Details).</source>
         <comment>internal.queue_full suggestion</comment>
         <translation>Nahláste ju, prosím, a priložte súbor so záznamom (pozri Podrobnosti).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="228"/>
+        <location filename="../libs/core/src/error.cpp" line="230"/>
         <source>An argument or option is invalid.</source>
         <comment>usage.invalid_argument message</comment>
         <translation>Argument alebo voľba je neplatná.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="231"/>
+        <location filename="../libs/core/src/error.cpp" line="233"/>
         <source>The request contains a value that is not supported.</source>
         <comment>usage.invalid_argument cause</comment>
         <translation>Požiadavka obsahuje nepodporovanú hodnotu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="233"/>
+        <location filename="../libs/core/src/error.cpp" line="235"/>
         <source>Check the arguments and try again.</source>
         <comment>usage.invalid_argument suggestion</comment>
         <translation>Skontrolujte argumenty a skúste to znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="238"/>
+        <location filename="../libs/core/src/error.cpp" line="240"/>
         <source>The file was not found.</source>
         <comment>io.file_not_found message</comment>
         <translation>Súbor sa nenašiel.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="241"/>
+        <location filename="../libs/core/src/error.cpp" line="243"/>
         <source>The path is wrong or the file was moved or deleted.</source>
         <comment>io.file_not_found cause</comment>
         <translation>Cesta je nesprávna alebo bol súbor presunutý či odstránený.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="243"/>
+        <location filename="../libs/core/src/error.cpp" line="245"/>
         <source>Check the file path (see Details).</source>
         <comment>io.file_not_found suggestion</comment>
         <translation>Skontrolujte cestu k súboru (pozri Podrobnosti).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="248"/>
+        <location filename="../libs/core/src/error.cpp" line="250"/>
         <source>The file could not be read.</source>
         <comment>io.read_failed message</comment>
         <translation>Súbor sa nedá prečítať.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="250"/>
+        <location filename="../libs/core/src/error.cpp" line="252"/>
         <source>You do not have permission to read it or the disk reported an error.</source>
         <comment>io.read_failed cause</comment>
         <translation>Nemáte oprávnenie na čítanie alebo disk ohlásil chybu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="253"/>
+        <location filename="../libs/core/src/error.cpp" line="255"/>
         <source>Check the file path and its permissions (see Details).</source>
         <comment>io.read_failed suggestion</comment>
         <translation>Skontrolujte cestu k súboru a jeho oprávnenia (pozri Podrobnosti).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="259"/>
+        <location filename="../libs/core/src/error.cpp" line="261"/>
         <source>The file could not be written.</source>
         <comment>io.write_failed message</comment>
         <translation>Súbor sa nedá zapísať.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="261"/>
+        <location filename="../libs/core/src/error.cpp" line="263"/>
         <source>The disk is full or read-only, or you do not have permission to write.</source>
         <comment>io.write_failed cause</comment>
         <translation>Disk je plný alebo len na čítanie, alebo nemáte oprávnenie na zápis.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="264"/>
+        <location filename="../libs/core/src/error.cpp" line="266"/>
         <source>Check the path, the free disk space and the permissions (see Details).</source>
         <comment>io.write_failed suggestion</comment>
         <translation>Skontrolujte cestu, voľné miesto na disku a oprávnenia (pozri Podrobnosti).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="270"/>
+        <location filename="../libs/core/src/error.cpp" line="272"/>
         <source>Settings were written by a newer version and are opened read-only.</source>
         <comment>settings.newer_schema message</comment>
         <translation>Nastavenia boli uložené novšou verziou a sú otvorené len na čítanie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="273"/>
+        <location filename="../libs/core/src/error.cpp" line="275"/>
         <source>An older version of HARDWARIO Monitor is running now.</source>
         <comment>settings.newer_schema cause</comment>
         <translation>Teraz beží staršia verzia aplikácie HARDWARIO Monitor.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="277"/>
+        <location filename="../libs/core/src/error.cpp" line="279"/>
         <source>Changes will not be saved; update HARDWARIO Monitor.</source>
         <comment>settings.newer_schema suggestion</comment>
         <translation>Zmeny sa neuložia; aktualizujte HARDWARIO Monitor.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="282"/>
+        <location filename="../libs/core/src/error.cpp" line="284"/>
         <source>The operation timed out.</source>
         <comment>timeout message</comment>
         <translation>Vypršal časový limit operácie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="283"/>
+        <location filename="../libs/core/src/error.cpp" line="285"/>
         <source>The other side did not respond in time.</source>
         <comment>timeout cause</comment>
         <translation>Druhá strana neodpovedala včas.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="285"/>
+        <location filename="../libs/core/src/error.cpp" line="287"/>
         <source>Try it again.</source>
         <comment>timeout suggestion</comment>
         <translation>Skúste to znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="289"/>
+        <location filename="../libs/core/src/error.cpp" line="291"/>
         <source>Cancelled by user.</source>
         <comment>cancelled message</comment>
         <translation>Zrušené používateľom.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="290"/>
+        <location filename="../libs/core/src/error.cpp" line="292"/>
         <source>The operation was stopped before it finished.</source>
         <comment>cancelled cause</comment>
         <translation>Operácia bola zastavená pred dokončením.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="292"/>
+        <location filename="../libs/core/src/error.cpp" line="294"/>
         <source>Run the operation again if needed.</source>
         <comment>cancelled suggestion</comment>
         <translation>V prípade potreby operáciu spustite znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="297"/>
+        <location filename="../libs/core/src/error.cpp" line="299"/>
         <source>SEGGER J-Link Software was not found.</source>
         <comment>dependency.jlink_not_found message</comment>
         <translation>Softvér SEGGER J-Link sa nenašiel.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="299"/>
+        <location filename="../libs/core/src/error.cpp" line="301"/>
         <source>It is not installed, or it is installed in a non-standard location.</source>
         <comment>dependency.jlink_not_found cause</comment>
         <translation>Nie je nainštalovaný alebo je nainštalovaný v neštandardnom umiestnení.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="302"/>
+        <location filename="../libs/core/src/error.cpp" line="304"/>
         <source>Install J-Link Software 8.00 or newer, or set its path with --jlink-library.</source>
         <comment>dependency.jlink_not_found suggestion</comment>
         <translation>Nainštalujte J-Link Software 8.00 alebo novší, alebo zadajte jeho cestu voľbou --jlink-library.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="310"/>
+        <location filename="../libs/core/src/error.cpp" line="312"/>
         <source>The J-Link library could not be loaded.</source>
         <comment>dependency.jlink_load_failed message</comment>
         <translation>Knižnicu J-Link sa nepodarilo načítať.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="312"/>
+        <location filename="../libs/core/src/error.cpp" line="314"/>
         <source>The installation is damaged, is for another processor architecture, or lacks a required function.</source>
         <comment>dependency.jlink_load_failed cause</comment>
         <translation>Inštalácia je poškodená, je určená pre inú architektúru procesora alebo v nej chýba potrebná funkcia.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="316"/>
+        <location filename="../libs/core/src/error.cpp" line="318"/>
         <source>Reinstall J-Link Software.</source>
         <comment>dependency.jlink_load_failed suggestion</comment>
         <translation>Preinštalujte J-Link Software.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="322"/>
+        <location filename="../libs/core/src/error.cpp" line="324"/>
         <source>The J-Link Software is too old.</source>
         <comment>dependency.jlink_too_old message</comment>
         <translation>J-Link Software je príliš starý.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="324"/>
+        <location filename="../libs/core/src/error.cpp" line="326"/>
         <source>HARDWARIO Monitor needs J-Link Software 8.00 or newer.</source>
         <comment>dependency.jlink_too_old cause</comment>
         <translation>HARDWARIO Monitor potrebuje J-Link Software 8.00 alebo novší.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="327"/>
+        <location filename="../libs/core/src/error.cpp" line="329"/>
         <source>Install the current J-Link Software.</source>
         <comment>dependency.jlink_too_old suggestion</comment>
         <translation>Nainštalujte aktuálny J-Link Software.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="334"/>
+        <location filename="../libs/core/src/error.cpp" line="336"/>
         <source>No J-Link probe found.</source>
         <comment>probe.not_found message</comment>
         <translation>Nenašiel sa žiadny programátor J-Link.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="335"/>
+        <location filename="../libs/core/src/error.cpp" line="337"/>
         <source>The USB cable is disconnected or the J-Link is not powered.</source>
         <comment>probe.not_found cause</comment>
         <translation>Kábel USB je odpojený alebo J-Link nie je napájaný.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="338"/>
+        <location filename="../libs/core/src/error.cpp" line="340"/>
         <source>Check the USB cable between the J-Link and the computer.</source>
         <comment>probe.not_found suggestion</comment>
         <translation>Skontrolujte kábel USB medzi J-Linkom a počítačom.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="345"/>
+        <location filename="../libs/core/src/error.cpp" line="347"/>
         <source>The J-Link is used by another program.</source>
         <comment>probe.in_use_by_other_process message</comment>
         <translation>J-Link používa iný program.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="347"/>
+        <location filename="../libs/core/src/error.cpp" line="349"/>
         <source>Another HARDWARIO Monitor window or hwio command is using it.</source>
         <comment>probe.in_use_by_other_process cause</comment>
         <translation>Používa ho iné okno aplikácie HARDWARIO Monitor alebo príkaz hwio.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="351"/>
+        <location filename="../libs/core/src/error.cpp" line="353"/>
         <source>Close the other program, or choose another J-Link.</source>
         <comment>probe.in_use_by_other_process suggestion</comment>
         <translation>Ukončite druhý program alebo zvoľte iný J-Link.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="357"/>
+        <location filename="../libs/core/src/error.cpp" line="359"/>
         <source>The J-Link probe could not be opened.</source>
         <comment>probe.open_failed message</comment>
         <translation>Programátor J-Link sa nepodarilo otvoriť.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="359"/>
+        <location filename="../libs/core/src/error.cpp" line="361"/>
         <source>It is used by another program or session, or the USB permissions are missing (Linux udev rules).</source>
         <comment>probe.open_failed cause</comment>
         <translation>Používa ho iný program alebo relácia, alebo chýbajú oprávnenia k USB (pravidlá udev v Linuxe).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="364"/>
+        <location filename="../libs/core/src/error.cpp" line="366"/>
         <source>Close other programs using the J-Link and try again.</source>
         <comment>probe.open_failed suggestion</comment>
         <translation>Ukončite ostatné programy, ktoré používajú J-Link, a skúste to znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="370"/>
+        <location filename="../libs/core/src/error.cpp" line="372"/>
         <source>The J-Link firmware is outdated.</source>
         <comment>probe.firmware_outdated message</comment>
         <translation>Firmvér J-Linku je zastaraný.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="372"/>
+        <location filename="../libs/core/src/error.cpp" line="374"/>
         <source>The J-Link firmware differs from the firmware bundled with the J-Link Software.</source>
         <comment>probe.firmware_outdated cause</comment>
         <translation>Firmvér J-Linku sa líši od firmvéru dodávaného s J-Link Software.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="376"/>
+        <location filename="../libs/core/src/error.cpp" line="378"/>
         <source>Run `hwio jlink update-firmware`.</source>
         <comment>probe.firmware_outdated suggestion</comment>
         <translation>Spustite `hwio jlink update-firmware`.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="383"/>
+        <location filename="../libs/core/src/error.cpp" line="385"/>
         <source>The device has no power.</source>
         <comment>target.no_power message</comment>
         <translation>Zariadenie nemá napájanie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="384"/>
+        <location filename="../libs/core/src/error.cpp" line="386"/>
         <source>The device is not powered or the flat cable is disconnected.</source>
         <comment>target.no_power cause</comment>
         <translation>Zariadenie nie je napájané alebo je odpojený plochý kábel.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="387"/>
+        <location filename="../libs/core/src/error.cpp" line="389"/>
         <source>Power the device and check the flat cable.</source>
         <comment>target.no_power suggestion</comment>
         <translation>Zapnite napájanie zariadenia a skontrolujte plochý kábel.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="393"/>
+        <location filename="../libs/core/src/error.cpp" line="395"/>
         <source>Could not connect to the device.</source>
         <comment>target.connect_failed message</comment>
         <translation>K zariadeniu sa nepodarilo pripojiť.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="395"/>
+        <location filename="../libs/core/src/error.cpp" line="397"/>
         <source>The flat cable is disconnected or in the wrong connector, or the MCU is in a low-power or protected state.</source>
         <comment>target.connect_failed cause</comment>
         <translation>Plochý kábel je odpojený alebo zapojený do nesprávneho konektora, alebo je MCU v úspornom či chránenom režime.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="399"/>
+        <location filename="../libs/core/src/error.cpp" line="401"/>
         <source>Check the flat cable between the J-Link and the device.</source>
         <comment>target.connect_failed suggestion</comment>
         <translation>Skontrolujte plochý kábel medzi J-Linkom a zariadením.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="406"/>
+        <location filename="../libs/core/src/error.cpp" line="408"/>
         <source>The device&apos;s console (RTT) was not found.</source>
         <comment>target.rtt_not_found message</comment>
         <translation>Konzola zariadenia (RTT) sa nenašla.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="408"/>
+        <location filename="../libs/core/src/error.cpp" line="410"/>
         <source>The firmware has no RTT console, is still booting, or the CPU is halted.</source>
         <comment>target.rtt_not_found cause</comment>
         <translation>Firmvér nemá konzolu RTT, ešte štartuje alebo je procesor zastavený.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="412"/>
+        <location filename="../libs/core/src/error.cpp" line="414"/>
         <source>Reset the device or flash firmware with RTT console support.</source>
         <comment>target.rtt_not_found suggestion</comment>
         <translation>Resetujte zariadenie alebo nahrajte firmvér s podporou konzoly RTT.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="419"/>
+        <location filename="../libs/core/src/error.cpp" line="421"/>
         <source>An RTT buffer was not found.</source>
         <comment>target.rtt_buffer_not_found message</comment>
         <translation>Vyrovnávacia pamäť RTT sa nenašla.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="421"/>
+        <location filename="../libs/core/src/error.cpp" line="423"/>
         <source>The firmware is older or different.</source>
         <comment>target.rtt_buffer_not_found cause</comment>
         <translation>Firmvér je starší alebo iný.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="423"/>
+        <location filename="../libs/core/src/error.cpp" line="425"/>
         <source>Use firmware with the CHESTER shell.</source>
         <comment>target.rtt_buffer_not_found suggestion</comment>
         <translation>Použite firmvér so shellom CHESTER.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="429"/>
+        <location filename="../libs/core/src/error.cpp" line="431"/>
         <source>The device is not reading commands.</source>
         <comment>target.rtt_write_timeout message</comment>
         <translation>Zariadenie nečíta príkazy.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="431"/>
+        <location filename="../libs/core/src/error.cpp" line="433"/>
         <source>The firmware is hung or its shell is disabled.</source>
         <comment>target.rtt_write_timeout cause</comment>
         <translation>Firmvér zamrzol alebo má vypnutý shell.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="433"/>
+        <location filename="../libs/core/src/error.cpp" line="435"/>
         <source>Reset the device.</source>
         <comment>target.rtt_write_timeout suggestion</comment>
         <translation>Resetujte zariadenie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="439"/>
+        <location filename="../libs/core/src/error.cpp" line="441"/>
         <source>Reading from the device failed.</source>
         <comment>target.rtt_read_failed message</comment>
         <translation>Čítanie zo zariadenia zlyhalo.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="442"/>
+        <location filename="../libs/core/src/error.cpp" line="444"/>
         <source>A cable was disconnected or the device was reset.</source>
         <comment>target.rtt_read_failed cause</comment>
         <translation>Bol odpojený kábel alebo bolo zariadenie resetované.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="444"/>
+        <location filename="../libs/core/src/error.cpp" line="446"/>
         <source>Check the cables; the console reconnects automatically if enabled.</source>
         <comment>target.rtt_read_failed suggestion</comment>
         <translation>Skontrolujte káble; ak je to zapnuté, konzola sa znova pripojí automaticky.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="451"/>
+        <location filename="../libs/core/src/error.cpp" line="453"/>
         <source>Too many devices are open (max 8).</source>
         <comment>internal.session_limit message</comment>
         <translation>Je otvorených príliš veľa zariadení (najviac 8).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="453"/>
+        <location filename="../libs/core/src/error.cpp" line="455"/>
         <source>HARDWARIO Monitor works with at most 8 devices at the same time.</source>
         <comment>internal.session_limit cause</comment>
         <translation>HARDWARIO Monitor pracuje najviac s 8 zariadeniami súčasne.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="456"/>
+        <location filename="../libs/core/src/error.cpp" line="458"/>
         <source>Close a device first.</source>
         <comment>internal.session_limit suggestion</comment>
         <translation>Najprv zatvorte niektoré zariadenie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="461"/>
+        <location filename="../libs/core/src/error.cpp" line="463"/>
         <source>This operation needs confirmation.</source>
         <comment>usage.confirmation_required message</comment>
         <translation>Táto operácia vyžaduje potvrdenie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="463"/>
+        <location filename="../libs/core/src/error.cpp" line="465"/>
         <source>The command runs non-interactively, so it cannot ask.</source>
         <comment>usage.confirmation_required cause</comment>
         <translation>Príkaz beží neinteraktívne, takže sa nemôže opýtať.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="466"/>
+        <location filename="../libs/core/src/error.cpp" line="468"/>
         <source>Re-run with --yes.</source>
         <comment>usage.confirmation_required suggestion</comment>
         <translation>Spustite ho znova s voľbou --yes.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="471"/>
+        <location filename="../libs/core/src/error.cpp" line="473"/>
         <source>Writing to the device failed.</source>
         <comment>target.rtt_write_failed message</comment>
         <translation>Zápis do zariadenia zlyhal.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="474"/>
+        <location filename="../libs/core/src/error.cpp" line="476"/>
         <source>A cable was disconnected or the device was reset.</source>
         <comment>target.rtt_write_failed cause</comment>
         <translation>Bol odpojený kábel alebo bolo zariadenie resetované.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="476"/>
+        <location filename="../libs/core/src/error.cpp" line="478"/>
         <source>Check the cables; the console reconnects automatically if enabled.</source>
         <comment>target.rtt_write_failed suggestion</comment>
         <translation>Skontrolujte káble; ak je to zapnuté, konzola sa znova pripojí automaticky.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="483"/>
+        <location filename="../libs/core/src/error.cpp" line="485"/>
         <source>The J-Link firmware could not be updated.</source>
         <comment>probe.firmware_update_failed message</comment>
         <translation>Firmvér J-Linku sa nepodarilo aktualizovať.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="485"/>
+        <location filename="../libs/core/src/error.cpp" line="487"/>
         <source>The update failed or the probe still reports a firmware different from the library&apos;s.</source>
         <comment>probe.firmware_update_failed cause</comment>
         <translation>Aktualizácia zlyhala alebo programátor stále hlási iný firmvér, než obsahuje knižnica.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="489"/>
+        <location filename="../libs/core/src/error.cpp" line="491"/>
         <source>Disconnect and reconnect the J-Link, then run `hwio jlink update-firmware` again.</source>
         <comment>probe.firmware_update_failed suggestion</comment>
         <translation>Odpojte a znova pripojte J-Link a potom znova spustite `hwio jlink update-firmware`.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="497"/>
+        <location filename="../libs/core/src/error.cpp" line="499"/>
         <source>The device is not connected.</source>
         <comment>target.not_connected message</comment>
         <translation>Zariadenie nie je pripojené.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="500"/>
+        <location filename="../libs/core/src/error.cpp" line="502"/>
         <source>The console is disconnected or still reconnecting.</source>
         <comment>target.not_connected cause</comment>
         <translation>Konzola je odpojená alebo sa ešte len znova pripája.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="502"/>
+        <location filename="../libs/core/src/error.cpp" line="504"/>
         <source>Reconnect the console (F4).</source>
         <comment>target.not_connected suggestion</comment>
         <translation>Pripojte konzolu znova (F4).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="509"/>
+        <location filename="../libs/core/src/error.cpp" line="511"/>
         <source>The firmware file is not a valid HEX file.</source>
         <comment>firmware.hex_parse_error message</comment>
         <translation>Súbor s firmvérom nie je platný súbor HEX.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="511"/>
+        <location filename="../libs/core/src/error.cpp" line="513"/>
         <source>The file is damaged or it is not a HEX file.</source>
         <comment>firmware.hex_parse_error cause</comment>
         <translation>Súbor je poškodený alebo to nie je súbor HEX.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="513"/>
+        <location filename="../libs/core/src/error.cpp" line="515"/>
         <source>Use the .hex file produced by the build or download it again.</source>
         <comment>firmware.hex_parse_error suggestion</comment>
         <translation>Použite súbor .hex vytvorený zostavením alebo ho stiahnite znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="520"/>
+        <location filename="../libs/core/src/error.cpp" line="522"/>
         <source>The file is not a supported firmware file.</source>
         <comment>firmware.invalid_image message</comment>
         <translation>Súbor nie je podporovaný súbor s firmvérom.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="522"/>
+        <location filename="../libs/core/src/error.cpp" line="524"/>
         <source>It is not a CHESTER LTE bundle, a modem firmware zip or a HEX file, or the zip exceeds the safety limits.</source>
         <comment>firmware.invalid_image cause</comment>
         <translation>Nejde o balík CHESTER LTE, zip s firmvérom modemu ani súbor HEX, alebo zip prekračuje bezpečnostné limity.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="527"/>
+        <location filename="../libs/core/src/error.cpp" line="529"/>
         <source>Use a CHESTER .hex file or LTE bundle (.zip).</source>
         <comment>firmware.invalid_image suggestion</comment>
         <translation>Použite súbor .hex pre CHESTER alebo balík LTE (.zip).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="533"/>
+        <location filename="../libs/core/src/error.cpp" line="535"/>
         <source>The firmware does not fit the MCU.</source>
         <comment>firmware.out_of_range message</comment>
         <translation>Firmvér nezodpovedá MCU.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="535"/>
+        <location filename="../libs/core/src/error.cpp" line="537"/>
         <source>The image was built for another MCU.</source>
         <comment>firmware.out_of_range cause</comment>
         <translation>Obraz bol zostavený pre iný MCU.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="537"/>
+        <location filename="../libs/core/src/error.cpp" line="539"/>
         <source>Check that the firmware is for this MCU.</source>
         <comment>firmware.out_of_range suggestion</comment>
         <translation>Skontrolujte, či je firmvér určený pre tento MCU.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="543"/>
+        <location filename="../libs/core/src/error.cpp" line="545"/>
         <source>The firmware also writes the UICR configuration area.</source>
         <comment>firmware.uicr_in_image message</comment>
         <translation>Firmvér zapisuje aj do konfiguračnej oblasti UICR.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="546"/>
+        <location filename="../libs/core/src/error.cpp" line="548"/>
         <source>The build includes UICR settings.</source>
         <comment>firmware.uicr_in_image cause</comment>
         <translation>Zostavenie obsahuje nastavenia UICR.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="548"/>
+        <location filename="../libs/core/src/error.cpp" line="550"/>
         <source>Re-run with --allow-uicr if this is intended; the Product Information Block is kept.</source>
         <comment>firmware.uicr_in_image suggestion</comment>
         <translation>Ak je to zámer, spustite príkaz znova s --allow-uicr; blok informácií o produkte (PIB) zostane zachovaný.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="555"/>
+        <location filename="../libs/core/src/error.cpp" line="557"/>
         <source>Verification of the written firmware failed.</source>
         <comment>firmware.verify_failed message</comment>
         <translation>Overenie zapísaného firmvéru zlyhalo.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="557"/>
+        <location filename="../libs/core/src/error.cpp" line="559"/>
         <source>The connection is unstable, or the flash is protected or faulty.</source>
         <comment>firmware.verify_failed cause</comment>
         <translation>Spojenie je nestabilné alebo je pamäť flash chránená či chybná.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="560"/>
+        <location filename="../libs/core/src/error.cpp" line="562"/>
         <source>Flash again; if it repeats, lower the J-Link speed or check the cables.</source>
         <comment>firmware.verify_failed suggestion</comment>
         <translation>Nahrajte firmvér znova; ak sa chyba opakuje, znížte rýchlosť J-Linku alebo skontrolujte káble.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="567"/>
+        <location filename="../libs/core/src/error.cpp" line="569"/>
         <source>The firmware was not found in the catalog.</source>
         <comment>firmware.not_found_in_catalog message</comment>
         <translation>Firmvér sa v katalógu nenašiel.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="569"/>
+        <location filename="../libs/core/src/error.cpp" line="571"/>
         <source>The firmware ID is wrong or it was deleted.</source>
         <comment>firmware.not_found_in_catalog cause</comment>
         <translation>ID firmvéru je nesprávne alebo bol firmvér odstránený.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="571"/>
+        <location filename="../libs/core/src/error.cpp" line="573"/>
         <source>Check the firmware ID.</source>
         <comment>firmware.not_found_in_catalog suggestion</comment>
         <translation>Skontrolujte ID firmvéru.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="577"/>
+        <location filename="../libs/core/src/error.cpp" line="579"/>
         <source>The modem firmware update failed.</source>
         <comment>firmware.modem_update_failed message</comment>
         <translation>Aktualizácia firmvéru modemu zlyhala.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="579"/>
+        <location filename="../libs/core/src/error.cpp" line="581"/>
         <source>The modem firmware zip is wrong, the connection was lost, or nRF Util reported an error (see Details).</source>
         <comment>firmware.modem_update_failed cause</comment>
         <translation>Zip s firmvérom modemu je nesprávny, spojenie bolo prerušené alebo nRF Util ohlásil chybu (pozri Podrobnosti).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="583"/>
+        <location filename="../libs/core/src/error.cpp" line="585"/>
         <source>Check the cable and power, then flash the modem firmware again.</source>
         <comment>firmware.modem_update_failed suggestion</comment>
         <translation>Skontrolujte kábel a napájanie a nahrajte firmvér modemu znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="590"/>
+        <location filename="../libs/core/src/error.cpp" line="592"/>
         <source>Downloading the firmware failed.</source>
         <comment>network.download_failed message</comment>
         <translation>Stiahnutie firmvéru zlyhalo.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="592"/>
+        <location filename="../libs/core/src/error.cpp" line="594"/>
         <source>There is no internet connection, a proxy blocks it, or the server failed.</source>
         <comment>network.download_failed cause</comment>
         <translation>Nie je pripojenie k internetu, blokuje ho proxy alebo zlyhal server.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="597"/>
+        <location filename="../libs/core/src/error.cpp" line="599"/>
         <source>Check the internet connection and try again.</source>
         <comment>network.download_failed suggestion</comment>
         <translation>Skontrolujte pripojenie k internetu a skúste to znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="602"/>
+        <location filename="../libs/core/src/error.cpp" line="604"/>
         <source>The J-Link is connected to another MCU.</source>
         <comment>target.wrong_family message</comment>
         <translation>J-Link je pripojený k inému MCU.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="604"/>
+        <location filename="../libs/core/src/error.cpp" line="606"/>
         <source>The J-Link is connected to the other connector of the device.</source>
         <comment>target.wrong_family cause</comment>
         <translation>J-Link je pripojený k druhému konektoru zariadenia.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="607"/>
+        <location filename="../libs/core/src/error.cpp" line="609"/>
         <source>Connect the J-Link to the connector of the MCU you want to program.</source>
         <comment>target.wrong_family suggestion</comment>
         <translation>Pripojte J-Link ku konektoru MCU, ktorý chcete programovať.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="614"/>
+        <location filename="../libs/core/src/error.cpp" line="616"/>
         <source>The MCU is read-back protected.</source>
         <comment>target.protected message</comment>
         <translation>MCU je chránený proti čítaniu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="616"/>
+        <location filename="../libs/core/src/error.cpp" line="618"/>
         <source>Access port protection (APPROTECT) is enabled.</source>
         <comment>target.protected cause</comment>
         <translation>Je zapnutá ochrana prístupového portu (APPROTECT).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="618"/>
+        <location filename="../libs/core/src/error.cpp" line="620"/>
         <source>Recover the MCU (this erases it), then flash it again.</source>
         <comment>target.protected suggestion</comment>
         <translation>Obnovte MCU (tým sa vymaže) a potom doň znova nahrajte firmvér.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="625"/>
+        <location filename="../libs/core/src/error.cpp" line="627"/>
         <source>Programming the MCU failed.</source>
         <comment>target.program_failed message</comment>
         <translation>Programovanie MCU zlyhalo.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="627"/>
+        <location filename="../libs/core/src/error.cpp" line="629"/>
         <source>The connection was lost, the power is low or the MCU is protected.</source>
         <comment>target.program_failed cause</comment>
         <translation>Spojenie bolo prerušené, napájanie je nízke alebo je MCU chránený.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="631"/>
+        <location filename="../libs/core/src/error.cpp" line="633"/>
         <source>Check the cables and power, then try again.</source>
         <comment>target.program_failed suggestion</comment>
         <translation>Skontrolujte káble a napájanie a skúste to znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="637"/>
+        <location filename="../libs/core/src/error.cpp" line="639"/>
         <source>Erasing the MCU failed.</source>
         <comment>target.erase_failed message</comment>
         <translation>Vymazanie MCU zlyhalo.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="639"/>
+        <location filename="../libs/core/src/error.cpp" line="641"/>
         <source>The connection was lost, the power is low or the MCU is protected.</source>
         <comment>target.erase_failed cause</comment>
         <translation>Spojenie bolo prerušené, napájanie je nízke alebo je MCU chránený.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="643"/>
+        <location filename="../libs/core/src/error.cpp" line="645"/>
         <source>Check the cables and power, then try again.</source>
         <comment>target.erase_failed suggestion</comment>
         <translation>Skontrolujte káble a napájanie a skúste to znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="649"/>
+        <location filename="../libs/core/src/error.cpp" line="651"/>
         <source>Recovering the MCU failed.</source>
         <comment>target.recover_failed message</comment>
         <translation>Obnovenie MCU zlyhalo.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="651"/>
+        <location filename="../libs/core/src/error.cpp" line="653"/>
         <source>The device has no power or its control access port does not answer.</source>
         <comment>target.recover_failed cause</comment>
         <translation>Zariadenie nemá napájanie alebo jeho riadiaci prístupový port neodpovedá.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="655"/>
+        <location filename="../libs/core/src/error.cpp" line="657"/>
         <source>Power-cycle the device and try again.</source>
         <comment>target.recover_failed suggestion</comment>
         <translation>Odpojte a znova pripojte napájanie zariadenia a skúste to znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="662"/>
+        <location filename="../libs/core/src/error.cpp" line="664"/>
         <source>The Product Information Block is missing or damaged.</source>
         <comment>pib.invalid message</comment>
         <translation>Blok informácií o produkte (PIB) chýba alebo je poškodený.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="664"/>
+        <location filename="../libs/core/src/error.cpp" line="666"/>
         <source>It was never written, or it was erased by a full erase or a recover.</source>
         <comment>pib.invalid cause</comment>
         <translation>Nebol nikdy zapísaný alebo bol vymazaný úplným vymazaním či obnovením.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="668"/>
+        <location filename="../libs/core/src/error.cpp" line="670"/>
         <source>Contact HARDWARIO support to restore it.</source>
         <comment>pib.invalid suggestion</comment>
         <translation>Na jeho obnovenie kontaktujte podporu HARDWARIO.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="673"/>
+        <location filename="../libs/core/src/error.cpp" line="675"/>
         <source>nRF Util was not found.</source>
         <comment>dependency.nrfutil_not_found message</comment>
         <translation>nRF Util sa nenašiel.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="675"/>
+        <location filename="../libs/core/src/error.cpp" line="677"/>
         <source>It is not installed; it is needed only for the modem firmware.</source>
         <comment>dependency.nrfutil_not_found cause</comment>
         <translation>Nie je nainštalovaný; je potrebný len pre firmvér modemu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="678"/>
+        <location filename="../libs/core/src/error.cpp" line="680"/>
         <source>Install nRF Util and its device command, or set its path with --nrfutil.</source>
         <comment>dependency.nrfutil_not_found suggestion</comment>
         <translation>Nainštalujte nRF Util a jeho príkaz device, alebo zadajte jeho cestu voľbou --nrfutil.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="686"/>
+        <location filename="../libs/core/src/error.cpp" line="688"/>
         <source>The nRF Util device command is not installed.</source>
         <comment>dependency.nrfutil_device_missing message</comment>
         <translation>Príkaz device programu nRF Util nie je nainštalovaný.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="689"/>
+        <location filename="../libs/core/src/error.cpp" line="691"/>
         <source>nRF Util is installed without its device command.</source>
         <comment>dependency.nrfutil_device_missing cause</comment>
         <translation>nRF Util je nainštalovaný bez príkazu device.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="691"/>
+        <location filename="../libs/core/src/error.cpp" line="693"/>
         <source>Run `nrfutil install device`.</source>
         <comment>dependency.nrfutil_device_missing suggestion</comment>
         <translation>Spustite `nrfutil install device`.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="697"/>
+        <location filename="../libs/core/src/error.cpp" line="699"/>
         <source>nRF Util is too old.</source>
         <comment>dependency.nrfutil_too_old message</comment>
         <translation>nRF Util je príliš starý.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="699"/>
+        <location filename="../libs/core/src/error.cpp" line="701"/>
         <source>HARDWARIO Monitor needs a newer nRF Util or device command.</source>
         <comment>dependency.nrfutil_too_old cause</comment>
         <translation>HARDWARIO Monitor potrebuje novší nRF Util alebo príkaz device.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="702"/>
+        <location filename="../libs/core/src/error.cpp" line="704"/>
         <source>Run `nrfutil self-upgrade` and `nrfutil upgrade device`.</source>
         <comment>dependency.nrfutil_too_old suggestion</comment>
         <translation>Spustite `nrfutil self-upgrade` a `nrfutil upgrade device`.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="709"/>
+        <location filename="../libs/core/src/error.cpp" line="711"/>
         <source>Another operation is running on this device.</source>
         <comment>internal.busy message</comment>
         <translation>Na tomto zariadení prebieha iná operácia.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="711"/>
+        <location filename="../libs/core/src/error.cpp" line="713"/>
         <source>Only one operation can run at a time.</source>
         <comment>internal.busy cause</comment>
         <translation>Naraz môže prebiehať len jedna operácia.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="713"/>
+        <location filename="../libs/core/src/error.cpp" line="715"/>
         <source>Wait for it to finish or cancel it.</source>
         <comment>internal.busy suggestion</comment>
         <translation>Počkajte na jej dokončenie alebo ju zrušte.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="718"/>
+        <location filename="../libs/core/src/error.cpp" line="720"/>
         <source>Communication with the J-Link failed.</source>
         <comment>probe.io_failed message</comment>
         <translation>Komunikácia s J-Linkom zlyhala.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="720"/>
+        <location filename="../libs/core/src/error.cpp" line="722"/>
         <source>The J-Link did not answer: a USB glitch, or the USB cable was disconnected.</source>
         <comment>probe.io_failed cause</comment>
         <translation>J-Link neodpovedal: krátky výpadok USB alebo bol odpojený kábel USB.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="724"/>
+        <location filename="../libs/core/src/error.cpp" line="726"/>
         <source>Check the USB cable between the J-Link and the computer; the console reconnects automatically if enabled.</source>
         <comment>probe.io_failed suggestion</comment>
         <translation>Skontrolujte kábel USB medzi J-Linkom a počítačom; ak je to zapnuté, konzola sa znova pripojí automaticky.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="734"/>
+        <location filename="../libs/core/src/error.cpp" line="736"/>
         <source>This computer does not allow access to the J-Link (USB permissions).</source>
         <comment>usb.access_denied message</comment>
         <translation>Tento počítač nepovoľuje prístup k J-Linku (oprávnenia USB).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="737"/>
+        <location filename="../libs/core/src/error.cpp" line="739"/>
         <source>The udev rule for SEGGER devices is missing.</source>
         <comment>usb.access_denied cause</comment>
         <translation>Chýba pravidlo udev pre zariadenia SEGGER.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="739"/>
+        <location filename="../libs/core/src/error.cpp" line="741"/>
         <source>Install the udev rule shown in the setup wizard, then reconnect the J-Link. The rule gives access only to the user logged in at this computer; users connected only over SSH need their own udev rule.</source>
         <comment>usb.access_denied suggestion</comment>
         <translation>Nainštalujte pravidlo udev zobrazené v sprievodcovi nastavením a potom J-Link znova pripojte. Pravidlo dáva prístup len používateľovi prihlásenému priamo pri tomto počítači; používatelia pripojení len cez SSH potrebujú vlastné pravidlo udev.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="749"/>
+        <location filename="../libs/core/src/error.cpp" line="751"/>
         <source>Another program is running and may be using the J-Link.</source>
         <comment>probe.held_by_program message</comment>
         <translation>Beží iný program, ktorý môže používať J-Link.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="752"/>
+        <location filename="../libs/core/src/error.cpp" line="754"/>
         <source>Another debugging or programming tool keeps the probe open.</source>
         <comment>probe.held_by_program cause</comment>
         <translation>Iný ladiaci alebo programovací nástroj drží programátor otvorený.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="755"/>
+        <location filename="../libs/core/src/error.cpp" line="757"/>
         <source>Close the other program and try again.</source>
         <comment>probe.held_by_program suggestion</comment>
         <translation>Zatvorte druhý program a skúste to znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="761"/>
+        <location filename="../libs/core/src/error.cpp" line="763"/>
         <source>The diagnostic report could not be saved.</source>
         <comment>diag.report_write_failed message</comment>
         <translation>Diagnostickú správu sa nepodarilo uložiť.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="763"/>
+        <location filename="../libs/core/src/error.cpp" line="765"/>
         <source>The folder is not writable or the disk is full.</source>
         <comment>diag.report_write_failed cause</comment>
         <translation>Do priečinka nemožno zapisovať alebo je disk plný.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="765"/>
+        <location filename="../libs/core/src/error.cpp" line="767"/>
         <source>Choose another folder.</source>
         <comment>diag.report_write_failed suggestion</comment>
         <translation>Zvoľte iný priečinok.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="770"/>
+        <location filename="../libs/core/src/error.cpp" line="772"/>
         <source>A check did not finish in time.</source>
         <comment>diag.check_timeout message</comment>
         <translation>Kontrola sa nedokončila včas.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="772"/>
+        <location filename="../libs/core/src/error.cpp" line="774"/>
         <source>The system is slow or a tool does not answer.</source>
         <comment>diag.check_timeout cause</comment>
         <translation>Systém je pomalý alebo niektorý nástroj neodpovedá.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="774"/>
+        <location filename="../libs/core/src/error.cpp" line="776"/>
         <source>Run the checks again.</source>
         <comment>diag.check_timeout suggestion</comment>
         <translation>Spustite kontroly znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="780"/>
+        <location filename="../libs/core/src/error.cpp" line="782"/>
         <source>No Bluetooth adapter was found.</source>
         <comment>ble.adapter_not_found message</comment>
         <translation>Nenašiel sa žiadny adaptér Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="782"/>
+        <location filename="../libs/core/src/error.cpp" line="784"/>
         <source>The computer has no Bluetooth or it is disabled in the system.</source>
         <comment>ble.adapter_not_found cause</comment>
         <translation>Počítač nemá Bluetooth alebo je v systéme zakázané.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="786"/>
+        <location filename="../libs/core/src/error.cpp" line="788"/>
         <source>Enable Bluetooth or connect a USB Bluetooth adapter.</source>
         <comment>ble.adapter_not_found suggestion</comment>
         <translation>Povoľte Bluetooth alebo pripojte USB adaptér Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="793"/>
+        <location filename="../libs/core/src/error.cpp" line="795"/>
         <source>Bluetooth is turned off.</source>
         <comment>ble.adapter_off message</comment>
         <translation>Bluetooth je vypnuté.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="794"/>
+        <location filename="../libs/core/src/error.cpp" line="796"/>
         <source>Bluetooth is turned off in the system settings or with a hardware switch.</source>
         <comment>ble.adapter_off cause</comment>
         <translation>Bluetooth je vypnuté v nastaveniach systému alebo hardvérovým vypínačom.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="798"/>
+        <location filename="../libs/core/src/error.cpp" line="800"/>
         <source>Turn Bluetooth on in the system settings.</source>
         <comment>ble.adapter_off suggestion</comment>
         <translation>Zapnite Bluetooth v nastaveniach systému.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="805"/>
+        <location filename="../libs/core/src/error.cpp" line="807"/>
         <source>HARDWARIO Monitor is not allowed to use Bluetooth.</source>
         <comment>ble.permission_denied message</comment>
         <translation>HARDWARIO Monitor nemá povolené používať Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="808"/>
+        <location filename="../libs/core/src/error.cpp" line="810"/>
         <source>Bluetooth access was denied in the privacy settings.</source>
         <comment>ble.permission_denied cause</comment>
         <translation>Prístup k Bluetooth bol zamietnutý v nastaveniach súkromia.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="810"/>
+        <location filename="../libs/core/src/error.cpp" line="812"/>
         <source>Allow Bluetooth for HARDWARIO Monitor (or your terminal) in System Settings → Privacy &amp; Security → Bluetooth.</source>
         <comment>ble.permission_denied suggestion</comment>
         <translation>Povoľte Bluetooth pre HARDWARIO Monitor (alebo pre svoj terminál) v Nastaveniach systému → Súkromie a zabezpečenie → Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="820"/>
+        <location filename="../libs/core/src/error.cpp" line="822"/>
         <source>The Bluetooth service of the system is not available.</source>
         <comment>ble.stack_unavailable message</comment>
         <translation>Systémová služba Bluetooth nie je dostupná.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="823"/>
+        <location filename="../libs/core/src/error.cpp" line="825"/>
         <source>The Bluetooth service of the system (BlueZ on Linux) is not running.</source>
         <comment>ble.stack_unavailable cause</comment>
         <translation>Systémová služba Bluetooth (v Linuxe BlueZ) nebeží.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="826"/>
+        <location filename="../libs/core/src/error.cpp" line="828"/>
         <source>Start the Bluetooth service: `sudo systemctl start bluetooth`.</source>
         <comment>ble.stack_unavailable suggestion</comment>
         <translation>Spustite službu Bluetooth: `sudo systemctl start bluetooth`.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="833"/>
+        <location filename="../libs/core/src/error.cpp" line="835"/>
         <source>The Bluetooth device was not found.</source>
         <comment>ble.device_not_found message</comment>
         <translation>Zariadenie Bluetooth sa nenašlo.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="835"/>
+        <location filename="../libs/core/src/error.cpp" line="837"/>
         <source>The device is out of range, turned off or its Bluetooth is disabled.</source>
         <comment>ble.device_not_found cause</comment>
         <translation>Zariadenie je mimo dosahu, vypnuté alebo má vypnuté Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="838"/>
+        <location filename="../libs/core/src/error.cpp" line="840"/>
         <source>Bring the device closer and make sure its Bluetooth is on.</source>
         <comment>ble.device_not_found suggestion</comment>
         <translation>Priblížte zariadenie a overte, či má zapnuté Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="846"/>
+        <location filename="../libs/core/src/error.cpp" line="848"/>
         <source>Could not connect to the device over Bluetooth.</source>
         <comment>ble.connect_failed message</comment>
         <translation>K zariadeniu sa nepodarilo pripojiť cez Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="848"/>
+        <location filename="../libs/core/src/error.cpp" line="850"/>
         <source>The signal is weak or the device is busy with another connection.</source>
         <comment>ble.connect_failed cause</comment>
         <translation>Signál je slabý alebo je zariadenie zaneprázdnené iným pripojením.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="851"/>
+        <location filename="../libs/core/src/error.cpp" line="853"/>
         <source>Move closer, disconnect other phones or computers from the device and try again.</source>
         <comment>ble.connect_failed suggestion</comment>
         <translation>Priblížte sa, odpojte od zariadenia iné telefóny alebo počítače a skúste to znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="860"/>
+        <location filename="../libs/core/src/error.cpp" line="862"/>
         <source>The device does not offer the console service (NUS).</source>
         <comment>ble.service_not_found message</comment>
         <translation>Zariadenie neponúka službu konzoly (NUS).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="862"/>
+        <location filename="../libs/core/src/error.cpp" line="864"/>
         <source>The firmware has no Bluetooth shell.</source>
         <comment>ble.service_not_found cause</comment>
         <translation>Firmvér nemá shell cez Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="865"/>
+        <location filename="../libs/core/src/error.cpp" line="867"/>
         <source>Use firmware with the Bluetooth console enabled.</source>
         <comment>ble.service_not_found suggestion</comment>
         <translation>Použite firmvér so zapnutou konzolou cez Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="871"/>
+        <location filename="../libs/core/src/error.cpp" line="873"/>
         <source>The device is not paired with this computer.</source>
         <comment>ble.not_paired message</comment>
         <translation>Zariadenie nie je spárované s týmto počítačom.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="873"/>
+        <location filename="../libs/core/src/error.cpp" line="875"/>
         <source>Pairing was cancelled, failed or was removed on one side.</source>
         <comment>ble.not_paired cause</comment>
         <translation>Párovanie bolo zrušené, zlyhalo alebo bolo na jednej strane odstránené.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="876"/>
+        <location filename="../libs/core/src/error.cpp" line="878"/>
         <source>Pair the device: enter its passkey when the system asks.</source>
         <comment>ble.not_paired suggestion</comment>
         <translation>Spárujte zariadenie: zadajte jeho prístupový kľúč, keď sa systém opýta.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="883"/>
+        <location filename="../libs/core/src/error.cpp" line="885"/>
         <source>Pairing with the device failed.</source>
         <comment>ble.pairing_failed message</comment>
         <translation>Párovanie so zariadením zlyhalo.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="885"/>
+        <location filename="../libs/core/src/error.cpp" line="887"/>
         <source>A wrong passkey, a timeout or a stale bond on one side.</source>
         <comment>ble.pairing_failed cause</comment>
         <translation>Nesprávny prístupový kľúč, vypršanie času alebo zastarané spárovanie na jednej strane.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="888"/>
+        <location filename="../libs/core/src/error.cpp" line="890"/>
         <source>Remove the device in the system Bluetooth settings and pair again.</source>
         <comment>ble.pairing_failed suggestion</comment>
         <translation>Odoberte zariadenie v systémových nastaveniach Bluetooth a spárujte ho znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="895"/>
+        <location filename="../libs/core/src/error.cpp" line="897"/>
         <source>This system pairs Bluetooth devices only when connecting.</source>
         <comment>ble.pairing_not_supported message</comment>
         <translation>Tento systém páruje zariadenia Bluetooth len pri pripojení.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="899"/>
+        <location filename="../libs/core/src/error.cpp" line="901"/>
         <source>macOS pairs a device automatically when it connects.</source>
         <comment>ble.pairing_not_supported cause</comment>
         <translation>macOS spáruje zariadenie automaticky pri pripojení.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="902"/>
+        <location filename="../libs/core/src/error.cpp" line="904"/>
         <source>Connect to the device; macOS asks for the passkey.</source>
         <comment>ble.pairing_not_supported suggestion</comment>
         <translation>Pripojte sa k zariadeniu; macOS si vyžiada prístupový kľúč.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="907"/>
+        <location filename="../libs/core/src/error.cpp" line="909"/>
         <source>Sending to the device over Bluetooth failed.</source>
         <comment>ble.write_failed message</comment>
         <translation>Odoslanie do zariadenia cez Bluetooth zlyhalo.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="909"/>
+        <location filename="../libs/core/src/error.cpp" line="911"/>
         <source>The link was lost during the write.</source>
         <comment>ble.write_failed cause</comment>
         <translation>Spojenie sa počas zápisu stratilo.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="911"/>
+        <location filename="../libs/core/src/error.cpp" line="913"/>
         <source>Reconnect.</source>
         <comment>ble.write_failed suggestion</comment>
         <translation>Pripojte sa znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="916"/>
+        <location filename="../libs/core/src/error.cpp" line="918"/>
         <source>The device is not reading commands.</source>
         <comment>ble.write_timeout message</comment>
         <translation>Zariadenie nečíta príkazy.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="918"/>
+        <location filename="../libs/core/src/error.cpp" line="920"/>
         <source>The firmware is busy or the link is stalled.</source>
         <comment>ble.write_timeout cause</comment>
         <translation>Firmvér je zaneprázdnený alebo spojenie viazne.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="921"/>
+        <location filename="../libs/core/src/error.cpp" line="923"/>
         <source>Reconnect; if it repeats, restart the device.</source>
         <comment>ble.write_timeout suggestion</comment>
         <translation>Pripojte sa znova; ak sa to opakuje, reštartujte zariadenie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="928"/>
+        <location filename="../libs/core/src/error.cpp" line="930"/>
         <source>The Bluetooth connection to the device was lost.</source>
         <comment>ble.disconnected message</comment>
         <translation>Spojenie Bluetooth so zariadením sa stratilo.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="930"/>
+        <location filename="../libs/core/src/error.cpp" line="932"/>
         <source>The device is out of range, was restarted or turned off.</source>
         <comment>ble.disconnected cause</comment>
         <translation>Zariadenie je mimo dosahu, bolo reštartované alebo vypnuté.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="933"/>
+        <location filename="../libs/core/src/error.cpp" line="935"/>
         <source>Bring the device closer; the console reconnects automatically if enabled.</source>
         <comment>ble.disconnected suggestion</comment>
         <translation>Priblížte zariadenie; konzola sa znova pripojí automaticky, ak je to zapnuté.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="941"/>
+        <location filename="../libs/core/src/error.cpp" line="943"/>
         <source>The device is used by another program.</source>
         <comment>ble.in_use_by_other_process message</comment>
         <translation>Zariadenie používa iný program.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="943"/>
+        <location filename="../libs/core/src/error.cpp" line="945"/>
         <source>Another HARDWARIO Monitor window or `hwio` command is connected to it.</source>
         <comment>ble.in_use_by_other_process cause</comment>
         <translation>Je k nemu pripojené iné okno HARDWARIO Monitor alebo príkaz `hwio`.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="946"/>
+        <location filename="../libs/core/src/error.cpp" line="948"/>
         <source>Close the other program.</source>
         <comment>ble.in_use_by_other_process suggestion</comment>
         <translation>Zatvorte druhý program.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="951"/>
+        <location filename="../libs/core/src/error.cpp" line="953"/>
         <source>No program is ready to ask for the Bluetooth passkey.</source>
         <comment>ble.no_pairing_agent message</comment>
         <translation>Žiadny program nie je pripravený vyžiadať si prístupový kľúč Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="954"/>
+        <location filename="../libs/core/src/error.cpp" line="956"/>
         <source>No pairing agent is running (on GNOME the agent may only be active in Settings → Bluetooth).</source>
         <comment>ble.no_pairing_agent cause</comment>
         <translation>Nebeží žiadny párovací agent (v prostredí GNOME môže byť agent aktívny len v Nastaveniach → Bluetooth).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="959"/>
+        <location filename="../libs/core/src/error.cpp" line="961"/>
         <source>Pair the device from the system Bluetooth settings, or with bluetoothctl: `agent KeyboardOnly`, `default-agent`, `pair &lt;id&gt;`.</source>
         <comment>ble.no_pairing_agent suggestion</comment>
         <translation>Spárujte zariadenie v systémových nastaveniach Bluetooth alebo pomocou bluetoothctl: `agent KeyboardOnly`, `default-agent`, `pair &lt;id&gt;`.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="968"/>
+        <location filename="../libs/core/src/error.cpp" line="970"/>
         <source>The MCP port is already in use.</source>
         <comment>mcp.port_in_use message</comment>
         <translation>Port MCP sa už používa.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="970"/>
+        <location filename="../libs/core/src/error.cpp" line="972"/>
         <source>Another HARDWARIO Monitor, `hwio mcp --http` or another MCP server (for example rttt) is listening on it.</source>
         <comment>mcp.port_in_use cause</comment>
         <translation>Počúva na ňom iný HARDWARIO Monitor, `hwio mcp --http` alebo iný server MCP (napríklad rttt).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="974"/>
+        <location filename="../libs/core/src/error.cpp" line="976"/>
         <source>Stop the other server or choose another port with --port.</source>
         <comment>mcp.port_in_use suggestion</comment>
         <translation>Ukončite druhý server alebo zvoľte iný port pomocou --port.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="980"/>
+        <location filename="../libs/core/src/error.cpp" line="982"/>
         <source>The MCP server could not start.</source>
         <comment>mcp.listen_failed message</comment>
         <translation>Server MCP sa nepodarilo spustiť.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="982"/>
+        <location filename="../libs/core/src/error.cpp" line="984"/>
         <source>The operating system refused to open the listening socket on 127.0.0.1.</source>
         <comment>mcp.listen_failed cause</comment>
         <translation>Operačný systém odmietol otvoriť počúvajúci socket na 127.0.0.1.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="985"/>
+        <location filename="../libs/core/src/error.cpp" line="987"/>
         <source>Choose another port with --port.</source>
         <comment>mcp.listen_failed suggestion</comment>
         <translation>Zvoľte iný port pomocou --port.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="990"/>
+        <location filename="../libs/core/src/error.cpp" line="992"/>
         <source>The MCP token file cannot be read or created.</source>
         <comment>mcp.token_file message</comment>
         <translation>Súbor s tokenom MCP sa nedá prečítať ani vytvoriť.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="992"/>
+        <location filename="../libs/core/src/error.cpp" line="994"/>
         <source>The file or its folder has the wrong permissions, or the file does not contain a valid token.</source>
         <comment>mcp.token_file cause</comment>
         <translation>Súbor alebo jeho priečinok má nesprávne oprávnenia, alebo súbor neobsahuje platný token.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="996"/>
+        <location filename="../libs/core/src/error.cpp" line="998"/>
         <source>Check the file permissions, or delete the file to create a new token.</source>
         <comment>mcp.token_file suggestion</comment>
         <translation>Skontrolujte oprávnenia súboru alebo súbor odstráňte, aby sa vytvoril nový token.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1002"/>
+        <location filename="../libs/core/src/error.cpp" line="1004"/>
         <source>This MCP tool is not allowed by the server.</source>
         <comment>mcp.tool_not_allowed message</comment>
         <translation>Server tento nástroj MCP nepovoľuje.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1004"/>
+        <location filename="../libs/core/src/error.cpp" line="1006"/>
         <source>Destructive tools must be allowed when the server starts.</source>
         <comment>mcp.tool_not_allowed cause</comment>
         <translation>Deštruktívne nástroje treba povoliť pri spustení servera.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1007"/>
+        <location filename="../libs/core/src/error.cpp" line="1009"/>
         <source>Start the server with --allow and the tool&apos;s category, or with --allow all.</source>
         <comment>mcp.tool_not_allowed suggestion</comment>
         <translation>Spustite server s --allow a kategóriou nástroja, alebo s --allow all.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1014"/>
+        <location filename="../libs/core/src/error.cpp" line="1016"/>
         <source>The user did not allow this action.</source>
         <comment>mcp.consent_denied message</comment>
         <translation>Používateľ túto akciu nepovolil.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1016"/>
+        <location filename="../libs/core/src/error.cpp" line="1018"/>
         <source>The user declined the permission request in HARDWARIO Monitor.</source>
         <comment>mcp.consent_denied cause</comment>
         <translation>Používateľ v HARDWARIO Monitor odmietol žiadosť o povolenie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1020"/>
+        <location filename="../libs/core/src/error.cpp" line="1022"/>
         <source>Ask the user to allow it in HARDWARIO Monitor.</source>
         <comment>mcp.consent_denied suggestion</comment>
         <translation>Požiadajte používateľa, aby akciu povolil v HARDWARIO Monitor.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1025"/>
+        <location filename="../libs/core/src/error.cpp" line="1027"/>
         <source>Nobody answered the permission request.</source>
         <comment>mcp.consent_timeout message</comment>
         <translation>Na žiadosť o povolenie nikto neodpovedal.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1027"/>
+        <location filename="../libs/core/src/error.cpp" line="1029"/>
         <source>The permission request in HARDWARIO Monitor was not answered within 2 minutes.</source>
         <comment>mcp.consent_timeout cause</comment>
         <translation>Na žiadosť o povolenie v HARDWARIO Monitor nikto neodpovedal do 2 minút.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1031"/>
+        <location filename="../libs/core/src/error.cpp" line="1033"/>
         <source>Ask the user to watch HARDWARIO Monitor and try again.</source>
         <comment>mcp.consent_timeout suggestion</comment>
         <translation>Požiadajte používateľa, aby sledoval HARDWARIO Monitor, a skúste to znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1037"/>
+        <location filename="../libs/core/src/error.cpp" line="1039"/>
         <source>Several devices are connected and the tool does not know which one to use.</source>
         <comment>mcp.device_ambiguous message</comment>
         <translation>Je pripojených viac zariadení a nástroj nevie, ktoré použiť.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1041"/>
+        <location filename="../libs/core/src/error.cpp" line="1043"/>
         <source>The device argument was left out while more than one device is open.</source>
         <comment>mcp.device_ambiguous cause</comment>
         <translation>Argument device chýba, ale otvorených je viac zariadení.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1044"/>
+        <location filename="../libs/core/src/error.cpp" line="1046"/>
         <source>Pass the device argument; list_devices shows the ids.</source>
         <comment>mcp.device_ambiguous suggestion</comment>
         <translation>Zadajte argument device; identifikátory zobrazí list_devices.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1050"/>
+        <location filename="../libs/core/src/error.cpp" line="1052"/>
         <source>The device is not connected.</source>
         <comment>mcp.device_not_open message</comment>
         <translation>Zariadenie nie je pripojené.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1052"/>
+        <location filename="../libs/core/src/error.cpp" line="1054"/>
         <source>It was never connected, it was disconnected, or its tab was closed.</source>
         <comment>mcp.device_not_open cause</comment>
         <translation>Nebolo nikdy pripojené, bolo odpojené alebo bola zatvorená jeho karta.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1055"/>
+        <location filename="../libs/core/src/error.cpp" line="1057"/>
         <source>Call connect first.</source>
         <comment>mcp.device_not_open suggestion</comment>
         <translation>Najprv zavolajte connect.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1060"/>
+        <location filename="../libs/core/src/error.cpp" line="1062"/>
         <source>This tool needs a J-Link connection.</source>
         <comment>mcp.capability_missing message</comment>
         <translation>Tento nástroj potrebuje pripojenie cez J-Link.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1062"/>
+        <location filename="../libs/core/src/error.cpp" line="1064"/>
         <source>The device is connected over Bluetooth, which provides only the console.</source>
         <comment>mcp.capability_missing cause</comment>
         <translation>Zariadenie je pripojené cez Bluetooth, ktoré poskytuje len konzolu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1066"/>
+        <location filename="../libs/core/src/error.cpp" line="1068"/>
         <source>Connect the device with a J-Link probe.</source>
         <comment>mcp.capability_missing suggestion</comment>
         <translation>Pripojte zariadenie pomocou programátora J-Link.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1071"/>
+        <location filename="../libs/core/src/error.cpp" line="1073"/>
         <source>Too many MCP requests are running.</source>
         <comment>mcp.too_many_requests message</comment>
         <translation>Beží príliš veľa požiadaviek MCP.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1073"/>
+        <location filename="../libs/core/src/error.cpp" line="1075"/>
         <source>The server runs at most 32 tool calls at the same time.</source>
         <comment>mcp.too_many_requests cause</comment>
         <translation>Server spúšťa najviac 32 volaní nástrojov súčasne.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1077"/>
+        <location filename="../libs/core/src/error.cpp" line="1079"/>
         <source>Wait for running calls to finish and try again.</source>
         <comment>mcp.too_many_requests suggestion</comment>
         <translation>Počkajte, kým bežiace volania skončia, a skúste to znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1083"/>
+        <location filename="../libs/core/src/error.cpp" line="1085"/>
         <source>The CPU is running.</source>
         <comment>target.not_halted message</comment>
         <translation>Procesor beží.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1085"/>
+        <location filename="../libs/core/src/error.cpp" line="1087"/>
         <source>Registers can be read only while the core is halted.</source>
         <comment>target.not_halted cause</comment>
         <translation>Registre možno čítať len pri zastavenom jadre.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1087"/>
+        <location filename="../libs/core/src/error.cpp" line="1089"/>
         <source>Halt the core first.</source>
         <comment>target.not_halted suggestion</comment>
         <translation>Najprv zastavte jadro.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1093"/>
+        <location filename="../libs/core/src/error.cpp" line="1095"/>
         <source>The address range is not allowed for this operation.</source>
         <comment>target.address_out_of_range message</comment>
         <translation>Rozsah adries nie je pre túto operáciu povolený.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1095"/>
+        <location filename="../libs/core/src/error.cpp" line="1097"/>
         <source>Memory writes are allowed only in the RAM and peripheral ranges of the target.</source>
         <comment>target.address_out_of_range cause</comment>
         <translation>Zápis do pamäte je povolený len v rozsahoch RAM a periférií cieľového MCU.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1099"/>
+        <location filename="../libs/core/src/error.cpp" line="1101"/>
         <source>Use an address inside the RAM or peripheral ranges of the target.</source>
         <comment>target.address_out_of_range suggestion</comment>
         <translation>Použite adresu v rozsahoch RAM alebo periférií cieľového MCU.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1105"/>
+        <location filename="../libs/core/src/error.cpp" line="1107"/>
         <source>Reading or writing target memory failed.</source>
         <comment>target.memory_access_failed message</comment>
         <translation>Čítanie alebo zápis pamäte cieľového MCU zlyhal.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1107"/>
+        <location filename="../libs/core/src/error.cpp" line="1109"/>
         <source>The address is not mapped, or the core is in a fault state.</source>
         <comment>target.memory_access_failed cause</comment>
         <translation>Adresa nie je namapovaná alebo je jadro v stave chyby.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1111"/>
+        <location filename="../libs/core/src/error.cpp" line="1113"/>
         <source>Check the address and try again after a reset.</source>
         <comment>target.memory_access_failed suggestion</comment>
         <translation>Skontrolujte adresu a skúste to znova po resete.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1116"/>
+        <location filename="../libs/core/src/error.cpp" line="1118"/>
         <source>The output file already exists.</source>
         <comment>io.file_exists message</comment>
         <translation>Výstupný súbor už existuje.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1118"/>
+        <location filename="../libs/core/src/error.cpp" line="1120"/>
         <source>Existing files are never overwritten by this command.</source>
         <comment>io.file_exists cause</comment>
         <translation>Tento príkaz nikdy neprepisuje existujúce súbory.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1122"/>
+        <location filename="../libs/core/src/error.cpp" line="1124"/>
         <source>Choose a new file name or delete the file first.</source>
         <comment>io.file_exists suggestion</comment>
         <translation>Zvoľte nový názov súboru alebo súbor najprv odstráňte.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1127"/>
+        <location filename="../libs/core/src/error.cpp" line="1129"/>
         <source>The installed J-Link software does not provide a function this operation needs.</source>
         <comment>dependency.jlink_function_missing message</comment>
         <translation>Nainštalovaný softvér J-Link neposkytuje funkciu, ktorú táto operácia potrebuje.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1131"/>
+        <location filename="../libs/core/src/error.cpp" line="1133"/>
         <source>The J-Link library is older than, or different from, the versions HARDWARIO Monitor was tested with.</source>
         <comment>dependency.jlink_function_missing cause</comment>
         <translation>Knižnica J-Link je staršia ako verzie, s ktorými bol HARDWARIO Monitor testovaný, alebo sa od nich líši.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1135"/>
+        <location filename="../libs/core/src/error.cpp" line="1137"/>
         <source>Install the latest J-Link Software and Documentation Pack.</source>
         <comment>dependency.jlink_function_missing suggestion</comment>
         <translation>Nainštalujte najnovší J-Link Software and Documentation Pack.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1141"/>
+        <location filename="../libs/core/src/error.cpp" line="1143"/>
         <source>The downloaded firmware is damaged (checksum mismatch).</source>
         <comment>firmware.checksum_mismatch message</comment>
         <translation>Stiahnutý firmvér je poškodený (nesúhlasí kontrolný súčet).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1145"/>
+        <location filename="../libs/core/src/error.cpp" line="1147"/>
         <source>The file was changed or damaged during the download.</source>
         <comment>firmware.checksum_mismatch cause</comment>
         <translation>Súbor bol počas sťahovania zmenený alebo poškodený.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1148"/>
+        <location filename="../libs/core/src/error.cpp" line="1150"/>
         <source>Try again; if it repeats, report it to HARDWARIO.</source>
         <comment>firmware.checksum_mismatch suggestion</comment>
         <translation>Skúste to znova; ak sa to opakuje, nahláste to spoločnosti HARDWARIO.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1155"/>
+        <location filename="../libs/core/src/error.cpp" line="1157"/>
         <source>Could not reach GitHub to check for updates.</source>
         <comment>update.network message</comment>
         <translation>Nepodarilo sa spojiť s GitHubom a zistiť dostupnosť aktualizácií.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1157"/>
+        <location filename="../libs/core/src/error.cpp" line="1159"/>
         <source>There is no internet connection, or a firewall or proxy blocks GitHub.</source>
         <comment>update.network cause</comment>
         <translation>Nie je k dispozícii pripojenie k internetu alebo GitHub blokuje firewall či proxy.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1160"/>
+        <location filename="../libs/core/src/error.cpp" line="1162"/>
         <source>Check your connection or try again later.</source>
         <comment>update.network suggestion</comment>
         <translation>Skontrolujte pripojenie alebo to skúste neskôr.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1166"/>
+        <location filename="../libs/core/src/error.cpp" line="1168"/>
         <source>GitHub temporarily refused the update check.</source>
         <comment>update.rate_limited message</comment>
         <translation>GitHub dočasne odmietol kontrolu aktualizácií.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1168"/>
+        <location filename="../libs/core/src/error.cpp" line="1170"/>
         <source>GitHub limits how often a network address may ask; other computers on the same network may have used up the limit.</source>
         <comment>update.rate_limited cause</comment>
         <translation>GitHub obmedzuje, ako často sa smie z jednej sieťovej adresy pýtať; limit mohli vyčerpať iné počítače v rovnakej sieti.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1173"/>
+        <location filename="../libs/core/src/error.cpp" line="1175"/>
         <source>Try again in an hour.</source>
         <comment>update.rate_limited suggestion</comment>
         <translation>Skúste to znova o hodinu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1179"/>
-        <location filename="../libs/core/src/error.cpp" line="1196"/>
+        <location filename="../libs/core/src/error.cpp" line="1181"/>
+        <location filename="../libs/core/src/error.cpp" line="1198"/>
         <source>The update information from GitHub could not be read.</source>
         <comment>update.bad_response message</comment>
         <translation>Informácie o aktualizáciách z GitHubu sa nepodarilo prečítať.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1182"/>
-        <location filename="../libs/core/src/error.cpp" line="1199"/>
+        <location filename="../libs/core/src/error.cpp" line="1184"/>
+        <location filename="../libs/core/src/error.cpp" line="1201"/>
         <source>GitHub sent an unexpected answer, or a proxy changed it.</source>
         <comment>update.bad_response cause</comment>
         <translation>GitHub poslal neočakávanú odpoveď alebo ju zmenila proxy.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1186"/>
-        <location filename="../libs/core/src/error.cpp" line="1203"/>
+        <location filename="../libs/core/src/error.cpp" line="1188"/>
+        <location filename="../libs/core/src/error.cpp" line="1205"/>
         <source>Try again later; if it persists, check the releases page: https://github.com/hardwario/monitor/releases</source>
         <comment>update.bad_response suggestion</comment>
         <translation>Skúste to neskôr; ak problém pretrváva, pozrite si stránku vydaní: https://github.com/hardwario/monitor/releases</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1213"/>
+        <location filename="../libs/core/src/error.cpp" line="1215"/>
         <source>The file name must be a plain name.</source>
         <comment>mcp.to_file_not_allowed message</comment>
         <translation>Názov súboru musí byť jednoduchý názov.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1215"/>
+        <location filename="../libs/core/src/error.cpp" line="1217"/>
         <source>Memory dumps are written only into the server&apos;s dump folder.</source>
         <comment>mcp.to_file_not_allowed cause</comment>
         <translation>Výpisy pamäte sa zapisujú len do priečinka výpisov servera.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1218"/>
+        <location filename="../libs/core/src/error.cpp" line="1220"/>
         <source>Use a plain file name such as flash.bin, or start the server with --dump-dir DIR.</source>
         <comment>mcp.to_file_not_allowed suggestion</comment>
         <translation>Použite jednoduchý názov súboru, napríklad flash.bin, alebo spustite server s voľbou --dump-dir DIR.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1226"/>
+        <location filename="../libs/core/src/error.cpp" line="1228"/>
         <source>The output file is a symbolic link.</source>
         <comment>cli.file_is_symlink message</comment>
         <translation>Výstupný súbor je symbolický odkaz.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1228"/>
+        <location filename="../libs/core/src/error.cpp" line="1230"/>
         <source>Symbolic links are never followed or replaced, even with --force.</source>
         <comment>cli.file_is_symlink cause</comment>
         <translation>Symbolické odkazy sa nikdy nesledujú ani nenahrádzajú, ani s voľbou --force.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1232"/>
+        <location filename="../libs/core/src/error.cpp" line="1234"/>
         <source>Choose another file name or remove the link first.</source>
         <comment>cli.file_is_symlink suggestion</comment>
         <translation>Zvoľte iný názov súboru alebo najprv odstráňte odkaz.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1239"/>
+        <location filename="../libs/core/src/error.cpp" line="1241"/>
         <source>Every user account on this computer can use the J-Link (USB permissions).</source>
         <comment>usb.world_accessible message</comment>
         <translation>J-Link môže používať každý používateľský účet na tomto počítači (oprávnenia USB).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1243"/>
+        <location filename="../libs/core/src/error.cpp" line="1245"/>
         <source>A udev rule, usually /etc/udev/rules.d/99-jlink.rules from the SEGGER J-Link Software, makes the probe accessible to all accounts.</source>
         <comment>usb.world_accessible cause</comment>
         <translation>Pravidlo udev, zvyčajne /etc/udev/rules.d/99-jlink.rules zo SEGGER J-Link Software, sprístupňuje programátor všetkým účtom.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1248"/>
+        <location filename="../libs/core/src/error.cpp" line="1250"/>
         <source>Remove that rule (or its MODE=&quot;0666&quot;), install the rule shown in the setup wizard, then reconnect the J-Link. A J-Link Software update may install the rule again.</source>
         <comment>usb.world_accessible suggestion</comment>
         <translation>Odstráňte toto pravidlo (alebo jeho MODE=&quot;0666&quot;), nainštalujte pravidlo zobrazené v sprievodcovi nastavením a potom J-Link znova pripojte. Aktualizácia J-Link Software môže pravidlo nainštalovať znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1259"/>
+        <location filename="../libs/core/src/error.cpp" line="1261"/>
         <source>The J-Link is connected to another MCU of the device.</source>
         <comment>target.other_connector message</comment>
         <translation>J-Link je pripojený k inému MCU zariadenia.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1262"/>
+        <location filename="../libs/core/src/error.cpp" line="1264"/>
         <source>The console runs on another MCU; the J-Link cable is on the other connector.</source>
         <comment>target.other_connector cause</comment>
         <translation>Konzola beží na inom MCU; kábel J-Linku je na druhom konektore.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1266"/>
+        <location filename="../libs/core/src/error.cpp" line="1268"/>
         <source>Move the J-Link cable to the connector of the console&apos;s MCU, or update the LTE firmware.</source>
         <comment>target.other_connector suggestion</comment>
         <translation>Prepojte kábel J-Linku ku konektoru MCU konzoly alebo aktualizujte firmvér LTE.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1278"/>
+        <location filename="../libs/core/src/error.cpp" line="1280"/>
         <source>The LTE MCU was reset during the update.</source>
         <comment>target.reset_during_update message</comment>
         <translation>LTE MCU bol počas aktualizácie resetovaný.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1280"/>
+        <location filename="../libs/core/src/error.cpp" line="1282"/>
         <source>The application firmware on the application MCU reset the LTE MCU through its reset pin while the LTE MCU was being updated.</source>
         <comment>target.reset_during_update cause</comment>
         <translation>Aplikačný firmvér na aplikačnom MCU resetoval LTE MCU cez jeho resetovací pin, kým sa LTE MCU aktualizoval.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1285"/>
+        <location filename="../libs/core/src/error.cpp" line="1287"/>
         <source>Use the guided update, which stops the application first: Flash › Update LTE firmware… in the desktop app, or `hwio chester lte flash --guided`.</source>
         <comment>target.reset_during_update suggestion</comment>
         <translation>Použite sprievodcu aktualizáciou, ktorý najprv zastaví aplikáciu: Nahrať FW › Aktualizovať firmvér LTE… v desktopovej aplikácii alebo `hwio chester lte flash --guided`.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1353"/>
+        <location filename="../libs/core/src/error.cpp" line="1355"/>
         <source>Cannot reach the support server.</source>
         <comment>remote.relay_unreachable message</comment>
         <translation>Server podpory je nedostupný.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1355"/>
+        <location filename="../libs/core/src/error.cpp" line="1357"/>
         <source>The network, a proxy or a firewall blocks the connection to the support server (wss://terminal.hardwario.com).</source>
         <comment>remote.relay_unreachable cause</comment>
         <translation>Sieť, proxy alebo firewall blokuje spojenie so serverom podpory (wss://terminal.hardwario.com).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1359"/>
+        <location filename="../libs/core/src/error.cpp" line="1361"/>
         <source>Check the internet connection or try another network.</source>
         <comment>remote.relay_unreachable suggestion</comment>
         <translation>Skontrolujte pripojenie k internetu alebo skúste inú sieť.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1365"/>
+        <location filename="../libs/core/src/error.cpp" line="1367"/>
         <source>The session code is not valid.</source>
         <comment>remote.code_invalid message</comment>
         <translation>Kód relácie nie je platný.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1367"/>
+        <location filename="../libs/core/src/error.cpp" line="1369"/>
         <source>The session code must be a number: 6 digits from HARDWARIO Monitor, up to 6 digits from the web Terminal.</source>
         <comment>remote.code_invalid cause</comment>
         <translation>Kód relácie musí byť číslo: 6 číslic z HARDWARIO Monitora, najviac 6 číslic z webového Terminálu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1371"/>
+        <location filename="../libs/core/src/error.cpp" line="1373"/>
         <source>Check the code and type it again.</source>
         <comment>remote.code_invalid suggestion</comment>
         <translation>Skontrolujte kód a zadajte ho znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1376"/>
+        <location filename="../libs/core/src/error.cpp" line="1378"/>
         <source>Another device is using this session code.</source>
         <comment>remote.code_collision message</comment>
         <translation>Tento kód relácie používa iné zariadenie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1378"/>
+        <location filename="../libs/core/src/error.cpp" line="1380"/>
         <source>Someone else shares a console under the same session code. The session was ended for safety.</source>
         <comment>remote.code_collision cause</comment>
         <translation>Niekto iný zdieľa konzolu pod rovnakým kódom relácie. Relácia bola z bezpečnostných dôvodov ukončená.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1382"/>
+        <location filename="../libs/core/src/error.cpp" line="1384"/>
         <source>Start sharing again to get a new code.</source>
         <comment>remote.code_collision suggestion</comment>
         <translation>Začnite zdieľať znova a získajte nový kód.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1387"/>
+        <location filename="../libs/core/src/error.cpp" line="1389"/>
         <source>The customer did not allow you to join.</source>
         <comment>remote.join_not_allowed message</comment>
         <translation>Zákazník vám nepovolil pripojiť sa.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1389"/>
+        <location filename="../libs/core/src/error.cpp" line="1391"/>
         <source>The customer ended the session instead of allowing you, or did not answer within 2 minutes.</source>
         <comment>remote.join_not_allowed cause</comment>
         <translation>Zákazník namiesto povolenia ukončil reláciu alebo neodpovedal do 2 minút.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1393"/>
+        <location filename="../libs/core/src/error.cpp" line="1395"/>
         <source>Ask the customer to share the console again and to allow you when you join.</source>
         <comment>remote.join_not_allowed suggestion</comment>
         <translation>Požiadajte zákazníka, aby znova zdieľal konzolu a povolil vás, keď sa pripojíte.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1400"/>
+        <location filename="../libs/core/src/error.cpp" line="1402"/>
         <source>The remote session ended.</source>
         <comment>remote.host_ended message</comment>
         <translation>Vzdialená relácia sa skončila.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1402"/>
+        <location filename="../libs/core/src/error.cpp" line="1404"/>
         <source>The customer ended sharing, or their device or HARDWARIO Monitor disconnected.</source>
         <comment>remote.host_ended cause</comment>
         <translation>Zákazník ukončil zdieľanie alebo sa odpojilo jeho zariadenie či HARDWARIO Monitor.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1406"/>
+        <location filename="../libs/core/src/error.cpp" line="1408"/>
         <source>Ask the customer to share the console again if you need more time.</source>
         <comment>remote.host_ended suggestion</comment>
         <translation>Ak potrebujete viac času, požiadajte zákazníka, aby znova zdieľal konzolu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1412"/>
+        <location filename="../libs/core/src/error.cpp" line="1414"/>
         <source>The customer denied the request.</source>
         <comment>remote.operation_denied message</comment>
         <translation>Zákazník požiadavku zamietol.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1414"/>
+        <location filename="../libs/core/src/error.cpp" line="1416"/>
         <source>The customer denied the operation, or did not answer within 60 seconds.</source>
         <comment>remote.operation_denied cause</comment>
         <translation>Zákazník operáciu zamietol alebo neodpovedal do 60 sekúnd.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1417"/>
+        <location filename="../libs/core/src/error.cpp" line="1419"/>
         <source>Ask the customer to allow the operation and try again.</source>
         <comment>remote.operation_denied suggestion</comment>
         <translation>Požiadajte zákazníka, aby operáciu povolil, a skúste to znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1423"/>
+        <location filename="../libs/core/src/error.cpp" line="1425"/>
         <source>The customer&apos;s application supports only the console.</source>
         <comment>remote.operation_unsupported_peer message</comment>
         <translation>Aplikácia zákazníka podporuje iba konzolu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1426"/>
+        <location filename="../libs/core/src/error.cpp" line="1428"/>
         <source>The customer uses the web Terminal, which cannot flash, erase, recover or reset the device remotely.</source>
         <comment>remote.operation_unsupported_peer cause</comment>
         <translation>Zákazník používa webový Terminál, ktorý nedokáže na diaľku nahrať, vymazať, obnoviť ani resetovať zariadenie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1430"/>
+        <location filename="../libs/core/src/error.cpp" line="1432"/>
         <source>Ask the customer to share the console from HARDWARIO Monitor.</source>
         <comment>remote.operation_unsupported_peer suggestion</comment>
         <translation>Požiadajte zákazníka, aby zdieľal konzolu z HARDWARIO Monitora.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1437"/>
+        <location filename="../libs/core/src/error.cpp" line="1439"/>
         <source>This firmware is not in the HARDWARIO catalog.</source>
         <comment>remote.firmware_not_in_catalog message</comment>
         <translation>Tento firmvér nie je v katalógu HARDWARIO.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1439"/>
+        <location filename="../libs/core/src/error.cpp" line="1441"/>
         <source>Remote flashing accepts only firmware from the HARDWARIO firmware catalog, identified by its ID.</source>
         <comment>remote.firmware_not_in_catalog cause</comment>
         <translation>Vzdialené nahrávanie prijíma iba firmvér z katalógu firmvéru HARDWARIO, identifikovaný jeho ID.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1443"/>
+        <location filename="../libs/core/src/error.cpp" line="1445"/>
         <source>Check the firmware ID, or ask the customer to flash a file locally.</source>
         <comment>remote.firmware_not_in_catalog suggestion</comment>
         <translation>Skontrolujte ID firmvéru alebo požiadajte zákazníka, aby nahral súbor lokálne.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1449"/>
+        <location filename="../libs/core/src/error.cpp" line="1451"/>
         <source>Unexpected data in the remote session.</source>
         <comment>remote.protocol_error message</comment>
         <translation>Neočakávané údaje vo vzdialenej relácii.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1451"/>
+        <location filename="../libs/core/src/error.cpp" line="1453"/>
         <source>The support server or the other participant sent data that HARDWARIO Monitor does not understand. It was ignored, or the session was ended for safety.</source>
         <comment>remote.protocol_error cause</comment>
         <translation>Server podpory alebo druhý účastník poslal údaje, ktorým HARDWARIO Monitor nerozumie. Boli ignorované alebo bola relácia z bezpečnostných dôvodov ukončená.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1456"/>
+        <location filename="../libs/core/src/error.cpp" line="1458"/>
         <source>Report the issue with a diagnostic report.</source>
         <comment>remote.protocol_error suggestion</comment>
         <translation>Nahláste problém s diagnostickou správou.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1461"/>
+        <location filename="../libs/core/src/error.cpp" line="1463"/>
         <source>The LTE firmware was updated, but the application was not written back.</source>
         <comment>remote.application_not_restored message</comment>
         <translation>Firmvér LTE bol aktualizovaný, ale aplikácia nebola zapísaná späť.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1464"/>
+        <location filename="../libs/core/src/error.cpp" line="1466"/>
         <source>The guided LTE update ended before the application was written back, or no copy of the application could be saved. The application MCU is empty.</source>
         <comment>remote.application_not_restored cause</comment>
         <translation>Riadená aktualizácia LTE skončila skôr, ako bola aplikácia zapísaná späť, alebo sa nepodarilo uložiť kópiu aplikácie. MCU aplikácie je prázdny.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1469"/>
+        <location filename="../libs/core/src/error.cpp" line="1471"/>
         <source>Flash an application: ask the customer to flash it, or ask to flash catalog firmware.</source>
         <comment>remote.application_not_restored suggestion</comment>
         <translation>Nahrajte aplikáciu: požiadajte zákazníka, aby ju nahral, alebo požiadajte o nahratie firmvéru z katalógu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1478"/>
+        <location filename="../libs/core/src/error.cpp" line="1480"/>
         <source>The LTE MCU reports too low supply voltage.</source>
         <comment>target.low_voltage message</comment>
         <translation>LTE MCU hlási príliš nízke napájacie napätie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1480"/>
+        <location filename="../libs/core/src/error.cpp" line="1482"/>
         <source>The CHESTER is not powered enough (battery, power supply) or the J-Link cable does not connect the supply reference.</source>
         <comment>target.low_voltage cause</comment>
         <translation>Zariadenie CHESTER nemá dostatočné napájanie (batéria, zdroj) alebo kábel J-Link neprepája referenciu napájania.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1484"/>
+        <location filename="../libs/core/src/error.cpp" line="1486"/>
         <source>Check the power supply or batteries of the CHESTER and the J-Link cable on the connector, then try again.</source>
         <comment>target.low_voltage suggestion</comment>
         <translation>Skontrolujte napájanie alebo batérie zariadenia CHESTER a kábel J-Link na konektore a potom to skúste znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1522"/>
+        <location filename="../libs/core/src/error.cpp" line="1524"/>
         <source>The customer&apos;s app did not pass the command to the device.</source>
         <comment>remote.command_not_delivered message</comment>
         <translation>Aplikácia zákazníka príkaz do zariadenia neodovzdala.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1525"/>
+        <location filename="../libs/core/src/error.cpp" line="1527"/>
         <source>You are not allowed in the session yet, too many commands were sent per second, or the session is busy.</source>
         <comment>remote.command_not_delivered cause</comment>
         <translation>V relácii ešte nemáte povolenie, bolo odoslaných príliš veľa príkazov za sekundu alebo je relácia zaneprázdnená.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1530"/>
+        <location filename="../libs/core/src/error.cpp" line="1532"/>
         <source>Wait a moment and try again.</source>
         <comment>remote.command_not_delivered suggestion</comment>
         <translation>Chvíľu počkajte a skúste to znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1537"/>
+        <location filename="../libs/core/src/error.cpp" line="1539"/>
         <source>The customer has not allowed you in the session yet.</source>
         <comment>remote.waiting_for_customer message</comment>
         <translation>Zákazník vás do relácie ešte nepustil.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1539"/>
+        <location filename="../libs/core/src/error.cpp" line="1541"/>
         <source>The customer&apos;s HARDWARIO Monitor asks the customer before support can send commands.</source>
         <comment>remote.waiting_for_customer cause</comment>
         <translation>HARDWARIO Monitor zákazníka sa zákazníka opýta, skôr než podpora môže posielať príkazy.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1544"/>
+        <location filename="../libs/core/src/error.cpp" line="1546"/>
         <source>Ask the customer to allow you, then try again.</source>
         <comment>remote.waiting_for_customer suggestion</comment>
         <translation>Požiadajte zákazníka, aby vás pustil, a skúste to znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1549"/>
+        <location filename="../libs/core/src/error.cpp" line="1551"/>
         <source>Windows sees a J-Link, but the SEGGER USB driver is not working.</source>
         <comment>probe.driver_missing message</comment>
         <translation>Windows vidí J-Link, ale ovládač USB od firmy SEGGER nefunguje.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1553"/>
+        <location filename="../libs/core/src/error.cpp" line="1555"/>
         <source>The J-Link USB driver was not installed with the J-Link Software, or Windows reports a problem with it.</source>
         <comment>probe.driver_missing cause</comment>
         <translation>Ovládač USB pre J-Link nebol nainštalovaný s J-Link Software, alebo Windows hlási problém s ním.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1557"/>
+        <location filename="../libs/core/src/error.cpp" line="1559"/>
         <source>Run the J-Link Software installer again with “Install USB Driver for J-Link” checked, then unplug the J-Link and plug it in again.</source>
         <comment>probe.driver_missing suggestion</comment>
         <translation>Spustite znova inštalátor J-Link Software so zaškrtnutou voľbou „Install USB Driver for J-Link“, potom J-Link odpojte a znova pripojte.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1610"/>
+        <location filename="../libs/core/src/error.cpp" line="1570"/>
+        <source>The chip reports a part number that this version of HARDWARIO Monitor does not know.</source>
+        <comment>target.unknown_part message</comment>
+        <translation>Čip hlási číslo súčiastky, ktoré táto verzia HARDWARIO Monitor nepozná.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/error.cpp" line="1574"/>
+        <source>The chip is newer than this version of HARDWARIO Monitor.</source>
+        <comment>target.unknown_part cause</comment>
+        <translation>Čip je novší ako táto verzia HARDWARIO Monitor.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/error.cpp" line="1577"/>
+        <source>Update HARDWARIO Monitor, or report the part number to HARDWARIO.</source>
+        <comment>target.unknown_part suggestion</comment>
+        <translation>Aktualizujte HARDWARIO Monitor alebo nahláste číslo súčiastky spoločnosti HARDWARIO.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/error.cpp" line="1586"/>
+        <source>HARDWARIO Monitor cannot program this chip family yet.</source>
+        <comment>target.family_not_supported message</comment>
+        <translation>HARDWARIO Monitor zatiaľ nevie programovať túto rodinu čipov.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/error.cpp" line="1589"/>
+        <source>This version of HARDWARIO Monitor does not support it.</source>
+        <comment>target.family_not_supported cause</comment>
+        <translation>Táto verzia HARDWARIO Monitor ju nepodporuje.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/error.cpp" line="1592"/>
+        <source>Use nRF Util for these chips.</source>
+        <comment>target.family_not_supported suggestion</comment>
+        <translation>Pre tieto čipy použite nRF Util.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/error.cpp" line="1642"/>
         <source>Check the power supply of the CHESTER and the J-Link cable on the LTE connector, then click Try again.</source>
         <comment>suggestion of an LTE update failure in the guided update (ADR-0383)</comment>
         <translation>Skontrolujte napájanie zariadenia CHESTER a kábel J-Link na konektore LTE a potom kliknite na Skúsiť znova.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1622"/>
+        <location filename="../libs/core/src/error.cpp" line="1654"/>
         <source>The output was closed.</source>
         <comment>cancelled message when the stdout was closed</comment>
         <translation>Výstup bol zatvorený.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1494"/>
+        <location filename="../libs/core/src/error.cpp" line="1496"/>
         <source>The customer&apos;s device has no such target, or this operation is not available on it remotely.</source>
         <comment>remote.target_unsupported message</comment>
         <translation>Zariadenie zákazníka taký cieľ nemá alebo táto operácia na ňom nie je na diaľku dostupná.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1498"/>
+        <location filename="../libs/core/src/error.cpp" line="1500"/>
         <source>The device or its firmware does not support it in a support session.</source>
         <comment>remote.target_unsupported cause</comment>
         <translation>Zariadenie alebo jeho firmvér ju v relácii vzdialenej podpory nepodporuje.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1501"/>
+        <location filename="../libs/core/src/error.cpp" line="1503"/>
         <source>Choose another operation or ask the customer to do it locally.</source>
         <comment>remote.target_unsupported suggestion</comment>
         <translation>Zvoľte inú operáciu alebo požiadajte zákazníka, aby ju vykonal lokálne.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1508"/>
+        <location filename="../libs/core/src/error.cpp" line="1510"/>
         <source>The customer&apos;s Monitor refused this command.</source>
         <comment>remote.command_refused message</comment>
         <translation>Monitor zákazníka tento príkaz odmietol.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1510"/>
+        <location filename="../libs/core/src/error.cpp" line="1512"/>
         <source>It would read or change the device&apos;s keys or identity, which is not possible in a support session.</source>
         <comment>remote.command_refused cause</comment>
         <translation>Čítal by alebo menil kľúče či identitu zariadenia, čo v relácii vzdialenej podpory nie je možné.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1514"/>
+        <location filename="../libs/core/src/error.cpp" line="1516"/>
         <source>Ask the customer to run it locally if it is really needed.</source>
         <comment>remote.command_refused suggestion</comment>
         <translation>Ak je naozaj potrebný, požiadajte zákazníka, aby ho spustil lokálne.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1296"/>
+        <location filename="../libs/core/src/error.cpp" line="1298"/>
         <source>The connected chip is not the selected one.</source>
         <comment>target.wrong_chip message</comment>
         <translation>Pripojený čip nie je ten zvolený.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1298"/>
+        <location filename="../libs/core/src/error.cpp" line="1300"/>
         <source>The probe is connected to another chip, or a different chip was chosen.</source>
         <comment>target.wrong_chip cause</comment>
         <translation>Programátor je pripojený k inému čipu alebo bol zvolený iný čip.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1301"/>
+        <location filename="../libs/core/src/error.cpp" line="1303"/>
         <source>Check that the cable is on the right connector, or choose the found chip.</source>
         <comment>target.wrong_chip suggestion</comment>
         <translation>Skontrolujte, či je kábel na správnom konektore, alebo zvoľte nájdený čip.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1310"/>
+        <location filename="../libs/core/src/error.cpp" line="1312"/>
         <source>This chip is permanently locked (RDP level 2) and cannot be reprogrammed.</source>
         <comment>target.permanently_protected message</comment>
         <translation>Tento čip je trvalo uzamknutý (RDP úroveň 2) a nedá sa znova naprogramovať.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1314"/>
+        <location filename="../libs/core/src/error.cpp" line="1316"/>
         <source>Its read-out protection was set to level 2, which cannot be undone.</source>
         <comment>target.permanently_protected cause</comment>
         <translation>Jeho ochrana proti čítaniu bola nastavená na úroveň 2, ktorú nemožno vrátiť späť.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1318"/>
+        <location filename="../libs/core/src/error.cpp" line="1320"/>
         <source>Replace the chip or the module.</source>
         <comment>target.permanently_protected suggestion</comment>
         <translation>Vymeňte čip alebo modul.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1325"/>
+        <location filename="../libs/core/src/error.cpp" line="1327"/>
         <source>Unlocking the chip failed.</source>
         <comment>target.unlock_failed message</comment>
         <translation>Odomknutie čipu zlyhalo.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1327"/>
+        <location filename="../libs/core/src/error.cpp" line="1329"/>
         <source>The read-out protection was not removed in time, or the connection was lost.</source>
         <comment>target.unlock_failed cause</comment>
         <translation>Ochrana proti čítaniu nebola odstránená včas alebo bolo prerušené spojenie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1331"/>
+        <location filename="../libs/core/src/error.cpp" line="1333"/>
         <source>Power-cycle the board, check the connection and unlock again.</source>
         <comment>target.unlock_failed suggestion</comment>
         <translation>Odpojte a znova pripojte napájanie dosky, skontrolujte spojenie a čip znova odomknite.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1341"/>
+        <location filename="../libs/core/src/error.cpp" line="1343"/>
         <source>A start address is needed for this .bin file.</source>
         <comment>firmware.bin_address_required message</comment>
         <translation>Pre tento súbor .bin je potrebná počiatočná adresa.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1343"/>
+        <location filename="../libs/core/src/error.cpp" line="1345"/>
         <source>A .bin file contains only bytes, not where they belong.</source>
         <comment>firmware.bin_address_required cause</comment>
         <translation>Súbor .bin obsahuje len bajty, nie informáciu, kam patria.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1347"/>
+        <location filename="../libs/core/src/error.cpp" line="1349"/>
         <source>Give the start address (for example 0x08000000).</source>
         <comment>firmware.bin_address_required suggestion</comment>
         <translation>Zadajte počiatočnú adresu (napríklad 0x08000000).</translation>
@@ -5594,51 +5668,51 @@
         <translation>Zariadenie %1 už táto aplikácia používa.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/ble_session.cpp" line="300"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="717"/>
+        <location filename="../libs/device/src/ble_session.cpp" line="310"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="787"/>
         <source>Wait for the console to reconnect.</source>
         <translation>Počkajte, kým sa konzola znova pripojí.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/ble_session.cpp" line="315"/>
+        <location filename="../libs/device/src/ble_session.cpp" line="325"/>
         <source>The Bluetooth connection to %1 was lost.</source>
         <translation>Spojenie Bluetooth s %1 sa stratilo.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/ble_session.cpp" line="319"/>
+        <location filename="../libs/device/src/ble_session.cpp" line="329"/>
         <source>Could not connect to %1 over Bluetooth.</source>
         <translation>K %1 sa nepodarilo pripojiť cez Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/ble_session.cpp" line="323"/>
+        <location filename="../libs/device/src/ble_session.cpp" line="333"/>
         <source>Pairing with %1 failed.</source>
         <translation>Párovanie s %1 zlyhalo.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/ble_session.cpp" line="378"/>
+        <location filename="../libs/device/src/ble_session.cpp" line="388"/>
         <location filename="../libs/device/src/device_session.cpp" line="84"/>
         <source>No device profile was given.</source>
         <translation>Nebol zadaný profil zariadenia.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/ble_session.cpp" line="385"/>
+        <location filename="../libs/device/src/ble_session.cpp" line="395"/>
         <source>The device %1 has no Bluetooth console.</source>
         <translation>Zariadenie %1 nemá konzolu cez Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/ble_session.cpp" line="395"/>
+        <location filename="../libs/device/src/ble_session.cpp" line="405"/>
         <location filename="../libs/device/src/device_session.cpp" line="91"/>
-        <location filename="../libs/device/src/device_session.cpp" line="500"/>
+        <location filename="../libs/device/src/device_session.cpp" line="503"/>
         <source>The device %1 has no target &quot;%2&quot;.</source>
         <translation>Zariadenie %1 nemá cieľ &quot;%2&quot;.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/ble_session.cpp" line="404"/>
+        <location filename="../libs/device/src/ble_session.cpp" line="414"/>
         <source>No Bluetooth device was given.</source>
         <translation>Nebolo zadané žiadne zariadenie Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/ble_session.cpp" line="539"/>
+        <location filename="../libs/device/src/ble_session.cpp" line="549"/>
         <source>A command line must not be longer than %1 bytes.</source>
         <translation>Riadok príkazu nesmie byť dlhší ako %1 bajtov.</translation>
     </message>
@@ -5648,84 +5722,84 @@
         <translation>Zariadenie sa nepripojilo včas.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="98"/>
-        <location filename="../libs/device/src/device_session.cpp" line="793"/>
+        <location filename="../libs/device/src/device_session.cpp" line="101"/>
+        <location filename="../libs/device/src/device_session.cpp" line="799"/>
         <source>The %1 target of %2 has no console.</source>
         <translation>Cieľ %1 zariadenia %2 nemá konzolu.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="105"/>
+        <location filename="../libs/device/src/device_session.cpp" line="108"/>
         <source>The J-Link speed must be between %1 and %2 kHz.</source>
         <translation>Rýchlosť J-Linku musí byť medzi %1 a %2 kHz.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="114"/>
+        <location filename="../libs/device/src/device_session.cpp" line="117"/>
         <source>The latency must be between %1 and %2 ms.</source>
         <translation>Latencia musí byť medzi %1 a %2 ms.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="127"/>
+        <location filename="../libs/device/src/device_session.cpp" line="130"/>
         <source>At this J-Link speed the console may not be found within %1 s. Use auto or %2 kHz or more.</source>
         <translation>Pri tejto rýchlosti J-Linku sa konzola nemusí nájsť do %1 s. Použite auto alebo aspoň %2 kHz.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="538"/>
+        <location filename="../libs/device/src/device_session.cpp" line="544"/>
         <location filename="../libs/device/src/flash_workflows.cpp" line="184"/>
         <source>The firmware image is empty.</source>
         <translation>Obraz firmvéru je prázdny.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="554"/>
+        <location filename="../libs/device/src/device_session.cpp" line="560"/>
         <source>The LTE bundle is incomplete.</source>
         <translation>Balík LTE je neúplný.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="591"/>
+        <location filename="../libs/device/src/device_session.cpp" line="597"/>
         <source>No modem firmware file was given.</source>
         <translation>Nebol zadaný súbor s firmvérom modemu.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="620"/>
+        <location filename="../libs/device/src/device_session.cpp" line="626"/>
         <source>A %1 must be between 1 and %2 bytes.</source>
         <translation>%1 musí mať 1 až %2 bajtov.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="628"/>
+        <location filename="../libs/device/src/device_session.cpp" line="634"/>
         <source>With %1-bit units the address and the length must be multiples of %2.</source>
         <translation>Pri %1-bitových jednotkách musí byť adresa aj dĺžka násobkom %2.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="645"/>
+        <location filename="../libs/device/src/device_session.cpp" line="651"/>
         <source>A memory read must be between 1 and %1 bytes.</source>
         <translation>Čítanie pamäte musí mať 1 až %1 bajtov.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="651"/>
+        <location filename="../libs/device/src/device_session.cpp" line="657"/>
         <source>memory read</source>
         <translation>Čítanie pamäte</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="695"/>
+        <location filename="../libs/device/src/device_session.cpp" line="701"/>
         <source>memory write</source>
         <translation>Zápis do pamäte</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="732"/>
+        <location filename="../libs/device/src/device_session.cpp" line="738"/>
         <source>A flash write must be between 1 and %1 bytes.</source>
         <translation>Zápis do flash musí mať 1 až %1 bajtov.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="765"/>
+        <location filename="../libs/device/src/device_session.cpp" line="771"/>
         <source>Unknown last check &quot;%1&quot;.</source>
         <translation>Neznáma posledná kontrola „%1“.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="785"/>
+        <location filename="../libs/device/src/device_session.cpp" line="791"/>
         <source>Only a session with an open probe can be connected.</source>
         <translation>Pripojiť možno len reláciu s otvoreným J-Linkom.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="814"/>
+        <location filename="../libs/device/src/device_session.cpp" line="820"/>
         <source>Operation %1 is not running.</source>
         <translation>Operácia %1 neprebieha.</translation>
     </message>
@@ -5760,57 +5834,72 @@
         <translation>Spustite `hwio %1 %2 recover` (vymaže MCU).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="225"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="253"/>
+        <source>The image needs %1 but the %2 has %3 of flash.</source>
+        <translation>Obraz potrebuje %1, ale %2 má %3 pamäte flash.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="257"/>
+        <source>Check that the firmware is built for the %1.</source>
+        <translation>Skontrolujte, či je firmvér zostavený pre %1.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="269"/>
         <source>Expected the %1 MCU (%2) but found %3.</source>
         <translation>Očakávaný MCU %1 (%2), ale nájdený %3.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="228"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="272"/>
         <source>Connect the J-Link to the %1 connector.</source>
         <translation>Pripojte J-Link ku konektoru %1.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="241"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="283"/>
+        <source>The chip reports part %1, which this version of HARDWARIO Monitor does not know.</source>
+        <translation>Čip hlási súčiastku %1, ktorú táto verzia HARDWARIO Monitor nepozná.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="297"/>
         <source>an %1 MCU</source>
         <translation>MCU %1</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="258"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="314"/>
         <source>The type of the %1 MCU could not be read.</source>
         <translation>Typ MCU %1 sa nedá prečítať.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="293"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="368"/>
         <source>The J-Link is connected to the %1 MCU.</source>
         <translation>J-Link je pripojený k MCU %1.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="296"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="371"/>
         <source>The console runs on the %1 MCU; the J-Link cable is on the other connector.</source>
         <translation>Konzola beží na MCU %1; kábel J-Linku je na druhom konektore.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="303"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="378"/>
         <source>Move the J-Link cable to the %1 connector, or update the LTE firmware.</source>
         <translation>Prepojte kábel J-Linku ku konektoru %1 alebo aktualizujte firmvér LTE.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="555"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="656"/>
         <source>The Product Information Block of the %1 MCU could not be checked after the erase.</source>
         <translation>Blok informácií o produkte (PIB) MCU %1 sa po vymazaní nedá skontrolovať.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="561"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="662"/>
         <source>Do not erase again. Run `hwio %1 %2 pib read` and compare it with the bytes in the log (see Details); if they differ, contact HARDWARIO support.</source>
         <translation>Nemažte znova. Spustite `hwio %1 %2 pib read` a porovnajte výsledok s bajtmi v zázname (pozri Podrobnosti); ak sa líšia, kontaktujte podporu HARDWARIO.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="576"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="677"/>
         <source>Erasing the code flash of the %1 MCU also changed its Product Information Block.</source>
         <translation>Mazanie pamäte programu MCU %1 zmenilo aj jeho blok informácií o produkte (PIB).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="582"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="683"/>
         <source>Do not erase again; report this with the log file to HARDWARIO support.</source>
         <translation>Nemažte znova; nahláste to podpore HARDWARIO a priložte súbor záznamu.</translation>
     </message>
@@ -5861,184 +5950,195 @@
         <translation>J-Link %1 už táto aplikácia používa.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="353"/>
+        <location filename="../libs/device/src/profile.cpp" line="238"/>
+        <source>HARDWARIO Monitor cannot program %1 chips yet.</source>
+        <translation>HARDWARIO Monitor zatiaľ nevie programovať čipy %1.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profile.cpp" line="241"/>
+        <source>Use nRF Util (`nrfutil device`) for %1 chips.</source>
+        <translation>Pre čipy %1 použite nRF Util (`nrfutil device`).</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profile.cpp" line="409"/>
         <source>The range runs past the end of the address space.</source>
         <translation>Rozsah presahuje koniec adresného priestoru.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="355"/>
+        <location filename="../libs/device/src/profile.cpp" line="411"/>
         <source>Use a shorter range or a lower address.</source>
         <translation>Použite kratší rozsah alebo nižšiu adresu.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="371"/>
+        <location filename="../libs/device/src/profile.cpp" line="428"/>
         <source>The range overlaps system or debug registers of the CPU, through which a write could make the device run arbitrary code.</source>
         <translation>Rozsah zasahuje do systémových alebo ladiacich registrov procesora, cez ktoré by zápis mohol prinútiť zariadenie spustiť ľubovoľný kód.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="375"/>
+        <location filename="../libs/device/src/profile.cpp" line="432"/>
         <source>The range overlaps the flash controller registers, whose tasks erase flash, UICR and the product information.</source>
         <translation>Rozsah zasahuje do registrov radiča flash, ktorých úlohy mažú flash, UICR a informácie o produkte.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="464"/>
+        <location filename="../libs/device/src/profile.cpp" line="523"/>
         <source>The firmware writes into the Product Information Block (address %1).</source>
         <translation>Firmvér zapisuje do bloku informácií o produkte (PIB) (adresa %1).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="480"/>
+        <location filename="../libs/device/src/profile.cpp" line="538"/>
         <source>The firmware does not fit the %1 MCU (address %2).</source>
         <translation>Firmvér nezodpovedá MCU %1 (adresa %2).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="483"/>
+        <location filename="../libs/device/src/profile.cpp" line="541"/>
         <source>Check that the firmware is for the %1 MCU.</source>
         <translation>Skontrolujte, či je firmvér určený pre MCU %1.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="109"/>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="119"/>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="132"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="63"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="73"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="86"/>
+        <location filename="../libs/device/src/profiles/nrf.cpp" line="119"/>
         <location filename="../libs/device/src/profiles/stm32.cpp" line="28"/>
         <source>Cable</source>
         <translation>Kábel</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="110"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="64"/>
         <source>Connect the J-Link flat cable to the programming connector of the application MCU.</source>
         <translation>Pripojte plochý kábel J-Linku k programovaciemu konektoru MCU aplikácie.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="120"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="74"/>
         <source>Connect the J-Link flat cable to the programming connector of the LTE MCU.</source>
         <translation>Pripojte plochý kábel J-Linku k programovaciemu konektoru MCU LTE.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="144"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="98"/>
         <source>Bluetooth</source>
         <translation>Bluetooth</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="145"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="99"/>
         <source>Make sure the device is powered and its Bluetooth is on.</source>
         <translation>Overte, či je zariadenie napájané a má zapnutý Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="151"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="105"/>
         <source>Pairing</source>
         <translation>Párovanie</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="152"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="106"/>
         <source>When the system asks for the passkey, enter it in the system dialog.</source>
         <translation>Keď si systém vyžiada prístupový kľúč, zadajte ho do systémového dialógu.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="213"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="167"/>
         <source>application</source>
         <translation>aplikácia</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="247"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="209"/>
         <source>LTE</source>
         <translation>LTE</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="296"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="262"/>
         <source>Power CHESTER with batteries or the USB-C power input.</source>
         <translation>Napájajte CHESTER z batérií alebo cez napájací vstup USB-C.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="305"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="271"/>
         <source>The passkey is 123456 unless it was changed when the device was configured.</source>
         <translation>Prístupový kľúč je 123456, ak nebol zmenený pri konfigurácii zariadenia.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="371"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1657"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="385"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1740"/>
         <location filename="../libs/diag/src/environment.cpp" line="372"/>
         <source>The J-Link firmware is newer than the J-Link library.</source>
         <translation>Firmvér J-Linku je novší ako knižnica J-Link.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="439"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1942"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="455"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="2026"/>
         <source>RTT buffer &quot;%1&quot; not found; the device log is not shown.</source>
         <translation>Vyrovnávacia pamäť RTT &quot;%1&quot; sa nenašla; záznam zariadenia sa nezobrazí.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="700"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1676"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="770"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1759"/>
         <source>The device has no power (%1 mV).</source>
         <translation>Zariadenie nemá napájanie (%1 mV).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1556"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1635"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1736"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1740"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1836"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1907"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1639"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1718"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1819"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1823"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1920"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1991"/>
         <source>Cancelled</source>
         <translation>Zrušené</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1561"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1644"/>
         <source>Not checked</source>
         <translation>Neskontrolované</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1574"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1657"/>
         <source>Not checked: the time for the checks ran out</source>
         <translation>Neskontrolované: čas na kontroly vypršal</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1730"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1813"/>
         <source>Not measured by this J-Link</source>
         <translation>Tento J-Link napätie nemeria</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1757"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1840"/>
         <source>Only the debug port answers</source>
         <translation>Odpovedá len ladiaci port</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1768"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1851"/>
         <source>Connected (SWD %1 kHz)</source>
         <translation>Pripojené (SWD %1 kHz)</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1770"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1853"/>
         <source>Connected (SWD, automatic speed)</source>
         <translation>Pripojené (SWD, automatická rýchlosť)</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1850"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1934"/>
         <source>%1, not protected</source>
         <translation>%1, nechránené</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1872"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1956"/>
         <source>This MCU has no console</source>
         <translation>Tento MCU nemá konzolu</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1876"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1960"/>
         <source>Not checked: the MCU is protected</source>
         <translation>Neskontrolované: MCU je chránený</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1923"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="2007"/>
         <source>Found</source>
         <translation>Nájdené</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="2218"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="2302"/>
         <source>Another program opened the J-Link after it was released.</source>
         <translation>Po uvoľnení J-Linku ho otvoril iný program.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="2221"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="2305"/>
         <source>Close the other program, then reacquire the J-Link.</source>
         <translation>Zatvorte druhý program a potom J-Link znova prevezmite.</translation>
     </message>
@@ -6103,69 +6203,105 @@
         <translation>Odomknite čip (tým sa vymaže): `hwio %1 %2 unlock`.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="321"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="410"/>
         <source>an unknown chip</source>
         <translation>neznámy čip</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="330"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="419"/>
         <source>The connected chip is %1 (ID %2), not the selected %3.</source>
         <translation>Pripojený čip je %1 (ID %2), nie zvolený %3.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="334"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="423"/>
         <source>Check that the cable is on the right connector, or choose %1 (%2) as the chip.</source>
         <translation>Skontrolujte, či je kábel na správnom konektore, alebo ako čip zvoľte %1 (%2).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="341"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="430"/>
         <source>Check that the cable is on the right connector.</source>
         <translation>Skontrolujte, či je kábel na správnom konektore.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="606"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="707"/>
         <source>An STM32 chip is not recovered but unlocked.</source>
         <translation>Čip STM32 sa neobnovuje (recover), ale odomyká.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="419"/>
+        <location filename="../libs/device/src/profile.cpp" line="478"/>
         <source>The firmware writes into the data EEPROM of the %1 (address %2).</source>
         <translation>Firmvér zapisuje do dátovej EEPROM čipu %1 (adresa %2).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="423"/>
+        <location filename="../libs/device/src/profile.cpp" line="482"/>
         <source>Allow writing the data EEPROM if the file is meant to change it.</source>
         <translation>Ak má súbor dátovú EEPROM zmeniť, povoľte jej zápis.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="435"/>
+        <location filename="../libs/device/src/profile.cpp" line="493"/>
         <source>Data EEPROM is not supported for the %1 (address %2).</source>
         <translation>Dátová EEPROM nie je pri čipe %1 podporovaná (adresa %2).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="440"/>
+        <location filename="../libs/device/src/profile.cpp" line="498"/>
         <source>The firmware does not fit the %1 (address %2).</source>
         <translation>Firmvér nezodpovedá čipu %1 (adresa %2).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="444"/>
+        <location filename="../libs/device/src/profile.cpp" line="502"/>
         <source>Check that the firmware is for the %1.</source>
         <translation>Skontrolujte, či je firmvér určený pre čip %1.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="133"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="87"/>
         <source>Connect the J-Link to the programming connector of the LoRaWAN module.</source>
         <translation>Pripojte J-Link k programovaciemu konektoru modulu LoRaWAN.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="280"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="246"/>
         <source>LoRaWAN module</source>
         <translation>Modul LoRaWAN</translation>
     </message>
     <message>
+        <location filename="../libs/device/src/profiles/nrf.cpp" line="120"/>
         <location filename="../libs/device/src/profiles/stm32.cpp" line="29"/>
         <source>Connect the J-Link to the SWD pins of the chip: SWDIO, SWCLK, GND and VTref.</source>
         <translation>Pripojte J-Link k pinom SWD čipu: SWDIO, SWCLK, GND a VTref.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/nrf.cpp" line="215"/>
+        <source>nRF52</source>
+        <translation>nRF52</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/nrf.cpp" line="218"/>
+        <source>nRF91</source>
+        <translation>nRF91</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/nrf.cpp" line="221"/>
+        <source>nRF51</source>
+        <translation>nRF51</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/nrf.cpp" line="222"/>
+        <source>nRF53</source>
+        <translation>nRF53</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/nrf.cpp" line="223"/>
+        <source>nRF54H</source>
+        <translation>nRF54H</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/nrf.cpp" line="224"/>
+        <source>nRF54L</source>
+        <translation>nRF54L</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/nrf.cpp" line="238"/>
+        <source>Nordic chip</source>
+        <translation>Čip Nordic</translation>
     </message>
     <message>
         <location filename="../libs/device/src/profiles/stm32.cpp" line="54"/>
@@ -6173,99 +6309,110 @@
         <translation>Čip STM32</translation>
     </message>
     <message>
+        <location filename="../libs/device/src/profiles/nrf.cpp" line="242"/>
         <location filename="../libs/device/src/profiles/stm32.cpp" line="57"/>
         <source>Power the board of the chip; the J-Link measures its voltage on VTref.</source>
         <translation>Pripojte napájanie dosky s čipom; J-Link meria jej napätie na VTref.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="99"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="103"/>
         <source>STM32L0 cat. 1, 8 KiB</source>
         <translation>STM32L0 kat. 1, 8 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="101"/>
-        <source>STM32L011 / L021 with 8 KiB flash. Not for STM32L010.</source>
-        <translation>STM32L011 / L021 s 8 KiB pamäte flash. Nie pre STM32L010.</translation>
-    </message>
-    <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="102"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="108"/>
         <source>STM32L0 cat. 1, 16 KiB</source>
         <translation>STM32L0 kat. 1, 16 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="104"/>
-        <source>STM32L011 / L021 with 16 KiB flash. Not for STM32L010.</source>
-        <translation>STM32L011 / L021 s 16 KiB pamäte flash. Nie pre STM32L010.</translation>
-    </message>
-    <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="106"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="113"/>
         <source>STM32L0 cat. 2, 16 KiB</source>
         <translation>STM32L0 kat. 2, 16 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="108"/>
-        <source>STM32L031 / L041 with 16 KiB flash. Not for STM32L010.</source>
-        <translation>STM32L031 / L041 s 16 KiB pamäte flash. Nie pre STM32L010.</translation>
-    </message>
-    <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="110"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="118"/>
         <source>STM32L0 cat. 2, 32 KiB</source>
         <translation>STM32L0 kat. 2, 32 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="112"/>
-        <source>STM32L031 / L041 with 32 KiB flash. Not for STM32L010.</source>
-        <translation>STM32L031 / L041 s 32 KiB pamäte flash. Nie pre STM32L010.</translation>
-    </message>
-    <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="114"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="123"/>
         <source>STM32L0 cat. 3, 32 KiB</source>
         <translation>STM32L0 kat. 3, 32 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="116"/>
-        <source>STM32L051 / L052 / L053 with 32 KiB flash. Not for STM32L010.</source>
-        <translation>STM32L051 / L052 / L053 s 32 KiB pamäte flash. Nie pre STM32L010.</translation>
-    </message>
-    <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="118"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="128"/>
         <source>STM32L0 cat. 3, 64 KiB</source>
         <translation>STM32L0 kat. 3, 64 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="120"/>
-        <source>STM32L051 / L052 / L053 / L062 / L063 with 64 KiB flash, e.g. CHESTER-S1 (Clime IAQ). Not for STM32L010.</source>
-        <translation>STM32L051 / L052 / L053 / L062 / L063 s 64 KiB pamäte flash, napr. CHESTER-S1 (Clime IAQ). Nie pre STM32L010.</translation>
-    </message>
-    <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="123"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="135"/>
         <source>STM32L0 cat. 5, 64 KiB</source>
         <translation>STM32L0 kat. 5, 64 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="125"/>
-        <source>STM32L071 / L072 / L073 / L083 with 64 KiB flash (data EEPROM not supported). Not for STM32L010.</source>
-        <translation>STM32L071 / L072 / L073 / L083 s 64 KiB pamäte flash (dátová EEPROM nie je podporovaná). Nie pre STM32L010.</translation>
-    </message>
-    <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="129"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="142"/>
         <source>STM32L0 cat. 5, 128 KiB</source>
         <translation>STM32L0 kat. 5, 128 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="131"/>
-        <source>STM32L071 / L072 / L073 / L081 / L082 / L083 with 128 KiB flash. Not for STM32L010.</source>
-        <translation>STM32L071 / L072 / L073 / L081 / L082 / L083 s 128 KiB pamäte flash. Nie pre STM32L010.</translation>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="105"/>
+        <source>STM32L011 / L021 with 8 KiB flash. Not for STM32L010: for CHESTER-Z, use the CHESTER-Z entry.</source>
+        <translation>STM32L011 / L021 s 8 KiB pamäte flash. Nie pre STM32L010: pre CHESTER-Z použite položku CHESTER-Z.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="134"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="110"/>
+        <source>STM32L011 / L021 with 16 KiB flash. Not for STM32L010: for CHESTER-Z, use the CHESTER-Z entry.</source>
+        <translation>STM32L011 / L021 s 16 KiB pamäte flash. Nie pre STM32L010: pre CHESTER-Z použite položku CHESTER-Z.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="115"/>
+        <source>STM32L031 / L041 with 16 KiB flash. Not for STM32L010: for CHESTER-Z, use the CHESTER-Z entry.</source>
+        <translation>STM32L031 / L041 s 16 KiB pamäte flash. Nie pre STM32L010: pre CHESTER-Z použite položku CHESTER-Z.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="120"/>
+        <source>STM32L031 / L041 with 32 KiB flash. Not for STM32L010: for CHESTER-Z, use the CHESTER-Z entry.</source>
+        <translation>STM32L031 / L041 s 32 KiB pamäte flash. Nie pre STM32L010: pre CHESTER-Z použite položku CHESTER-Z.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="125"/>
+        <source>STM32L051 / L052 / L053 with 32 KiB flash. Not for STM32L010: for CHESTER-Z, use the CHESTER-Z entry.</source>
+        <translation>STM32L051 / L052 / L053 s 32 KiB pamäte flash. Nie pre STM32L010: pre CHESTER-Z použite položku CHESTER-Z.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="130"/>
+        <source>STM32L051 / L052 / L053 / L062 / L063 with 64 KiB flash, e.g. CHESTER-S1 (Clime IAQ). Not for STM32L010: for CHESTER-Z, use the CHESTER-Z entry.</source>
+        <translation>STM32L051 / L052 / L053 / L062 / L063 s 64 KiB pamäte flash, napr. CHESTER-S1 (Clime IAQ). Nie pre STM32L010: pre CHESTER-Z použite položku CHESTER-Z.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="137"/>
+        <source>STM32L071 / L072 / L073 / L083 with 64 KiB flash (data EEPROM not supported). Not for STM32L010: for CHESTER-Z, use the CHESTER-Z entry.</source>
+        <translation>STM32L071 / L072 / L073 / L083 s 64 KiB pamäte flash (dátová EEPROM nie je podporovaná). Nie pre STM32L010: pre CHESTER-Z použite položku CHESTER-Z.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="144"/>
+        <source>STM32L071 / L072 / L073 / L081 / L082 / L083 with 128 KiB flash. Not for STM32L010: for CHESTER-Z, use the CHESTER-Z entry.</source>
+        <translation>STM32L071 / L072 / L073 / L081 / L082 / L083 s 128 KiB pamäte flash. Nie pre STM32L010: pre CHESTER-Z použite položku CHESTER-Z.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="148"/>
         <source>STM32L0 cat. 5, 192 KiB</source>
         <translation>STM32L0 kat. 5, 192 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="136"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="150"/>
         <source>STM32L071 / L072 / L073 / L081 / L082 / L083 with 192 KiB flash, e.g. Murata Type ABZ (CHESTER LoRaWAN).</source>
         <translation>STM32L071 / L072 / L073 / L081 / L082 / L083 s 192 KiB pamäte flash, napr. Murata Type ABZ (CHESTER LoRaWAN).</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="154"/>
+        <source>CHESTER-Z</source>
+        <translation>CHESTER-Z</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="156"/>
+        <source>CHESTER-Z1 extension module, STM32L010K8 with 64 KiB flash and 256 B data EEPROM.</source>
+        <translation>Rozširujúci modul CHESTER-Z1, STM32L010K8 s 64 KiB pamäte flash a 256 B dátovej EEPROM.</translation>
     </message>
 </context>
 <context>
@@ -6344,82 +6491,82 @@
 <context>
     <name>hwio::device::LteUpdateProcedure</name>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="689"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="692"/>
         <source>The application MCU is erased. Write the application back first?</source>
         <translation>Aplikačný MCU je vymazaný. Najprv zapísať aplikáciu späť?</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="715"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="718"/>
         <source>This is the %1 connector. Move the cable to the %2 connector.</source>
         <translation>Toto je konektor %1. Prepojte kábel ku konektoru %2.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="717"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="720"/>
         <source>Connect the J-Link cable to the %1 connector.</source>
         <translation>Pripojte kábel J-Linku ku konektoru %1.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="720"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="723"/>
         <source>The application on this CHESTER will be erased. Then you move the J-Link cable to the %1 connector, and at the end back to %2; the application is written back.</source>
         <translation>Aplikácia v tomto zariadení CHESTER bude vymazaná. Potom prepojíte kábel J-Link na konektor %1 a na konci späť na %2; aplikácia sa zapíše späť.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="725"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="728"/>
         <source>Saving a copy of the application…</source>
         <translation>Ukladá sa kópia aplikácie…</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="727"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="730"/>
         <source>A copy of the application could not be saved. Without it you will have to flash an application yourself at the end.</source>
         <translation>Kópiu aplikácie sa nepodarilo uložiť. Bez nej budete musieť na konci nahrať aplikáciu sami.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="730"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="733"/>
         <source>Erasing the application…</source>
         <translation>Vymazáva sa aplikácia…</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="732"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="735"/>
         <source>Updating the LTE MCU…</source>
         <translation>Aktualizuje sa LTE MCU…</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="734"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="737"/>
         <source>Write back the application that was in the device.</source>
         <translation>Zapísať späť aplikáciu, ktorá bola v zariadení.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="735"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="738"/>
         <source>Choose the application firmware to flash.</source>
         <translation>Vyberte firmvér aplikácie, ktorý sa nahrá.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="737"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="740"/>
         <source>Writing the application…</source>
         <translation>Zapisuje sa aplikácia…</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="739"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="742"/>
         <source>The LTE firmware was updated and the application is running again.</source>
         <translation>Firmvér LTE je aktualizovaný a aplikácia znova beží.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="747"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="750"/>
         <source>The LTE firmware was updated. The application was written back.</source>
         <translation>LTE firmvér bol aktualizovaný. Aplikácia bola zapísaná späť.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="748"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="751"/>
         <source>LTE firmware not updated. The application was written back.</source>
         <translation>LTE firmvér nebol aktualizovaný. Aplikácia bola zapísaná späť.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="750"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="753"/>
         <source>The application MCU is erased. The device will not run until you flash an application.</source>
         <translation>MCU aplikácie je vymazaný. Zariadenie nepobeží, kým nenahráte aplikáciu.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="752"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="755"/>
         <source>The LTE firmware update was cancelled.</source>
         <translation>Aktualizácia firmvéru LTE bola zrušená.</translation>
     </message>
@@ -6427,7 +6574,7 @@
 <context>
     <name>hwio::diag</name>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1598"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1681"/>
         <location filename="../libs/diag/src/check.cpp" line="236"/>
         <location filename="../libs/diag/src/environment.cpp" line="278"/>
         <source>The check &quot;%1&quot; did not finish in time.</source>
@@ -6442,7 +6589,7 @@
     <message>
         <location filename="../libs/diag/src/check.cpp" line="204"/>
         <location filename="../libs/diag/src/environment.cpp" line="316"/>
-        <location filename="../libs/diag/src/environment.cpp" line="445"/>
+        <location filename="../libs/diag/src/environment.cpp" line="446"/>
         <source>Skipped: an earlier check did not pass</source>
         <translation>Preskočené: predchádzajúca kontrola neprešla</translation>
     </message>
@@ -6521,7 +6668,7 @@
     <message>
         <location filename="../libs/diag/src/environment.cpp" line="190"/>
         <location filename="../libs/diag/src/environment.cpp" line="218"/>
-        <location filename="../libs/diag/src/environment.cpp" line="457"/>
+        <location filename="../libs/diag/src/environment.cpp" line="458"/>
         <source>No J-Link connected</source>
         <translation>Nie je pripojený žiadny J-Link</translation>
     </message>
@@ -6577,42 +6724,42 @@
         <translation>Nájdené %1: %2</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="416"/>
+        <location filename="../libs/diag/src/environment.cpp" line="417"/>
         <source>Could not be checked: %1</source>
         <translation>Nedá sa skontrolovať: %1</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="422"/>
+        <location filename="../libs/diag/src/environment.cpp" line="423"/>
         <source>Not checked: the J-Link is in use</source>
         <translation>Neskontrolované: J-Link sa používa</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="430"/>
+        <location filename="../libs/diag/src/environment.cpp" line="431"/>
         <source>Could not be verified</source>
         <translation>Nedá sa overiť</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="433"/>
+        <location filename="../libs/diag/src/environment.cpp" line="434"/>
         <source>Current (a J-Link in use was not checked)</source>
         <translation>Aktuálny (používaný J-Link nebol skontrolovaný)</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="437"/>
+        <location filename="../libs/diag/src/environment.cpp" line="438"/>
         <source>Current</source>
         <translation>Aktuálny</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="532"/>
+        <location filename="../libs/diag/src/environment.cpp" line="535"/>
         <source>Writable</source>
         <translation>Zapisovateľné</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="556"/>
+        <location filename="../libs/diag/src/environment.cpp" line="559"/>
         <source>Permission will be asked on first use</source>
         <translation>Oprávnenie sa vyžiada pri prvom použití</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="564"/>
+        <location filename="../libs/diag/src/environment.cpp" line="567"/>
         <source>Adapter ready</source>
         <translation>Adaptér pripravený</translation>
     </message>
@@ -6667,17 +6814,17 @@
 <context>
     <name>hwio::gui::AppViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="694"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="695"/>
         <source>Wait until the J-Link firmware update has finished.</source>
         <translation>Počkajte na dokončenie aktualizácie firmvéru J-Linku.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="911"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="912"/>
         <source>Close a tab first: at most %1 device tabs can be open.</source>
         <translation>Najprv zatvorte kartu: otvorených môže byť najviac %1 kariet zariadení.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="1342"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="1343"/>
         <source>Copied to clipboard.</source>
         <translation>Skopírované do schránky.</translation>
     </message>
@@ -6915,182 +7062,198 @@
 <context>
     <name>hwio::gui::ConnectionViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="295"/>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="311"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="375"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="391"/>
         <source>Disconnected — %1</source>
         <translation>Odpojené — %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="295"/>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="311"/>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="313"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="375"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="391"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="393"/>
         <source>Disconnected</source>
         <translation>Odpojené</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="299"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="379"/>
         <source>Connecting…</source>
         <translation>Pripájanie…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="301"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="381"/>
         <source>J-Link open, device not connected</source>
         <translation>J-Link otvorený, zariadenie nepripojené</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="292"/>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="304"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="372"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="384"/>
         <source>Connected</source>
         <translation>Pripojené</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="123"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="126"/>
         <source>%1 · %2 dBm</source>
         <translation>%1 · %2 dBm</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="165"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="168"/>
         <source>Click Pair and enter the passkey in the system dialog.</source>
         <translation>Kliknite na Spárovať a zadajte prístupový kľúč v dialógovom okne systému.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="166"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="169"/>
         <source>Click Connect and enter the passkey when macOS asks for it.</source>
         <translation>Kliknite na Pripojiť a zadajte prístupový kľúč, keď si ho macOS vyžiada.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="169"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="172"/>
         <source>Already paired but it does not work? Remove the device in the system Bluetooth settings and pair it again.</source>
         <translation>Zariadenie je spárované, ale nefunguje? Odoberte ho v systémových nastaveniach Bluetooth a spárujte ho znova.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="200"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="209"/>
+        <source>Enter the passkey of %1 (%2 %3).</source>
+        <extracomment>%1 the device&apos;s name, %2 the product (CHESTER), %3 its Bluetooth address.</extracomment>
+        <translation>Zadajte prístupový kľúč zariadenia %1 (%2 %3).</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="244"/>
+        <source>The passkey is 1 to 6 digits (0–999999).</source>
+        <translation>Prístupový kľúč má 1 až 6 číslic (0–999999).</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="277"/>
         <source>Pair</source>
         <translation>Spárovať</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="205"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="282"/>
         <source>Choose another device</source>
         <translation>Vybrať iné zariadenie</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="205"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="282"/>
         <source>Choose another probe</source>
         <translation>Vybrať iný programátor</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="208"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="285"/>
         <source>Open Bluetooth settings</source>
         <translation>Otvoriť nastavenia Bluetooth</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="212"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="289"/>
         <source>Open Privacy settings</source>
         <translation>Otvoriť nastavenia súkromia</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="284"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="361"/>
+        <source>Pairing…</source>
+        <translation>Párovanie…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="364"/>
         <source>Pairing — confirm the passkey in the system dialog…</source>
         <translation>Párovanie — potvrďte prístupový kľúč v dialógovom okne systému…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="288"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="368"/>
         <source>Waiting for pairing — enter the passkey in the system dialog</source>
         <translation>Čaká sa na spárovanie — zadajte prístupový kľúč v dialógovom okne systému</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="292"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="372"/>
         <source>Connected · MTU %1</source>
         <translation>Pripojené · MTU %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="305"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="385"/>
         <source>Connected · %1 V</source>
         <translation>Pripojené · %1 V</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="308"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="388"/>
         <source>Reconnecting… (%1)</source>
         <translation>Opätovné pripájanie… (%1)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="309"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="389"/>
         <source>Reconnecting…</source>
         <translation>Opätovné pripájanie…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="348"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="428"/>
         <source>Wait until the running operation ends.</source>
         <translation>Počkajte, kým prebiehajúca operácia skončí.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="566"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="646"/>
         <source>The J-Link firmware is outdated (%1, available: %2).</source>
         <translation>Firmvér J-Linku je zastaraný (%1, k dispozícii: %2).</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="843"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="923"/>
         <source>The console log file could not be written; logging to file is off for this session.</source>
         <translation>Súbor s výpisom konzoly sa nedá zapísať; ukladanie do súboru je pre túto reláciu vypnuté.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="863"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="943"/>
         <source>target not powered</source>
         <translation>zariadenie nie je napájané</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="866"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="946"/>
         <source>J-Link not found</source>
         <translation>J-Link sa nenašiel</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="868"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="948"/>
         <source>J-Link USB driver missing</source>
         <translation>Chýba ovládač USB pre J-Link</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="871"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="951"/>
         <source>J-Link used by another program</source>
         <translation>J-Link používa iný program</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="874"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="954"/>
         <source>J-Link could not be opened</source>
         <translation>J-Link sa nedá otvoriť</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="877"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="957"/>
         <source>target does not respond</source>
         <translation>zariadenie neodpovedá</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="882"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="962"/>
         <source>no RTT console found</source>
         <translation>konzola RTT sa nenašla</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="887"/>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="893"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="967"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="973"/>
         <source>connection lost</source>
         <translation>spojenie sa stratilo</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="890"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="970"/>
         <source>out of range</source>
         <translation>mimo dosahu</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="897"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="977"/>
         <source>not paired</source>
         <translation>nespárované</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="900"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="980"/>
         <source>Bluetooth is off</source>
         <translation>Bluetooth je vypnuté</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="904"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="984"/>
         <source>J-Link Software missing</source>
         <translation>chýba softvér J-Link</translation>
     </message>
@@ -7480,64 +7643,64 @@
 <context>
     <name>hwio::gui::DeviceTabViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="214"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="215"/>
         <source>New device</source>
         <translation>Nové zariadenie</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="252"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="253"/>
         <source>Flashing needs a J-Link. Open a J-Link tab to flash this device.</source>
         <translation>Nahrávanie firmvéru vyžaduje J-Link. Na nahratie do tohto zariadenia otvorte kartu s J-Linkom.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="801"/>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="902"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="821"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="922"/>
         <source>— disconnected: %1 —</source>
         <translation>— odpojené: %1 —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="821"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="841"/>
         <source>— you left the session —</source>
         <translation>— opustili ste reláciu —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="824"/>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="905"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="844"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="925"/>
         <source>— disconnected —</source>
         <translation>— odpojené —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="845"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="865"/>
         <source>Close the wizard first: it works on this tab&apos;s device.</source>
         <translation>Najprv zatvorte sprievodcu: pracuje so zariadením tejto karty.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="893"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="913"/>
         <source>— connected (remote) —</source>
         <translation>— pripojené (na diaľku) —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="896"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="916"/>
         <source>— connected —</source>
         <translation>— pripojené —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="890"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="910"/>
         <source>— connected (Bluetooth) —</source>
         <translation>— pripojené (Bluetooth) —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="206"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="207"/>
         <source>Session %1</source>
         <translation>Relácia %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1034"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1077"/>
         <source>— paused: %1 —</source>
         <translation>— pozastavené: %1 —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1048"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1091"/>
         <source>— resumed —</source>
         <translation>— obnovené —</translation>
     </message>
@@ -9966,9 +10129,19 @@ Zdieľanie sa ukončí po 30 minútach bez aktivity alebo po 8 hodinách.</trans
         <translation>Overenie zlyhalo na adrese %1.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/rtt_channel.cpp" line="61"/>
+        <location filename="../libs/hw/jlink/src/rtt_channel.cpp" line="80"/>
         <source>RTT buffer &quot;%1&quot; not found.</source>
         <translation>Vyrovnávacia pamäť RTT &quot;%1&quot; sa nenašla.</translation>
+    </message>
+    <message>
+        <location filename="../libs/hw/jlink/src/rtt_channel.cpp" line="343"/>
+        <source>The device still has the RTT data of the previous firmware in its memory, or the firmware has no CHESTER shell.</source>
+        <translation>Zariadenie má v pamäti ešte dáta RTT predchádzajúceho firmvéru alebo firmvér nemá shell CHESTER.</translation>
+    </message>
+    <message>
+        <location filename="../libs/hw/jlink/src/rtt_channel.cpp" line="347"/>
+        <source>Switch the device off and on (disconnect the battery or the power supply), then connect again.</source>
+        <translation>Vypnite a znova zapnite zariadenie (odpojte batériu alebo napájanie), potom sa znova pripojte.</translation>
     </message>
     <message>
         <location filename="../libs/hw/jlink/src/programmer.cpp" line="148"/>

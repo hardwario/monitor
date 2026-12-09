@@ -210,8 +210,10 @@ programátor, v části **Zařízení** zvolte **Čip STM32**, v části **Čip*
 
 **Čip** nabízí podporované čipy STM32L0 podle kategorie a velikosti paměti flash, například **STM32L0 cat. 3, 64 KiB**;
 nápověda uvádí čipy, které položka pokrývá. Čipy jedné kategorie se stejnou velikostí paměti flash mají stejné ID a
-aplikace je nerozliší, proto je pokrývá jedna položka. Řada STM32L010 (value line) podporovaná není. Seznam vypíše
-`hwio stm32 chips`.
+aplikace je nerozliší, proto je pokrývá jedna položka. **CHESTER-Z** je rozšiřující modul CHESTER-Z1 (STM32L010K8:
+64 KiB flash, 256 B datové paměti EEPROM). Jeho čip má stejné ID i velikost paměti flash jako **STM32L0 cat. 3, 64 KiB**,
+takže je aplikace nerozliší (`hwio stm32 info` uvede oba): pro CHESTER-Z zvolte **CHESTER-Z**. Ostatní čipy řady
+STM32L010 (value line) podporované nejsou. Seznam vypíše `hwio stm32 chips`.
 
 **Stránka Nahrát FW:** krok 1 má jedinou kartu **Firmware pro &lt;čip&gt;**, která přijímá **soubor .hex nebo .bin**. Soubor
 `.bin` neobsahuje adresy: zadejte jeho **Počáteční adresu** (výchozí `0x08000000`, začátek paměti flash). Možnosti:
@@ -225,6 +227,7 @@ aplikace je nerozliší, proto je pokrývá jedna položka. Řada STM32L010 (val
 Před zápisem HARDWARIO Monitor přečte ID čipu a velikost paměti flash. Když je připojený jiný čip, než jaký jste
 zvolili, nahrávání skončí chybou [target.wrong_chip](troubleshooting.md#target.wrong_chip); pokud je nalezený čip v
 seznamu, tlačítko **Použít &lt;nalezený čip&gt;** na něj kartu přepne.
+Když čip může být více položkami (**STM32L0 cat. 3, 64 KiB** nebo **CHESTER-Z**), tlačítko chybí a položku zvolíte sami.
 
 **Ochrana proti čtení (RDP):** na úrovni 1 J-Link nemůže paměť flash číst ani zapisovat a nahrávání skončí chybou
 [target.protected](troubleshooting.md#target.protected) s tlačítkem **Odemknout…**. Odemčení ochranu odstraní a čip se

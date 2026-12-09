@@ -723,7 +723,9 @@ TEST(Rc4CompatSession, JoinerUsesTheTargetsOfANewHost) {
                                    .prepared = {}}}}));
     ASSERT_TRUE(runUntil([&] { return joiner.hostHello().has_value(); }));
     EXPECT_TRUE(joiner.capabilities().testFlag(device::Capability::Operations));
-    EXPECT_EQ(&joiner.profile(), &device::genericConsoleProfile()); // "nrf" is not on main
+    // Plan 0057 registers "nrf": the joiner uses the host's profile (genericConsoleProfile()
+    // only for a profile this build does not know).
+    EXPECT_EQ(&joiner.profile(), device::ProfileRegistry::find("nrf"));
     RemoteOperationClient client(joiner);
     EXPECT_EQ(client.request(tunnel::OpKind::Reset, tunnel::OpTarget::App).error().code,
               ErrorCode::RemoteTargetUnsupported);

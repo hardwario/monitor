@@ -99,7 +99,7 @@ Error codes: [`target.rtt_not_found`](#target.rtt_not_found), [`target.rtt_buffe
 - On an STM32 chip: if the chip is read-out protected (RDP level 1), unlock it; unlocking erases the whole chip, including its data EEPROM. Check that you chose the right chip. See [Flashing STM32 chips](flashing.md#stm32-chips).
 - If the firmware also writes the UICR, allow it on purpose: **Allow writing UICR** on the **Flash** page, or `--allow-uicr` in the CLI. See [UICR and the Product Information Block](flashing.md#uicr-and-the-product-information-block).
 
-Error codes: [`target.protected`](#target.protected), [`target.program_failed`](#target.program_failed), [`firmware.verify_failed`](#firmware.verify_failed), [`firmware.uicr_in_image`](#firmware.uicr_in_image), [`firmware.out_of_range`](#firmware.out_of_range), [`target.recover_failed`](#target.recover_failed), [`target.wrong_chip`](#target.wrong_chip), [`target.permanently_protected`](#target.permanently_protected), [`target.unlock_failed`](#target.unlock_failed), [`firmware.bin_address_required`](#firmware.bin_address_required).
+Error codes: [`target.protected`](#target.protected), [`target.program_failed`](#target.program_failed), [`firmware.verify_failed`](#firmware.verify_failed), [`firmware.uicr_in_image`](#firmware.uicr_in_image), [`firmware.out_of_range`](#firmware.out_of_range), [`target.recover_failed`](#target.recover_failed), [`target.wrong_chip`](#target.wrong_chip), [`target.permanently_protected`](#target.permanently_protected), [`target.unlock_failed`](#target.unlock_failed), [`firmware.bin_address_required`](#firmware.bin_address_required), [`target.unknown_part`](#target.unknown_part), [`target.family_not_supported`](#target.family_not_supported).
 
 <a id="the-j-link-is-on-the-lte-connector"></a>
 ### The J-Link is on the LTE connector
@@ -145,7 +145,7 @@ Error codes: [`dependency.nrfutil_not_found`](#dependency.nrfutil_not_found), [`
 
 - Turn Bluetooth on and open the Bluetooth view of the app, or run `hwio ble scan`. Only devices whose name contains `CHESTER` are shown; **Show all devices** in the app and `--all` show every device.
 - Bring the device closer and disconnect it from other phones or computers.
-- If pairing fails, remove the device in the system Bluetooth settings and pair again. On Linux a pairing agent must run to ask for the passkey. See [Pairing](bluetooth.md#pairing).
+- If pairing fails, check the passkey and pair again; if the device was paired with another computer before, remove it there or reset its bond. On Linux HARDWARIO Monitor asks for the passkey itself (a window in the app, a question in the terminal or `--passkey N`). See [Pairing](bluetooth.md#pairing).
 
 Error codes: [`ble.adapter_off`](#ble.adapter_off), [`ble.device_not_found`](#ble.device_not_found), [`ble.connect_failed`](#ble.connect_failed), [`ble.not_paired`](#ble.not_paired), [`ble.pairing_failed`](#ble.pairing_failed), [`ble.no_pairing_agent`](#ble.no_pairing_agent).
 
@@ -285,7 +285,7 @@ On Linux, the BlueZ service must be running. It also appears for an unknown erro
 - **Probably:** No pairing agent is running (on GNOME the agent may only be active in Settings → Bluetooth).
 - **What to do:** Pair the device from the system Bluetooth settings, or with bluetoothctl: `agent KeyboardOnly`, `default-agent`, `pair <id>`.
 
-Linux only: the pairing was cancelled at once because no program could show the passkey dialog. See [Pairing](bluetooth.md#pairing).
+Linux only: the pairing was cancelled at once because no program could show the passkey dialog. HARDWARIO Monitor normally asks for the passkey itself; this happens only when its own pairing agent could not be registered with BlueZ (no system D-Bus, for example in a sandbox). See [Pairing](bluetooth.md#pairing).
 
 <a id="dependency.jlink_function_missing"></a>
 #### `dependency.jlink_function_missing`
@@ -454,6 +454,8 @@ The console could not find the RTT control block in time. A very low J-Link spee
 - **What to do:** Use firmware with the CHESTER shell.
 
 The message names the buffer, as in "RTT buffer "`<name>`" not found." When only the log buffer is missing it is a warning ("…; the device log is not shown."), and the console still works.
+
+When the console finds the RTT control block but not its terminal buffer in time, the cause reads "The device still has the RTT data of the previous firmware in its memory, or the firmware has no CHESTER shell." and the suggestion "Switch the device off and on (disconnect the battery or the power supply), then connect again.": after flashing another firmware, the RTT data of the previous firmware can stay in the device's memory until the device is switched off. For the CHESTER application the console then uses up and down buffer 0 (and buffer 1 for the log) once "Terminal" has been missing for 5 seconds; the application log notes it.
 
 <a id="target.rtt_write_timeout"></a>
 #### `target.rtt_write_timeout`
@@ -638,7 +640,7 @@ Press **Pair** in the app or run `hwio ble pair` (Linux and Windows); on macOS t
 - **Probably:** A wrong passkey, a timeout or a stale bond on one side.
 - **What to do:** Remove the device in the system Bluetooth settings and pair again.
 
-On Linux the cause can also be that no passkey dialog appeared because no pairing agent is running. See [Pairing](bluetooth.md#pairing).
+When HARDWARIO Monitor asked for the passkey itself (Linux), the cause reads "The passkey was wrong or the device rejected the pairing." and the suggestion "Check the passkey and try again with Pair. If the device was paired with another computer before, remove it there or reset its bond."; after **Cancel** the cause is "Pairing was cancelled.". The link of a device that is dropped while it pairs is reported here too, not as [`ble.connect_failed`](#ble.connect_failed), and is not retried. On the command line without a terminal or with `--json` the suggestion is "Run again with --passkey N.". On Linux without the app's own pairing agent the cause can also be that no passkey dialog appeared because no pairing agent is running. See [Pairing](bluetooth.md#pairing).
 
 <a id="ble.write_failed"></a>
 #### `ble.write_failed`
@@ -709,6 +711,28 @@ From `mem read`, `mem write` and the MCP server (`hwio mcp`).
 - **What to do:** Check that the cable is on the right connector, or choose the found chip.
 
 An STM32 chip: its ID or flash size is not that of the chosen chip. The message names the found chip, as in "The connected chip is `<found>` (ID `<0x447>`), not the selected `<chip>`.", and the suggestion gives its chip ID for `--chip`. When the found chip is in the list, the desktop app offers **Use &lt;found chip&gt;**, which switches the tab's chip. See [Flashing STM32 chips](flashing.md#stm32-chips).
+
+A chip that the app cannot tell apart from another entry (**STM32L0 cat. 3, 64 KiB** and **CHESTER-Z**) is named by all its entries, separated by " / ", as in "The connected chip is STM32L0 cat. 3, 64 KiB / CHESTER-Z (ID 0x417), not the selected `<chip>`."; the suggestion then gives all their chip IDs. The desktop app then offers no **Use &lt;found chip&gt;**; choose the right entry in the chip list yourself.
+
+<a id="target.unknown_part"></a>
+#### `target.unknown_part`
+
+**The chip reports a part number that this version of HARDWARIO Monitor does not know.**
+
+- **Probably:** The chip is newer than this version of HARDWARIO Monitor.
+- **What to do:** Update HARDWARIO Monitor, or report the part number to HARDWARIO.
+
+A Nordic chip of the chosen family whose part HARDWARIO Monitor does not list. The message names the part, as in "The chip reports part 0x52850, which this version of HARDWARIO Monitor does not know."; **Details** has the raw FICR part and variant.
+
+<a id="target.family_not_supported"></a>
+#### `target.family_not_supported`
+
+**HARDWARIO Monitor cannot program this chip family yet.**
+
+- **Probably:** This version of HARDWARIO Monitor does not support it.
+- **What to do:** Use nRF Util for these chips.
+
+The message names the family, as in "HARDWARIO Monitor cannot program nRF54H chips yet."; use nRF Util (`nrfutil device`) for these chips.
 
 <a id="target.permanently_protected"></a>
 #### `target.permanently_protected`

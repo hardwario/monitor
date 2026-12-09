@@ -2038,6 +2038,29 @@
     </message>
 </context>
 <context>
+    <name>PasskeyDialog</name>
+    <message>
+        <location filename="../app/gui/qml/shell/PasskeyDialog.qml" line="26"/>
+        <source>Bluetooth pairing</source>
+        <translation>Parowanie Bluetooth</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/shell/PasskeyDialog.qml" line="87"/>
+        <source>Passkey</source>
+        <translation>Klucz dostępu</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/shell/PasskeyDialog.qml" line="124"/>
+        <source>Pair</source>
+        <translation>Sparuj</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/shell/PasskeyDialog.qml" line="133"/>
+        <source>Cancel</source>
+        <translation>Anuluj</translation>
+    </message>
+</context>
+<context>
     <name>PhaseStepper</name>
     <message>
         <location filename="../app/gui/qml/components/PhaseStepper.qml" line="113"/>
@@ -2702,45 +2725,45 @@
         <translation>Wybierz plik firmware</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="471"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="472"/>
         <source>New device tab</source>
         <translation>Nowa karta urządzenia</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="474"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="475"/>
         <source>Close the device tab</source>
         <translation>Zamknij kartę urządzenia</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="477"/>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="480"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="478"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="481"/>
         <source>Next tab</source>
         <translation>Następna karta</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="483"/>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="486"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="484"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="487"/>
         <source>Previous tab</source>
         <translation>Poprzednia karta</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="489"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="490"/>
         <source>Settings</source>
         <translation>Ustawienia</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="492"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="493"/>
         <source>Connect or disconnect</source>
         <translation>Połącz lub rozłącz</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="495"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="496"/>
         <source>Reconnect</source>
         <translation>Połącz ponownie</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="498"/>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="501"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="499"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="502"/>
         <source>Keyboard shortcuts</source>
         <translation>Skróty klawiszowe</translation>
     </message>
@@ -3514,2001 +3537,2052 @@
 <context>
     <name>hwio::ble</name>
     <message>
-        <location filename="../libs/hw/ble/src/qt_ble_api.cpp" line="120"/>
+        <location filename="../libs/hw/ble/src/qt_ble_api.cpp" line="129"/>
         <source>The device refused to start the console: it may still be connected (to this or another computer) or the pairing was not completed.</source>
         <translation>Urządzenie odmówiło uruchomienia konsoli: może być nadal połączone (z tym lub innym komputerem) albo parowanie nie zostało ukończone.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/ble/src/qt_ble_api.cpp" line="125"/>
+        <location filename="../libs/hw/ble/src/qt_ble_api.cpp" line="134"/>
         <source>Wait a few seconds and try again. If it repeats, disconnect the device in the system Bluetooth settings or restart it.</source>
         <translation>Odczekaj kilka sekund i spróbuj ponownie. Jeśli problem się powtarza, rozłącz urządzenie w systemowych ustawieniach Bluetooth lub uruchom je ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/ble/src/qt_ble_api.cpp" line="139"/>
+        <location filename="../libs/hw/ble/src/pairing_errors.cpp" line="21"/>
+        <source>The passkey was wrong or the device rejected the pairing.</source>
+        <translation>Klucz dostępu był błędny lub urządzenie odrzuciło parowanie.</translation>
+    </message>
+    <message>
+        <location filename="../libs/hw/ble/src/pairing_errors.cpp" line="24"/>
+        <source>Check the passkey and try again with Pair. If the device was paired with another computer before, remove it there or reset its bond.</source>
+        <translation>Sprawdź klucz dostępu i spróbuj ponownie przyciskiem Sparuj. Jeśli urządzenie było wcześniej sparowane z innym komputerem, usuń je tam lub zresetuj jego powiązanie.</translation>
+    </message>
+    <message>
+        <location filename="../libs/hw/ble/src/pairing_errors.cpp" line="41"/>
         <source>No passkey dialog appeared (no pairing agent is running), or the passkey was wrong, or one side still has an old bond.</source>
         <translation>Nie pojawiło się okno klucza dostępu (nie działa żaden agent parowania), klucz dostępu był błędny albo jedna ze stron ma jeszcze stare powiązanie.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/ble/src/qt_ble_api.cpp" line="144"/>
+        <location filename="../libs/hw/ble/src/pairing_errors.cpp" line="46"/>
         <source>Pair from the system Bluetooth settings, or with bluetoothctl (scan le, pair &lt;id&gt;). If a dialog appeared, check the passkey, remove the device in the system Bluetooth settings and pair again.</source>
         <translation>Sparuj urządzenie w systemowych ustawieniach Bluetooth lub za pomocą bluetoothctl (scan le, pair &lt;id&gt;). Jeśli okno się pojawiło, sprawdź klucz dostępu, usuń urządzenie w systemowych ustawieniach Bluetooth i sparuj je ponownie.</translation>
+    </message>
+    <message>
+        <location filename="../libs/hw/ble/src/pairing_errors.cpp" line="59"/>
+        <source>Pairing was cancelled.</source>
+        <translation>Parowanie zostało anulowane.</translation>
     </message>
 </context>
 <context>
     <name>hwio::core</name>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="207"/>
+        <location filename="../libs/core/src/error.cpp" line="209"/>
         <source>An unexpected internal error occurred.</source>
         <comment>internal.unexpected message</comment>
         <translation>Wystąpił nieoczekiwany błąd wewnętrzny.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="209"/>
+        <location filename="../libs/core/src/error.cpp" line="211"/>
         <source>This is a bug in HARDWARIO Monitor.</source>
         <comment>internal.unexpected cause</comment>
         <translation>To błąd w aplikacji HARDWARIO Monitor.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="212"/>
+        <location filename="../libs/core/src/error.cpp" line="214"/>
         <source>Please report it with the log file (see Details).</source>
         <comment>internal.unexpected suggestion</comment>
         <translation>Zgłoś go, dołączając plik dziennika (zob. Szczegóły).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="217"/>
+        <location filename="../libs/core/src/error.cpp" line="219"/>
         <source>An internal buffer is full.</source>
         <comment>internal.queue_full message</comment>
         <translation>Wewnętrzny bufor jest pełny.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="219"/>
+        <location filename="../libs/core/src/error.cpp" line="221"/>
         <source>This is a bug in HARDWARIO Monitor or the computer is overloaded.</source>
         <comment>internal.queue_full cause</comment>
         <translation>To błąd w aplikacji HARDWARIO Monitor lub komputer jest przeciążony.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="223"/>
+        <location filename="../libs/core/src/error.cpp" line="225"/>
         <source>Please report it with the log file (see Details).</source>
         <comment>internal.queue_full suggestion</comment>
         <translation>Zgłoś go, dołączając plik dziennika (zob. Szczegóły).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="228"/>
+        <location filename="../libs/core/src/error.cpp" line="230"/>
         <source>An argument or option is invalid.</source>
         <comment>usage.invalid_argument message</comment>
         <translation>Argument lub opcja jest nieprawidłowa.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="231"/>
+        <location filename="../libs/core/src/error.cpp" line="233"/>
         <source>The request contains a value that is not supported.</source>
         <comment>usage.invalid_argument cause</comment>
         <translation>Żądanie zawiera nieobsługiwaną wartość.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="233"/>
+        <location filename="../libs/core/src/error.cpp" line="235"/>
         <source>Check the arguments and try again.</source>
         <comment>usage.invalid_argument suggestion</comment>
         <translation>Sprawdź argumenty i spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="238"/>
+        <location filename="../libs/core/src/error.cpp" line="240"/>
         <source>The file was not found.</source>
         <comment>io.file_not_found message</comment>
         <translation>Nie znaleziono pliku.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="241"/>
+        <location filename="../libs/core/src/error.cpp" line="243"/>
         <source>The path is wrong or the file was moved or deleted.</source>
         <comment>io.file_not_found cause</comment>
         <translation>Ścieżka jest błędna albo plik został przeniesiony lub usunięty.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="243"/>
+        <location filename="../libs/core/src/error.cpp" line="245"/>
         <source>Check the file path (see Details).</source>
         <comment>io.file_not_found suggestion</comment>
         <translation>Sprawdź ścieżkę do pliku (zob. Szczegóły).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="248"/>
+        <location filename="../libs/core/src/error.cpp" line="250"/>
         <source>The file could not be read.</source>
         <comment>io.read_failed message</comment>
         <translation>Nie można odczytać pliku.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="250"/>
+        <location filename="../libs/core/src/error.cpp" line="252"/>
         <source>You do not have permission to read it or the disk reported an error.</source>
         <comment>io.read_failed cause</comment>
         <translation>Brak uprawnień do odczytu lub dysk zgłosił błąd.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="253"/>
+        <location filename="../libs/core/src/error.cpp" line="255"/>
         <source>Check the file path and its permissions (see Details).</source>
         <comment>io.read_failed suggestion</comment>
         <translation>Sprawdź ścieżkę do pliku i jego uprawnienia (zob. Szczegóły).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="259"/>
+        <location filename="../libs/core/src/error.cpp" line="261"/>
         <source>The file could not be written.</source>
         <comment>io.write_failed message</comment>
         <translation>Nie można zapisać pliku.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="261"/>
+        <location filename="../libs/core/src/error.cpp" line="263"/>
         <source>The disk is full or read-only, or you do not have permission to write.</source>
         <comment>io.write_failed cause</comment>
         <translation>Dysk jest pełny lub tylko do odczytu albo brak uprawnień do zapisu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="264"/>
+        <location filename="../libs/core/src/error.cpp" line="266"/>
         <source>Check the path, the free disk space and the permissions (see Details).</source>
         <comment>io.write_failed suggestion</comment>
         <translation>Sprawdź ścieżkę, wolne miejsce na dysku i uprawnienia (zob. Szczegóły).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="270"/>
+        <location filename="../libs/core/src/error.cpp" line="272"/>
         <source>Settings were written by a newer version and are opened read-only.</source>
         <comment>settings.newer_schema message</comment>
         <translation>Ustawienia zostały zapisane przez nowszą wersję i są otwarte tylko do odczytu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="273"/>
+        <location filename="../libs/core/src/error.cpp" line="275"/>
         <source>An older version of HARDWARIO Monitor is running now.</source>
         <comment>settings.newer_schema cause</comment>
         <translation>Uruchomiona jest starsza wersja aplikacji HARDWARIO Monitor.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="277"/>
+        <location filename="../libs/core/src/error.cpp" line="279"/>
         <source>Changes will not be saved; update HARDWARIO Monitor.</source>
         <comment>settings.newer_schema suggestion</comment>
         <translation>Zmiany nie zostaną zapisane; zaktualizuj HARDWARIO Monitor.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="282"/>
+        <location filename="../libs/core/src/error.cpp" line="284"/>
         <source>The operation timed out.</source>
         <comment>timeout message</comment>
         <translation>Upłynął limit czasu operacji.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="283"/>
+        <location filename="../libs/core/src/error.cpp" line="285"/>
         <source>The other side did not respond in time.</source>
         <comment>timeout cause</comment>
         <translation>Druga strona nie odpowiedziała na czas.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="285"/>
+        <location filename="../libs/core/src/error.cpp" line="287"/>
         <source>Try it again.</source>
         <comment>timeout suggestion</comment>
         <translation>Spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="289"/>
+        <location filename="../libs/core/src/error.cpp" line="291"/>
         <source>Cancelled by user.</source>
         <comment>cancelled message</comment>
         <translation>Anulowano przez użytkownika.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="290"/>
+        <location filename="../libs/core/src/error.cpp" line="292"/>
         <source>The operation was stopped before it finished.</source>
         <comment>cancelled cause</comment>
         <translation>Operacja została zatrzymana przed zakończeniem.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="292"/>
+        <location filename="../libs/core/src/error.cpp" line="294"/>
         <source>Run the operation again if needed.</source>
         <comment>cancelled suggestion</comment>
         <translation>W razie potrzeby uruchom operację ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="297"/>
+        <location filename="../libs/core/src/error.cpp" line="299"/>
         <source>SEGGER J-Link Software was not found.</source>
         <comment>dependency.jlink_not_found message</comment>
         <translation>Nie znaleziono oprogramowania SEGGER J-Link.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="299"/>
+        <location filename="../libs/core/src/error.cpp" line="301"/>
         <source>It is not installed, or it is installed in a non-standard location.</source>
         <comment>dependency.jlink_not_found cause</comment>
         <translation>Nie jest zainstalowane albo jest zainstalowane w niestandardowej lokalizacji.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="302"/>
+        <location filename="../libs/core/src/error.cpp" line="304"/>
         <source>Install J-Link Software 8.00 or newer, or set its path with --jlink-library.</source>
         <comment>dependency.jlink_not_found suggestion</comment>
         <translation>Zainstaluj J-Link Software 8.00 lub nowsze albo podaj jego ścieżkę opcją --jlink-library.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="310"/>
+        <location filename="../libs/core/src/error.cpp" line="312"/>
         <source>The J-Link library could not be loaded.</source>
         <comment>dependency.jlink_load_failed message</comment>
         <translation>Nie udało się wczytać biblioteki J-Link.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="312"/>
+        <location filename="../libs/core/src/error.cpp" line="314"/>
         <source>The installation is damaged, is for another processor architecture, or lacks a required function.</source>
         <comment>dependency.jlink_load_failed cause</comment>
         <translation>Instalacja jest uszkodzona, przeznaczona dla innej architektury procesora albo brakuje w niej wymaganej funkcji.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="316"/>
+        <location filename="../libs/core/src/error.cpp" line="318"/>
         <source>Reinstall J-Link Software.</source>
         <comment>dependency.jlink_load_failed suggestion</comment>
         <translation>Zainstaluj ponownie J-Link Software.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="322"/>
+        <location filename="../libs/core/src/error.cpp" line="324"/>
         <source>The J-Link Software is too old.</source>
         <comment>dependency.jlink_too_old message</comment>
         <translation>J-Link Software jest zbyt stare.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="324"/>
+        <location filename="../libs/core/src/error.cpp" line="326"/>
         <source>HARDWARIO Monitor needs J-Link Software 8.00 or newer.</source>
         <comment>dependency.jlink_too_old cause</comment>
         <translation>HARDWARIO Monitor wymaga J-Link Software 8.00 lub nowszego.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="327"/>
+        <location filename="../libs/core/src/error.cpp" line="329"/>
         <source>Install the current J-Link Software.</source>
         <comment>dependency.jlink_too_old suggestion</comment>
         <translation>Zainstaluj aktualne J-Link Software.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="334"/>
+        <location filename="../libs/core/src/error.cpp" line="336"/>
         <source>No J-Link probe found.</source>
         <comment>probe.not_found message</comment>
         <translation>Nie znaleziono programatora J-Link.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="335"/>
+        <location filename="../libs/core/src/error.cpp" line="337"/>
         <source>The USB cable is disconnected or the J-Link is not powered.</source>
         <comment>probe.not_found cause</comment>
         <translation>Kabel USB jest odłączony lub J-Link nie jest zasilany.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="338"/>
+        <location filename="../libs/core/src/error.cpp" line="340"/>
         <source>Check the USB cable between the J-Link and the computer.</source>
         <comment>probe.not_found suggestion</comment>
         <translation>Sprawdź kabel USB między J-Linkiem a komputerem.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="345"/>
+        <location filename="../libs/core/src/error.cpp" line="347"/>
         <source>The J-Link is used by another program.</source>
         <comment>probe.in_use_by_other_process message</comment>
         <translation>J-Link jest używany przez inny program.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="347"/>
+        <location filename="../libs/core/src/error.cpp" line="349"/>
         <source>Another HARDWARIO Monitor window or hwio command is using it.</source>
         <comment>probe.in_use_by_other_process cause</comment>
         <translation>Używa go inne okno aplikacji HARDWARIO Monitor lub polecenie hwio.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="351"/>
+        <location filename="../libs/core/src/error.cpp" line="353"/>
         <source>Close the other program, or choose another J-Link.</source>
         <comment>probe.in_use_by_other_process suggestion</comment>
         <translation>Zamknij drugi program albo wybierz inny J-Link.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="357"/>
+        <location filename="../libs/core/src/error.cpp" line="359"/>
         <source>The J-Link probe could not be opened.</source>
         <comment>probe.open_failed message</comment>
         <translation>Nie udało się otworzyć programatora J-Link.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="359"/>
+        <location filename="../libs/core/src/error.cpp" line="361"/>
         <source>It is used by another program or session, or the USB permissions are missing (Linux udev rules).</source>
         <comment>probe.open_failed cause</comment>
         <translation>Używa go inny program lub sesja albo brakuje uprawnień do USB (reguły udev w Linuksie).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="364"/>
+        <location filename="../libs/core/src/error.cpp" line="366"/>
         <source>Close other programs using the J-Link and try again.</source>
         <comment>probe.open_failed suggestion</comment>
         <translation>Zamknij inne programy używające J-Linka i spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="370"/>
+        <location filename="../libs/core/src/error.cpp" line="372"/>
         <source>The J-Link firmware is outdated.</source>
         <comment>probe.firmware_outdated message</comment>
         <translation>Firmware J-Linka jest nieaktualny.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="372"/>
+        <location filename="../libs/core/src/error.cpp" line="374"/>
         <source>The J-Link firmware differs from the firmware bundled with the J-Link Software.</source>
         <comment>probe.firmware_outdated cause</comment>
         <translation>Firmware J-Linka różni się od firmware dostarczanego z J-Link Software.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="376"/>
+        <location filename="../libs/core/src/error.cpp" line="378"/>
         <source>Run `hwio jlink update-firmware`.</source>
         <comment>probe.firmware_outdated suggestion</comment>
         <translation>Uruchom `hwio jlink update-firmware`.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="383"/>
+        <location filename="../libs/core/src/error.cpp" line="385"/>
         <source>The device has no power.</source>
         <comment>target.no_power message</comment>
         <translation>Urządzenie nie ma zasilania.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="384"/>
+        <location filename="../libs/core/src/error.cpp" line="386"/>
         <source>The device is not powered or the flat cable is disconnected.</source>
         <comment>target.no_power cause</comment>
         <translation>Urządzenie nie jest zasilane lub taśma jest odłączona.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="387"/>
+        <location filename="../libs/core/src/error.cpp" line="389"/>
         <source>Power the device and check the flat cable.</source>
         <comment>target.no_power suggestion</comment>
         <translation>Włącz zasilanie urządzenia i sprawdź taśmę.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="393"/>
+        <location filename="../libs/core/src/error.cpp" line="395"/>
         <source>Could not connect to the device.</source>
         <comment>target.connect_failed message</comment>
         <translation>Nie udało się połączyć z urządzeniem.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="395"/>
+        <location filename="../libs/core/src/error.cpp" line="397"/>
         <source>The flat cable is disconnected or in the wrong connector, or the MCU is in a low-power or protected state.</source>
         <comment>target.connect_failed cause</comment>
         <translation>Taśma jest odłączona lub podłączona do niewłaściwego złącza albo MCU jest w trybie niskiego poboru energii lub w stanie chronionym.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="399"/>
+        <location filename="../libs/core/src/error.cpp" line="401"/>
         <source>Check the flat cable between the J-Link and the device.</source>
         <comment>target.connect_failed suggestion</comment>
         <translation>Sprawdź taśmę między J-Linkiem a urządzeniem.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="406"/>
+        <location filename="../libs/core/src/error.cpp" line="408"/>
         <source>The device&apos;s console (RTT) was not found.</source>
         <comment>target.rtt_not_found message</comment>
         <translation>Nie znaleziono konsoli urządzenia (RTT).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="408"/>
+        <location filename="../libs/core/src/error.cpp" line="410"/>
         <source>The firmware has no RTT console, is still booting, or the CPU is halted.</source>
         <comment>target.rtt_not_found cause</comment>
         <translation>Firmware nie ma konsoli RTT, jeszcze się uruchamia albo procesor jest zatrzymany.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="412"/>
+        <location filename="../libs/core/src/error.cpp" line="414"/>
         <source>Reset the device or flash firmware with RTT console support.</source>
         <comment>target.rtt_not_found suggestion</comment>
         <translation>Zresetuj urządzenie lub wgraj firmware z obsługą konsoli RTT.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="419"/>
+        <location filename="../libs/core/src/error.cpp" line="421"/>
         <source>An RTT buffer was not found.</source>
         <comment>target.rtt_buffer_not_found message</comment>
         <translation>Nie znaleziono bufora RTT.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="421"/>
+        <location filename="../libs/core/src/error.cpp" line="423"/>
         <source>The firmware is older or different.</source>
         <comment>target.rtt_buffer_not_found cause</comment>
         <translation>Firmware jest starszy lub inny.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="423"/>
+        <location filename="../libs/core/src/error.cpp" line="425"/>
         <source>Use firmware with the CHESTER shell.</source>
         <comment>target.rtt_buffer_not_found suggestion</comment>
         <translation>Użyj firmware z powłoką (shell) CHESTER.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="429"/>
+        <location filename="../libs/core/src/error.cpp" line="431"/>
         <source>The device is not reading commands.</source>
         <comment>target.rtt_write_timeout message</comment>
         <translation>Urządzenie nie odczytuje poleceń.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="431"/>
+        <location filename="../libs/core/src/error.cpp" line="433"/>
         <source>The firmware is hung or its shell is disabled.</source>
         <comment>target.rtt_write_timeout cause</comment>
         <translation>Firmware się zawiesił lub ma wyłączoną powłokę (shell).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="433"/>
+        <location filename="../libs/core/src/error.cpp" line="435"/>
         <source>Reset the device.</source>
         <comment>target.rtt_write_timeout suggestion</comment>
         <translation>Zresetuj urządzenie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="439"/>
+        <location filename="../libs/core/src/error.cpp" line="441"/>
         <source>Reading from the device failed.</source>
         <comment>target.rtt_read_failed message</comment>
         <translation>Odczyt z urządzenia nie powiódł się.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="442"/>
+        <location filename="../libs/core/src/error.cpp" line="444"/>
         <source>A cable was disconnected or the device was reset.</source>
         <comment>target.rtt_read_failed cause</comment>
         <translation>Odłączono kabel lub urządzenie zostało zresetowane.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="444"/>
+        <location filename="../libs/core/src/error.cpp" line="446"/>
         <source>Check the cables; the console reconnects automatically if enabled.</source>
         <comment>target.rtt_read_failed suggestion</comment>
         <translation>Sprawdź kable; jeśli ta opcja jest włączona, konsola połączy się ponownie automatycznie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="451"/>
+        <location filename="../libs/core/src/error.cpp" line="453"/>
         <source>Too many devices are open (max 8).</source>
         <comment>internal.session_limit message</comment>
         <translation>Otwartych jest zbyt wiele urządzeń (maks. 8).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="453"/>
+        <location filename="../libs/core/src/error.cpp" line="455"/>
         <source>HARDWARIO Monitor works with at most 8 devices at the same time.</source>
         <comment>internal.session_limit cause</comment>
         <translation>HARDWARIO Monitor obsługuje jednocześnie najwyżej 8 urządzeń.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="456"/>
+        <location filename="../libs/core/src/error.cpp" line="458"/>
         <source>Close a device first.</source>
         <comment>internal.session_limit suggestion</comment>
         <translation>Najpierw zamknij jedno z urządzeń.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="461"/>
+        <location filename="../libs/core/src/error.cpp" line="463"/>
         <source>This operation needs confirmation.</source>
         <comment>usage.confirmation_required message</comment>
         <translation>Ta operacja wymaga potwierdzenia.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="463"/>
+        <location filename="../libs/core/src/error.cpp" line="465"/>
         <source>The command runs non-interactively, so it cannot ask.</source>
         <comment>usage.confirmation_required cause</comment>
         <translation>Polecenie działa w trybie nieinteraktywnym, więc nie może zapytać.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="466"/>
+        <location filename="../libs/core/src/error.cpp" line="468"/>
         <source>Re-run with --yes.</source>
         <comment>usage.confirmation_required suggestion</comment>
         <translation>Uruchom ponownie z opcją --yes.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="471"/>
+        <location filename="../libs/core/src/error.cpp" line="473"/>
         <source>Writing to the device failed.</source>
         <comment>target.rtt_write_failed message</comment>
         <translation>Zapis do urządzenia nie powiódł się.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="474"/>
+        <location filename="../libs/core/src/error.cpp" line="476"/>
         <source>A cable was disconnected or the device was reset.</source>
         <comment>target.rtt_write_failed cause</comment>
         <translation>Odłączono kabel lub urządzenie zostało zresetowane.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="476"/>
+        <location filename="../libs/core/src/error.cpp" line="478"/>
         <source>Check the cables; the console reconnects automatically if enabled.</source>
         <comment>target.rtt_write_failed suggestion</comment>
         <translation>Sprawdź kable; jeśli ta opcja jest włączona, konsola połączy się ponownie automatycznie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="483"/>
+        <location filename="../libs/core/src/error.cpp" line="485"/>
         <source>The J-Link firmware could not be updated.</source>
         <comment>probe.firmware_update_failed message</comment>
         <translation>Nie udało się zaktualizować firmware J-Linka.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="485"/>
+        <location filename="../libs/core/src/error.cpp" line="487"/>
         <source>The update failed or the probe still reports a firmware different from the library&apos;s.</source>
         <comment>probe.firmware_update_failed cause</comment>
         <translation>Aktualizacja nie powiodła się lub programator nadal zgłasza firmware inny niż w bibliotece.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="489"/>
+        <location filename="../libs/core/src/error.cpp" line="491"/>
         <source>Disconnect and reconnect the J-Link, then run `hwio jlink update-firmware` again.</source>
         <comment>probe.firmware_update_failed suggestion</comment>
         <translation>Odłącz i ponownie podłącz J-Link, a następnie ponownie uruchom `hwio jlink update-firmware`.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="497"/>
+        <location filename="../libs/core/src/error.cpp" line="499"/>
         <source>The device is not connected.</source>
         <comment>target.not_connected message</comment>
         <translation>Urządzenie nie jest połączone.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="500"/>
+        <location filename="../libs/core/src/error.cpp" line="502"/>
         <source>The console is disconnected or still reconnecting.</source>
         <comment>target.not_connected cause</comment>
         <translation>Konsola jest rozłączona lub dopiero ponownie się łączy.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="502"/>
+        <location filename="../libs/core/src/error.cpp" line="504"/>
         <source>Reconnect the console (F4).</source>
         <comment>target.not_connected suggestion</comment>
         <translation>Połącz ponownie konsolę (F4).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="509"/>
+        <location filename="../libs/core/src/error.cpp" line="511"/>
         <source>The firmware file is not a valid HEX file.</source>
         <comment>firmware.hex_parse_error message</comment>
         <translation>Plik z firmware nie jest prawidłowym plikiem HEX.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="511"/>
+        <location filename="../libs/core/src/error.cpp" line="513"/>
         <source>The file is damaged or it is not a HEX file.</source>
         <comment>firmware.hex_parse_error cause</comment>
         <translation>Plik jest uszkodzony lub nie jest plikiem HEX.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="513"/>
+        <location filename="../libs/core/src/error.cpp" line="515"/>
         <source>Use the .hex file produced by the build or download it again.</source>
         <comment>firmware.hex_parse_error suggestion</comment>
         <translation>Użyj pliku .hex utworzonego podczas kompilacji lub pobierz go ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="520"/>
+        <location filename="../libs/core/src/error.cpp" line="522"/>
         <source>The file is not a supported firmware file.</source>
         <comment>firmware.invalid_image message</comment>
         <translation>Plik nie jest obsługiwanym plikiem z firmware.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="522"/>
+        <location filename="../libs/core/src/error.cpp" line="524"/>
         <source>It is not a CHESTER LTE bundle, a modem firmware zip or a HEX file, or the zip exceeds the safety limits.</source>
         <comment>firmware.invalid_image cause</comment>
         <translation>Nie jest to pakiet CHESTER LTE, archiwum zip z firmware modemu ani plik HEX albo archiwum zip przekracza limity bezpieczeństwa.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="527"/>
+        <location filename="../libs/core/src/error.cpp" line="529"/>
         <source>Use a CHESTER .hex file or LTE bundle (.zip).</source>
         <comment>firmware.invalid_image suggestion</comment>
         <translation>Użyj pliku .hex dla CHESTER lub pakietu LTE (.zip).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="533"/>
+        <location filename="../libs/core/src/error.cpp" line="535"/>
         <source>The firmware does not fit the MCU.</source>
         <comment>firmware.out_of_range message</comment>
         <translation>Firmware nie pasuje do MCU.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="535"/>
+        <location filename="../libs/core/src/error.cpp" line="537"/>
         <source>The image was built for another MCU.</source>
         <comment>firmware.out_of_range cause</comment>
         <translation>Obraz został zbudowany dla innego MCU.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="537"/>
+        <location filename="../libs/core/src/error.cpp" line="539"/>
         <source>Check that the firmware is for this MCU.</source>
         <comment>firmware.out_of_range suggestion</comment>
         <translation>Sprawdź, czy firmware jest przeznaczony dla tego MCU.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="543"/>
+        <location filename="../libs/core/src/error.cpp" line="545"/>
         <source>The firmware also writes the UICR configuration area.</source>
         <comment>firmware.uicr_in_image message</comment>
         <translation>Firmware zapisuje również obszar konfiguracyjny UICR.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="546"/>
+        <location filename="../libs/core/src/error.cpp" line="548"/>
         <source>The build includes UICR settings.</source>
         <comment>firmware.uicr_in_image cause</comment>
         <translation>Kompilacja zawiera ustawienia UICR.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="548"/>
+        <location filename="../libs/core/src/error.cpp" line="550"/>
         <source>Re-run with --allow-uicr if this is intended; the Product Information Block is kept.</source>
         <comment>firmware.uicr_in_image suggestion</comment>
         <translation>Jeśli jest to zamierzone, uruchom polecenie ponownie z --allow-uicr; blok informacji o produkcie (PIB) zostanie zachowany.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="555"/>
+        <location filename="../libs/core/src/error.cpp" line="557"/>
         <source>Verification of the written firmware failed.</source>
         <comment>firmware.verify_failed message</comment>
         <translation>Weryfikacja zapisanego firmware nie powiodła się.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="557"/>
+        <location filename="../libs/core/src/error.cpp" line="559"/>
         <source>The connection is unstable, or the flash is protected or faulty.</source>
         <comment>firmware.verify_failed cause</comment>
         <translation>Połączenie jest niestabilne albo pamięć flash jest chroniona lub uszkodzona.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="560"/>
+        <location filename="../libs/core/src/error.cpp" line="562"/>
         <source>Flash again; if it repeats, lower the J-Link speed or check the cables.</source>
         <comment>firmware.verify_failed suggestion</comment>
         <translation>Wgraj firmware ponownie; jeśli błąd się powtarza, zmniejsz prędkość J-Linka lub sprawdź kable.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="567"/>
+        <location filename="../libs/core/src/error.cpp" line="569"/>
         <source>The firmware was not found in the catalog.</source>
         <comment>firmware.not_found_in_catalog message</comment>
         <translation>Nie znaleziono firmware w katalogu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="569"/>
+        <location filename="../libs/core/src/error.cpp" line="571"/>
         <source>The firmware ID is wrong or it was deleted.</source>
         <comment>firmware.not_found_in_catalog cause</comment>
         <translation>ID firmware jest błędne lub firmware został usunięty.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="571"/>
+        <location filename="../libs/core/src/error.cpp" line="573"/>
         <source>Check the firmware ID.</source>
         <comment>firmware.not_found_in_catalog suggestion</comment>
         <translation>Sprawdź ID firmware.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="577"/>
+        <location filename="../libs/core/src/error.cpp" line="579"/>
         <source>The modem firmware update failed.</source>
         <comment>firmware.modem_update_failed message</comment>
         <translation>Aktualizacja firmware modemu nie powiodła się.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="579"/>
+        <location filename="../libs/core/src/error.cpp" line="581"/>
         <source>The modem firmware zip is wrong, the connection was lost, or nRF Util reported an error (see Details).</source>
         <comment>firmware.modem_update_failed cause</comment>
         <translation>Archiwum zip z firmware modemu jest błędne, połączenie zostało przerwane lub nRF Util zgłosił błąd (zob. Szczegóły).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="583"/>
+        <location filename="../libs/core/src/error.cpp" line="585"/>
         <source>Check the cable and power, then flash the modem firmware again.</source>
         <comment>firmware.modem_update_failed suggestion</comment>
         <translation>Sprawdź kabel i zasilanie, a następnie ponownie wgraj firmware modemu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="590"/>
+        <location filename="../libs/core/src/error.cpp" line="592"/>
         <source>Downloading the firmware failed.</source>
         <comment>network.download_failed message</comment>
         <translation>Pobieranie firmware nie powiodło się.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="592"/>
+        <location filename="../libs/core/src/error.cpp" line="594"/>
         <source>There is no internet connection, a proxy blocks it, or the server failed.</source>
         <comment>network.download_failed cause</comment>
         <translation>Brak połączenia z internetem, blokuje je serwer proxy lub wystąpił błąd serwera.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="597"/>
+        <location filename="../libs/core/src/error.cpp" line="599"/>
         <source>Check the internet connection and try again.</source>
         <comment>network.download_failed suggestion</comment>
         <translation>Sprawdź połączenie z internetem i spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="602"/>
+        <location filename="../libs/core/src/error.cpp" line="604"/>
         <source>The J-Link is connected to another MCU.</source>
         <comment>target.wrong_family message</comment>
         <translation>J-Link jest podłączony do innego MCU.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="604"/>
+        <location filename="../libs/core/src/error.cpp" line="606"/>
         <source>The J-Link is connected to the other connector of the device.</source>
         <comment>target.wrong_family cause</comment>
         <translation>J-Link jest podłączony do drugiego złącza urządzenia.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="607"/>
+        <location filename="../libs/core/src/error.cpp" line="609"/>
         <source>Connect the J-Link to the connector of the MCU you want to program.</source>
         <comment>target.wrong_family suggestion</comment>
         <translation>Podłącz J-Link do złącza MCU, który chcesz zaprogramować.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="614"/>
+        <location filename="../libs/core/src/error.cpp" line="616"/>
         <source>The MCU is read-back protected.</source>
         <comment>target.protected message</comment>
         <translation>MCU jest chroniony przed odczytem.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="616"/>
+        <location filename="../libs/core/src/error.cpp" line="618"/>
         <source>Access port protection (APPROTECT) is enabled.</source>
         <comment>target.protected cause</comment>
         <translation>Włączona jest ochrona portu dostępu (APPROTECT).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="618"/>
+        <location filename="../libs/core/src/error.cpp" line="620"/>
         <source>Recover the MCU (this erases it), then flash it again.</source>
         <comment>target.protected suggestion</comment>
         <translation>Odzyskaj MCU (recover – spowoduje to jego wymazanie), a następnie ponownie wgraj firmware.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="625"/>
+        <location filename="../libs/core/src/error.cpp" line="627"/>
         <source>Programming the MCU failed.</source>
         <comment>target.program_failed message</comment>
         <translation>Programowanie MCU nie powiodło się.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="627"/>
+        <location filename="../libs/core/src/error.cpp" line="629"/>
         <source>The connection was lost, the power is low or the MCU is protected.</source>
         <comment>target.program_failed cause</comment>
         <translation>Połączenie zostało przerwane, zasilanie jest zbyt niskie lub MCU jest chroniony.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="631"/>
+        <location filename="../libs/core/src/error.cpp" line="633"/>
         <source>Check the cables and power, then try again.</source>
         <comment>target.program_failed suggestion</comment>
         <translation>Sprawdź kable i zasilanie, a następnie spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="637"/>
+        <location filename="../libs/core/src/error.cpp" line="639"/>
         <source>Erasing the MCU failed.</source>
         <comment>target.erase_failed message</comment>
         <translation>Wymazywanie MCU nie powiodło się.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="639"/>
+        <location filename="../libs/core/src/error.cpp" line="641"/>
         <source>The connection was lost, the power is low or the MCU is protected.</source>
         <comment>target.erase_failed cause</comment>
         <translation>Połączenie zostało przerwane, zasilanie jest zbyt niskie lub MCU jest chroniony.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="643"/>
+        <location filename="../libs/core/src/error.cpp" line="645"/>
         <source>Check the cables and power, then try again.</source>
         <comment>target.erase_failed suggestion</comment>
         <translation>Sprawdź kable i zasilanie, a następnie spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="649"/>
+        <location filename="../libs/core/src/error.cpp" line="651"/>
         <source>Recovering the MCU failed.</source>
         <comment>target.recover_failed message</comment>
         <translation>Odzyskiwanie MCU (recover) nie powiodło się.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="651"/>
+        <location filename="../libs/core/src/error.cpp" line="653"/>
         <source>The device has no power or its control access port does not answer.</source>
         <comment>target.recover_failed cause</comment>
         <translation>Urządzenie nie ma zasilania lub jego sterujący port dostępu nie odpowiada.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="655"/>
+        <location filename="../libs/core/src/error.cpp" line="657"/>
         <source>Power-cycle the device and try again.</source>
         <comment>target.recover_failed suggestion</comment>
         <translation>Odłącz i ponownie podłącz zasilanie urządzenia, a następnie spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="662"/>
+        <location filename="../libs/core/src/error.cpp" line="664"/>
         <source>The Product Information Block is missing or damaged.</source>
         <comment>pib.invalid message</comment>
         <translation>Brak bloku informacji o produkcie (PIB) lub jest on uszkodzony.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="664"/>
+        <location filename="../libs/core/src/error.cpp" line="666"/>
         <source>It was never written, or it was erased by a full erase or a recover.</source>
         <comment>pib.invalid cause</comment>
         <translation>Nigdy nie został zapisany albo został wymazany przez pełne wymazanie lub odzyskiwanie (recover).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="668"/>
+        <location filename="../libs/core/src/error.cpp" line="670"/>
         <source>Contact HARDWARIO support to restore it.</source>
         <comment>pib.invalid suggestion</comment>
         <translation>Aby go przywrócić, skontaktuj się z pomocą techniczną HARDWARIO.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="673"/>
+        <location filename="../libs/core/src/error.cpp" line="675"/>
         <source>nRF Util was not found.</source>
         <comment>dependency.nrfutil_not_found message</comment>
         <translation>Nie znaleziono nRF Util.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="675"/>
+        <location filename="../libs/core/src/error.cpp" line="677"/>
         <source>It is not installed; it is needed only for the modem firmware.</source>
         <comment>dependency.nrfutil_not_found cause</comment>
         <translation>Nie jest zainstalowany; jest potrzebny tylko do firmware modemu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="678"/>
+        <location filename="../libs/core/src/error.cpp" line="680"/>
         <source>Install nRF Util and its device command, or set its path with --nrfutil.</source>
         <comment>dependency.nrfutil_not_found suggestion</comment>
         <translation>Zainstaluj nRF Util i jego polecenie device albo podaj jego ścieżkę opcją --nrfutil.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="686"/>
+        <location filename="../libs/core/src/error.cpp" line="688"/>
         <source>The nRF Util device command is not installed.</source>
         <comment>dependency.nrfutil_device_missing message</comment>
         <translation>Polecenie device programu nRF Util nie jest zainstalowane.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="689"/>
+        <location filename="../libs/core/src/error.cpp" line="691"/>
         <source>nRF Util is installed without its device command.</source>
         <comment>dependency.nrfutil_device_missing cause</comment>
         <translation>nRF Util jest zainstalowany bez polecenia device.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="691"/>
+        <location filename="../libs/core/src/error.cpp" line="693"/>
         <source>Run `nrfutil install device`.</source>
         <comment>dependency.nrfutil_device_missing suggestion</comment>
         <translation>Uruchom `nrfutil install device`.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="697"/>
+        <location filename="../libs/core/src/error.cpp" line="699"/>
         <source>nRF Util is too old.</source>
         <comment>dependency.nrfutil_too_old message</comment>
         <translation>nRF Util jest zbyt stary.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="699"/>
+        <location filename="../libs/core/src/error.cpp" line="701"/>
         <source>HARDWARIO Monitor needs a newer nRF Util or device command.</source>
         <comment>dependency.nrfutil_too_old cause</comment>
         <translation>HARDWARIO Monitor wymaga nowszej wersji nRF Util lub polecenia device.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="702"/>
+        <location filename="../libs/core/src/error.cpp" line="704"/>
         <source>Run `nrfutil self-upgrade` and `nrfutil upgrade device`.</source>
         <comment>dependency.nrfutil_too_old suggestion</comment>
         <translation>Uruchom `nrfutil self-upgrade` i `nrfutil upgrade device`.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="709"/>
+        <location filename="../libs/core/src/error.cpp" line="711"/>
         <source>Another operation is running on this device.</source>
         <comment>internal.busy message</comment>
         <translation>Na tym urządzeniu trwa inna operacja.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="711"/>
+        <location filename="../libs/core/src/error.cpp" line="713"/>
         <source>Only one operation can run at a time.</source>
         <comment>internal.busy cause</comment>
         <translation>Jednocześnie może trwać tylko jedna operacja.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="713"/>
+        <location filename="../libs/core/src/error.cpp" line="715"/>
         <source>Wait for it to finish or cancel it.</source>
         <comment>internal.busy suggestion</comment>
         <translation>Poczekaj na jej zakończenie lub ją anuluj.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="718"/>
+        <location filename="../libs/core/src/error.cpp" line="720"/>
         <source>Communication with the J-Link failed.</source>
         <comment>probe.io_failed message</comment>
         <translation>Komunikacja z J-Linkiem nie powiodła się.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="720"/>
+        <location filename="../libs/core/src/error.cpp" line="722"/>
         <source>The J-Link did not answer: a USB glitch, or the USB cable was disconnected.</source>
         <comment>probe.io_failed cause</comment>
         <translation>J-Link nie odpowiedział: chwilowy zanik USB lub odłączono kabel USB.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="724"/>
+        <location filename="../libs/core/src/error.cpp" line="726"/>
         <source>Check the USB cable between the J-Link and the computer; the console reconnects automatically if enabled.</source>
         <comment>probe.io_failed suggestion</comment>
         <translation>Sprawdź kabel USB między J-Linkiem a komputerem; jeśli ta opcja jest włączona, konsola połączy się ponownie automatycznie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="734"/>
+        <location filename="../libs/core/src/error.cpp" line="736"/>
         <source>This computer does not allow access to the J-Link (USB permissions).</source>
         <comment>usb.access_denied message</comment>
         <translation>Ten komputer nie zezwala na dostęp do J-Linka (uprawnienia USB).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="737"/>
+        <location filename="../libs/core/src/error.cpp" line="739"/>
         <source>The udev rule for SEGGER devices is missing.</source>
         <comment>usb.access_denied cause</comment>
         <translation>Brakuje reguły udev dla urządzeń SEGGER.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="739"/>
+        <location filename="../libs/core/src/error.cpp" line="741"/>
         <source>Install the udev rule shown in the setup wizard, then reconnect the J-Link. The rule gives access only to the user logged in at this computer; users connected only over SSH need their own udev rule.</source>
         <comment>usb.access_denied suggestion</comment>
         <translation>Zainstaluj regułę udev pokazaną w kreatorze konfiguracji, a następnie ponownie podłącz J-Link. Reguła daje dostęp tylko użytkownikowi zalogowanemu bezpośrednio przy tym komputerze; użytkownicy połączeni tylko przez SSH potrzebują własnej reguły udev.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="749"/>
+        <location filename="../libs/core/src/error.cpp" line="751"/>
         <source>Another program is running and may be using the J-Link.</source>
         <comment>probe.held_by_program message</comment>
         <translation>Działa inny program, który może używać J-Linka.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="752"/>
+        <location filename="../libs/core/src/error.cpp" line="754"/>
         <source>Another debugging or programming tool keeps the probe open.</source>
         <comment>probe.held_by_program cause</comment>
         <translation>Inne narzędzie do debugowania lub programowania utrzymuje programator otwarty.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="755"/>
+        <location filename="../libs/core/src/error.cpp" line="757"/>
         <source>Close the other program and try again.</source>
         <comment>probe.held_by_program suggestion</comment>
         <translation>Zamknij drugi program i spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="761"/>
+        <location filename="../libs/core/src/error.cpp" line="763"/>
         <source>The diagnostic report could not be saved.</source>
         <comment>diag.report_write_failed message</comment>
         <translation>Nie udało się zapisać raportu diagnostycznego.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="763"/>
+        <location filename="../libs/core/src/error.cpp" line="765"/>
         <source>The folder is not writable or the disk is full.</source>
         <comment>diag.report_write_failed cause</comment>
         <translation>Folder nie jest zapisywalny lub dysk jest pełny.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="765"/>
+        <location filename="../libs/core/src/error.cpp" line="767"/>
         <source>Choose another folder.</source>
         <comment>diag.report_write_failed suggestion</comment>
         <translation>Wybierz inny folder.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="770"/>
+        <location filename="../libs/core/src/error.cpp" line="772"/>
         <source>A check did not finish in time.</source>
         <comment>diag.check_timeout message</comment>
         <translation>Sprawdzanie nie zakończyło się na czas.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="772"/>
+        <location filename="../libs/core/src/error.cpp" line="774"/>
         <source>The system is slow or a tool does not answer.</source>
         <comment>diag.check_timeout cause</comment>
         <translation>System działa wolno lub któreś narzędzie nie odpowiada.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="774"/>
+        <location filename="../libs/core/src/error.cpp" line="776"/>
         <source>Run the checks again.</source>
         <comment>diag.check_timeout suggestion</comment>
         <translation>Uruchom sprawdzanie ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="780"/>
+        <location filename="../libs/core/src/error.cpp" line="782"/>
         <source>No Bluetooth adapter was found.</source>
         <comment>ble.adapter_not_found message</comment>
         <translation>Nie znaleziono adaptera Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="782"/>
+        <location filename="../libs/core/src/error.cpp" line="784"/>
         <source>The computer has no Bluetooth or it is disabled in the system.</source>
         <comment>ble.adapter_not_found cause</comment>
         <translation>Komputer nie ma Bluetooth lub jest on wyłączony w systemie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="786"/>
+        <location filename="../libs/core/src/error.cpp" line="788"/>
         <source>Enable Bluetooth or connect a USB Bluetooth adapter.</source>
         <comment>ble.adapter_not_found suggestion</comment>
         <translation>Włącz Bluetooth lub podłącz adapter Bluetooth USB.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="793"/>
+        <location filename="../libs/core/src/error.cpp" line="795"/>
         <source>Bluetooth is turned off.</source>
         <comment>ble.adapter_off message</comment>
         <translation>Bluetooth jest wyłączony.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="794"/>
+        <location filename="../libs/core/src/error.cpp" line="796"/>
         <source>Bluetooth is turned off in the system settings or with a hardware switch.</source>
         <comment>ble.adapter_off cause</comment>
         <translation>Bluetooth jest wyłączony w ustawieniach systemu lub przełącznikiem sprzętowym.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="798"/>
+        <location filename="../libs/core/src/error.cpp" line="800"/>
         <source>Turn Bluetooth on in the system settings.</source>
         <comment>ble.adapter_off suggestion</comment>
         <translation>Włącz Bluetooth w ustawieniach systemu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="805"/>
+        <location filename="../libs/core/src/error.cpp" line="807"/>
         <source>HARDWARIO Monitor is not allowed to use Bluetooth.</source>
         <comment>ble.permission_denied message</comment>
         <translation>HARDWARIO Monitor nie ma uprawnień do korzystania z Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="808"/>
+        <location filename="../libs/core/src/error.cpp" line="810"/>
         <source>Bluetooth access was denied in the privacy settings.</source>
         <comment>ble.permission_denied cause</comment>
         <translation>Dostęp do Bluetooth został odrzucony w ustawieniach prywatności.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="810"/>
+        <location filename="../libs/core/src/error.cpp" line="812"/>
         <source>Allow Bluetooth for HARDWARIO Monitor (or your terminal) in System Settings → Privacy &amp; Security → Bluetooth.</source>
         <comment>ble.permission_denied suggestion</comment>
         <translation>Zezwól na Bluetooth dla HARDWARIO Monitor (lub swojego terminala) w Ustawienia systemowe → Prywatność i ochrona → Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="820"/>
+        <location filename="../libs/core/src/error.cpp" line="822"/>
         <source>The Bluetooth service of the system is not available.</source>
         <comment>ble.stack_unavailable message</comment>
         <translation>Systemowa usługa Bluetooth jest niedostępna.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="823"/>
+        <location filename="../libs/core/src/error.cpp" line="825"/>
         <source>The Bluetooth service of the system (BlueZ on Linux) is not running.</source>
         <comment>ble.stack_unavailable cause</comment>
         <translation>Systemowa usługa Bluetooth (w Linuksie BlueZ) nie działa.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="826"/>
+        <location filename="../libs/core/src/error.cpp" line="828"/>
         <source>Start the Bluetooth service: `sudo systemctl start bluetooth`.</source>
         <comment>ble.stack_unavailable suggestion</comment>
         <translation>Uruchom usługę Bluetooth: `sudo systemctl start bluetooth`.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="833"/>
+        <location filename="../libs/core/src/error.cpp" line="835"/>
         <source>The Bluetooth device was not found.</source>
         <comment>ble.device_not_found message</comment>
         <translation>Nie znaleziono urządzenia Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="835"/>
+        <location filename="../libs/core/src/error.cpp" line="837"/>
         <source>The device is out of range, turned off or its Bluetooth is disabled.</source>
         <comment>ble.device_not_found cause</comment>
         <translation>Urządzenie jest poza zasięgiem, wyłączone lub ma wyłączony Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="838"/>
+        <location filename="../libs/core/src/error.cpp" line="840"/>
         <source>Bring the device closer and make sure its Bluetooth is on.</source>
         <comment>ble.device_not_found suggestion</comment>
         <translation>Przybliż urządzenie i upewnij się, że ma włączony Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="846"/>
+        <location filename="../libs/core/src/error.cpp" line="848"/>
         <source>Could not connect to the device over Bluetooth.</source>
         <comment>ble.connect_failed message</comment>
         <translation>Nie udało się połączyć z urządzeniem przez Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="848"/>
+        <location filename="../libs/core/src/error.cpp" line="850"/>
         <source>The signal is weak or the device is busy with another connection.</source>
         <comment>ble.connect_failed cause</comment>
         <translation>Sygnał jest słaby lub urządzenie jest zajęte innym połączeniem.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="851"/>
+        <location filename="../libs/core/src/error.cpp" line="853"/>
         <source>Move closer, disconnect other phones or computers from the device and try again.</source>
         <comment>ble.connect_failed suggestion</comment>
         <translation>Podejdź bliżej, rozłącz od urządzenia inne telefony lub komputery i spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="860"/>
+        <location filename="../libs/core/src/error.cpp" line="862"/>
         <source>The device does not offer the console service (NUS).</source>
         <comment>ble.service_not_found message</comment>
         <translation>Urządzenie nie oferuje usługi konsoli (NUS).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="862"/>
+        <location filename="../libs/core/src/error.cpp" line="864"/>
         <source>The firmware has no Bluetooth shell.</source>
         <comment>ble.service_not_found cause</comment>
         <translation>Firmware nie ma powłoki (shell) przez Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="865"/>
+        <location filename="../libs/core/src/error.cpp" line="867"/>
         <source>Use firmware with the Bluetooth console enabled.</source>
         <comment>ble.service_not_found suggestion</comment>
         <translation>Użyj firmware z włączoną konsolą przez Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="871"/>
+        <location filename="../libs/core/src/error.cpp" line="873"/>
         <source>The device is not paired with this computer.</source>
         <comment>ble.not_paired message</comment>
         <translation>Urządzenie nie jest sparowane z tym komputerem.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="873"/>
+        <location filename="../libs/core/src/error.cpp" line="875"/>
         <source>Pairing was cancelled, failed or was removed on one side.</source>
         <comment>ble.not_paired cause</comment>
         <translation>Parowanie zostało anulowane, nie powiodło się lub zostało usunięte po jednej ze stron.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="876"/>
+        <location filename="../libs/core/src/error.cpp" line="878"/>
         <source>Pair the device: enter its passkey when the system asks.</source>
         <comment>ble.not_paired suggestion</comment>
         <translation>Sparuj urządzenie: wpisz jego klucz dostępu, gdy system o to poprosi.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="883"/>
+        <location filename="../libs/core/src/error.cpp" line="885"/>
         <source>Pairing with the device failed.</source>
         <comment>ble.pairing_failed message</comment>
         <translation>Parowanie z urządzeniem nie powiodło się.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="885"/>
+        <location filename="../libs/core/src/error.cpp" line="887"/>
         <source>A wrong passkey, a timeout or a stale bond on one side.</source>
         <comment>ble.pairing_failed cause</comment>
         <translation>Błędny klucz dostępu, przekroczenie limitu czasu lub nieaktualne powiązanie po jednej ze stron.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="888"/>
+        <location filename="../libs/core/src/error.cpp" line="890"/>
         <source>Remove the device in the system Bluetooth settings and pair again.</source>
         <comment>ble.pairing_failed suggestion</comment>
         <translation>Usuń urządzenie w systemowych ustawieniach Bluetooth i sparuj je ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="895"/>
+        <location filename="../libs/core/src/error.cpp" line="897"/>
         <source>This system pairs Bluetooth devices only when connecting.</source>
         <comment>ble.pairing_not_supported message</comment>
         <translation>Ten system paruje urządzenia Bluetooth tylko podczas łączenia.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="899"/>
+        <location filename="../libs/core/src/error.cpp" line="901"/>
         <source>macOS pairs a device automatically when it connects.</source>
         <comment>ble.pairing_not_supported cause</comment>
         <translation>macOS paruje urządzenie automatycznie, gdy się z nim łączy.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="902"/>
+        <location filename="../libs/core/src/error.cpp" line="904"/>
         <source>Connect to the device; macOS asks for the passkey.</source>
         <comment>ble.pairing_not_supported suggestion</comment>
         <translation>Połącz się z urządzeniem; macOS poprosi o klucz dostępu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="907"/>
+        <location filename="../libs/core/src/error.cpp" line="909"/>
         <source>Sending to the device over Bluetooth failed.</source>
         <comment>ble.write_failed message</comment>
         <translation>Wysyłanie do urządzenia przez Bluetooth nie powiodło się.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="909"/>
+        <location filename="../libs/core/src/error.cpp" line="911"/>
         <source>The link was lost during the write.</source>
         <comment>ble.write_failed cause</comment>
         <translation>Połączenie zostało utracone podczas zapisu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="911"/>
+        <location filename="../libs/core/src/error.cpp" line="913"/>
         <source>Reconnect.</source>
         <comment>ble.write_failed suggestion</comment>
         <translation>Połącz ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="916"/>
+        <location filename="../libs/core/src/error.cpp" line="918"/>
         <source>The device is not reading commands.</source>
         <comment>ble.write_timeout message</comment>
         <translation>Urządzenie nie odczytuje poleceń.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="918"/>
+        <location filename="../libs/core/src/error.cpp" line="920"/>
         <source>The firmware is busy or the link is stalled.</source>
         <comment>ble.write_timeout cause</comment>
         <translation>Firmware jest zajęty lub połączenie się zablokowało.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="921"/>
+        <location filename="../libs/core/src/error.cpp" line="923"/>
         <source>Reconnect; if it repeats, restart the device.</source>
         <comment>ble.write_timeout suggestion</comment>
         <translation>Połącz ponownie; jeśli problem się powtarza, uruchom urządzenie ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="928"/>
+        <location filename="../libs/core/src/error.cpp" line="930"/>
         <source>The Bluetooth connection to the device was lost.</source>
         <comment>ble.disconnected message</comment>
         <translation>Połączenie Bluetooth z urządzeniem zostało utracone.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="930"/>
+        <location filename="../libs/core/src/error.cpp" line="932"/>
         <source>The device is out of range, was restarted or turned off.</source>
         <comment>ble.disconnected cause</comment>
         <translation>Urządzenie jest poza zasięgiem, zostało uruchomione ponownie lub wyłączone.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="933"/>
+        <location filename="../libs/core/src/error.cpp" line="935"/>
         <source>Bring the device closer; the console reconnects automatically if enabled.</source>
         <comment>ble.disconnected suggestion</comment>
         <translation>Przybliż urządzenie; jeśli ta opcja jest włączona, konsola połączy się ponownie automatycznie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="941"/>
+        <location filename="../libs/core/src/error.cpp" line="943"/>
         <source>The device is used by another program.</source>
         <comment>ble.in_use_by_other_process message</comment>
         <translation>Urządzenie jest używane przez inny program.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="943"/>
+        <location filename="../libs/core/src/error.cpp" line="945"/>
         <source>Another HARDWARIO Monitor window or `hwio` command is connected to it.</source>
         <comment>ble.in_use_by_other_process cause</comment>
         <translation>Jest z nim połączone inne okno HARDWARIO Monitor lub polecenie `hwio`.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="946"/>
+        <location filename="../libs/core/src/error.cpp" line="948"/>
         <source>Close the other program.</source>
         <comment>ble.in_use_by_other_process suggestion</comment>
         <translation>Zamknij drugi program.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="951"/>
+        <location filename="../libs/core/src/error.cpp" line="953"/>
         <source>No program is ready to ask for the Bluetooth passkey.</source>
         <comment>ble.no_pairing_agent message</comment>
         <translation>Żaden program nie jest gotowy, by poprosić o klucz dostępu Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="954"/>
+        <location filename="../libs/core/src/error.cpp" line="956"/>
         <source>No pairing agent is running (on GNOME the agent may only be active in Settings → Bluetooth).</source>
         <comment>ble.no_pairing_agent cause</comment>
         <translation>Nie działa żaden agent parowania (w środowisku GNOME agent może być aktywny tylko w Ustawienia → Bluetooth).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="959"/>
+        <location filename="../libs/core/src/error.cpp" line="961"/>
         <source>Pair the device from the system Bluetooth settings, or with bluetoothctl: `agent KeyboardOnly`, `default-agent`, `pair &lt;id&gt;`.</source>
         <comment>ble.no_pairing_agent suggestion</comment>
         <translation>Sparuj urządzenie w systemowych ustawieniach Bluetooth lub za pomocą bluetoothctl: `agent KeyboardOnly`, `default-agent`, `pair &lt;id&gt;`.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="968"/>
+        <location filename="../libs/core/src/error.cpp" line="970"/>
         <source>The MCP port is already in use.</source>
         <comment>mcp.port_in_use message</comment>
         <translation>Port MCP jest już używany.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="970"/>
+        <location filename="../libs/core/src/error.cpp" line="972"/>
         <source>Another HARDWARIO Monitor, `hwio mcp --http` or another MCP server (for example rttt) is listening on it.</source>
         <comment>mcp.port_in_use cause</comment>
         <translation>Nasłuchuje na nim inny HARDWARIO Monitor, `hwio mcp --http` lub inny serwer MCP (na przykład rttt).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="974"/>
+        <location filename="../libs/core/src/error.cpp" line="976"/>
         <source>Stop the other server or choose another port with --port.</source>
         <comment>mcp.port_in_use suggestion</comment>
         <translation>Zatrzymaj drugi serwer lub wybierz inny port opcją --port.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="980"/>
+        <location filename="../libs/core/src/error.cpp" line="982"/>
         <source>The MCP server could not start.</source>
         <comment>mcp.listen_failed message</comment>
         <translation>Nie udało się uruchomić serwera MCP.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="982"/>
+        <location filename="../libs/core/src/error.cpp" line="984"/>
         <source>The operating system refused to open the listening socket on 127.0.0.1.</source>
         <comment>mcp.listen_failed cause</comment>
         <translation>System operacyjny odmówił otwarcia gniazda nasłuchującego na 127.0.0.1.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="985"/>
+        <location filename="../libs/core/src/error.cpp" line="987"/>
         <source>Choose another port with --port.</source>
         <comment>mcp.listen_failed suggestion</comment>
         <translation>Wybierz inny port opcją --port.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="990"/>
+        <location filename="../libs/core/src/error.cpp" line="992"/>
         <source>The MCP token file cannot be read or created.</source>
         <comment>mcp.token_file message</comment>
         <translation>Nie można odczytać ani utworzyć pliku z tokenem MCP.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="992"/>
+        <location filename="../libs/core/src/error.cpp" line="994"/>
         <source>The file or its folder has the wrong permissions, or the file does not contain a valid token.</source>
         <comment>mcp.token_file cause</comment>
         <translation>Plik lub jego folder ma nieprawidłowe uprawnienia albo plik nie zawiera prawidłowego tokenu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="996"/>
+        <location filename="../libs/core/src/error.cpp" line="998"/>
         <source>Check the file permissions, or delete the file to create a new token.</source>
         <comment>mcp.token_file suggestion</comment>
         <translation>Sprawdź uprawnienia pliku albo usuń plik, aby utworzyć nowy token.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1002"/>
+        <location filename="../libs/core/src/error.cpp" line="1004"/>
         <source>This MCP tool is not allowed by the server.</source>
         <comment>mcp.tool_not_allowed message</comment>
         <translation>Serwer nie zezwala na to narzędzie MCP.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1004"/>
+        <location filename="../libs/core/src/error.cpp" line="1006"/>
         <source>Destructive tools must be allowed when the server starts.</source>
         <comment>mcp.tool_not_allowed cause</comment>
         <translation>Na narzędzia destrukcyjne trzeba zezwolić przy uruchamianiu serwera.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1007"/>
+        <location filename="../libs/core/src/error.cpp" line="1009"/>
         <source>Start the server with --allow and the tool&apos;s category, or with --allow all.</source>
         <comment>mcp.tool_not_allowed suggestion</comment>
         <translation>Uruchom serwer z --allow i kategorią narzędzia albo z --allow all.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1014"/>
+        <location filename="../libs/core/src/error.cpp" line="1016"/>
         <source>The user did not allow this action.</source>
         <comment>mcp.consent_denied message</comment>
         <translation>Użytkownik nie zezwolił na tę czynność.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1016"/>
+        <location filename="../libs/core/src/error.cpp" line="1018"/>
         <source>The user declined the permission request in HARDWARIO Monitor.</source>
         <comment>mcp.consent_denied cause</comment>
         <translation>Użytkownik odrzucił prośbę o zgodę w HARDWARIO Monitor.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1020"/>
+        <location filename="../libs/core/src/error.cpp" line="1022"/>
         <source>Ask the user to allow it in HARDWARIO Monitor.</source>
         <comment>mcp.consent_denied suggestion</comment>
         <translation>Poproś użytkownika, aby zezwolił na nią w HARDWARIO Monitor.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1025"/>
+        <location filename="../libs/core/src/error.cpp" line="1027"/>
         <source>Nobody answered the permission request.</source>
         <comment>mcp.consent_timeout message</comment>
         <translation>Nikt nie odpowiedział na prośbę o zgodę.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1027"/>
+        <location filename="../libs/core/src/error.cpp" line="1029"/>
         <source>The permission request in HARDWARIO Monitor was not answered within 2 minutes.</source>
         <comment>mcp.consent_timeout cause</comment>
         <translation>Nikt nie odpowiedział na prośbę o zgodę w HARDWARIO Monitor w ciągu 2 minut.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1031"/>
+        <location filename="../libs/core/src/error.cpp" line="1033"/>
         <source>Ask the user to watch HARDWARIO Monitor and try again.</source>
         <comment>mcp.consent_timeout suggestion</comment>
         <translation>Poproś użytkownika, aby obserwował HARDWARIO Monitor, i spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1037"/>
+        <location filename="../libs/core/src/error.cpp" line="1039"/>
         <source>Several devices are connected and the tool does not know which one to use.</source>
         <comment>mcp.device_ambiguous message</comment>
         <translation>Połączonych jest kilka urządzeń i narzędzie nie wie, którego użyć.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1041"/>
+        <location filename="../libs/core/src/error.cpp" line="1043"/>
         <source>The device argument was left out while more than one device is open.</source>
         <comment>mcp.device_ambiguous cause</comment>
         <translation>Pominięto argument device, a otwartych jest więcej urządzeń.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1044"/>
+        <location filename="../libs/core/src/error.cpp" line="1046"/>
         <source>Pass the device argument; list_devices shows the ids.</source>
         <comment>mcp.device_ambiguous suggestion</comment>
         <translation>Podaj argument device; identyfikatory pokazuje list_devices.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1050"/>
+        <location filename="../libs/core/src/error.cpp" line="1052"/>
         <source>The device is not connected.</source>
         <comment>mcp.device_not_open message</comment>
         <translation>Urządzenie nie jest połączone.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1052"/>
+        <location filename="../libs/core/src/error.cpp" line="1054"/>
         <source>It was never connected, it was disconnected, or its tab was closed.</source>
         <comment>mcp.device_not_open cause</comment>
         <translation>Nigdy nie zostało połączone, zostało rozłączone lub jego karta została zamknięta.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1055"/>
+        <location filename="../libs/core/src/error.cpp" line="1057"/>
         <source>Call connect first.</source>
         <comment>mcp.device_not_open suggestion</comment>
         <translation>Najpierw wywołaj connect.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1060"/>
+        <location filename="../libs/core/src/error.cpp" line="1062"/>
         <source>This tool needs a J-Link connection.</source>
         <comment>mcp.capability_missing message</comment>
         <translation>To narzędzie wymaga połączenia przez J-Link.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1062"/>
+        <location filename="../libs/core/src/error.cpp" line="1064"/>
         <source>The device is connected over Bluetooth, which provides only the console.</source>
         <comment>mcp.capability_missing cause</comment>
         <translation>Urządzenie jest połączone przez Bluetooth, który udostępnia tylko konsolę.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1066"/>
+        <location filename="../libs/core/src/error.cpp" line="1068"/>
         <source>Connect the device with a J-Link probe.</source>
         <comment>mcp.capability_missing suggestion</comment>
         <translation>Połącz urządzenie za pomocą programatora J-Link.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1071"/>
+        <location filename="../libs/core/src/error.cpp" line="1073"/>
         <source>Too many MCP requests are running.</source>
         <comment>mcp.too_many_requests message</comment>
         <translation>Trwa zbyt wiele żądań MCP.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1073"/>
+        <location filename="../libs/core/src/error.cpp" line="1075"/>
         <source>The server runs at most 32 tool calls at the same time.</source>
         <comment>mcp.too_many_requests cause</comment>
         <translation>Serwer wykonuje jednocześnie najwyżej 32 wywołania narzędzi.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1077"/>
+        <location filename="../libs/core/src/error.cpp" line="1079"/>
         <source>Wait for running calls to finish and try again.</source>
         <comment>mcp.too_many_requests suggestion</comment>
         <translation>Poczekaj na zakończenie trwających wywołań i spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1083"/>
+        <location filename="../libs/core/src/error.cpp" line="1085"/>
         <source>The CPU is running.</source>
         <comment>target.not_halted message</comment>
         <translation>Procesor pracuje.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1085"/>
+        <location filename="../libs/core/src/error.cpp" line="1087"/>
         <source>Registers can be read only while the core is halted.</source>
         <comment>target.not_halted cause</comment>
         <translation>Rejestry można odczytać tylko przy zatrzymanym rdzeniu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1087"/>
+        <location filename="../libs/core/src/error.cpp" line="1089"/>
         <source>Halt the core first.</source>
         <comment>target.not_halted suggestion</comment>
         <translation>Najpierw zatrzymaj rdzeń.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1093"/>
+        <location filename="../libs/core/src/error.cpp" line="1095"/>
         <source>The address range is not allowed for this operation.</source>
         <comment>target.address_out_of_range message</comment>
         <translation>Ten zakres adresów jest niedozwolony dla tej operacji.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1095"/>
+        <location filename="../libs/core/src/error.cpp" line="1097"/>
         <source>Memory writes are allowed only in the RAM and peripheral ranges of the target.</source>
         <comment>target.address_out_of_range cause</comment>
         <translation>Zapis do pamięci jest dozwolony tylko w zakresach RAM i peryferiów docelowego MCU.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1099"/>
+        <location filename="../libs/core/src/error.cpp" line="1101"/>
         <source>Use an address inside the RAM or peripheral ranges of the target.</source>
         <comment>target.address_out_of_range suggestion</comment>
         <translation>Użyj adresu z zakresów RAM lub peryferiów docelowego MCU.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1105"/>
+        <location filename="../libs/core/src/error.cpp" line="1107"/>
         <source>Reading or writing target memory failed.</source>
         <comment>target.memory_access_failed message</comment>
         <translation>Odczyt lub zapis pamięci docelowego MCU nie powiódł się.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1107"/>
+        <location filename="../libs/core/src/error.cpp" line="1109"/>
         <source>The address is not mapped, or the core is in a fault state.</source>
         <comment>target.memory_access_failed cause</comment>
         <translation>Adres nie jest zmapowany lub rdzeń jest w stanie błędu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1111"/>
+        <location filename="../libs/core/src/error.cpp" line="1113"/>
         <source>Check the address and try again after a reset.</source>
         <comment>target.memory_access_failed suggestion</comment>
         <translation>Sprawdź adres i spróbuj ponownie po resecie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1116"/>
+        <location filename="../libs/core/src/error.cpp" line="1118"/>
         <source>The output file already exists.</source>
         <comment>io.file_exists message</comment>
         <translation>Plik wyjściowy już istnieje.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1118"/>
+        <location filename="../libs/core/src/error.cpp" line="1120"/>
         <source>Existing files are never overwritten by this command.</source>
         <comment>io.file_exists cause</comment>
         <translation>To polecenie nigdy nie nadpisuje istniejących plików.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1122"/>
+        <location filename="../libs/core/src/error.cpp" line="1124"/>
         <source>Choose a new file name or delete the file first.</source>
         <comment>io.file_exists suggestion</comment>
         <translation>Wybierz nową nazwę pliku lub najpierw usuń plik.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1127"/>
+        <location filename="../libs/core/src/error.cpp" line="1129"/>
         <source>The installed J-Link software does not provide a function this operation needs.</source>
         <comment>dependency.jlink_function_missing message</comment>
         <translation>Zainstalowane oprogramowanie J-Link nie udostępnia funkcji wymaganej przez tę operację.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1131"/>
+        <location filename="../libs/core/src/error.cpp" line="1133"/>
         <source>The J-Link library is older than, or different from, the versions HARDWARIO Monitor was tested with.</source>
         <comment>dependency.jlink_function_missing cause</comment>
         <translation>Biblioteka J-Link jest starsza od wersji, z którymi testowano HARDWARIO Monitor, lub się od nich różni.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1135"/>
+        <location filename="../libs/core/src/error.cpp" line="1137"/>
         <source>Install the latest J-Link Software and Documentation Pack.</source>
         <comment>dependency.jlink_function_missing suggestion</comment>
         <translation>Zainstaluj najnowszy J-Link Software and Documentation Pack.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1141"/>
+        <location filename="../libs/core/src/error.cpp" line="1143"/>
         <source>The downloaded firmware is damaged (checksum mismatch).</source>
         <comment>firmware.checksum_mismatch message</comment>
         <translation>Pobrany firmware jest uszkodzony (niezgodna suma kontrolna).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1145"/>
+        <location filename="../libs/core/src/error.cpp" line="1147"/>
         <source>The file was changed or damaged during the download.</source>
         <comment>firmware.checksum_mismatch cause</comment>
         <translation>Plik został zmieniony lub uszkodzony podczas pobierania.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1148"/>
+        <location filename="../libs/core/src/error.cpp" line="1150"/>
         <source>Try again; if it repeats, report it to HARDWARIO.</source>
         <comment>firmware.checksum_mismatch suggestion</comment>
         <translation>Spróbuj ponownie; jeśli problem się powtarza, zgłoś go firmie HARDWARIO.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1155"/>
+        <location filename="../libs/core/src/error.cpp" line="1157"/>
         <source>Could not reach GitHub to check for updates.</source>
         <comment>update.network message</comment>
         <translation>Nie udało się połączyć z GitHubem, aby sprawdzić dostępność aktualizacji.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1157"/>
+        <location filename="../libs/core/src/error.cpp" line="1159"/>
         <source>There is no internet connection, or a firewall or proxy blocks GitHub.</source>
         <comment>update.network cause</comment>
         <translation>Brak połączenia z internetem albo zapora sieciowa lub serwer proxy blokuje GitHub.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1160"/>
+        <location filename="../libs/core/src/error.cpp" line="1162"/>
         <source>Check your connection or try again later.</source>
         <comment>update.network suggestion</comment>
         <translation>Sprawdź połączenie lub spróbuj ponownie później.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1166"/>
+        <location filename="../libs/core/src/error.cpp" line="1168"/>
         <source>GitHub temporarily refused the update check.</source>
         <comment>update.rate_limited message</comment>
         <translation>GitHub tymczasowo odrzucił sprawdzanie aktualizacji.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1168"/>
+        <location filename="../libs/core/src/error.cpp" line="1170"/>
         <source>GitHub limits how often a network address may ask; other computers on the same network may have used up the limit.</source>
         <comment>update.rate_limited cause</comment>
         <translation>GitHub ogranicza, jak często można wysyłać zapytania z jednego adresu sieciowego; limit mogły wyczerpać inne komputery w tej samej sieci.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1173"/>
+        <location filename="../libs/core/src/error.cpp" line="1175"/>
         <source>Try again in an hour.</source>
         <comment>update.rate_limited suggestion</comment>
         <translation>Spróbuj ponownie za godzinę.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1179"/>
-        <location filename="../libs/core/src/error.cpp" line="1196"/>
+        <location filename="../libs/core/src/error.cpp" line="1181"/>
+        <location filename="../libs/core/src/error.cpp" line="1198"/>
         <source>The update information from GitHub could not be read.</source>
         <comment>update.bad_response message</comment>
         <translation>Nie udało się odczytać informacji o aktualizacjach z GitHuba.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1182"/>
-        <location filename="../libs/core/src/error.cpp" line="1199"/>
+        <location filename="../libs/core/src/error.cpp" line="1184"/>
+        <location filename="../libs/core/src/error.cpp" line="1201"/>
         <source>GitHub sent an unexpected answer, or a proxy changed it.</source>
         <comment>update.bad_response cause</comment>
         <translation>GitHub wysłał nieoczekiwaną odpowiedź lub zmienił ją serwer proxy.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1186"/>
-        <location filename="../libs/core/src/error.cpp" line="1203"/>
+        <location filename="../libs/core/src/error.cpp" line="1188"/>
+        <location filename="../libs/core/src/error.cpp" line="1205"/>
         <source>Try again later; if it persists, check the releases page: https://github.com/hardwario/monitor/releases</source>
         <comment>update.bad_response suggestion</comment>
         <translation>Spróbuj ponownie później; jeśli problem nie ustąpi, zajrzyj na stronę wydań: https://github.com/hardwario/monitor/releases</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1213"/>
+        <location filename="../libs/core/src/error.cpp" line="1215"/>
         <source>The file name must be a plain name.</source>
         <comment>mcp.to_file_not_allowed message</comment>
         <translation>Nazwa pliku musi być samą nazwą (bez ścieżki).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1215"/>
+        <location filename="../libs/core/src/error.cpp" line="1217"/>
         <source>Memory dumps are written only into the server&apos;s dump folder.</source>
         <comment>mcp.to_file_not_allowed cause</comment>
         <translation>Zrzuty pamięci są zapisywane tylko w folderze zrzutów serwera.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1218"/>
+        <location filename="../libs/core/src/error.cpp" line="1220"/>
         <source>Use a plain file name such as flash.bin, or start the server with --dump-dir DIR.</source>
         <comment>mcp.to_file_not_allowed suggestion</comment>
         <translation>Użyj samej nazwy pliku, na przykład flash.bin, lub uruchom serwer z opcją --dump-dir DIR.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1226"/>
+        <location filename="../libs/core/src/error.cpp" line="1228"/>
         <source>The output file is a symbolic link.</source>
         <comment>cli.file_is_symlink message</comment>
         <translation>Plik wyjściowy jest dowiązaniem symbolicznym.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1228"/>
+        <location filename="../libs/core/src/error.cpp" line="1230"/>
         <source>Symbolic links are never followed or replaced, even with --force.</source>
         <comment>cli.file_is_symlink cause</comment>
         <translation>Dowiązania symboliczne nigdy nie są śledzone ani zastępowane, nawet z opcją --force.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1232"/>
+        <location filename="../libs/core/src/error.cpp" line="1234"/>
         <source>Choose another file name or remove the link first.</source>
         <comment>cli.file_is_symlink suggestion</comment>
         <translation>Wybierz inną nazwę pliku lub najpierw usuń dowiązanie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1239"/>
+        <location filename="../libs/core/src/error.cpp" line="1241"/>
         <source>Every user account on this computer can use the J-Link (USB permissions).</source>
         <comment>usb.world_accessible message</comment>
         <translation>Każde konto użytkownika na tym komputerze może używać J-Linka (uprawnienia USB).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1243"/>
+        <location filename="../libs/core/src/error.cpp" line="1245"/>
         <source>A udev rule, usually /etc/udev/rules.d/99-jlink.rules from the SEGGER J-Link Software, makes the probe accessible to all accounts.</source>
         <comment>usb.world_accessible cause</comment>
         <translation>Reguła udev, zwykle /etc/udev/rules.d/99-jlink.rules z SEGGER J-Link Software, udostępnia programator wszystkim kontom.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1248"/>
+        <location filename="../libs/core/src/error.cpp" line="1250"/>
         <source>Remove that rule (or its MODE=&quot;0666&quot;), install the rule shown in the setup wizard, then reconnect the J-Link. A J-Link Software update may install the rule again.</source>
         <comment>usb.world_accessible suggestion</comment>
         <translation>Usuń tę regułę (lub jej MODE=&quot;0666&quot;), zainstaluj regułę pokazaną w kreatorze konfiguracji, a następnie ponownie podłącz J-Link. Aktualizacja J-Link Software może ponownie zainstalować tę regułę.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1259"/>
+        <location filename="../libs/core/src/error.cpp" line="1261"/>
         <source>The J-Link is connected to another MCU of the device.</source>
         <comment>target.other_connector message</comment>
         <translation>J-Link jest podłączony do innego MCU urządzenia.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1262"/>
+        <location filename="../libs/core/src/error.cpp" line="1264"/>
         <source>The console runs on another MCU; the J-Link cable is on the other connector.</source>
         <comment>target.other_connector cause</comment>
         <translation>Konsola działa na innym MCU; kabel J-Linka jest podłączony do drugiego złącza.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1266"/>
+        <location filename="../libs/core/src/error.cpp" line="1268"/>
         <source>Move the J-Link cable to the connector of the console&apos;s MCU, or update the LTE firmware.</source>
         <comment>target.other_connector suggestion</comment>
         <translation>Przełóż kabel J-Linka do złącza MCU konsoli albo zaktualizuj firmware LTE.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1278"/>
+        <location filename="../libs/core/src/error.cpp" line="1280"/>
         <source>The LTE MCU was reset during the update.</source>
         <comment>target.reset_during_update message</comment>
         <translation>MCU LTE został zresetowany podczas aktualizacji.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1280"/>
+        <location filename="../libs/core/src/error.cpp" line="1282"/>
         <source>The application firmware on the application MCU reset the LTE MCU through its reset pin while the LTE MCU was being updated.</source>
         <comment>target.reset_during_update cause</comment>
         <translation>Firmware aplikacji na MCU aplikacji zresetował MCU LTE przez jego pin resetu podczas aktualizacji MCU LTE.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1285"/>
+        <location filename="../libs/core/src/error.cpp" line="1287"/>
         <source>Use the guided update, which stops the application first: Flash › Update LTE firmware… in the desktop app, or `hwio chester lte flash --guided`.</source>
         <comment>target.reset_during_update suggestion</comment>
         <translation>Użyj aktualizacji z przewodnikiem, która najpierw zatrzymuje aplikację: Wgraj FW › Aktualizuj firmware LTE… w aplikacji desktopowej albo `hwio chester lte flash --guided`.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1353"/>
+        <location filename="../libs/core/src/error.cpp" line="1355"/>
         <source>Cannot reach the support server.</source>
         <comment>remote.relay_unreachable message</comment>
         <translation>Nie można połączyć się z serwerem wsparcia.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1355"/>
+        <location filename="../libs/core/src/error.cpp" line="1357"/>
         <source>The network, a proxy or a firewall blocks the connection to the support server (wss://terminal.hardwario.com).</source>
         <comment>remote.relay_unreachable cause</comment>
         <translation>Sieć, serwer proxy lub zapora blokuje połączenie z serwerem wsparcia (wss://terminal.hardwario.com).</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1359"/>
+        <location filename="../libs/core/src/error.cpp" line="1361"/>
         <source>Check the internet connection or try another network.</source>
         <comment>remote.relay_unreachable suggestion</comment>
         <translation>Sprawdź połączenie z internetem lub spróbuj innej sieci.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1365"/>
+        <location filename="../libs/core/src/error.cpp" line="1367"/>
         <source>The session code is not valid.</source>
         <comment>remote.code_invalid message</comment>
         <translation>Kod sesji jest nieprawidłowy.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1367"/>
+        <location filename="../libs/core/src/error.cpp" line="1369"/>
         <source>The session code must be a number: 6 digits from HARDWARIO Monitor, up to 6 digits from the web Terminal.</source>
         <comment>remote.code_invalid cause</comment>
         <translation>Kod sesji musi być liczbą: 6 cyfr z HARDWARIO Monitor, do 6 cyfr z Terminala webowego.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1371"/>
+        <location filename="../libs/core/src/error.cpp" line="1373"/>
         <source>Check the code and type it again.</source>
         <comment>remote.code_invalid suggestion</comment>
         <translation>Sprawdź kod i wpisz go ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1376"/>
+        <location filename="../libs/core/src/error.cpp" line="1378"/>
         <source>Another device is using this session code.</source>
         <comment>remote.code_collision message</comment>
         <translation>Inne urządzenie używa tego kodu sesji.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1378"/>
+        <location filename="../libs/core/src/error.cpp" line="1380"/>
         <source>Someone else shares a console under the same session code. The session was ended for safety.</source>
         <comment>remote.code_collision cause</comment>
         <translation>Ktoś inny udostępnia konsolę pod tym samym kodem sesji. Ze względów bezpieczeństwa sesja została zakończona.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1382"/>
+        <location filename="../libs/core/src/error.cpp" line="1384"/>
         <source>Start sharing again to get a new code.</source>
         <comment>remote.code_collision suggestion</comment>
         <translation>Rozpocznij udostępnianie ponownie, aby otrzymać nowy kod.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1387"/>
+        <location filename="../libs/core/src/error.cpp" line="1389"/>
         <source>The customer did not allow you to join.</source>
         <comment>remote.join_not_allowed message</comment>
         <translation>Klient nie zezwolił Ci na dołączenie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1389"/>
+        <location filename="../libs/core/src/error.cpp" line="1391"/>
         <source>The customer ended the session instead of allowing you, or did not answer within 2 minutes.</source>
         <comment>remote.join_not_allowed cause</comment>
         <translation>Klient zakończył sesję zamiast Ci zezwolić lub nie odpowiedział w ciągu 2 minut.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1393"/>
+        <location filename="../libs/core/src/error.cpp" line="1395"/>
         <source>Ask the customer to share the console again and to allow you when you join.</source>
         <comment>remote.join_not_allowed suggestion</comment>
         <translation>Poproś klienta, aby ponownie udostępnił konsolę i zezwolił Ci, gdy dołączysz.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1400"/>
+        <location filename="../libs/core/src/error.cpp" line="1402"/>
         <source>The remote session ended.</source>
         <comment>remote.host_ended message</comment>
         <translation>Sesja zdalna została zakończona.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1402"/>
+        <location filename="../libs/core/src/error.cpp" line="1404"/>
         <source>The customer ended sharing, or their device or HARDWARIO Monitor disconnected.</source>
         <comment>remote.host_ended cause</comment>
         <translation>Klient zakończył udostępnianie albo jego urządzenie lub HARDWARIO Monitor zostało odłączone.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1406"/>
+        <location filename="../libs/core/src/error.cpp" line="1408"/>
         <source>Ask the customer to share the console again if you need more time.</source>
         <comment>remote.host_ended suggestion</comment>
         <translation>Jeśli potrzebujesz więcej czasu, poproś klienta o ponowne udostępnienie konsoli.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1412"/>
+        <location filename="../libs/core/src/error.cpp" line="1414"/>
         <source>The customer denied the request.</source>
         <comment>remote.operation_denied message</comment>
         <translation>Klient odrzucił prośbę.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1414"/>
+        <location filename="../libs/core/src/error.cpp" line="1416"/>
         <source>The customer denied the operation, or did not answer within 60 seconds.</source>
         <comment>remote.operation_denied cause</comment>
         <translation>Klient odrzucił operację lub nie odpowiedział w ciągu 60 sekund.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1417"/>
+        <location filename="../libs/core/src/error.cpp" line="1419"/>
         <source>Ask the customer to allow the operation and try again.</source>
         <comment>remote.operation_denied suggestion</comment>
         <translation>Poproś klienta o zezwolenie na operację i spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1423"/>
+        <location filename="../libs/core/src/error.cpp" line="1425"/>
         <source>The customer&apos;s application supports only the console.</source>
         <comment>remote.operation_unsupported_peer message</comment>
         <translation>Aplikacja klienta obsługuje tylko konsolę.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1426"/>
+        <location filename="../libs/core/src/error.cpp" line="1428"/>
         <source>The customer uses the web Terminal, which cannot flash, erase, recover or reset the device remotely.</source>
         <comment>remote.operation_unsupported_peer cause</comment>
         <translation>Klient używa Terminala webowego, który nie potrafi zdalnie wgrać firmware, skasować, odblokować (recover) ani zresetować urządzenia.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1430"/>
+        <location filename="../libs/core/src/error.cpp" line="1432"/>
         <source>Ask the customer to share the console from HARDWARIO Monitor.</source>
         <comment>remote.operation_unsupported_peer suggestion</comment>
         <translation>Poproś klienta o udostępnienie konsoli z HARDWARIO Monitor.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1437"/>
+        <location filename="../libs/core/src/error.cpp" line="1439"/>
         <source>This firmware is not in the HARDWARIO catalog.</source>
         <comment>remote.firmware_not_in_catalog message</comment>
         <translation>Tego firmware nie ma w katalogu HARDWARIO.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1439"/>
+        <location filename="../libs/core/src/error.cpp" line="1441"/>
         <source>Remote flashing accepts only firmware from the HARDWARIO firmware catalog, identified by its ID.</source>
         <comment>remote.firmware_not_in_catalog cause</comment>
         <translation>Zdalne wgrywanie akceptuje tylko firmware z katalogu firmware HARDWARIO, wskazane jego identyfikatorem.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1443"/>
+        <location filename="../libs/core/src/error.cpp" line="1445"/>
         <source>Check the firmware ID, or ask the customer to flash a file locally.</source>
         <comment>remote.firmware_not_in_catalog suggestion</comment>
         <translation>Sprawdź identyfikator firmware lub poproś klienta o lokalne wgranie pliku.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1449"/>
+        <location filename="../libs/core/src/error.cpp" line="1451"/>
         <source>Unexpected data in the remote session.</source>
         <comment>remote.protocol_error message</comment>
         <translation>Nieoczekiwane dane w sesji zdalnej.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1451"/>
+        <location filename="../libs/core/src/error.cpp" line="1453"/>
         <source>The support server or the other participant sent data that HARDWARIO Monitor does not understand. It was ignored, or the session was ended for safety.</source>
         <comment>remote.protocol_error cause</comment>
         <translation>Serwer wsparcia lub drugi uczestnik wysłał dane, których HARDWARIO Monitor nie rozumie. Zostały zignorowane albo sesja została zakończona ze względów bezpieczeństwa.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1456"/>
+        <location filename="../libs/core/src/error.cpp" line="1458"/>
         <source>Report the issue with a diagnostic report.</source>
         <comment>remote.protocol_error suggestion</comment>
         <translation>Zgłoś problem wraz z raportem diagnostycznym.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1461"/>
+        <location filename="../libs/core/src/error.cpp" line="1463"/>
         <source>The LTE firmware was updated, but the application was not written back.</source>
         <comment>remote.application_not_restored message</comment>
         <translation>Firmware LTE został zaktualizowany, ale aplikacja nie została zapisana z powrotem.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1464"/>
+        <location filename="../libs/core/src/error.cpp" line="1466"/>
         <source>The guided LTE update ended before the application was written back, or no copy of the application could be saved. The application MCU is empty.</source>
         <comment>remote.application_not_restored cause</comment>
         <translation>Prowadzona aktualizacja LTE zakończyła się przed zapisaniem aplikacji z powrotem lub nie udało się zapisać kopii aplikacji. MCU aplikacji jest pusty.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1469"/>
+        <location filename="../libs/core/src/error.cpp" line="1471"/>
         <source>Flash an application: ask the customer to flash it, or ask to flash catalog firmware.</source>
         <comment>remote.application_not_restored suggestion</comment>
         <translation>Wgraj aplikację: poproś klienta o jej wgranie lub poproś o wgranie firmware z katalogu.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1478"/>
+        <location filename="../libs/core/src/error.cpp" line="1480"/>
         <source>The LTE MCU reports too low supply voltage.</source>
         <comment>target.low_voltage message</comment>
         <translation>MCU LTE zgłasza zbyt niskie napięcie zasilania.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1480"/>
+        <location filename="../libs/core/src/error.cpp" line="1482"/>
         <source>The CHESTER is not powered enough (battery, power supply) or the J-Link cable does not connect the supply reference.</source>
         <comment>target.low_voltage cause</comment>
         <translation>CHESTER nie jest wystarczająco zasilany (bateria, zasilacz) lub kabel J-Link nie łączy napięcia odniesienia zasilania.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1484"/>
+        <location filename="../libs/core/src/error.cpp" line="1486"/>
         <source>Check the power supply or batteries of the CHESTER and the J-Link cable on the connector, then try again.</source>
         <comment>target.low_voltage suggestion</comment>
         <translation>Sprawdź zasilanie lub baterie CHESTER oraz kabel J-Link na złączu, a następnie spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1522"/>
+        <location filename="../libs/core/src/error.cpp" line="1524"/>
         <source>The customer&apos;s app did not pass the command to the device.</source>
         <comment>remote.command_not_delivered message</comment>
         <translation>Aplikacja klienta nie przekazała polecenia do urządzenia.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1525"/>
+        <location filename="../libs/core/src/error.cpp" line="1527"/>
         <source>You are not allowed in the session yet, too many commands were sent per second, or the session is busy.</source>
         <comment>remote.command_not_delivered cause</comment>
         <translation>Nie masz jeszcze zezwolenia w sesji, wysłano zbyt wiele poleceń na sekundę albo sesja jest zajęta.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1530"/>
+        <location filename="../libs/core/src/error.cpp" line="1532"/>
         <source>Wait a moment and try again.</source>
         <comment>remote.command_not_delivered suggestion</comment>
         <translation>Poczekaj chwilę i spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1537"/>
+        <location filename="../libs/core/src/error.cpp" line="1539"/>
         <source>The customer has not allowed you in the session yet.</source>
         <comment>remote.waiting_for_customer message</comment>
         <translation>Klient jeszcze nie zezwolił Ci na udział w sesji.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1539"/>
+        <location filename="../libs/core/src/error.cpp" line="1541"/>
         <source>The customer&apos;s HARDWARIO Monitor asks the customer before support can send commands.</source>
         <comment>remote.waiting_for_customer cause</comment>
         <translation>HARDWARIO Monitor klienta pyta klienta, zanim wsparcie może wysyłać polecenia.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1544"/>
+        <location filename="../libs/core/src/error.cpp" line="1546"/>
         <source>Ask the customer to allow you, then try again.</source>
         <comment>remote.waiting_for_customer suggestion</comment>
         <translation>Poproś klienta, aby Ci zezwolił, a następnie spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1549"/>
+        <location filename="../libs/core/src/error.cpp" line="1551"/>
         <source>Windows sees a J-Link, but the SEGGER USB driver is not working.</source>
         <comment>probe.driver_missing message</comment>
         <translation>Windows widzi J-Link, ale sterownik USB firmy SEGGER nie działa.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1553"/>
+        <location filename="../libs/core/src/error.cpp" line="1555"/>
         <source>The J-Link USB driver was not installed with the J-Link Software, or Windows reports a problem with it.</source>
         <comment>probe.driver_missing cause</comment>
         <translation>Sterownik USB J-Link nie został zainstalowany razem z J-Link Software lub Windows zgłasza z nim problem.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1557"/>
+        <location filename="../libs/core/src/error.cpp" line="1559"/>
         <source>Run the J-Link Software installer again with “Install USB Driver for J-Link” checked, then unplug the J-Link and plug it in again.</source>
         <comment>probe.driver_missing suggestion</comment>
         <translation>Uruchom ponownie instalator J-Link Software z zaznaczoną opcją „Install USB Driver for J-Link”, a następnie odłącz J-Link i podłącz go ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1610"/>
+        <location filename="../libs/core/src/error.cpp" line="1570"/>
+        <source>The chip reports a part number that this version of HARDWARIO Monitor does not know.</source>
+        <comment>target.unknown_part message</comment>
+        <translation>Układ zgłasza numer części, którego ta wersja HARDWARIO Monitor nie zna.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/error.cpp" line="1574"/>
+        <source>The chip is newer than this version of HARDWARIO Monitor.</source>
+        <comment>target.unknown_part cause</comment>
+        <translation>Układ jest nowszy niż ta wersja HARDWARIO Monitor.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/error.cpp" line="1577"/>
+        <source>Update HARDWARIO Monitor, or report the part number to HARDWARIO.</source>
+        <comment>target.unknown_part suggestion</comment>
+        <translation>Zaktualizuj HARDWARIO Monitor lub zgłoś numer części firmie HARDWARIO.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/error.cpp" line="1586"/>
+        <source>HARDWARIO Monitor cannot program this chip family yet.</source>
+        <comment>target.family_not_supported message</comment>
+        <translation>HARDWARIO Monitor nie potrafi jeszcze programować tej rodziny układów.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/error.cpp" line="1589"/>
+        <source>This version of HARDWARIO Monitor does not support it.</source>
+        <comment>target.family_not_supported cause</comment>
+        <translation>Ta wersja HARDWARIO Monitor jej nie obsługuje.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/error.cpp" line="1592"/>
+        <source>Use nRF Util for these chips.</source>
+        <comment>target.family_not_supported suggestion</comment>
+        <translation>Do tych układów użyj nRF Util.</translation>
+    </message>
+    <message>
+        <location filename="../libs/core/src/error.cpp" line="1642"/>
         <source>Check the power supply of the CHESTER and the J-Link cable on the LTE connector, then click Try again.</source>
         <comment>suggestion of an LTE update failure in the guided update (ADR-0383)</comment>
         <translation>Sprawdź zasilanie CHESTER oraz kabel J-Link na złączu LTE, a następnie kliknij Spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1622"/>
+        <location filename="../libs/core/src/error.cpp" line="1654"/>
         <source>The output was closed.</source>
         <comment>cancelled message when the stdout was closed</comment>
         <translation>Wyjście zostało zamknięte.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1494"/>
+        <location filename="../libs/core/src/error.cpp" line="1496"/>
         <source>The customer&apos;s device has no such target, or this operation is not available on it remotely.</source>
         <comment>remote.target_unsupported message</comment>
         <translation>Urządzenie klienta nie ma takiego celu lub ta operacja nie jest na nim dostępna zdalnie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1498"/>
+        <location filename="../libs/core/src/error.cpp" line="1500"/>
         <source>The device or its firmware does not support it in a support session.</source>
         <comment>remote.target_unsupported cause</comment>
         <translation>Urządzenie lub jego firmware nie obsługuje jej w sesji zdalnego wsparcia.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1501"/>
+        <location filename="../libs/core/src/error.cpp" line="1503"/>
         <source>Choose another operation or ask the customer to do it locally.</source>
         <comment>remote.target_unsupported suggestion</comment>
         <translation>Wybierz inną operację lub poproś klienta, aby wykonał ją lokalnie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1508"/>
+        <location filename="../libs/core/src/error.cpp" line="1510"/>
         <source>The customer&apos;s Monitor refused this command.</source>
         <comment>remote.command_refused message</comment>
         <translation>Monitor klienta odrzucił to polecenie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1510"/>
+        <location filename="../libs/core/src/error.cpp" line="1512"/>
         <source>It would read or change the device&apos;s keys or identity, which is not possible in a support session.</source>
         <comment>remote.command_refused cause</comment>
         <translation>Odczytałoby lub zmieniłoby klucze albo tożsamość urządzenia, co w sesji zdalnego wsparcia nie jest możliwe.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1514"/>
+        <location filename="../libs/core/src/error.cpp" line="1516"/>
         <source>Ask the customer to run it locally if it is really needed.</source>
         <comment>remote.command_refused suggestion</comment>
         <translation>Jeśli jest naprawdę potrzebne, poproś klienta, aby uruchomił je lokalnie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1296"/>
+        <location filename="../libs/core/src/error.cpp" line="1298"/>
         <source>The connected chip is not the selected one.</source>
         <comment>target.wrong_chip message</comment>
         <translation>Podłączony układ nie jest wybranym układem.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1298"/>
+        <location filename="../libs/core/src/error.cpp" line="1300"/>
         <source>The probe is connected to another chip, or a different chip was chosen.</source>
         <comment>target.wrong_chip cause</comment>
         <translation>Programator jest podłączony do innego układu albo wybrano inny układ.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1301"/>
+        <location filename="../libs/core/src/error.cpp" line="1303"/>
         <source>Check that the cable is on the right connector, or choose the found chip.</source>
         <comment>target.wrong_chip suggestion</comment>
         <translation>Sprawdź, czy kabel jest podłączony do właściwego złącza, lub wybierz znaleziony układ.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1310"/>
+        <location filename="../libs/core/src/error.cpp" line="1312"/>
         <source>This chip is permanently locked (RDP level 2) and cannot be reprogrammed.</source>
         <comment>target.permanently_protected message</comment>
         <translation>Ten układ jest trwale zablokowany (RDP poziom 2) i nie można go ponownie zaprogramować.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1314"/>
+        <location filename="../libs/core/src/error.cpp" line="1316"/>
         <source>Its read-out protection was set to level 2, which cannot be undone.</source>
         <comment>target.permanently_protected cause</comment>
         <translation>Jego zabezpieczenie przed odczytem ustawiono na poziom 2, którego nie można cofnąć.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1318"/>
+        <location filename="../libs/core/src/error.cpp" line="1320"/>
         <source>Replace the chip or the module.</source>
         <comment>target.permanently_protected suggestion</comment>
         <translation>Wymień układ lub moduł.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1325"/>
+        <location filename="../libs/core/src/error.cpp" line="1327"/>
         <source>Unlocking the chip failed.</source>
         <comment>target.unlock_failed message</comment>
         <translation>Odblokowanie układu nie powiodło się.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1327"/>
+        <location filename="../libs/core/src/error.cpp" line="1329"/>
         <source>The read-out protection was not removed in time, or the connection was lost.</source>
         <comment>target.unlock_failed cause</comment>
         <translation>Zabezpieczenie przed odczytem nie zostało usunięte na czas lub połączenie zostało przerwane.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1331"/>
+        <location filename="../libs/core/src/error.cpp" line="1333"/>
         <source>Power-cycle the board, check the connection and unlock again.</source>
         <comment>target.unlock_failed suggestion</comment>
         <translation>Wyłącz i ponownie włącz zasilanie płytki, sprawdź połączenie i odblokuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1341"/>
+        <location filename="../libs/core/src/error.cpp" line="1343"/>
         <source>A start address is needed for this .bin file.</source>
         <comment>firmware.bin_address_required message</comment>
         <translation>Dla tego pliku .bin wymagany jest adres początkowy.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1343"/>
+        <location filename="../libs/core/src/error.cpp" line="1345"/>
         <source>A .bin file contains only bytes, not where they belong.</source>
         <comment>firmware.bin_address_required cause</comment>
         <translation>Plik .bin zawiera tylko bajty, bez informacji, gdzie mają trafić.</translation>
     </message>
     <message>
-        <location filename="../libs/core/src/error.cpp" line="1347"/>
+        <location filename="../libs/core/src/error.cpp" line="1349"/>
         <source>Give the start address (for example 0x08000000).</source>
         <comment>firmware.bin_address_required suggestion</comment>
         <translation>Podaj adres początkowy (na przykład 0x08000000).</translation>
@@ -5594,51 +5668,51 @@
         <translation>Urządzenie %1 jest już używane przez tę aplikację.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/ble_session.cpp" line="300"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="717"/>
+        <location filename="../libs/device/src/ble_session.cpp" line="310"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="787"/>
         <source>Wait for the console to reconnect.</source>
         <translation>Poczekaj, aż konsola ponownie się połączy.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/ble_session.cpp" line="315"/>
+        <location filename="../libs/device/src/ble_session.cpp" line="325"/>
         <source>The Bluetooth connection to %1 was lost.</source>
         <translation>Połączenie Bluetooth z %1 zostało utracone.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/ble_session.cpp" line="319"/>
+        <location filename="../libs/device/src/ble_session.cpp" line="329"/>
         <source>Could not connect to %1 over Bluetooth.</source>
         <translation>Nie udało się połączyć z %1 przez Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/ble_session.cpp" line="323"/>
+        <location filename="../libs/device/src/ble_session.cpp" line="333"/>
         <source>Pairing with %1 failed.</source>
         <translation>Parowanie z %1 nie powiodło się.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/ble_session.cpp" line="378"/>
+        <location filename="../libs/device/src/ble_session.cpp" line="388"/>
         <location filename="../libs/device/src/device_session.cpp" line="84"/>
         <source>No device profile was given.</source>
         <translation>Nie podano profilu urządzenia.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/ble_session.cpp" line="385"/>
+        <location filename="../libs/device/src/ble_session.cpp" line="395"/>
         <source>The device %1 has no Bluetooth console.</source>
         <translation>Urządzenie %1 nie ma konsoli przez Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/ble_session.cpp" line="395"/>
+        <location filename="../libs/device/src/ble_session.cpp" line="405"/>
         <location filename="../libs/device/src/device_session.cpp" line="91"/>
-        <location filename="../libs/device/src/device_session.cpp" line="500"/>
+        <location filename="../libs/device/src/device_session.cpp" line="503"/>
         <source>The device %1 has no target &quot;%2&quot;.</source>
         <translation>Urządzenie %1 nie ma celu &quot;%2&quot;.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/ble_session.cpp" line="404"/>
+        <location filename="../libs/device/src/ble_session.cpp" line="414"/>
         <source>No Bluetooth device was given.</source>
         <translation>Nie podano urządzenia Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/ble_session.cpp" line="539"/>
+        <location filename="../libs/device/src/ble_session.cpp" line="549"/>
         <source>A command line must not be longer than %1 bytes.</source>
         <translation>Wiersz polecenia nie może być dłuższy niż %1 bajtów.</translation>
     </message>
@@ -5648,84 +5722,84 @@
         <translation>Urządzenie nie połączyło się na czas.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="98"/>
-        <location filename="../libs/device/src/device_session.cpp" line="793"/>
+        <location filename="../libs/device/src/device_session.cpp" line="101"/>
+        <location filename="../libs/device/src/device_session.cpp" line="799"/>
         <source>The %1 target of %2 has no console.</source>
         <translation>Cel %1 urządzenia %2 nie ma konsoli.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="105"/>
+        <location filename="../libs/device/src/device_session.cpp" line="108"/>
         <source>The J-Link speed must be between %1 and %2 kHz.</source>
         <translation>Prędkość J-Linka musi mieścić się w zakresie od %1 do %2 kHz.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="114"/>
+        <location filename="../libs/device/src/device_session.cpp" line="117"/>
         <source>The latency must be between %1 and %2 ms.</source>
         <translation>Opóźnienie musi mieścić się w zakresie od %1 do %2 ms.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="127"/>
+        <location filename="../libs/device/src/device_session.cpp" line="130"/>
         <source>At this J-Link speed the console may not be found within %1 s. Use auto or %2 kHz or more.</source>
         <translation>Przy tej prędkości J-Linka konsola może nie zostać znaleziona w ciągu %1 s. Użyj auto lub co najmniej %2 kHz.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="538"/>
+        <location filename="../libs/device/src/device_session.cpp" line="544"/>
         <location filename="../libs/device/src/flash_workflows.cpp" line="184"/>
         <source>The firmware image is empty.</source>
         <translation>Obraz firmware jest pusty.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="554"/>
+        <location filename="../libs/device/src/device_session.cpp" line="560"/>
         <source>The LTE bundle is incomplete.</source>
         <translation>Pakiet LTE jest niekompletny.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="591"/>
+        <location filename="../libs/device/src/device_session.cpp" line="597"/>
         <source>No modem firmware file was given.</source>
         <translation>Nie podano pliku z firmware modemu.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="620"/>
+        <location filename="../libs/device/src/device_session.cpp" line="626"/>
         <source>A %1 must be between 1 and %2 bytes.</source>
         <translation>%1 musi mieć od 1 do %2 bajtów.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="628"/>
+        <location filename="../libs/device/src/device_session.cpp" line="634"/>
         <source>With %1-bit units the address and the length must be multiples of %2.</source>
         <translation>W przypadku jednostek %1-bitowych adres i długość muszą być wielokrotnościami %2.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="645"/>
+        <location filename="../libs/device/src/device_session.cpp" line="651"/>
         <source>A memory read must be between 1 and %1 bytes.</source>
         <translation>Odczyt pamięci musi mieć od 1 do %1 bajtów.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="651"/>
+        <location filename="../libs/device/src/device_session.cpp" line="657"/>
         <source>memory read</source>
         <translation>Odczyt pamięci</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="695"/>
+        <location filename="../libs/device/src/device_session.cpp" line="701"/>
         <source>memory write</source>
         <translation>Zapis do pamięci</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="732"/>
+        <location filename="../libs/device/src/device_session.cpp" line="738"/>
         <source>A flash write must be between 1 and %1 bytes.</source>
         <translation>Zapis do pamięci flash musi mieć od 1 do %1 bajtów.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="765"/>
+        <location filename="../libs/device/src/device_session.cpp" line="771"/>
         <source>Unknown last check &quot;%1&quot;.</source>
         <translation>Nieznane ostatnie sprawdzenie „%1”.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="785"/>
+        <location filename="../libs/device/src/device_session.cpp" line="791"/>
         <source>Only a session with an open probe can be connected.</source>
         <translation>Połączyć można tylko sesję z otwartym J-Linkiem.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/device_session.cpp" line="814"/>
+        <location filename="../libs/device/src/device_session.cpp" line="820"/>
         <source>Operation %1 is not running.</source>
         <translation>Operacja %1 nie jest wykonywana.</translation>
     </message>
@@ -5760,57 +5834,72 @@
         <translation>Uruchom `hwio %1 %2 recover` (wymaże MCU).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="225"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="253"/>
+        <source>The image needs %1 but the %2 has %3 of flash.</source>
+        <translation>Obraz wymaga %1, ale %2 ma %3 pamięci flash.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="257"/>
+        <source>Check that the firmware is built for the %1.</source>
+        <translation>Sprawdź, czy firmware jest zbudowany dla %1.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="269"/>
         <source>Expected the %1 MCU (%2) but found %3.</source>
         <translation>Oczekiwano MCU %1 (%2), a znaleziono %3.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="228"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="272"/>
         <source>Connect the J-Link to the %1 connector.</source>
         <translation>Podłącz J-Link do złącza %1.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="241"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="283"/>
+        <source>The chip reports part %1, which this version of HARDWARIO Monitor does not know.</source>
+        <translation>Układ zgłasza część %1, której ta wersja HARDWARIO Monitor nie zna.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="297"/>
         <source>an %1 MCU</source>
         <translation>MCU %1</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="258"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="314"/>
         <source>The type of the %1 MCU could not be read.</source>
         <translation>Nie można odczytać typu MCU %1.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="293"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="368"/>
         <source>The J-Link is connected to the %1 MCU.</source>
         <translation>J-Link jest podłączony do MCU %1.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="296"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="371"/>
         <source>The console runs on the %1 MCU; the J-Link cable is on the other connector.</source>
         <translation>Konsola działa na MCU %1; kabel J-Linka jest podłączony do drugiego złącza.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="303"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="378"/>
         <source>Move the J-Link cable to the %1 connector, or update the LTE firmware.</source>
         <translation>Przełóż kabel J-Linka do złącza %1 albo zaktualizuj firmware LTE.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="555"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="656"/>
         <source>The Product Information Block of the %1 MCU could not be checked after the erase.</source>
         <translation>Nie można sprawdzić bloku informacji o produkcie (PIB) MCU %1 po wymazaniu.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="561"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="662"/>
         <source>Do not erase again. Run `hwio %1 %2 pib read` and compare it with the bytes in the log (see Details); if they differ, contact HARDWARIO support.</source>
         <translation>Nie wymazuj ponownie. Uruchom `hwio %1 %2 pib read` i porównaj wynik z bajtami w dzienniku (zob. Szczegóły); jeśli się różnią, skontaktuj się z pomocą techniczną HARDWARIO.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="576"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="677"/>
         <source>Erasing the code flash of the %1 MCU also changed its Product Information Block.</source>
         <translation>Wymazanie pamięci programu MCU %1 zmieniło również jego blok informacji o produkcie (PIB).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="582"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="683"/>
         <source>Do not erase again; report this with the log file to HARDWARIO support.</source>
         <translation>Nie wymazuj ponownie; zgłoś to pomocy technicznej HARDWARIO i dołącz plik dziennika.</translation>
     </message>
@@ -5861,184 +5950,195 @@
         <translation>J-Link %1 jest już używany przez tę aplikację.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="353"/>
+        <location filename="../libs/device/src/profile.cpp" line="238"/>
+        <source>HARDWARIO Monitor cannot program %1 chips yet.</source>
+        <translation>HARDWARIO Monitor nie potrafi jeszcze programować układów %1.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profile.cpp" line="241"/>
+        <source>Use nRF Util (`nrfutil device`) for %1 chips.</source>
+        <translation>Do układów %1 użyj nRF Util (`nrfutil device`).</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profile.cpp" line="409"/>
         <source>The range runs past the end of the address space.</source>
         <translation>Zakres wykracza poza koniec przestrzeni adresowej.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="355"/>
+        <location filename="../libs/device/src/profile.cpp" line="411"/>
         <source>Use a shorter range or a lower address.</source>
         <translation>Użyj krótszego zakresu lub niższego adresu.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="371"/>
+        <location filename="../libs/device/src/profile.cpp" line="428"/>
         <source>The range overlaps system or debug registers of the CPU, through which a write could make the device run arbitrary code.</source>
         <translation>Zakres obejmuje rejestry systemowe lub debugowania procesora, przez które zapis mógłby spowodować uruchomienie dowolnego kodu na urządzeniu.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="375"/>
+        <location filename="../libs/device/src/profile.cpp" line="432"/>
         <source>The range overlaps the flash controller registers, whose tasks erase flash, UICR and the product information.</source>
         <translation>Zakres obejmuje rejestry kontrolera flash, którego zadania wymazują flash, UICR i informacje o produkcie.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="464"/>
+        <location filename="../libs/device/src/profile.cpp" line="523"/>
         <source>The firmware writes into the Product Information Block (address %1).</source>
         <translation>Firmware zapisuje do bloku informacji o produkcie (PIB) (adres %1).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="480"/>
+        <location filename="../libs/device/src/profile.cpp" line="538"/>
         <source>The firmware does not fit the %1 MCU (address %2).</source>
         <translation>Firmware nie pasuje do MCU %1 (adres %2).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="483"/>
+        <location filename="../libs/device/src/profile.cpp" line="541"/>
         <source>Check that the firmware is for the %1 MCU.</source>
         <translation>Sprawdź, czy firmware jest przeznaczony dla MCU %1.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="109"/>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="119"/>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="132"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="63"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="73"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="86"/>
+        <location filename="../libs/device/src/profiles/nrf.cpp" line="119"/>
         <location filename="../libs/device/src/profiles/stm32.cpp" line="28"/>
         <source>Cable</source>
         <translation>Kabel</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="110"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="64"/>
         <source>Connect the J-Link flat cable to the programming connector of the application MCU.</source>
         <translation>Podłącz taśmę J-Linka do złącza programowania MCU aplikacji.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="120"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="74"/>
         <source>Connect the J-Link flat cable to the programming connector of the LTE MCU.</source>
         <translation>Podłącz taśmę J-Linka do złącza programowania MCU LTE.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="144"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="98"/>
         <source>Bluetooth</source>
         <translation>Bluetooth</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="145"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="99"/>
         <source>Make sure the device is powered and its Bluetooth is on.</source>
         <translation>Upewnij się, że urządzenie jest zasilane i ma włączony Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="151"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="105"/>
         <source>Pairing</source>
         <translation>Parowanie</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="152"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="106"/>
         <source>When the system asks for the passkey, enter it in the system dialog.</source>
         <translation>Gdy system poprosi o klucz dostępu, wpisz go w oknie systemowym.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="213"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="167"/>
         <source>application</source>
         <translation>aplikacji</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="247"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="209"/>
         <source>LTE</source>
         <translation>LTE</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="296"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="262"/>
         <source>Power CHESTER with batteries or the USB-C power input.</source>
         <translation>Zasilaj CHESTER z baterii lub przez wejście zasilania USB-C.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="305"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="271"/>
         <source>The passkey is 123456 unless it was changed when the device was configured.</source>
         <translation>Klucz dostępu to 123456, chyba że zmieniono go podczas konfiguracji urządzenia.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="371"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1657"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="385"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1740"/>
         <location filename="../libs/diag/src/environment.cpp" line="372"/>
         <source>The J-Link firmware is newer than the J-Link library.</source>
         <translation>Firmware J-Linka jest nowszy niż biblioteka J-Link.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="439"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1942"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="455"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="2026"/>
         <source>RTT buffer &quot;%1&quot; not found; the device log is not shown.</source>
         <translation>Nie znaleziono bufora RTT &quot;%1&quot;; dziennik urządzenia nie jest wyświetlany.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="700"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1676"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="770"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1759"/>
         <source>The device has no power (%1 mV).</source>
         <translation>Urządzenie nie ma zasilania (%1 mV).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1556"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1635"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1736"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1740"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1836"/>
-        <location filename="../libs/device/src/session_worker.cpp" line="1907"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1639"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1718"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1819"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1823"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1920"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1991"/>
         <source>Cancelled</source>
         <translation>Anulowano</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1561"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1644"/>
         <source>Not checked</source>
         <translation>Nie sprawdzono</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1574"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1657"/>
         <source>Not checked: the time for the checks ran out</source>
         <translation>Nie sprawdzono: skończył się czas na sprawdzenie</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1730"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1813"/>
         <source>Not measured by this J-Link</source>
         <translation>Ten J-Link nie mierzy napięcia</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1757"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1840"/>
         <source>Only the debug port answers</source>
         <translation>Odpowiada tylko port debugowania</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1768"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1851"/>
         <source>Connected (SWD %1 kHz)</source>
         <translation>Połączono (SWD %1 kHz)</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1770"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1853"/>
         <source>Connected (SWD, automatic speed)</source>
         <translation>Połączono (SWD, prędkość automatyczna)</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1850"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1934"/>
         <source>%1, not protected</source>
         <translation>%1, niezabezpieczony</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1872"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1956"/>
         <source>This MCU has no console</source>
         <translation>Ten MCU nie ma konsoli</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1876"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1960"/>
         <source>Not checked: the MCU is protected</source>
         <translation>Nie sprawdzono: MCU jest zabezpieczony</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1923"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="2007"/>
         <source>Found</source>
         <translation>Znaleziono</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="2218"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="2302"/>
         <source>Another program opened the J-Link after it was released.</source>
         <translation>Po zwolnieniu J-Linka otworzył go inny program.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="2221"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="2305"/>
         <source>Close the other program, then reacquire the J-Link.</source>
         <translation>Zamknij inny program, a następnie ponownie przejmij J-Link.</translation>
     </message>
@@ -6103,69 +6203,105 @@
         <translation>Odblokuj układ (spowoduje to jego wymazanie): `hwio %1 %2 unlock`.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="321"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="410"/>
         <source>an unknown chip</source>
         <translation>nieznany układ</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="330"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="419"/>
         <source>The connected chip is %1 (ID %2), not the selected %3.</source>
         <translation>Podłączony układ to %1 (ID %2), a nie wybrany %3.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="334"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="423"/>
         <source>Check that the cable is on the right connector, or choose %1 (%2) as the chip.</source>
         <translation>Sprawdź, czy kabel jest podłączony do właściwego złącza, lub wybierz %1 (%2) jako układ.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="341"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="430"/>
         <source>Check that the cable is on the right connector.</source>
         <translation>Sprawdź, czy kabel jest podłączony do właściwego złącza.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/flash_workflows.cpp" line="606"/>
+        <location filename="../libs/device/src/flash_workflows.cpp" line="707"/>
         <source>An STM32 chip is not recovered but unlocked.</source>
         <translation>Układu STM32 nie odzyskuje się (recover), lecz odblokowuje.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="419"/>
+        <location filename="../libs/device/src/profile.cpp" line="478"/>
         <source>The firmware writes into the data EEPROM of the %1 (address %2).</source>
         <translation>Firmware zapisuje do pamięci EEPROM danych układu %1 (adres %2).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="423"/>
+        <location filename="../libs/device/src/profile.cpp" line="482"/>
         <source>Allow writing the data EEPROM if the file is meant to change it.</source>
         <translation>Zezwól na zapis pamięci EEPROM danych, jeśli plik ma ją zmienić.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="435"/>
+        <location filename="../libs/device/src/profile.cpp" line="493"/>
         <source>Data EEPROM is not supported for the %1 (address %2).</source>
         <translation>Pamięć EEPROM danych nie jest obsługiwana dla układu %1 (adres %2).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="440"/>
+        <location filename="../libs/device/src/profile.cpp" line="498"/>
         <source>The firmware does not fit the %1 (address %2).</source>
         <translation>Firmware nie pasuje do układu %1 (adres %2).</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profile.cpp" line="444"/>
+        <location filename="../libs/device/src/profile.cpp" line="502"/>
         <source>Check that the firmware is for the %1.</source>
         <translation>Sprawdź, czy firmware jest przeznaczony dla układu %1.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="133"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="87"/>
         <source>Connect the J-Link to the programming connector of the LoRaWAN module.</source>
         <translation>Podłącz J-Link do złącza programowania modułu LoRaWAN.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="280"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="246"/>
         <source>LoRaWAN module</source>
         <translation>Moduł LoRaWAN</translation>
     </message>
     <message>
+        <location filename="../libs/device/src/profiles/nrf.cpp" line="120"/>
         <location filename="../libs/device/src/profiles/stm32.cpp" line="29"/>
         <source>Connect the J-Link to the SWD pins of the chip: SWDIO, SWCLK, GND and VTref.</source>
         <translation>Podłącz J-Link do pinów SWD układu: SWDIO, SWCLK, GND i VTref.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/nrf.cpp" line="215"/>
+        <source>nRF52</source>
+        <translation>nRF52</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/nrf.cpp" line="218"/>
+        <source>nRF91</source>
+        <translation>nRF91</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/nrf.cpp" line="221"/>
+        <source>nRF51</source>
+        <translation>nRF51</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/nrf.cpp" line="222"/>
+        <source>nRF53</source>
+        <translation>nRF53</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/nrf.cpp" line="223"/>
+        <source>nRF54H</source>
+        <translation>nRF54H</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/nrf.cpp" line="224"/>
+        <source>nRF54L</source>
+        <translation>nRF54L</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/nrf.cpp" line="238"/>
+        <source>Nordic chip</source>
+        <translation>Układ Nordic</translation>
     </message>
     <message>
         <location filename="../libs/device/src/profiles/stm32.cpp" line="54"/>
@@ -6173,99 +6309,110 @@
         <translation>Układ STM32</translation>
     </message>
     <message>
+        <location filename="../libs/device/src/profiles/nrf.cpp" line="242"/>
         <location filename="../libs/device/src/profiles/stm32.cpp" line="57"/>
         <source>Power the board of the chip; the J-Link measures its voltage on VTref.</source>
         <translation>Zasil płytkę z układem; J-Link mierzy jej napięcie na VTref.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="99"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="103"/>
         <source>STM32L0 cat. 1, 8 KiB</source>
         <translation>STM32L0 kat. 1, 8 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="101"/>
-        <source>STM32L011 / L021 with 8 KiB flash. Not for STM32L010.</source>
-        <translation>STM32L011 / L021 z 8 KiB pamięci flash. Nie dla STM32L010.</translation>
-    </message>
-    <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="102"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="108"/>
         <source>STM32L0 cat. 1, 16 KiB</source>
         <translation>STM32L0 kat. 1, 16 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="104"/>
-        <source>STM32L011 / L021 with 16 KiB flash. Not for STM32L010.</source>
-        <translation>STM32L011 / L021 z 16 KiB pamięci flash. Nie dla STM32L010.</translation>
-    </message>
-    <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="106"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="113"/>
         <source>STM32L0 cat. 2, 16 KiB</source>
         <translation>STM32L0 kat. 2, 16 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="108"/>
-        <source>STM32L031 / L041 with 16 KiB flash. Not for STM32L010.</source>
-        <translation>STM32L031 / L041 z 16 KiB pamięci flash. Nie dla STM32L010.</translation>
-    </message>
-    <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="110"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="118"/>
         <source>STM32L0 cat. 2, 32 KiB</source>
         <translation>STM32L0 kat. 2, 32 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="112"/>
-        <source>STM32L031 / L041 with 32 KiB flash. Not for STM32L010.</source>
-        <translation>STM32L031 / L041 z 32 KiB pamięci flash. Nie dla STM32L010.</translation>
-    </message>
-    <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="114"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="123"/>
         <source>STM32L0 cat. 3, 32 KiB</source>
         <translation>STM32L0 kat. 3, 32 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="116"/>
-        <source>STM32L051 / L052 / L053 with 32 KiB flash. Not for STM32L010.</source>
-        <translation>STM32L051 / L052 / L053 z 32 KiB pamięci flash. Nie dla STM32L010.</translation>
-    </message>
-    <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="118"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="128"/>
         <source>STM32L0 cat. 3, 64 KiB</source>
         <translation>STM32L0 kat. 3, 64 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="120"/>
-        <source>STM32L051 / L052 / L053 / L062 / L063 with 64 KiB flash, e.g. CHESTER-S1 (Clime IAQ). Not for STM32L010.</source>
-        <translation>STM32L051 / L052 / L053 / L062 / L063 z 64 KiB pamięci flash, np. CHESTER-S1 (Clime IAQ). Nie dla STM32L010.</translation>
-    </message>
-    <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="123"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="135"/>
         <source>STM32L0 cat. 5, 64 KiB</source>
         <translation>STM32L0 kat. 5, 64 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="125"/>
-        <source>STM32L071 / L072 / L073 / L083 with 64 KiB flash (data EEPROM not supported). Not for STM32L010.</source>
-        <translation>STM32L071 / L072 / L073 / L083 z 64 KiB pamięci flash (pamięć EEPROM danych nieobsługiwana). Nie dla STM32L010.</translation>
-    </message>
-    <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="129"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="142"/>
         <source>STM32L0 cat. 5, 128 KiB</source>
         <translation>STM32L0 kat. 5, 128 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="131"/>
-        <source>STM32L071 / L072 / L073 / L081 / L082 / L083 with 128 KiB flash. Not for STM32L010.</source>
-        <translation>STM32L071 / L072 / L073 / L081 / L082 / L083 z 128 KiB pamięci flash. Nie dla STM32L010.</translation>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="105"/>
+        <source>STM32L011 / L021 with 8 KiB flash. Not for STM32L010: for CHESTER-Z, use the CHESTER-Z entry.</source>
+        <translation>STM32L011 / L021 z 8 KiB pamięci flash. Nie dla STM32L010: dla CHESTER-Z użyj pozycji CHESTER-Z.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="134"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="110"/>
+        <source>STM32L011 / L021 with 16 KiB flash. Not for STM32L010: for CHESTER-Z, use the CHESTER-Z entry.</source>
+        <translation>STM32L011 / L021 z 16 KiB pamięci flash. Nie dla STM32L010: dla CHESTER-Z użyj pozycji CHESTER-Z.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="115"/>
+        <source>STM32L031 / L041 with 16 KiB flash. Not for STM32L010: for CHESTER-Z, use the CHESTER-Z entry.</source>
+        <translation>STM32L031 / L041 z 16 KiB pamięci flash. Nie dla STM32L010: dla CHESTER-Z użyj pozycji CHESTER-Z.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="120"/>
+        <source>STM32L031 / L041 with 32 KiB flash. Not for STM32L010: for CHESTER-Z, use the CHESTER-Z entry.</source>
+        <translation>STM32L031 / L041 z 32 KiB pamięci flash. Nie dla STM32L010: dla CHESTER-Z użyj pozycji CHESTER-Z.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="125"/>
+        <source>STM32L051 / L052 / L053 with 32 KiB flash. Not for STM32L010: for CHESTER-Z, use the CHESTER-Z entry.</source>
+        <translation>STM32L051 / L052 / L053 z 32 KiB pamięci flash. Nie dla STM32L010: dla CHESTER-Z użyj pozycji CHESTER-Z.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="130"/>
+        <source>STM32L051 / L052 / L053 / L062 / L063 with 64 KiB flash, e.g. CHESTER-S1 (Clime IAQ). Not for STM32L010: for CHESTER-Z, use the CHESTER-Z entry.</source>
+        <translation>STM32L051 / L052 / L053 / L062 / L063 z 64 KiB pamięci flash, np. CHESTER-S1 (Clime IAQ). Nie dla STM32L010: dla CHESTER-Z użyj pozycji CHESTER-Z.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="137"/>
+        <source>STM32L071 / L072 / L073 / L083 with 64 KiB flash (data EEPROM not supported). Not for STM32L010: for CHESTER-Z, use the CHESTER-Z entry.</source>
+        <translation>STM32L071 / L072 / L073 / L083 z 64 KiB pamięci flash (pamięć EEPROM danych nieobsługiwana). Nie dla STM32L010: dla CHESTER-Z użyj pozycji CHESTER-Z.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="144"/>
+        <source>STM32L071 / L072 / L073 / L081 / L082 / L083 with 128 KiB flash. Not for STM32L010: for CHESTER-Z, use the CHESTER-Z entry.</source>
+        <translation>STM32L071 / L072 / L073 / L081 / L082 / L083 z 128 KiB pamięci flash. Nie dla STM32L010: dla CHESTER-Z użyj pozycji CHESTER-Z.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="148"/>
         <source>STM32L0 cat. 5, 192 KiB</source>
         <translation>STM32L0 kat. 5, 192 KiB</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/stm32_parts.h" line="136"/>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="150"/>
         <source>STM32L071 / L072 / L073 / L081 / L082 / L083 with 192 KiB flash, e.g. Murata Type ABZ (CHESTER LoRaWAN).</source>
         <translation>STM32L071 / L072 / L073 / L081 / L082 / L083 z 192 KiB pamięci flash, np. Murata Type ABZ (CHESTER LoRaWAN).</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="154"/>
+        <source>CHESTER-Z</source>
+        <translation>CHESTER-Z</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/stm32_parts.h" line="156"/>
+        <source>CHESTER-Z1 extension module, STM32L010K8 with 64 KiB flash and 256 B data EEPROM.</source>
+        <translation>Moduł rozszerzający CHESTER-Z1, STM32L010K8 z 64 KiB pamięci flash i 256 B pamięci EEPROM danych.</translation>
     </message>
 </context>
 <context>
@@ -6344,82 +6491,82 @@
 <context>
     <name>hwio::device::LteUpdateProcedure</name>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="689"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="692"/>
         <source>The application MCU is erased. Write the application back first?</source>
         <translation>MCU aplikacji jest wymazane. Najpierw zapisać aplikację z powrotem?</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="715"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="718"/>
         <source>This is the %1 connector. Move the cable to the %2 connector.</source>
         <translation>To jest złącze %1. Przełóż kabel do złącza %2.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="717"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="720"/>
         <source>Connect the J-Link cable to the %1 connector.</source>
         <translation>Podłącz kabel J-Linka do złącza %1.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="720"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="723"/>
         <source>The application on this CHESTER will be erased. Then you move the J-Link cable to the %1 connector, and at the end back to %2; the application is written back.</source>
         <translation>Aplikacja na tym urządzeniu CHESTER zostanie wymazana. Następnie przełożysz kabel J-Link na złącze %1, a na końcu z powrotem na %2; aplikacja zostanie zapisana z powrotem.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="725"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="728"/>
         <source>Saving a copy of the application…</source>
         <translation>Zapisywanie kopii aplikacji…</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="727"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="730"/>
         <source>A copy of the application could not be saved. Without it you will have to flash an application yourself at the end.</source>
         <translation>Nie udało się zapisać kopii aplikacji. Bez niej trzeba będzie na końcu samodzielnie wgrać aplikację.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="730"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="733"/>
         <source>Erasing the application…</source>
         <translation>Wymazywanie aplikacji…</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="732"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="735"/>
         <source>Updating the LTE MCU…</source>
         <translation>Aktualizacja MCU LTE…</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="734"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="737"/>
         <source>Write back the application that was in the device.</source>
         <translation>Zapisz z powrotem aplikację, która była w urządzeniu.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="735"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="738"/>
         <source>Choose the application firmware to flash.</source>
         <translation>Wybierz firmware aplikacji do wgrania.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="737"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="740"/>
         <source>Writing the application…</source>
         <translation>Zapisywanie aplikacji…</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="739"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="742"/>
         <source>The LTE firmware was updated and the application is running again.</source>
         <translation>Firmware LTE został zaktualizowany, a aplikacja znów działa.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="747"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="750"/>
         <source>The LTE firmware was updated. The application was written back.</source>
         <translation>Firmware LTE został zaktualizowany. Aplikacja została zapisana z powrotem.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="748"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="751"/>
         <source>LTE firmware not updated. The application was written back.</source>
         <translation>Firmware LTE nie został zaktualizowany. Aplikacja została zapisana z powrotem.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="750"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="753"/>
         <source>The application MCU is erased. The device will not run until you flash an application.</source>
         <translation>MCU aplikacji jest wymazany. Urządzenie nie będzie działać, dopóki nie wgrasz aplikacji.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/lte_update_procedure.cpp" line="752"/>
+        <location filename="../libs/device/src/lte_update_procedure.cpp" line="755"/>
         <source>The LTE firmware update was cancelled.</source>
         <translation>Aktualizacja firmware LTE została anulowana.</translation>
     </message>
@@ -6427,7 +6574,7 @@
 <context>
     <name>hwio::diag</name>
     <message>
-        <location filename="../libs/device/src/session_worker.cpp" line="1598"/>
+        <location filename="../libs/device/src/session_worker.cpp" line="1681"/>
         <location filename="../libs/diag/src/check.cpp" line="236"/>
         <location filename="../libs/diag/src/environment.cpp" line="278"/>
         <source>The check &quot;%1&quot; did not finish in time.</source>
@@ -6442,7 +6589,7 @@
     <message>
         <location filename="../libs/diag/src/check.cpp" line="204"/>
         <location filename="../libs/diag/src/environment.cpp" line="316"/>
-        <location filename="../libs/diag/src/environment.cpp" line="445"/>
+        <location filename="../libs/diag/src/environment.cpp" line="446"/>
         <source>Skipped: an earlier check did not pass</source>
         <translation>Pominięto: poprzednie sprawdzenie nie powiodło się</translation>
     </message>
@@ -6521,7 +6668,7 @@
     <message>
         <location filename="../libs/diag/src/environment.cpp" line="190"/>
         <location filename="../libs/diag/src/environment.cpp" line="218"/>
-        <location filename="../libs/diag/src/environment.cpp" line="457"/>
+        <location filename="../libs/diag/src/environment.cpp" line="458"/>
         <source>No J-Link connected</source>
         <translation>Nie podłączono J-Linka</translation>
     </message>
@@ -6577,42 +6724,42 @@
         <translation>Znaleziono %1: %2</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="416"/>
+        <location filename="../libs/diag/src/environment.cpp" line="417"/>
         <source>Could not be checked: %1</source>
         <translation>Nie można sprawdzić: %1</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="422"/>
+        <location filename="../libs/diag/src/environment.cpp" line="423"/>
         <source>Not checked: the J-Link is in use</source>
         <translation>Nie sprawdzono: J-Link jest w użyciu</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="430"/>
+        <location filename="../libs/diag/src/environment.cpp" line="431"/>
         <source>Could not be verified</source>
         <translation>Nie można zweryfikować</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="433"/>
+        <location filename="../libs/diag/src/environment.cpp" line="434"/>
         <source>Current (a J-Link in use was not checked)</source>
         <translation>Aktualny (używany J-Link nie został sprawdzony)</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="437"/>
+        <location filename="../libs/diag/src/environment.cpp" line="438"/>
         <source>Current</source>
         <translation>Aktualny</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="532"/>
+        <location filename="../libs/diag/src/environment.cpp" line="535"/>
         <source>Writable</source>
         <translation>Zapisywalne</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="556"/>
+        <location filename="../libs/diag/src/environment.cpp" line="559"/>
         <source>Permission will be asked on first use</source>
         <translation>Uprawnienie zostanie wymagane przy pierwszym użyciu</translation>
     </message>
     <message>
-        <location filename="../libs/diag/src/environment.cpp" line="564"/>
+        <location filename="../libs/diag/src/environment.cpp" line="567"/>
         <source>Adapter ready</source>
         <translation>Adapter gotowy</translation>
     </message>
@@ -6667,17 +6814,17 @@
 <context>
     <name>hwio::gui::AppViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="694"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="695"/>
         <source>Wait until the J-Link firmware update has finished.</source>
         <translation>Poczekaj na zakończenie aktualizacji firmware J-Linka.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="911"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="912"/>
         <source>Close a tab first: at most %1 device tabs can be open.</source>
         <translation>Najpierw zamknij kartę: otwartych może być najwyżej %1 kart urządzeń.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="1342"/>
+        <location filename="../app/gui/src/viewmodels/app_view_model.cpp" line="1343"/>
         <source>Copied to clipboard.</source>
         <translation>Skopiowano do schowka.</translation>
     </message>
@@ -6915,182 +7062,198 @@
 <context>
     <name>hwio::gui::ConnectionViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="295"/>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="311"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="375"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="391"/>
         <source>Disconnected — %1</source>
         <translation>Rozłączono — %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="295"/>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="311"/>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="313"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="375"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="391"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="393"/>
         <source>Disconnected</source>
         <translation>Rozłączono</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="299"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="379"/>
         <source>Connecting…</source>
         <translation>Łączenie…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="301"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="381"/>
         <source>J-Link open, device not connected</source>
         <translation>J-Link otwarty, urządzenie niepołączone</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="292"/>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="304"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="372"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="384"/>
         <source>Connected</source>
         <translation>Połączono</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="123"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="126"/>
         <source>%1 · %2 dBm</source>
         <translation>%1 · %2 dBm</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="165"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="168"/>
         <source>Click Pair and enter the passkey in the system dialog.</source>
         <translation>Kliknij Sparuj i wpisz klucz dostępu w oknie systemowym.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="166"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="169"/>
         <source>Click Connect and enter the passkey when macOS asks for it.</source>
         <translation>Kliknij Połącz i wpisz klucz dostępu, gdy macOS o niego poprosi.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="169"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="172"/>
         <source>Already paired but it does not work? Remove the device in the system Bluetooth settings and pair it again.</source>
         <translation>Urządzenie jest sparowane, ale nie działa? Usuń je w systemowych ustawieniach Bluetooth i sparuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="200"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="209"/>
+        <source>Enter the passkey of %1 (%2 %3).</source>
+        <extracomment>%1 the device&apos;s name, %2 the product (CHESTER), %3 its Bluetooth address.</extracomment>
+        <translation>Wpisz klucz dostępu urządzenia %1 (%2 %3).</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="244"/>
+        <source>The passkey is 1 to 6 digits (0–999999).</source>
+        <translation>Klucz dostępu ma od 1 do 6 cyfr (0–999999).</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="277"/>
         <source>Pair</source>
         <translation>Sparuj</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="205"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="282"/>
         <source>Choose another device</source>
         <translation>Wybierz inne urządzenie</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="205"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="282"/>
         <source>Choose another probe</source>
         <translation>Wybierz inny programator</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="208"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="285"/>
         <source>Open Bluetooth settings</source>
         <translation>Otwórz ustawienia Bluetooth</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="212"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="289"/>
         <source>Open Privacy settings</source>
         <translation>Otwórz ustawienia prywatności</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="284"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="361"/>
+        <source>Pairing…</source>
+        <translation>Parowanie…</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="364"/>
         <source>Pairing — confirm the passkey in the system dialog…</source>
         <translation>Parowanie — potwierdź klucz dostępu w oknie systemowym…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="288"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="368"/>
         <source>Waiting for pairing — enter the passkey in the system dialog</source>
         <translation>Oczekiwanie na sparowanie — wpisz klucz dostępu w oknie systemowym</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="292"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="372"/>
         <source>Connected · MTU %1</source>
         <translation>Połączono · MTU %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="305"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="385"/>
         <source>Connected · %1 V</source>
         <translation>Połączono · %1 V</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="308"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="388"/>
         <source>Reconnecting… (%1)</source>
         <translation>Ponowne łączenie… (%1)</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="309"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="389"/>
         <source>Reconnecting…</source>
         <translation>Ponowne łączenie…</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="348"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="428"/>
         <source>Wait until the running operation ends.</source>
         <translation>Poczekaj, aż trwająca operacja się zakończy.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="566"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="646"/>
         <source>The J-Link firmware is outdated (%1, available: %2).</source>
         <translation>Firmware J-Linka jest nieaktualne (%1, dostępne: %2).</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="843"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="923"/>
         <source>The console log file could not be written; logging to file is off for this session.</source>
         <translation>Nie można zapisać pliku dziennika konsoli; zapis do pliku jest wyłączony w tej sesji.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="863"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="943"/>
         <source>target not powered</source>
         <translation>urządzenie nie jest zasilane</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="866"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="946"/>
         <source>J-Link not found</source>
         <translation>nie znaleziono J-Linka</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="868"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="948"/>
         <source>J-Link USB driver missing</source>
         <translation>Brak sterownika USB J-Link</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="871"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="951"/>
         <source>J-Link used by another program</source>
         <translation>J-Link używany przez inny program</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="874"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="954"/>
         <source>J-Link could not be opened</source>
         <translation>nie można otworzyć J-Linka</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="877"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="957"/>
         <source>target does not respond</source>
         <translation>urządzenie nie odpowiada</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="882"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="962"/>
         <source>no RTT console found</source>
         <translation>nie znaleziono konsoli RTT</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="887"/>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="893"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="967"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="973"/>
         <source>connection lost</source>
         <translation>utracono połączenie</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="890"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="970"/>
         <source>out of range</source>
         <translation>poza zasięgiem</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="897"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="977"/>
         <source>not paired</source>
         <translation>niesparowane</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="900"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="980"/>
         <source>Bluetooth is off</source>
         <translation>Bluetooth jest wyłączony</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="904"/>
+        <location filename="../app/gui/src/viewmodels/connection_view_model.cpp" line="984"/>
         <source>J-Link Software missing</source>
         <translation>brak J-Link Software</translation>
     </message>
@@ -7480,64 +7643,64 @@
 <context>
     <name>hwio::gui::DeviceTabViewModel</name>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="214"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="215"/>
         <source>New device</source>
         <translation>Nowe urządzenie</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="252"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="253"/>
         <source>Flashing needs a J-Link. Open a J-Link tab to flash this device.</source>
         <translation>Wgrywanie firmware wymaga J-Linka. Aby wgrać firmware do tego urządzenia, otwórz kartę z J-Linkiem.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="801"/>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="902"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="821"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="922"/>
         <source>— disconnected: %1 —</source>
         <translation>— rozłączono: %1 —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="821"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="841"/>
         <source>— you left the session —</source>
         <translation>— opuściłeś sesję —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="824"/>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="905"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="844"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="925"/>
         <source>— disconnected —</source>
         <translation>— rozłączono —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="845"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="865"/>
         <source>Close the wizard first: it works on this tab&apos;s device.</source>
         <translation>Najpierw zamknij kreator: pracuje z urządzeniem tej karty.</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="893"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="913"/>
         <source>— connected (remote) —</source>
         <translation>— połączono (zdalnie) —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="896"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="916"/>
         <source>— connected —</source>
         <translation>— połączono —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="890"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="910"/>
         <source>— connected (Bluetooth) —</source>
         <translation>— połączono (Bluetooth) —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="206"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="207"/>
         <source>Session %1</source>
         <translation>Sesja %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1034"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1077"/>
         <source>— paused: %1 —</source>
         <translation>— wstrzymano: %1 —</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1048"/>
+        <location filename="../app/gui/src/viewmodels/device_tab_view_model.cpp" line="1091"/>
         <source>— resumed —</source>
         <translation>— wznowiono —</translation>
     </message>
@@ -9966,9 +10129,19 @@ Udostępnianie kończy się po 30 minutach bezczynności lub po 8 godzinach.</tr
         <translation>Weryfikacja nie powiodła się pod adresem %1.</translation>
     </message>
     <message>
-        <location filename="../libs/hw/jlink/src/rtt_channel.cpp" line="61"/>
+        <location filename="../libs/hw/jlink/src/rtt_channel.cpp" line="80"/>
         <source>RTT buffer &quot;%1&quot; not found.</source>
         <translation>Nie znaleziono bufora RTT &quot;%1&quot;.</translation>
+    </message>
+    <message>
+        <location filename="../libs/hw/jlink/src/rtt_channel.cpp" line="343"/>
+        <source>The device still has the RTT data of the previous firmware in its memory, or the firmware has no CHESTER shell.</source>
+        <translation>Urządzenie ma jeszcze w pamięci dane RTT poprzedniego firmware albo firmware nie ma powłoki (shell) CHESTER.</translation>
+    </message>
+    <message>
+        <location filename="../libs/hw/jlink/src/rtt_channel.cpp" line="347"/>
+        <source>Switch the device off and on (disconnect the battery or the power supply), then connect again.</source>
+        <translation>Wyłącz i ponownie włącz urządzenie (odłącz baterię lub zasilanie), a następnie połącz się ponownie.</translation>
     </message>
     <message>
         <location filename="../libs/hw/jlink/src/programmer.cpp" line="148"/>

@@ -454,6 +454,75 @@ TEST_F(FakeBleCli, PairWithoutAgent) {
     EXPECT_EQ(errorCode(result), QStringLiteral("ble.no_pairing_agent"));
 }
 
+// Plan 0069 F1a: the link of an unbonded device drops while it pairs (BlueZ after a failed
+// pairing): ble.pairing_failed at once (exit 6), not ble.connect_failed after 30 s of retries.
+TEST_F(FakeBleCli, PairingDropReportsPairingFailed) {
+    const auto started = std::chrono::steady_clock::now();
+    const RunResult result =
+        hwio("pairing_drop.json",
+             {QStringLiteral("--json"), QStringLiteral("ble"), QStringLiteral("command"),
+              QStringLiteral("version"), QStringLiteral("-a"), device});
+    EXPECT_EQ(result.exitCode, 6) << result.out << result.err;
+    EXPECT_EQ(errorCode(result), QStringLiteral("ble.pairing_failed"));
+    EXPECT_LT(std::chrono::steady_clock::now() - started, 20s); // no retry loop
+}
+
+// Plan 0069 F1b (ADR-0471): `ble pair --passkey` answers the own agent's request.
+TEST_F(FakeBleCli, PairWithPasskeyOption) {
+    const RunResult paired =
+        hwio("passkey.json",
+             {QStringLiteral("--json"), QStringLiteral("ble"), QStringLiteral("pair"),
+              QStringLiteral("-a"), device, QStringLiteral("--passkey"), QStringLiteral("123456")});
+    ASSERT_EQ(paired.exitCode, 0) << paired.out << paired.err;
+    EXPECT_TRUE(data(envelopes(paired.out).at(0)).value(QStringLiteral("paired")).toBool());
+    EXPECT_EQ(paired.out.find("123456"), std::string::npos); // never echoed (ADR-0186)
+    EXPECT_EQ(paired.err.find("123456"), std::string::npos);
+
+    const RunResult wrong =
+        hwio("passkey_wrong.json",
+             {QStringLiteral("--json"), QStringLiteral("ble"), QStringLiteral("pair"),
+              QStringLiteral("-a"), device, QStringLiteral("--passkey"), QStringLiteral("123456")});
+    EXPECT_EQ(wrong.exitCode, 6) << wrong.out;
+    EXPECT_EQ(errorCode(wrong), QStringLiteral("ble.pairing_failed"));
+
+    const RunResult invalid =
+        hwio("passkey.json", {QStringLiteral("ble"), QStringLiteral("pair"), QStringLiteral("-a"),
+                              device, QStringLiteral("--passkey"), QStringLiteral("12ab")});
+    EXPECT_EQ(invalid.exitCode, 2) << invalid.err;
+}
+
+// Plan 0069 F1b: without --passkey and without a terminal (or with --json) the CLI never asks;
+// the pairing fails at once with a suggestion to use --passkey.
+TEST_F(FakeBleCli, PasskeyIsNotPromptedWithoutTerminal) {
+    for (const QString& command : {QStringLiteral("pair"), QStringLiteral("command")}) {
+        QStringList args{QStringLiteral("--json"), QStringLiteral("ble"), command};
+        if (command == QStringLiteral("command")) {
+            args.append(QStringLiteral("version"));
+        }
+        args << QStringLiteral("-a") << device;
+        const auto started = std::chrono::steady_clock::now();
+        const RunResult result = hwio("passkey.json", args, QByteArray("123456\n"));
+        EXPECT_EQ(result.exitCode, 6) << result.out << result.err;
+        EXPECT_EQ(errorCode(result), QStringLiteral("ble.pairing_failed"));
+        const QJsonObject error =
+            envelopes(result.out).back().value(QStringLiteral("error")).toObject();
+        EXPECT_EQ(error.value(QStringLiteral("suggestion")).toString(),
+                  QStringLiteral("Run again with --passkey N."))
+            << result.out;
+        EXPECT_LT(std::chrono::steady_clock::now() - started, 20s);
+    }
+}
+
+// Plan 0069 F1b: `ble command --passkey` pairs on the first connect and runs the command.
+TEST_F(FakeBleCli, CommandWithPasskeyPairsAndRuns) {
+    const RunResult result =
+        hwio("passkey.json",
+             {QStringLiteral("ble"), QStringLiteral("command"), QStringLiteral("version"),
+              QStringLiteral("-a"), device, QStringLiteral("--passkey"), QStringLiteral("123456")});
+    ASSERT_EQ(result.exitCode, 0) << result.err;
+    EXPECT_EQ(result.out, "Firmware version: v3.1.0\n");
+}
+
 // HIL H5: no empty first output line (the shell's new line after Enter).
 TEST_F(FakeBleCli, CommandOutputHasNoLeadingEmptyLine) {
     const RunResult result = hwio(

@@ -231,8 +231,11 @@ wybierz układ i naciśnij **Connect**.
 
 **Chip** zawiera obsługiwane układy STM32L0 według kategorii i rozmiaru pamięci flash, na przykład **STM32L0 cat. 3,
 64 KiB**; podpowiedź wymienia układy, które obejmuje pozycja. Układy jednej kategorii z tym samym rozmiarem pamięci
-flash mają ten sam identyfikator i aplikacja nie potrafi ich odróżnić, dlatego obejmuje je jedna pozycja. Seria
-STM32L010 (value line) nie jest obsługiwana. Listę wypisuje `hwio stm32 chips`.
+flash mają ten sam identyfikator i aplikacja nie potrafi ich odróżnić, dlatego obejmuje je jedna pozycja.
+**CHESTER-Z** to moduł rozszerzający CHESTER-Z1 (STM32L010K8: 64 KiB pamięci flash, 256 B pamięci danych EEPROM). Jego
+układ ma ten sam identyfikator i rozmiar pamięci flash co **STM32L0 cat. 3, 64 KiB**, więc aplikacja nie potrafi ich
+odróżnić (`hwio stm32 info` wymienia oba): dla CHESTER-Z wybierz **CHESTER-Z**. Pozostałe układy serii STM32L010
+(value line) nie są obsługiwane. Listę wypisuje `hwio stm32 chips`.
 
 **Strona Flash:** krok 1 ma jedną kartę, **Firmware for &lt;chip&gt;** (firmware dla układu), która przyjmuje **.hex or
 .bin file** (plik `.hex` lub `.bin`). Plik `.bin` nie zawiera adresów: podaj jego **Start address** (adres
@@ -247,6 +250,8 @@ początkowy; domyślnie `0x08000000`, początek pamięci flash). Opcje:
 Przed zapisem HARDWARIO Monitor odczytuje identyfikator układu i rozmiar pamięci flash. Gdy podłączony jest inny układ
 niż wybrany, wgrywanie kończy się błędem [target.wrong_chip](troubleshooting.md#target.wrong_chip); jeśli znaleziony
 układ jest na liście, przycisk **Use &lt;found chip&gt;** (użyj znalezionego układu) przełącza na niego kartę.
+Gdy układ może odpowiadać więcej niż jednej pozycji (**STM32L0 cat. 3, 64 KiB** lub **CHESTER-Z**), tego przycisku nie
+ma i pozycję wybierasz samodzielnie.
 
 **Ochrona przed odczytem (RDP):** na poziomie 1 J-Link nie może odczytać ani zapisać pamięci flash, a wgrywanie kończy
 się błędem [target.protected](troubleshooting.md#target.protected) z przyciskiem **Unlock…** (odblokuj). Odblokowanie

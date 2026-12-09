@@ -633,12 +633,18 @@ const device::TargetProfile* FlashViewModel::foundChipTarget() const {
     if (deviceProfile == nullptr || device::hasConsole(*deviceProfile)) {
         return nullptr; // a CHESTER tab never switches its targets (ADR-0233)
     }
+    // Plan 0069 F3 (ADR-0473): targets sharing DEV_ID and flash size (stm32l0-cat3-64k, chester-z)
+    // cannot be told apart: no [Use <chip>] then, the user picks the entry (as targetOfChip()).
+    const device::TargetProfile* found = nullptr;
     for (const device::TargetProfile& target : deviceProfile->targets) {
         if (device::findStm32Part(target, m_chip->devId, m_chip->flashSizeKib) != nullptr) {
-            return &target;
+            if (found != nullptr) {
+                return nullptr;
+            }
+            found = &target;
         }
     }
-    return nullptr;
+    return found;
 }
 
 QString FlashViewModel::errorCustomActionText() const {

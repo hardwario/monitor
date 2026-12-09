@@ -1762,6 +1762,23 @@ TEST_F(Stm32FlashTest, WrongChipOffersTheFoundChip) {
     EXPECT_EQ(flash().targetId(), QStringLiteral("stm32l0-cat5-192k"));
 }
 
+// Plan 0069 F3 (ADR-0473): DEV_ID 0x417 / 64 KiB is STM32L0 cat. 3, 64 KiB or CHESTER-Z; the chip
+// cannot tell them apart, so no [Use <chip>]: the error names both and the user picks one.
+TEST_F(Stm32FlashTest, WrongChipOffersNoActionWhenTheChipIsAmbiguous) {
+    startChip(stm32Scenario(0, 0x417, 64), QStringLiteral("stm32l0-cat5-192k"));
+    ASSERT_TRUE(load(writeFile("fw.bin", QByteArray(64, '\x5A'))));
+    flash().flash();
+    ASSERT_TRUE(finished());
+    ASSERT_EQ(flash().opState(), FlashViewModel::Failed);
+    EXPECT_EQ(flash().error().code(), QStringLiteral("target.wrong_chip"));
+    EXPECT_TRUE(flash().error().message().contains(QStringLiteral("CHESTER-Z")))
+        << flash().error().message().toStdString();
+    EXPECT_TRUE(flash().errorCustomActionText().isEmpty())
+        << flash().errorCustomActionText().toStdString();
+    flash().triggerCustomAction(); // nothing to do
+    EXPECT_EQ(tab().consoleTargetId(), QStringLiteral("stm32l0-cat5-192k"));
+}
+
 TEST_F(Stm32FlashTest, MaintenanceErasesAndUnlocksTheChip) {
     startChip(stm32Scenario(0), QStringLiteral("stm32l0-cat3-64k"));
     EXPECT_FALSE(flash().eraseCodeAvailable());

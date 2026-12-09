@@ -60,9 +60,18 @@ struct BleIdentityAdopted {
     FirmwareIdentity identity;
 };
 
-using BleSessionEvent = std::variant<ConsoleLine, ConnectionEvent, Warning, BlePromptSeen,
-                                     BlePairingPrompt, BlePairingFinished, BleConsoleFileChanged,
-                                     BleAttemptEnded, BleLineRejected, BleIdentityAdopted>;
+// Plan 0069 F1b: a passkey request of the own agent / its end without an answer.
+struct BlePasskeyRequested {
+    std::uint64_t request = 0;
+};
+struct BlePasskeyCancelled {
+    std::uint64_t request = 0;
+};
+
+using BleSessionEvent =
+    std::variant<ConsoleLine, ConnectionEvent, Warning, BlePromptSeen, BlePairingPrompt,
+                 BlePairingFinished, BleConsoleFileChanged, BleAttemptEnded, BleLineRejected,
+                 BleIdentityAdopted, BlePasskeyRequested, BlePasskeyCancelled>;
 
 // When the queue is full only device output lines are dropped (as DeviceSession, review R10).
 [[nodiscard]] inline bool isDroppableBleEvent(const BleSessionEvent& event) {
@@ -105,6 +114,8 @@ public:
     void onFirmwareIdentity(const std::optional<FirmwareIdentity>& identity,
                             std::uint64_t attach) override;
     void onNote(std::string text) override; // plan 0044: a remote session audit marker
+    void onPasskeyRequested(std::uint64_t request) override;
+    void onPasskeyCancelled(std::uint64_t request) override;
 
 private:
     void emitEvent(BleSessionEvent event);

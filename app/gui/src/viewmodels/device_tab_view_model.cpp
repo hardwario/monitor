@@ -46,6 +46,7 @@
 #include <QtContainerFwd>
 #include <QtCore/qnamespace.h>
 #include <QtTranslation>
+#include <QtTypes>
 
 #include <chrono>
 #include <cstdint>
@@ -671,6 +672,24 @@ Status DeviceTabViewModel::openBleSession() {
             [this] { m_connection->setPairingPending(true); });
     connect(m_bleSession.get(), &device::BleSession::pairingFinished, this,
             [this](const Status&) { m_connection->setPairingPending(false); });
+    // Plan 0069 F1b (ADR-0471): the app's own passkey dialog.
+    connect(m_bleSession.get(), &device::BleSession::passkeyRequested, this,
+            [this, session = QPointer<device::BleSession>(m_bleSession.get())](quint64 request) {
+                m_connection->setPairingPending(false); // the app asks, not the system
+                m_connection->requestPasskey(
+                    request, [session, request](std::optional<std::uint32_t> passkey) {
+                        if (session.isNull()) {
+                            return; // released meanwhile: its link cancels the request
+                        }
+                        if (const Status answered = session->providePasskey(request, passkey);
+                            !answered) {
+                            qCWarning(lcGui)
+                                << "Passkey not passed on:" << toQString(answered.error().detail);
+                        }
+                    });
+            });
+    connect(m_bleSession.get(), &device::BleSession::passkeyCancelled, this,
+            [this](quint64 request) { m_connection->closePasskey(request); });
     adoptSession(*m_bleSession);
     return {};
 }
@@ -754,6 +773,7 @@ void DeviceTabViewModel::releaseSession() {
     m_queries->setSession(nullptr);
     resetInfoWatcher();
     m_connection->setPairingPending(false);
+    m_connection->closePasskey(std::nullopt); // plan 0069: the session's dialog goes with it
     // J-Link: joins the worker, releases the probe lock and the registry slot. The worker unloads
     // its library copy under the process-wide load lock (ADR-0093): this can wait for a library
     // load of the probe scanner in progress (review S19, see probe_scanner.h). Bluetooth: returns
@@ -938,12 +958,14 @@ void DeviceTabViewModel::pairDevice() {
     m_connection->setOpenError(std::nullopt);
     const QPointer<DeviceTabViewModel> self(this);
     const Status started = m_context.ble->pair(
-        toStdString(m_bleId), this, [this, self](const Status& status, bool alreadyPaired) {
+        toStdString(m_bleId), this,
+        [this, self](const Status& status, bool alreadyPaired) {
             if (!self) {
                 return;
             }
             m_pairing = false;
             m_connection->setPairing(false);
+            m_connection->closePasskey(std::nullopt); // the pairing ended (plan 0069)
             if (!status) {
                 qCInfo(lcGui) << "Pairing failed:" << toQString(idOf(status.error().code));
                 m_connection->setOpenError(status.error());
@@ -952,6 +974,27 @@ void DeviceTabViewModel::pairDevice() {
             }
             qCInfo(lcGui) << (alreadyPaired ? "Already paired" : "Paired");
             connectDevice();
+        },
+        // Plan 0069 F1b (ADR-0471): the app's own passkey dialog for the Pair button.
+        [this, self, device = toStdString(m_bleId)](std::uint64_t request, bool requested) {
+            if (!self) {
+                return;
+            }
+            if (!requested) {
+                m_connection->closePasskey(request);
+                return;
+            }
+            m_connection->requestPasskey(request, [this, self, device,
+                                                   request](std::optional<std::uint32_t> passkey) {
+                if (!self || m_context.ble == nullptr) {
+                    return;
+                }
+                if (const Status answered = m_context.ble->providePasskey(device, request, passkey);
+                    !answered) {
+                    qCWarning(lcGui)
+                        << "Passkey not passed on:" << toQString(answered.error().detail);
+                }
+            });
         });
     if (!started) {
         m_connection->setOpenError(started.error());

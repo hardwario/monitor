@@ -902,7 +902,7 @@ Result<CommandResult> join(const Context& context, const JoinCommandOptions& opt
         if (!sent) {
             return std::unexpected(sent.error());
         }
-        return commandResult(context, options.command, collector.response());
+        return commandResult(context, options.command, collector);
     }
 
     // The console.

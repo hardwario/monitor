@@ -43,6 +43,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 
 namespace hwio::device {
@@ -139,6 +140,12 @@ class ConnectionViewModel : public QObject {
     // The ErrorPanel's actions besides the primary one (ADR-0227): [Pair] replaces it for a pairing
     // error where supported; the secondary one is "Choose another probe / device", "Open Bluetooth
     // settings" or "Open Privacy settings" ("" = none).
+    // Plan 0069 F1b (ADR-0471): the app's own passkey dialog (Linux). passkeyRequested() opens
+    // it, passkeyClosed() closes it; passkeyPrompt is its text, passkeyError the validation
+    // message of the last submitPasskey() ("" = none).
+    Q_PROPERTY(bool passkeyOpen READ passkeyOpen NOTIFY passkeyChanged)
+    Q_PROPERTY(QString passkeyPrompt READ passkeyPrompt NOTIFY passkeyChanged)
+    Q_PROPERTY(QString passkeyError READ passkeyError NOTIFY passkeyChanged)
     Q_PROPERTY(QString customActionText READ customActionText NOTIFY errorChanged)
     Q_PROPERTY(QString secondaryActionText READ secondaryActionText NOTIFY errorChanged)
 
@@ -188,6 +195,9 @@ public:
     [[nodiscard]] static bool canOpenPrivacySettings();
     [[nodiscard]] QString customActionText() const;
     [[nodiscard]] QString secondaryActionText() const;
+    [[nodiscard]] bool passkeyOpen() const noexcept { return m_passkey.has_value(); }
+    [[nodiscard]] QString passkeyPrompt() const;
+    [[nodiscard]] QString passkeyError() const { return m_passkeyError; }
 
     [[nodiscard]] bool autoSpeed() const noexcept { return m_options.autoSpeed; }
     void setAutoSpeed(bool value);
@@ -237,6 +247,11 @@ public:
     Q_INVOKABLE void openPrivacySettings();
     Q_INVOKABLE void triggerCustomAction();
     Q_INVOKABLE void triggerSecondaryAction();
+    // Plan 0069 F1b: the dialog's [Pair] (a passkey of 1 to 6 digits, 0..999999; otherwise
+    // passkeyError is set and the dialog stays open) and [Cancel] (the pairing fails with
+    // "Pairing was cancelled."). The passkey is passed on once, never stored or logged.
+    Q_INVOKABLE void submitPasskey(const QString& passkey);
+    Q_INVOKABLE void cancelPasskey();
 
     // ---- driven by the DeviceTabViewModel ----
     [[nodiscard]] const ConnectionOptions& options() const noexcept { return m_options; }
@@ -253,6 +268,13 @@ public:
     // user is remembered on its own (the overrides stay unremembered).
     void setSessionOverrides(std::optional<int> speedKhz, std::optional<bool> autoReconnect);
     void setPairingPending(bool pending);
+    // Plan 0069 F1b: opens the passkey dialog for `request`; `answer` gets the passkey or nullopt
+    // (Cancel) exactly once - also nullopt when another request replaces it.
+    using PasskeyAnswer = std::function<void(std::optional<std::uint32_t> passkey)>;
+    void requestPasskey(std::uint64_t request, PasskeyAnswer answer);
+    // The request ended without an answer (nullopt: whichever is open): closes the dialog without
+    // calling its answer.
+    void closePasskey(std::optional<std::uint64_t> request);
     void setPairing(bool pairing);
     void setProduct(const QString& product);
     // The state of the tab's session (nullopt = no session).
@@ -276,6 +298,10 @@ signals:
     void warningChanged();
     void optionsChanged();
     void firmwareChanged(); // plan 0036
+    // Plan 0069 F1b: open the passkey dialog for the device, prefilled with defaultPasskey.
+    void passkeyRequested(const QString& deviceName, const QString& defaultPasskey);
+    void passkeyClosed();
+    void passkeyChanged();
 
 private:
     void rememberOptions();
@@ -296,6 +322,12 @@ private:
     QString m_bleName;
     bool m_pairingPending = false;
     bool m_pairing = false;
+    struct PendingPasskey {
+        std::uint64_t request = 0;
+        PasskeyAnswer answer;
+    };
+    std::optional<PendingPasskey> m_passkey; // the open dialog
+    QString m_passkeyError;
     QString m_product;
     std::optional<device::ConnectionEvent> m_connection;
     std::optional<Error> m_error;

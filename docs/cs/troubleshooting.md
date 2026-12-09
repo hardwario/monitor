@@ -99,7 +99,7 @@ Kódy chyb: [`target.rtt_not_found`](#target.rtt_not_found), [`target.rtt_buffer
 - U čipu STM32: pokud je čip chráněný proti čtení (RDP úroveň 1), odemkněte ho; odemčení smaže celý čip, včetně datové EEPROM. Zkontrolujte, že jste zvolili správný čip. Viz [Flashování čipů STM32](flashing.md#stm32-chips).
 - Pokud firmware zapisuje také do UICR, povolte to záměrně: **Povolit zápis UICR** na stránce **Nahrát FW**, nebo `--allow-uicr` v CLI. Viz [UICR a blok informací o produktu](flashing.md#uicr-a-blok-informací-o-produktu).
 
-Kódy chyb: [`target.protected`](#target.protected), [`target.program_failed`](#target.program_failed), [`firmware.verify_failed`](#firmware.verify_failed), [`firmware.uicr_in_image`](#firmware.uicr_in_image), [`firmware.out_of_range`](#firmware.out_of_range), [`target.recover_failed`](#target.recover_failed), [`target.wrong_chip`](#target.wrong_chip), [`target.permanently_protected`](#target.permanently_protected), [`target.unlock_failed`](#target.unlock_failed), [`firmware.bin_address_required`](#firmware.bin_address_required).
+Kódy chyb: [`target.protected`](#target.protected), [`target.program_failed`](#target.program_failed), [`firmware.verify_failed`](#firmware.verify_failed), [`firmware.uicr_in_image`](#firmware.uicr_in_image), [`firmware.out_of_range`](#firmware.out_of_range), [`target.recover_failed`](#target.recover_failed), [`target.wrong_chip`](#target.wrong_chip), [`target.permanently_protected`](#target.permanently_protected), [`target.unlock_failed`](#target.unlock_failed), [`firmware.bin_address_required`](#firmware.bin_address_required), [`target.unknown_part`](#target.unknown_part), [`target.family_not_supported`](#target.family_not_supported).
 
 <a id="the-j-link-is-on-the-lte-connector"></a>
 ### J-Link je na konektoru LTE
@@ -139,7 +139,7 @@ Kódy chyb: [`dependency.nrfutil_not_found`](#dependency.nrfutil_not_found), [`d
 
 - Zapněte Bluetooth a otevřete zobrazení Bluetooth v aplikaci, nebo spusťte `hwio ble scan`. Zobrazí se jen zařízení, jejichž název obsahuje `CHESTER`; **Zobrazit všechna zařízení** v aplikaci a `--all` ukážou všechna zařízení.
 - Přibližte zařízení a odpojte ho od jiných telefonů nebo počítačů.
-- Pokud párování selže, odeberte zařízení v systémovém nastavení Bluetooth a spárujte ho znovu. V Linuxu musí běžet párovací agent, který se zeptá na přístupový klíč. Viz [Párování](bluetooth.md#párování).
+- Pokud párování selže, zkontrolujte přístupový klíč a spárujte zařízení znovu; pokud bylo zařízení dříve spárované s jiným počítačem, odeberte ho tam nebo resetujte jeho spárování. V Linuxu se HARDWARIO Monitor ptá na přístupový klíč sám (okno v aplikaci, dotaz v terminálu nebo `--passkey N`). Viz [Párování](bluetooth.md#párování).
 
 Kódy chyb: [`ble.adapter_off`](#ble.adapter_off), [`ble.device_not_found`](#ble.device_not_found), [`ble.connect_failed`](#ble.connect_failed), [`ble.not_paired`](#ble.not_paired), [`ble.pairing_failed`](#ble.pairing_failed), [`ble.no_pairing_agent`](#ble.no_pairing_agent).
 
@@ -279,7 +279,7 @@ V Linuxu musí běžet služba BlueZ. Chyba se zobrazí také při neznámé chy
 - **Pravděpodobně:** Neběží žádný párovací agent (v prostředí GNOME může být agent aktivní jen v Nastavení → Bluetooth).
 - **Co dělat:** Spárujte zařízení v systémovém nastavení Bluetooth, nebo pomocí bluetoothctl: `agent KeyboardOnly`, `default-agent`, `pair <id>`.
 
-Jen Linux: párování bylo okamžitě zrušeno, protože žádný program nemohl zobrazit dialog pro přístupový klíč. Viz [Párování](bluetooth.md#párování).
+Jen Linux: párování bylo okamžitě zrušeno, protože žádný program nemohl zobrazit dialog pro přístupový klíč. HARDWARIO Monitor se na přístupový klíč běžně ptá sám; k tomu dojde, jen když se jeho vlastního párovacího agenta nepodařilo zaregistrovat v BlueZ (chybí systémová D-Bus, například v sandboxu). Viz [Párování](bluetooth.md#párování).
 
 <a id="dependency.jlink_function_missing"></a>
 #### `dependency.jlink_function_missing`
@@ -448,6 +448,8 @@ Konzole nenašla řídicí blok RTT včas. Příčinou může být také velmi n
 - **Co dělat:** Použijte firmware s shellem CHESTER.
 
 Zpráva uvádí vyrovnávací paměť, například „Vyrovnávací paměť RTT "`<name>`" nebyla nalezena.“ Když chybí jen vyrovnávací paměť logu, jde o varování („…; log zařízení se nezobrazí.“) a konzole dál funguje.
+
+Když konzole najde řídicí blok RTT, ale včas v něm nenajde vyrovnávací paměť terminálu, příčina zní „Zařízení má v paměti ještě data RTT předchozího firmwaru, nebo firmware nemá shell CHESTER.“ a doporučení „Vypněte a znovu zapněte zařízení (odpojte baterii nebo napájení), pak se znovu připojte.“: po nahrání jiného firmwaru mohou data RTT předchozího firmwaru zůstat v paměti zařízení, dokud se zařízení nevypne. U aplikace CHESTER konzole v takovém případě použije vyrovnávací paměť 0 pro vstup i výstup (a vyrovnávací paměť 1 pro log), jakmile „Terminal“ chybí 5 sekund; log aplikace to zaznamená.
 
 <a id="target.rtt_write_timeout"></a>
 #### `target.rtt_write_timeout`
@@ -629,7 +631,7 @@ Stiskněte **Spárovat** v aplikaci nebo spusťte `hwio ble pair` (Linux a Windo
 - **Pravděpodobně:** Chybný přístupový klíč, vypršení času nebo zastaralé spárování na jedné straně.
 - **Co dělat:** Odeberte zařízení v systémovém nastavení Bluetooth a spárujte ho znovu.
 
-V Linuxu může být příčinou také to, že se neobjevil dialog pro přístupový klíč, protože neběží žádný párovací agent. Viz [Párování](bluetooth.md#párování).
+Když se HARDWARIO Monitor zeptal na přístupový klíč sám (Linux), příčina zní „Přístupový klíč byl chybný nebo zařízení párování odmítlo.“ a doporučení „Zkontrolujte přístupový klíč a zkuste to znovu tlačítkem Spárovat. Pokud bylo zařízení dříve spárované s jiným počítačem, odeberte ho tam nebo resetujte jeho spárování.“; po **Zrušit** je příčina „Párování bylo zrušeno.“. Spojení se zařízením, které se během párování přeruší, se hlásí také zde, ne jako [`ble.connect_failed`](#ble.connect_failed), a neopakuje se. Na příkazové řádce bez terminálu nebo s `--json` je doporučení „Run again with --passkey N.“. V Linuxu bez vlastního párovacího agenta aplikace může být příčinou také to, že se neobjevil dialog pro přístupový klíč, protože neběží žádný párovací agent. Viz [Párování](bluetooth.md#párování).
 
 <a id="ble.write_failed"></a>
 #### `ble.write_failed`
@@ -700,6 +702,28 @@ Pochází z `mem read`, `mem write` a ze serveru MCP (`hwio mcp`).
 - **Co dělat:** Zkontrolujte, že je kabel na správném konektoru, nebo zvolte nalezený čip.
 
 Čip STM32: jeho ID nebo velikost paměti flash neodpovídá zvolenému čipu. Zpráva uvádí nalezený čip, například „Připojený čip je `<found>` (ID `<0x447>`), ne zvolený `<chip>`.“, a doporučení uvádí jeho ID pro `--chip`. Když je nalezený čip v seznamu, desktopová aplikace nabídne **Použít &lt;nalezený čip&gt;**, které přepne čip karty. Viz [Flashování čipů STM32](flashing.md#stm32-chips).
+
+Čip, který aplikace nerozliší od jiné položky (**STM32L0 cat. 3, 64 KiB** a **CHESTER-Z**), zpráva uvádí všemi jeho položkami oddělenými „ / “, například „Připojený čip je STM32L0 cat. 3, 64 KiB / CHESTER-Z (ID 0x417), ne zvolený `<chip>`.“; doporučení pak uvádí ID všech těchto čipů. Desktopová aplikace pak **Použít &lt;nalezený čip&gt;** nenabídne; správnou položku zvolte v seznamu čipů sami.
+
+<a id="target.unknown_part"></a>
+#### `target.unknown_part`
+
+**Čip hlásí číslo součástky, které tato verze HARDWARIO Monitor nezná.**
+
+- **Pravděpodobně:** Čip je novější než tato verze HARDWARIO Monitor.
+- **Co dělat:** Aktualizujte HARDWARIO Monitor, nebo nahlaste číslo součástky společnosti HARDWARIO.
+
+Čip Nordic zvolené rodiny, jehož součástku HARDWARIO Monitor nezná. Zpráva součástku jmenuje, například „Čip hlásí součástku 0x52850, kterou tato verze HARDWARIO Monitor nezná.“; v **Podrobnostech** je surové číslo součástky a varianta z FICR.
+
+<a id="target.family_not_supported"></a>
+#### `target.family_not_supported`
+
+**HARDWARIO Monitor zatím neumí programovat tuto rodinu čipů.**
+
+- **Pravděpodobně:** Tato verze HARDWARIO Monitor ji nepodporuje.
+- **Co dělat:** Pro tyto čipy použijte nRF Util.
+
+Zpráva jmenuje rodinu, například „HARDWARIO Monitor zatím neumí programovat čipy nRF54H.“; pro tyto čipy použijte nRF Util (`nrfutil device`).
 
 <a id="target.permanently_protected"></a>
 #### `target.permanently_protected`

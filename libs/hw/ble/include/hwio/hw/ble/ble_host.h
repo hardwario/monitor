@@ -10,7 +10,8 @@
 // commands (post(), any thread) through a BoundedQueue (commandQueueCapacity, Reject ->
 // internal.queue_full), drained by one coalesced queued call. Results come back:
 //  - to a Subscription (EventChannel<BleEvent>, eventQueueCapacity, only advertisements are
-//    dropped when full): scan advertisements and results, pairing results;
+//    dropped when full): scan advertisements and results, pairing results, passkey requests of
+//    the devices it pairs (plan 0069; a request nobody receives is cancelled at once);
 //  - to a link's ILinkHandler, which the owner passed with OpenLink and which runs on the BLE
 //    thread.
 // Scans are shared: the stack scans while at least one subscriber asked for it (StartScan with a
@@ -60,7 +61,20 @@ struct PairingResult {
     bool alreadyPaired = false; // the system had a bond already (IBleApi::isPaired)
 };
 
-using BleEvent = std::variant<Advertisement, ScanFinished, PairingResult>;
+// Plan 0069 F1b (ADR-0471): the app's own pairing agent asks for the passkey of a device this
+// subscriber pairs (PairDevice); answer with ProvidePasskey. Never dropped.
+struct PasskeyRequest {
+    BleDeviceId device;
+    std::uint64_t request = 0;
+};
+// The request ended without an answer (cancelled by BlueZ, timed out, the pairing ended).
+struct PasskeyCancelled {
+    BleDeviceId device;
+    std::uint64_t request = 0;
+};
+
+using BleEvent =
+    std::variant<Advertisement, ScanFinished, PairingResult, PasskeyRequest, PasskeyCancelled>;
 
 // Advertisements may be dropped when a subscriber's queue is full; results never.
 [[nodiscard]] inline bool isDroppableBleEvent(const BleEvent& event) {
@@ -140,9 +154,17 @@ struct RecordNote {
     std::string text;
 };
 
+// Plan 0069 F1b: the answer to a passkey request (PasskeyRequest or the link handler's
+// onPasskeyRequested); nullopt cancels it. The value is never logged (ADR-0186).
+struct ProvidePasskey {
+    BleDeviceId device;
+    std::uint64_t request = 0;
+    std::optional<std::uint32_t> passkey;
+};
+
 using BleCommand =
     std::variant<StartScan, StopScan, OpenLink, ConnectLink, SendLine, CloseLink, PairDevice,
-                 QueryAdapter, StopLink, SetFirmwareIdentity, RecordNote>;
+                 QueryAdapter, StopLink, SetFirmwareIdentity, RecordNote, ProvidePasskey>;
 
 namespace detail {
 struct HostShared;

@@ -61,6 +61,10 @@ struct WorkflowContext {
     // Plan 0039: the chip found when an STM32 identify failed with target.wrong_chip (the GUI
     // offers "Use <found>").
     std::optional<jlink::ChipInfo> foundChip;
+    // Plan 0057 (ADR-0395): the part identifyTarget() found (nullptr before it, and for a
+    // protected chip whose FICR cannot be read). Its flash / RAM (flashOf() / ramOf()) bound what
+    // the workflows do on the chip.
+    const ChipPart* part = nullptr;
     // Plan 0050 (ADR-0376): set by runFlash() / runErase(Code) from the programmer's download.
     std::optional<jlink::DownloadReport> download;
 };
@@ -77,9 +81,17 @@ struct ImagePlan {
 [[nodiscard]] Result<ImagePlan> planImage(const DeviceProfile& profile, const TargetProfile& target,
                                           const firmware::FirmwareImage& image, bool allowUicr);
 
+// Plan 0057 (ADR-0395): the image's code fits the flash of the identified `part` (its override
+// of the target's flash). Error: firmware.out_of_range naming the part ("The image needs 1 MiB but
+// the nRF52832 has 512 KiB of flash."). Nothing to check without a part or an override.
+[[nodiscard]] Status checkImageFitsPart(const TargetProfile& target, const ChipPart* part,
+                                        const firmware::FirmwareImage& image);
+
 // identify -> family check -> protection check (unless `allowProtected`); on the LTE MCU it
-// reconnects with the exact part's J-Link device name. The returned ChipInfo has its name.
-// Errors: target.wrong_family, target.protected, those of identify().
+// reconnects with the exact part's J-Link device name. The returned ChipInfo has its name;
+// context.part is the part found. Errors: target.wrong_family, target.unknown_part (plan 0057:
+// a part of the target's family that the target does not list), target.protected, those of
+// identify().
 [[nodiscard]] Result<jlink::ChipInfo> identifyTarget(WorkflowContext& context, bool allowProtected);
 
 [[nodiscard]] Result<jlink::ChipInfo>
@@ -112,8 +124,11 @@ runRecover(WorkflowContext& context, const std::function<Status()>& reconnect);
 
 // Plan 0033 (ADR-0233): the target of `profile` whose chip answered as `chip` (by its FICR part,
 // or - FICR unreadable - by the family whose CTRL-AP answered); nullptr when none matches.
+// `preferred` (the selected target) wins when it matches; otherwise several STM32 targets sharing
+// DEV_ID and flash size (plan 0069 F3, ADR-0473) give nullptr.
 [[nodiscard]] const TargetProfile* targetOfChip(const DeviceProfile& profile,
-                                                const jlink::ChipInfo& chip) noexcept;
+                                                const jlink::ChipInfo& chip,
+                                                const TargetProfile* preferred = nullptr) noexcept;
 
 // target.other_connector (ADR-0233): the probe reaches `found` instead of the console target
 // `console` ("The J-Link is connected to the LTE MCU."). `detail` names the found target id.

@@ -112,6 +112,9 @@ protected:
         hooks.timing.rtt.loggerWait = m_loggerWait;
         hooks.timing.rtt.staleRetryDelay = std::chrono::milliseconds(5);
         hooks.timing.rtt.writeTimeout = std::chrono::milliseconds(100);
+        // ADR-0425: a short boot settle; its own tests set longer values.
+        hooks.timing.bootQuiet = m_bootQuiet;
+        hooks.timing.bootSettleMax = m_bootSettleMax;
         hooks.cycles = m_cycles;
         hooks.usbScanner = m_usbScanner;
         return hooks;
@@ -149,6 +152,10 @@ protected:
     void setAttachDeadline(std::chrono::milliseconds deadline) { m_attachDeadline = deadline; }
     void setConnectRetryDelay(std::chrono::milliseconds delay) { m_connectRetryDelay = delay; }
     void setLoggerWait(std::chrono::milliseconds wait) { m_loggerWait = wait; }
+    void setBootSettle(std::chrono::milliseconds quiet, std::chrono::milliseconds max) {
+        m_bootQuiet = quiet;
+        m_bootSettleMax = max;
+    }
     void setReconnectInterval(std::chrono::milliseconds interval) {
         m_reconnectInterval = interval;
     }
@@ -200,6 +207,8 @@ private:
     std::chrono::milliseconds m_attachDeadline{5000};
     std::chrono::milliseconds m_connectRetryDelay{5};
     std::chrono::milliseconds m_loggerWait{50};
+    std::chrono::milliseconds m_bootQuiet{20};
+    std::chrono::milliseconds m_bootSettleMax{200};
     std::chrono::milliseconds m_reconnectInterval{60};
     std::shared_ptr<std::atomic<std::uint64_t>> m_cycles =
         std::make_shared<std::atomic<std::uint64_t>>(0);
@@ -496,6 +505,182 @@ TEST_F(Session, ResetOnOpen) {
     auto session = openConnected(opts, events);
     ASSERT_TRUE(session);
     EXPECT_EQ(target().get([](ScriptedTarget& t) { return t.resets; }), 1);
+}
+
+// ---- ADR-0425 (plan 0060 B2): Connected only after the boot output has gone quiet -------------
+
+class SessionWorker : public Session {
+protected:
+    using Ms = std::chrono::milliseconds;
+    using SteadyClock = std::chrono::steady_clock;
+
+    // Prints "boot <n>" on the terminal every 20 ms, starting when `begin` returns true, for
+    // `duration` (forever when nullopt) or until stopped. `afterPrint` runs after each line.
+    std::jthread printer(std::function<bool()> begin, std::optional<Ms> duration,
+                         std::function<void()> afterPrint = {}) {
+        return std::jthread([this, begin = std::move(begin), duration,
+                             afterPrint = std::move(afterPrint)](const std::stop_token& stop) {
+            while (!stop.stop_requested() && !begin()) {
+                std::this_thread::sleep_for(Ms(1));
+            }
+            const auto start = SteadyClock::now();
+            for (int n = 0; !stop.stop_requested(); ++n) {
+                if (duration && SteadyClock::now() - start >= *duration) {
+                    break;
+                }
+                target().output(0, "boot " + std::to_string(n) + "\n");
+                m_lastPrint.store(SteadyClock::now());
+                if (afterPrint) {
+                    afterPrint();
+                }
+                std::this_thread::sleep_for(Ms(20));
+            }
+            m_printing.store(false);
+        });
+    }
+
+    [[nodiscard]] std::function<bool()> afterReset() {
+        return [this] { return target().get([](ScriptedTarget& t) { return t.resets; }) >= 1; };
+    }
+    [[nodiscard]] SteadyClock::time_point lastPrint() const { return m_lastPrint.load(); }
+    [[nodiscard]] bool printing() const { return m_printing.load(); }
+
+private:
+    std::atomic<SteadyClock::time_point> m_lastPrint{SteadyClock::time_point{}};
+    std::atomic<bool> m_printing{true};
+};
+
+// After a reset the operation finishes (and the console is usable again) only once the boot
+// output has been quiet for bootQuiet; the session never leaves Connected.
+TEST_F(SessionWorker, ResetReportsConnectedAfterBootQuiet) {
+    setBootSettle(Ms(250), Ms(5000));
+    Recorder* events = nullptr;
+    auto session = openConnected(options(), events);
+    ASSERT_TRUE(session);
+    const std::jthread boot = printer(afterReset(), Ms(500));
+    const auto reset = session->reset("app", hwio::device::ResetMode::Go);
+    ASSERT_TRUE(reset);
+    ASSERT_TRUE(waitFor([&] { return events->result(*reset) != nullptr; }));
+    const auto finished = SteadyClock::now();
+    EXPECT_FALSE(printing());
+    EXPECT_GE(finished - lastPrint(), Ms(200));
+    EXPECT_TRUE(events->result(*reset)->status);
+    EXPECT_TRUE(events->reached(ConnectionState::Connected));
+    EXPECT_EQ(events->count(ConnectionState::Disconnected), 0);
+    EXPECT_EQ(events->count(ConnectionState::Connecting), 1);             // only the open's
+    EXPECT_GE(events->texts(Channel::Shell, Direction::Out).size(), 10U); // forwarded meanwhile
+}
+
+// A firmware that keeps printing: the settle ends after bootSettleMax.
+TEST_F(SessionWorker, ResetReportsConnectedAfterBootSettleMax) {
+    setBootSettle(Ms(250), Ms(800));
+    Recorder* events = nullptr;
+    auto session = openConnected(options(), events);
+    ASSERT_TRUE(session);
+    const std::jthread boot = printer(afterReset(), std::nullopt);
+    const auto started = SteadyClock::now();
+    const auto reset = session->reset("app", hwio::device::ResetMode::Go);
+    ASSERT_TRUE(reset);
+    ASSERT_TRUE(waitFor([&] { return events->result(*reset) != nullptr; }));
+    const auto elapsed = SteadyClock::now() - started;
+    EXPECT_TRUE(printing());
+    EXPECT_GE(elapsed, Ms(800));
+    EXPECT_LT(elapsed, Ms(5000));
+    EXPECT_TRUE(events->reached(ConnectionState::Connected));
+}
+
+// A line sent while the firmware boots waits in the command queue and is written only after the
+// boot output went quiet.
+TEST_F(SessionWorker, LineSentDuringSettleIsWrittenAfter) {
+    setBootSettle(Ms(250), Ms(5000));
+    target().set([](ScriptedTarget& t) { t.responses["version"] = "Firmware version: v3.1.0\n"; });
+    Recorder* events = nullptr;
+    auto session = openConnected(options(), events);
+    ASSERT_TRUE(session);
+    std::atomic<bool> sent{false};
+    std::atomic<bool> writtenWhileBooting{false};
+    const std::jthread boot = printer(afterReset(), Ms(500), [&] {
+        if (sent.load() && !target().written().empty()) {
+            writtenWhileBooting.store(true);
+        }
+    });
+    const auto reset = session->reset("app", hwio::device::ResetMode::Go);
+    ASSERT_TRUE(reset);
+    ASSERT_TRUE(waitFor([&] { return !events->texts(Channel::Shell, Direction::Out).empty(); }));
+    ASSERT_TRUE(session->sendLine("version"));
+    sent.store(true);
+    ASSERT_TRUE(waitFor([&] { return target().written() == "version\n"; }));
+    const auto written = SteadyClock::now();
+    EXPECT_FALSE(writtenWhileBooting.load());
+    EXPECT_FALSE(printing());
+    EXPECT_GE(written - lastPrint(), Ms(200));
+    ASSERT_TRUE(waitFor([&] {
+        const auto out = events->texts(Channel::Shell, Direction::Out);
+        return !out.empty() && out.back() == "Firmware version: v3.1.0";
+    }));
+}
+
+// The attach at open waits for the boot output to stop as well (a device that is booting when
+// the console opens).
+TEST_F(SessionWorker, AttachAtOpenWaitsForQuiet) {
+    setBootSettle(Ms(250), Ms(5000));
+    const std::jthread boot = printer([] { return true; }, Ms(500));
+    auto session = open(options());
+    ASSERT_TRUE(session);
+    Recorder events(**session);
+    ASSERT_TRUE(waitFor([&] { return events.reached(ConnectionState::Connected); }));
+    const auto connected = SteadyClock::now();
+    EXPECT_FALSE(printing());
+    EXPECT_GE(connected - lastPrint(), Ms(200));
+    EXPECT_EQ(events.count(ConnectionState::Connected), 1);
+    // The boot lines came before Connected, while Connecting.
+    EXPECT_FALSE(events.texts(Channel::Shell, Direction::Out).empty());
+}
+
+// An idle running device is Connected bootQuiet after the attach.
+TEST_F(SessionWorker, IdleDeviceConnectedAfterBootQuiet) {
+    setBootSettle(Ms(300), Ms(5000));
+    const auto started = SteadyClock::now();
+    Recorder* events = nullptr;
+    auto session = openConnected(options(), events);
+    ASSERT_TRUE(session);
+    const auto elapsed = SteadyClock::now() - started;
+    EXPECT_GE(elapsed, Ms(300));
+    EXPECT_LT(elapsed, Ms(5000));
+}
+
+// Plan 0028: a boot banner printed during the settle at open is the fallback identity of the
+// attach that becomes Connected.
+TEST_F(SessionWorker, BootBannerDuringTheSettleIsTheFallbackIdentity) {
+    setBootSettle(Ms(150), Ms(5000));
+    target().output(0,
+                    "*** Booting nRF Connect SDK v2.8.0 ***\r\n*** Booting My App v1.2.3 ***\r\n");
+    SessionOptions opts = options();
+    opts.consoleFile = std::nullopt;
+    Recorder* events = nullptr;
+    auto session = openConnected(opts, events);
+    ASSERT_TRUE(session);
+    ASSERT_GE(events->texts(Channel::Shell, Direction::Out).size(), 2U); // before Connected
+    ASSERT_TRUE(session->setFirmwareIdentity(std::nullopt, session->connection().attach));
+    ASSERT_TRUE(waitFor([&] { return session->adoptedIdentity().has_value(); }));
+    EXPECT_EQ(session->adoptedIdentity().value_or(hwio::device::FirmwareIdentity{}).name, "My App");
+}
+
+// A power loss during the settle is Disconnected, not Connected.
+TEST_F(SessionWorker, PowerLossDuringTheSettleIsNotConnected) {
+    setBootSettle(Ms(400), Ms(5000));
+    Recorder* events = nullptr;
+    auto session = openConnected(options(), events);
+    ASSERT_TRUE(session);
+    const std::jthread boot = printer(afterReset(), Ms(100), [this] {
+        target().set([](ScriptedTarget& t) { t.reportedVtref = 400; });
+    });
+    const auto reset = session->reset("app", hwio::device::ResetMode::Go);
+    ASSERT_TRUE(reset);
+    ASSERT_TRUE(waitFor([&] { return events->result(*reset) != nullptr; }));
+    EXPECT_TRUE(events->reached(ConnectionState::Disconnected));
+    EXPECT_EQ(events->connections.back().error.value_or(hwio::Error{}).code,
+              ErrorCode::TargetNoPower);
 }
 
 TEST_F(Session, SendWhileNotConnectedIsAWarning) {
@@ -820,6 +1005,27 @@ TEST_F(Session, OpenValidatesOptions) {
     opts.latencyMs = 0;
     EXPECT_EQ(open(opts).error().code, ErrorCode::UsageInvalidArgument);
     EXPECT_EQ(registry().sessionCount(), 0U);
+}
+
+// Plan 0057 (ADR-0397): a registered family without support is refused before anything runs.
+TEST_F(Session, OpenRefusesAnUnsupportedFamily) {
+    SessionOptions opts = options();
+    opts.profile = hwio::device::ProfileRegistry::find("nrf");
+    ASSERT_NE(opts.profile, nullptr);
+    opts.targetId = "nrf54h";
+    const auto refused = open(opts);
+    ASSERT_FALSE(refused);
+    EXPECT_EQ(refused.error().code, ErrorCode::TargetFamilyNotSupported);
+    EXPECT_EQ(refused.error().message, "HARDWARIO Monitor cannot program nRF54H chips yet.");
+    EXPECT_EQ(refused.error().suggestion, "Use nRF Util (`nrfutil device`) for nRF54H chips.");
+    EXPECT_EQ(registry().sessionCount(), 0U);
+    // An operation on such a family of an open session is refused the same way.
+    opts.targetId = "nrf52";
+    auto session = open(opts);
+    ASSERT_TRUE(session) << session.error().message;
+    const auto erase = (*session)->erase("nrf51", hwio::device::EraseScope::Code);
+    ASSERT_FALSE(erase);
+    EXPECT_EQ(erase.error().code, ErrorCode::TargetFamilyNotSupported);
 }
 
 TEST_F(Session, OpenReturnsWithoutTouchingTheLibrary) {
@@ -1661,6 +1867,8 @@ TEST_F(Session, AlwaysZeroVoltProbeRecoversAfterAFailedStatusRead) {
 // are small). The attempt ends with its own result (target.rtt_not_found, or Connected), not with
 // `timeout`, and it takes longer than the timeout would be without that term: dropping the term
 // from the formula makes the test fail.
+// The budgets below leave out the boot settle (ADR-0425; bootSettle 0) unless they test it: the
+// fixture's target is idle, so its settle (20 ms) stays within the margin.
 class ConnectTimeout : public Session {
 protected:
     struct Attempt {
@@ -1702,18 +1910,18 @@ protected:
 
 // Review R38 / R43: connectTimeoutFor() against hand-computed values. Production timings:
 // 5 s library load + 3 x (3 s connect + 0.5 s retry delay) + 15 s attach deadline + 3 s logger
-// wait + 2 s margin = 35.5 s. With distinct powers of ten per term, a term that is dropped,
-// counted twice or not multiplied by the connect attempts changes the digits.
+// wait + 3 s boot settle (ADR-0425) + 2 s margin = 38.5 s. With distinct powers of ten per term, a
+// term that is dropped, counted twice or not multiplied by the connect attempts changes the digits.
 TEST_F(ConnectTimeout, HandComputedValues) {
     using std::chrono::milliseconds;
     EXPECT_EQ(hwio::device::connectTimeoutFor(hwio::jlink::ProbeTiming{}, hwio::jlink::RttTiming{}),
-              milliseconds(35500));
-    EXPECT_EQ(hwio::device::defaultConnectTimeout, milliseconds(35500));
+              milliseconds(38500));
+    EXPECT_EQ(hwio::device::defaultConnectTimeout, milliseconds(38500));
     // ADR-0110: the attach deadline of the speed; 30 s at 500 kHz, capped at 60 s.
-    EXPECT_EQ(hwio::device::connectTimeoutForSpeed(std::nullopt), milliseconds(35500));
-    EXPECT_EQ(hwio::device::connectTimeoutForSpeed(1000), milliseconds(35500));
-    EXPECT_EQ(hwio::device::connectTimeoutForSpeed(500), milliseconds(50500));
-    EXPECT_EQ(hwio::device::connectTimeoutForSpeed(100), milliseconds(80500));
+    EXPECT_EQ(hwio::device::connectTimeoutForSpeed(std::nullopt), milliseconds(38500));
+    EXPECT_EQ(hwio::device::connectTimeoutForSpeed(1000), milliseconds(38500));
+    EXPECT_EQ(hwio::device::connectTimeoutForSpeed(500), milliseconds(53500));
+    EXPECT_EQ(hwio::device::connectTimeoutForSpeed(100), milliseconds(83500));
     hwio::jlink::ProbeTiming probe;
     probe.connectAttempts = 3;
     probe.connectRetryDelay = milliseconds(100);
@@ -1722,9 +1930,10 @@ TEST_F(ConnectTimeout, HandComputedValues) {
     rtt.loggerWait = milliseconds(10000);
     const hwio::device::ConnectTimeoutBudget budget{.libraryLoad = milliseconds(1),
                                                     .connectAttempt = milliseconds(10),
-                                                    .margin = milliseconds(100000)};
-    // 1 + 3 x (10 + 100) + 1000 + 10000 + 100000
-    EXPECT_EQ(hwio::device::connectTimeoutFor(probe, rtt, budget), milliseconds(111331));
+                                                    .margin = milliseconds(100000),
+                                                    .bootSettle = milliseconds(1000000)};
+    // 1 + 3 x (10 + 100) + 1000 + 10000 + 1000000 + 100000
+    EXPECT_EQ(hwio::device::connectTimeoutFor(probe, rtt, budget), milliseconds(1111331));
 }
 
 // ADR-0110: the CLI warning before connecting at a fixed speed below 125 kHz.
@@ -1742,7 +1951,8 @@ TEST_F(ConnectTimeout, LibraryLoadTermCoversASlowLoad) {
     target().set([](ScriptedTarget& t) { t.controlBlockFound = false; });
     const hwio::device::ConnectTimeoutBudget budget{.libraryLoad = milliseconds(1000),
                                                     .connectAttempt = milliseconds(50),
-                                                    .margin = milliseconds(300)};
+                                                    .margin = milliseconds(300),
+                                                    .bootSettle = milliseconds(0)};
     // 1000 + 3 x (50 + 5) + 100 + 50 + 300
     const auto timeout = timeoutFor(budget, milliseconds(1615));
     const Attempt attempt = connectWithin(timeout);
@@ -1759,7 +1969,8 @@ TEST_F(ConnectTimeout, ConnectAttemptTermCoversThreeSlowConnects) {
     });
     const hwio::device::ConnectTimeoutBudget budget{.libraryLoad = milliseconds(100),
                                                     .connectAttempt = milliseconds(500),
-                                                    .margin = milliseconds(300)};
+                                                    .margin = milliseconds(300),
+                                                    .bootSettle = milliseconds(0)};
     // 100 + 3 x (500 + 5) + 100 + 50 + 300
     const auto timeout = timeoutFor(budget, milliseconds(2065));
     const Attempt attempt = connectWithin(timeout);
@@ -1778,7 +1989,8 @@ TEST_F(ConnectTimeout, RetryDelayTermCoversTheDelaysBetweenConnects) {
     });
     const hwio::device::ConnectTimeoutBudget budget{.libraryLoad = milliseconds(100),
                                                     .connectAttempt = milliseconds(50),
-                                                    .margin = milliseconds(300)};
+                                                    .margin = milliseconds(300),
+                                                    .bootSettle = milliseconds(0)};
     // 100 + 3 x (50 + 500) + 100 + 50 + 300
     const auto timeout = timeoutFor(budget, milliseconds(2200));
     const Attempt attempt = connectWithin(timeout);
@@ -1793,7 +2005,8 @@ TEST_F(ConnectTimeout, AttachDeadlineTermCoversFirmwareWithoutRtt) {
     target().set([](ScriptedTarget& t) { t.controlBlockFound = false; });
     const hwio::device::ConnectTimeoutBudget budget{.libraryLoad = milliseconds(100),
                                                     .connectAttempt = milliseconds(50),
-                                                    .margin = milliseconds(300)};
+                                                    .margin = milliseconds(300),
+                                                    .bootSettle = milliseconds(0)};
     // 100 + 3 x (50 + 5) + 1000 + 50 + 300
     const auto timeout = timeoutFor(budget, milliseconds(1615));
     const Attempt attempt = connectWithin(timeout);
@@ -1810,7 +2023,8 @@ TEST_F(ConnectTimeout, LoggerWaitTermCoversALateLogger) {
         [](ScriptedTarget& t) { t.up = {{.name = "Terminal", .size = 1024, .flags = 0}}; });
     const hwio::device::ConnectTimeoutBudget budget{.libraryLoad = milliseconds(100),
                                                     .connectAttempt = milliseconds(50),
-                                                    .margin = milliseconds(300)};
+                                                    .margin = milliseconds(300),
+                                                    .bootSettle = milliseconds(0)};
     // 100 + 3 x (50 + 5) + 100 + 1000 + 300
     const auto timeout = timeoutFor(budget, milliseconds(1665));
     const Attempt attempt = connectWithin(timeout);
@@ -1828,12 +2042,34 @@ TEST_F(ConnectTimeout, MarginCoversOtherDelays) {
     });
     const hwio::device::ConnectTimeoutBudget budget{.libraryLoad = milliseconds(100),
                                                     .connectAttempt = milliseconds(50),
-                                                    .margin = milliseconds(1000)};
+                                                    .margin = milliseconds(1000),
+                                                    .bootSettle = milliseconds(0)};
     // 100 + 3 x (50 + 5) + 100 + 50 + 1000
     const auto timeout = timeoutFor(budget, milliseconds(1415));
     const Attempt attempt = connectWithin(timeout);
     expectNoRtt(attempt);
     EXPECT_GT(attempt.elapsed, timeout - budget.margin);
+}
+
+// ADR-0425: a firmware that keeps printing after the attach is Connected after bootSettleMax.
+TEST_F(ConnectTimeout, BootSettleTermCoversAStreamingBoot) {
+    using std::chrono::milliseconds;
+    setBootSettle(milliseconds(200), milliseconds(1000));
+    const std::jthread printer([this](const std::stop_token& stop) {
+        while (!stop.stop_requested()) {
+            target().output(0, "boot\n");
+            std::this_thread::sleep_for(milliseconds(10));
+        }
+    });
+    const hwio::device::ConnectTimeoutBudget budget{.libraryLoad = milliseconds(100),
+                                                    .connectAttempt = milliseconds(50),
+                                                    .margin = milliseconds(300),
+                                                    .bootSettle = milliseconds(1000)};
+    // 100 + 3 x (50 + 5) + 100 + 50 + 1000 + 300
+    const auto timeout = timeoutFor(budget, milliseconds(1715));
+    const Attempt attempt = connectWithin(timeout);
+    ASSERT_TRUE(attempt.status) << attempt.status.error().detail;
+    EXPECT_GT(attempt.elapsed, timeout - budget.bootSettle);
 }
 
 // ---- ADR-0091: the target voltage in connection events ---------------------------------------

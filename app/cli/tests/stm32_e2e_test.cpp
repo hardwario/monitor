@@ -102,13 +102,57 @@ TEST_F(Stm32Cli, ChipsListsTheCuratedParts) {
         hwio({QStringLiteral("--json"), QStringLiteral("stm32"), QStringLiteral("chips")});
     ASSERT_EQ(result.exitCode, 0) << result.err;
     const QJsonArray chips = finalData(result).value(QStringLiteral("chips")).toArray();
-    ASSERT_EQ(chips.size(), 9);
+    ASSERT_EQ(chips.size(), 10);
     EXPECT_EQ(chips.at(5).toObject().value(QStringLiteral("id")).toString(),
               QStringLiteral("stm32l0-cat3-64k"));
     EXPECT_EQ(chips.at(5).toObject().value(QStringLiteral("devId")).toInt(), 0x417);
     EXPECT_EQ(chips.at(5).toObject().value(QStringLiteral("jlinkDevice")).toString(),
               QStringLiteral("STM32L053R8"));
     EXPECT_TRUE(chips.at(6).toObject().value(QStringLiteral("dataEepromBytes")).isNull());
+    // Plan 0069 F3 (ADR-0473): CHESTER-Z after the family entries.
+    const QJsonObject chesterZ = chips.at(9).toObject();
+    EXPECT_EQ(chesterZ.value(QStringLiteral("id")).toString(), QStringLiteral("chester-z"));
+    EXPECT_EQ(chesterZ.value(QStringLiteral("devId")).toInt(), 0x417);
+    EXPECT_EQ(chesterZ.value(QStringLiteral("jlinkDevice")).toString(),
+              QStringLiteral("STM32L010K8"));
+    EXPECT_EQ(chesterZ.value(QStringLiteral("dataEepromBytes")).toInt(), 256);
+}
+
+// Plan 0069 F3 (ADR-0473): a cat. 3 64 KiB die is stm32l0-cat3-64k or CHESTER-Z; info names both
+// and claims neither.
+TEST_F(Stm32Cli, InfoOfTheCat3DieListsBothCandidates) {
+    chip(QStringLiteral(R"("devId": 1047, "flashKib": 64, "eepromBytes": 256, "rdp": 0)"));
+    const RunResult json =
+        hwio({QStringLiteral("--json"), QStringLiteral("stm32"), QStringLiteral("info"),
+              QStringLiteral("--chip"), QStringLiteral("chester-z")});
+    ASSERT_EQ(json.exitCode, 0) << json.out << json.err;
+    const QJsonObject info = finalData(json);
+    EXPECT_TRUE(info.value(QStringLiteral("matches")).toBool());
+    EXPECT_EQ(info.value(QStringLiteral("selected")).toString(), QStringLiteral("chester-z"));
+    const QJsonArray candidates = info.value(QStringLiteral("candidates")).toArray();
+    ASSERT_EQ(candidates.size(), 2);
+    EXPECT_EQ(candidates.at(0).toString(), QStringLiteral("stm32l0-cat3-64k"));
+    EXPECT_EQ(candidates.at(1).toString(), QStringLiteral("chester-z"));
+    const RunResult text = hwio({QStringLiteral("stm32"), QStringLiteral("info"),
+                                 QStringLiteral("--chip"), QStringLiteral("chester-z")});
+    ASSERT_EQ(text.exitCode, 0) << text.err;
+    EXPECT_NE(text.out.find("Chip:                one of STM32L0 cat. 3, 64 KiB (stm32l0-cat3-64k) "
+                            "/ CHESTER-Z (chester-z) (same DEV_ID and flash size; cannot be told "
+                            "apart)"),
+              std::string::npos)
+        << text.out;
+    EXPECT_NE(text.out.find("Selected chip:       chester-z (matches)"), std::string::npos)
+        << text.out;
+}
+
+TEST_F(Stm32Cli, FlashChesterZ) {
+    chip(QStringLiteral(R"("devId": 1047, "flashKib": 64, "eepromBytes": 256, "rdp": 0)"));
+    const RunResult result = hwio({QStringLiteral("--json"), QStringLiteral("stm32"),
+                                   QStringLiteral("flash"), QStringLiteral("--chip"),
+                                   QStringLiteral("chester-z"), path(QStringLiteral("fw.bin"))});
+    ASSERT_EQ(result.exitCode, 0) << result.out << result.err;
+    EXPECT_EQ(finalData(result).value(QStringLiteral("part")).toString(),
+              QStringLiteral("CHESTER-Z"));
 }
 
 TEST_F(Stm32Cli, UnknownChipIdIsAUsageError) {

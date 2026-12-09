@@ -106,7 +106,9 @@ hwio chester app command [--reset] [-t SECONDS] [--console-file PATH] COMMAND
 ```
 
 Sends the command (several commands: one per line) and prints the answer, collected for `-t` seconds (default 1)
-after the command was echoed. Writes a console file per run unless `--console-file ''`.
+after the command was echoed. Writes a console file per run unless `--console-file ''`. When the device sent no output
+at all, it prints `Warning: the device sent no output.` on stderr and `--json` adds `"noOutput": true` (exit code
+unchanged; also `ble command` and `remote join --command`).
 
 ### Information
 
@@ -289,8 +291,9 @@ names the chip it found.
 | `--halt` | Leave the CPU halted after flashing |
 
 Chip IDs are those of `hwio stm32 chips`, for example `stm32l0-cat3-64k` (STM32L0 cat. 3, 64 KiB: STM32L051 / L052 /
-L053 / L062 / L063, the CHESTER-S1 controller) or `stm32l0-cat5-192k` (Murata Type ABZ). On a chip with read-out
-protection level 1, `flash` and `erase` fail with [`target.protected`](troubleshooting.md#target.protected):
+L053 / L062 / L063, the CHESTER-S1 controller), `stm32l0-cat5-192k` (Murata Type ABZ) or `chester-z` (the CHESTER-Z1
+extension module, STM32L010K8; its chip reads like `stm32l0-cat3-64k`, so `info` lists both under `candidates`). On a
+chip with read-out protection level 1, `flash` and `erase` fail with [`target.protected`](troubleshooting.md#target.protected):
 run `hwio stm32 unlock` first. Level 2 ([`target.permanently_protected`](troubleshooting.md#target.permanently_protected))
 cannot be removed. The probe options (`-n`, `--jlink-speed`) work as for the CHESTER commands.
 
@@ -307,13 +310,15 @@ hwio stm32 unlock --chip stm32l0-cat5-192k --yes
 | Command | Does |
 |---|---|
 | `hwio ble scan [--timeout S] [--all] [--profile ID]` | Lists CHESTER devices nearby (5 s; `--all`: every device), strongest signal first. RSSI is the average over the scan; JSON also has `rssiLast`, the last measured value |
-| `hwio ble console (-a ID \| --name N) [--auto-reconnect] [--history-file PATH] [--console-file PATH]` | The console over Bluetooth |
-| `hwio ble command (-a ID \| --name N) [-t SECONDS] [--console-file PATH] COMMAND` | One command; ends at the prompt or after `-t` seconds (default 3) |
+| `hwio ble console (-a ID \| --name N) [--passkey N] [--auto-reconnect] [--history-file PATH] [--console-file PATH]` | The console over Bluetooth |
+| `hwio ble command (-a ID \| --name N) [--passkey N] [-t SECONDS] [--console-file PATH] COMMAND` | One command; ends at the prompt or after `-t` seconds (default 3) |
 | `hwio ble info save (-a ID \| --name N) [--with-secrets] [PATH]` | Saves the [device information file](#device-information-file) over Bluetooth |
-| `hwio ble pair (-a ID \| --name N)` | Asks the system to pair; it asks for the passkey (Linux, Windows) |
+| `hwio ble pair (-a ID \| --name N) [--passkey N]` | Pairs the device. Linux: HARDWARIO Monitor asks for the passkey on the terminal or takes `--passkey N`; Windows: the system asks |
 
 `-a`/`--address ID` is the Bluetooth address (on macOS the device UUID shown by `hwio ble scan`); `--name N` is a part
-of the advertised name, which exactly one device found by a 5-second scan must match. See [Bluetooth LE](bluetooth.md).
+of the advertised name, which exactly one device found by a 5-second scan must match. `--passkey N` (Linux, 0–999999)
+gives the passkey when the device must be paired; without it `hwio` asks on a terminal, and never with `--json` or
+without a terminal (then the pairing fails with `ble.pairing_failed`). See [Bluetooth LE](bluetooth.md).
 
 <a id="remote-support-hwio-remote"></a>
 ## Remote support (`hwio remote`)

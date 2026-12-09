@@ -30,6 +30,13 @@
 //     "connectError": "<error id>",   the connect attempt fails with it (after the delay)
 //     "connectErrorOnce": false,      only the first attempt fails
 //     "pairingDelayMs": 0,            > 0: the CCCD write stays pending this long (passkey)
+//     "pairingDrop": false,           an unpaired device drops the link after the pairing delay
+//                                     instead of getting ready (BlueZ after a failed pairing,
+//                                     plan 0069 F1a; ble.connect_failed "remote disconnect")
+//     "passkeyRequest": "123456",     unpaired: the fake's own agent asks for the passkey (plan
+//                                     0069 F1b, as BluezAgent): connect and requestPairing pair
+//                                     only when the answer is this value (a wrong one:
+//                                     ble.pairing_failed; none / cancel: "Pairing was cancelled.")
 //     "mtu": 247, "writeWithoutResponse": false,
 //     "writeStall": false,            writes are never confirmed
 //     "writeError": "<error id>",     every write fails with it
@@ -53,6 +60,7 @@
 #include "hwio/core/result.h"
 #include "hwio/hw/ble/ble_api.h"
 #include "hwio/hw/ble/types.h"
+#include "passkey_requests.h"
 
 #include <QObject>
 
@@ -61,6 +69,7 @@
 #include <cstdint>
 #include <deque>
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -93,6 +102,8 @@ struct FakeDevice {
     std::optional<ErrorCode> connectError;
     bool connectErrorOnce = false;
     int pairingDelayMs = 0;
+    bool pairingDrop = false;                    // plan 0069 F1a
+    std::optional<std::uint32_t> passkeyRequest; // plan 0069 F1b: the expected passkey
     std::uint16_t mtu = 247;
     bool writeWithoutResponse = false;
     bool writeStall = false;
@@ -115,6 +126,9 @@ struct FakeScenario {
     std::optional<ErrorCode> scanError;
     int advertiseIntervalMs = 1000;
     std::vector<FakeDevice> devices;
+    // Plan 0069 S2b: the expiry of an unanswered passkey request (as QtBleApi's, passkeyTimeout);
+    // tests set it shorter (not read from the JSON scenario).
+    std::chrono::milliseconds passkeyTimeout = ble::passkeyTimeout;
 };
 
 // Errors: io.file_not_found, io.read_failed (not a JSON object).
@@ -139,6 +153,8 @@ public:
     void disconnect(LinkId id) override;
     [[nodiscard]] Status requestPairing(const BleDeviceId& device) override;
     [[nodiscard]] bool isPaired(const BleDeviceId& device) override;
+    void providePasskey(const BleDeviceId& device, std::uint64_t request,
+                        std::optional<std::uint32_t> passkey) override;
 
 private:
     struct Link {
@@ -167,6 +183,10 @@ private:
     void answer(Link& link, std::chrono::milliseconds delay, std::string text);
     void sendDueAnswers(LinkId id);
     void received(LinkId id, std::string_view bytes);
+    // Plan 0069 F1b: asks the listener for the passkey of `device`; `done` gets the outcome
+    // (nullopt = paired) on the event loop.
+    void askPasskey(const BleDeviceId& device, std::uint32_t expected,
+                    std::function<void(std::optional<Error> error)> done);
     [[nodiscard]] Link* find(LinkId id);
     [[nodiscard]] FakeDevice* device(const BleDeviceId& id);
 
@@ -180,6 +200,7 @@ private:
     std::map<std::size_t, bool> m_dropped;  // the scripted drop happened
     LinkId m_nextLink = 1;
     int m_adapterQueries = 0;
+    detail::PasskeyRequests m_passkeys; // plan 0069 F1b; cancelled before m_context goes
 };
 
 // Calls on (or destruction from) a thread other than the creating one, in this process.

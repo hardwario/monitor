@@ -244,8 +244,11 @@ chip** (STM32-Chip), unter **Chip** den Baustein, und drücken Sie **Connect** (
 
 **Chip** listet die unterstützten STM32L0-Bausteine nach Kategorie und Flash-Größe, zum Beispiel **STM32L0 cat. 3, 64
 KiB**; der Hinweis nennt die Chips, die der Eintrag abdeckt. Chips einer Kategorie mit gleicher Flash-Größe haben
-dieselbe ID und sind für die App nicht unterscheidbar, deshalb deckt ein Eintrag sie alle ab. Die Value Line
-STM32L010 wird nicht abgedeckt. `hwio stm32 chips` gibt die Liste aus.
+dieselbe ID und sind für die App nicht unterscheidbar, deshalb deckt ein Eintrag sie alle ab. **CHESTER-Z** ist das
+Erweiterungsmodul CHESTER-Z1 (STM32L010K8: 64 KiB Flash, 256 B Daten-EEPROM). Sein Chip hat dieselbe ID und
+Flash-Größe wie **STM32L0 cat. 3, 64 KiB**, deshalb kann die App die beiden nicht unterscheiden (`hwio stm32 info`
+nennt beide): Wählen Sie für ein CHESTER-Z **CHESTER-Z**. Andere Chips der Value Line STM32L010 werden nicht
+abgedeckt. `hwio stm32 chips` gibt die Liste aus.
 
 **Seite Flash:** Schritt 1 hat eine einzige Karte, **Firmware for &lt;chip&gt;** (Firmware für &lt;Chip&gt;), die eine **.hex or
 .bin file** (`.hex`- oder `.bin`-Datei) annimmt. Eine `.bin`-Datei enthält keine Adressen: Geben Sie ihre **Start
@@ -260,6 +263,8 @@ address** (Startadresse) ein (Standard `0x08000000`, der Anfang des Flash). Opti
 Vor dem Schreiben liest HARDWARIO Monitor die ID und die Flash-Größe des Chips. Ist es ein anderer Chip als der
 gewählte, bricht das Flashen mit [target.wrong_chip](troubleshooting.md#target.wrong_chip) ab; steht der gefundene Chip
 in der Liste, schaltet **Use &lt;found chip&gt;** (&lt;gefundenen Chip&gt; verwenden) den Tab auf ihn um.
+Kann der Chip mehr als ein Eintrag sein (**STM32L0 cat. 3, 64 KiB** oder **CHESTER-Z**), fehlt diese Schaltfläche, und
+Sie wählen den Eintrag selbst.
 
 **Ausleseschutz (RDP):** Auf Stufe 1 kann der J-Link den Flash weder lesen noch beschreiben, und das Flashen bricht mit
 [target.protected](troubleshooting.md#target.protected) und einer Schaltfläche **Unlock…** (Entsperren) ab. Das

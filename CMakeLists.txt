@@ -106,6 +106,10 @@ include(HWioBackendRules)
 
 # WebSockets: libs/remote only (plan 0044, ADR-0321).
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Network Bluetooth WebSockets LinguistTools)
+# DBus: libs/hw/ble on Linux only, the own BlueZ pairing agent (plan 0069, ADR-0472).
+if(LINUX)
+    find_package(Qt6 6.8 REQUIRED COMPONENTS DBus)
+endif()
 qt_standard_project_setup(REQUIRES 6.8
     I18N_SOURCE_LANGUAGE en
     I18N_TRANSLATED_LANGUAGES cs)

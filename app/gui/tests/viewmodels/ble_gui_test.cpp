@@ -433,6 +433,67 @@ TEST_F(BleGuiTest, PairFromTheErrorPanelThenConnects) {
 #endif
 }
 
+// Plan 0069 F1a: a link lost while an unbonded device pairs is a pairing error with [Pair] and the
+// pairing help, not "the signal is weak".
+TEST_F(BleGuiTest, PairingDropShowsPair) {
+    useBleScenario("pairing_drop.json");
+    BlePickerViewModel& picker = scannedPicker(1);
+    picker.choose(0);
+    picker.connectSelected();
+    hwio::gui::ConnectionViewModel& connection = *tab().connection();
+    ASSERT_TRUE(waitFor([&] { return connection.pairingError(); }, 10s));
+    EXPECT_EQ(connection.error().code(), QStringLiteral("ble.pairing_failed"));
+    EXPECT_FALSE(connection.pairingHelp().isEmpty());
+#ifndef Q_OS_MACOS
+    EXPECT_EQ(connection.customActionText(), QStringLiteral("Pair"));
+#endif
+}
+
+// Plan 0069 F1b (ADR-0471): the app's own passkey dialog on the first connect; an invalid value
+// keeps it open, the right one connects.
+TEST_F(BleGuiTest, PasskeyDialogPairsAndConnects) {
+    useBleScenario("passkey.json");
+    BlePickerViewModel& picker = scannedPicker(1);
+    hwio::gui::ConnectionViewModel& connection = *tab().connection();
+    QSignalSpy requested(&connection, &hwio::gui::ConnectionViewModel::passkeyRequested);
+    picker.choose(0);
+    picker.connectSelected();
+    ASSERT_TRUE(waitFor([&] { return connection.passkeyOpen(); }));
+    ASSERT_EQ(requested.count(), 1);
+    EXPECT_EQ(requested.first().at(0).toString(), QStringLiteral("CHESTER-ABC123"));
+    EXPECT_EQ(requested.first().at(1).toString(), QStringLiteral("123456"));
+    EXPECT_EQ(connection.passkeyPrompt(),
+              QStringLiteral("Enter the passkey of CHESTER-ABC123 (CHESTER F1:22:33:44:55:66)."));
+    EXPECT_EQ(connection.stateText(), QStringLiteral("Pairing…"));
+    connection.submitPasskey(QStringLiteral("12x"));
+    EXPECT_TRUE(connection.passkeyOpen());
+    EXPECT_FALSE(connection.passkeyError().isEmpty());
+    connection.submitPasskey(QStringLiteral("123456"));
+    EXPECT_FALSE(connection.passkeyOpen());
+    EXPECT_TRUE(waitFor([&] { return tab().state() == DeviceTabViewModel::Connected; }));
+}
+
+// Plan 0069 F1b: Cancel fails the pairing ("Pairing was cancelled.") and offers [Pair].
+TEST_F(BleGuiTest, PasskeyDialogCancelIsPairingFailed) {
+    useBleScenario("passkey.json");
+    BlePickerViewModel& picker = scannedPicker(1);
+    hwio::gui::ConnectionViewModel& connection = *tab().connection();
+    picker.choose(0);
+    picker.connectSelected();
+    ASSERT_TRUE(waitFor([&] { return connection.passkeyOpen(); }));
+    connection.cancelPasskey();
+    ASSERT_TRUE(waitFor([&] { return connection.pairingError(); }));
+    EXPECT_EQ(connection.error().code(), QStringLiteral("ble.pairing_failed"));
+#ifndef Q_OS_MACOS
+    EXPECT_EQ(connection.customActionText(), QStringLiteral("Pair"));
+    // [Pair] asks again through the same dialog and then connects.
+    connection.triggerCustomAction();
+    ASSERT_TRUE(waitFor([&] { return connection.passkeyOpen(); }));
+    connection.submitPasskey(QStringLiteral("123456"));
+    EXPECT_TRUE(waitFor([&] { return tab().state() == DeviceTabViewModel::Connected; }));
+#endif
+}
+
 TEST_F(BleGuiTest, PairingPromptStateText) {
     useBleScenario("pairing_prompt.json");
     BlePickerViewModel& picker = scannedPicker(1);

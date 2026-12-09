@@ -291,7 +291,7 @@ TEST_F(ProbePickerTest, OneProfileAndTheConsoleTarget) {
     const auto app = makeApp();
     ProbePickerViewModel& picker = *app->currentTabViewModel()->picker();
     EXPECT_EQ(picker.profileId(), QStringLiteral("chester"));
-    ASSERT_EQ(ProbePickerViewModel::profiles().size(), 2);
+    ASSERT_EQ(ProbePickerViewModel::profiles().size(), 3); // plan 0057: + "Nordic chip"
     EXPECT_TRUE(ProbePickerViewModel::profileChoice());
     EXPECT_EQ(picker.profileName(), QStringLiteral("CHESTER"));
     EXPECT_EQ(picker.targetId(), QStringLiteral("app"));
@@ -313,13 +313,23 @@ TEST_F(ProbePickerTest, Stm32DeviceHasAChipChoice) {
     EXPECT_EQ(picker.profileName(), QStringLiteral("STM32 chip"));
     ASSERT_TRUE(picker.targetChoice());
     const QVariantList targets = picker.targets();
-    ASSERT_EQ(targets.size(), 9);
+    ASSERT_EQ(targets.size(), 10);
     EXPECT_EQ(picker.targetId(), QStringLiteral("stm32l0-cat1-8k"));
     const QVariantMap s1 = targets.at(5).toMap();
     EXPECT_EQ(s1.value(QStringLiteral("id")).toString(), QStringLiteral("stm32l0-cat3-64k"));
     EXPECT_EQ(s1.value(QStringLiteral("title")).toString(),
               QStringLiteral("STM32L0 cat. 3, 64 KiB"));
     EXPECT_TRUE(s1.value(QStringLiteral("hint")).toString().contains(QStringLiteral("CHESTER-S1")));
+    EXPECT_TRUE(s1.value(QStringLiteral("hint"))
+                    .toString()
+                    .contains(QStringLiteral("for CHESTER-Z, use the CHESTER-Z entry")));
+    // Plan 0069 F3 (ADR-0473): CHESTER-Z after the family entries.
+    const QVariantMap chesterZ = targets.at(9).toMap();
+    EXPECT_EQ(chesterZ.value(QStringLiteral("id")).toString(), QStringLiteral("chester-z"));
+    EXPECT_EQ(chesterZ.value(QStringLiteral("title")).toString(), QStringLiteral("CHESTER-Z"));
+    EXPECT_TRUE(chesterZ.value(QStringLiteral("hint"))
+                    .toString()
+                    .contains(QStringLiteral("CHESTER-Z1 extension module, STM32L010K8")));
     picker.setTargetId(QStringLiteral("stm32l0-cat3-64k"));
     EXPECT_EQ(picker.targetId(), QStringLiteral("stm32l0-cat3-64k"));
     EXPECT_EQ(ProbePickerViewModel::targetTitle(QStringLiteral("stm32"),

@@ -4,7 +4,10 @@
 //
 // attach(): RTT start -> poll the up/down buffer counts every pollInterval (overall deadline
 //   attachDeadline; it scales with a fixed low J-Link speed, rttAttachDeadline(), ADR-0110) ->
-//   resolve the buffers by name on every attach (a reflash may move them) ->
+//   resolve the buffers by name on every attach (a reflash may move them; ADR-0398: a name that
+//   no buffer has falls back to RttNames' index, when set and that buffer's size is non-zero;
+//   ADR-0424: with RttNames::lateIndexFallback only once the name has been missing for
+//   RttTiming::indexFallbackAfter, counted across the re-armed searches) ->
 //   require a non-zero terminal buffer size; a zero-sized (or not yet registered) terminal buffer
 //   means a stale control block: RTT stop, wait staleRetryDelay, search again. So does a count
 //   above kMaxRttBuffers in either direction (an invalid block). The logger buffer
@@ -49,6 +52,12 @@ inline constexpr int rttSlowSpeedKhz = 125;
 // declare (rttt-compatible; SEGGER's default is 3, CHESTER uses 2 up and 1 down). The counts come
 // from the target's RAM: a larger count is an invalid control block and the search goes on.
 inline constexpr int kMaxRttBuffers = 16;
+// ADR-0424 (plan 0060 B1): a late index fallback (RttNames::lateIndexFallback) is used only once
+// the terminal name has been missing this long. Long enough for several re-armed searches, so
+// that CHESTER's bootloader control block, which the application replaces within about one retry
+// after a reset (HIL H6), is still skipped by name; well within the attach deadline. To confirm
+// on hardware.
+inline constexpr std::chrono::milliseconds rttIndexFallbackAfter{5000};
 
 struct RttTiming {
     // At auto speed or a fixed speed >= rttFullSpeedKhz; a session scales it with
@@ -59,6 +68,8 @@ struct RttTiming {
     std::chrono::milliseconds staleRetryDelay{200};
     std::chrono::milliseconds writeTimeout{2000};
     std::chrono::milliseconds writeRetryInterval{5};
+    // ADR-0424: see rttIndexFallbackAfter.
+    std::chrono::milliseconds indexFallbackAfter{rttIndexFallbackAfter};
 };
 
 // ADR-0110: the RTT attach deadline at the J-Link speed `fixedSpeedKhz` (nullopt = auto):
@@ -86,6 +97,15 @@ rttAttachDeadline(std::optional<int> fixedSpeedKhz,
 struct RttNames {
     std::string terminal; // e.g. "Terminal"
     std::string logger;   // e.g. "Logger"; empty = the firmware has no logger buffer
+    // ADR-0398 (plan 0057, D7): when no up buffer has the name, the buffer at this index is used
+    // if its size is non-zero (rttt's default indexes: terminal 0, logs 1); nullopt = by name
+    // only. The logger fallback never takes the terminal's buffer.
+    std::optional<int> terminalIndexFallback = 0;
+    std::optional<int> loggerIndexFallback = 1;
+    // ADR-0424 (plan 0060 B1): the index fallbacks apply only after the terminal name has been
+    // missing for RttTiming::indexFallbackAfter (CHESTER app: a stale control block of the
+    // previous firmware). false = at once (ADR-0398, the generic profiles).
+    bool lateIndexFallback = false;
 };
 
 struct RttBuffer {
@@ -143,6 +163,9 @@ private:
     struct AttachState {
         Clock::TimePoint deadline;
         std::optional<Clock::TimePoint> loggerDeadline;
+        // ADR-0424: when a control block without the terminal name was first seen in this
+        // attach (kept across the re-armed searches).
+        std::optional<Clock::TimePoint> terminalMissingSince;
         bool sawControlBlock = false;
     };
 
@@ -172,6 +195,13 @@ private:
     describe(int count, RttDirection direction, Clock::TimePoint deadline,
              const std::stop_token& stopToken);
     [[nodiscard]] Error deadlineError(const RttNames& names, bool sawControlBlock);
+    // The terminal's up buffer: by name, else (ADR-0398 / ADR-0424) by index once due; notes when
+    // the name was first missing.
+    [[nodiscard]] std::optional<int> findTerminal(const RttNames& names,
+                                                  const std::vector<RttBufferInfo>& up,
+                                                  AttachState& state) const;
+    // ADR-0398 / ADR-0424: whether RttNames' index fallbacks may be used now.
+    [[nodiscard]] bool indexFallbackDue(const RttNames& names, const AttachState& state) const;
 
     IJLinkApi& m_api;
     Clock& m_clock;

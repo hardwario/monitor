@@ -205,6 +205,7 @@ void CommandCapture::end(CaptureEnd reason) {
     }
     stop();
     m_collected.end = reason;
+    m_collected.noOutput = reason == CaptureEnd::Timeout && !m_outputStarted; // ADR-0425
     m_result = std::move(m_collected);
     emit finished();
 }

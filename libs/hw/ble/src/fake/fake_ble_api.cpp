@@ -6,6 +6,8 @@
 #include "hwio/core/result.h"
 #include "hwio/hw/ble/ble_api.h"
 #include "hwio/hw/ble/types.h"
+#include "pairing_errors.h"
+#include "passkey_requests.h"
 
 #include <QFile>
 #include <QIODevice>
@@ -30,6 +32,7 @@
 #include <expected>
 #include <filesystem>
 #include <format>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <span>
@@ -92,6 +95,11 @@ FakeDevice deviceOf(const QJsonObject& object) {
     device.connectError = errorCodeOf(object, QStringLiteral("connectError"));
     device.connectErrorOnce = object.value(QStringLiteral("connectErrorOnce")).toBool();
     device.pairingDelayMs = object.value(QStringLiteral("pairingDelayMs")).toInt();
+    device.pairingDrop = object.value(QStringLiteral("pairingDrop")).toBool();
+    if (const QString passkey = object.value(QStringLiteral("passkeyRequest")).toString();
+        !passkey.isEmpty()) {
+        device.passkeyRequest = parsePasskey(passkey.toStdString());
+    }
     device.mtu = static_cast<std::uint16_t>(object.value(QStringLiteral("mtu")).toInt(247));
     device.writeWithoutResponse = object.value(QStringLiteral("writeWithoutResponse")).toBool();
     device.writeStall = object.value(QStringLiteral("writeStall")).toBool();
@@ -173,13 +181,22 @@ Result<FakeScenario> loadFakeScenario(const std::filesystem::path& file) {
 
 FakeBleApi::FakeBleApi(FakeScenario scenario)
     : m_scenario(std::move(scenario)), m_thread(QThread::currentThread()),
-      m_context(std::make_unique<QObject>()) {
+      m_context(std::make_unique<QObject>()),
+      m_passkeys(
+          [this](const BleDeviceId& device, std::uint64_t request) {
+              if (m_listener != nullptr) {
+                  m_listener->onPasskeyCancelled(device, request); // timed out
+              }
+          },
+          m_scenario.passkeyTimeout) {
     qCInfo(log::lcBle) << "Using the fake Bluetooth backend (" << m_scenario.devices.size()
                        << "devices)";
 }
 
 FakeBleApi::~FakeBleApi() {
     checkThread();
+    m_listener = nullptr;
+    static_cast<void>(m_passkeys.cancel(std::nullopt)); // their results die with m_context
     m_links.clear();
     m_scanContext.reset();
     m_context.reset();
@@ -326,6 +343,35 @@ void FakeBleApi::startLink(LinkId id) {
         return;
     }
     m_listener->onLinkConnecting(id, true); // the CCCD write starts
+    if (item.passkeyRequest && !item.paired) {
+        // Plan 0069 F1b: as QtBleApi on Linux with the own agent - pair first, then the CCCD.
+        askPasskey(item.id, *item.passkeyRequest, [this, id](std::optional<Error> error) {
+            if (find(id) == nullptr) {
+                return;
+            }
+            if (!error) {
+                linkReady(id);
+                return;
+            }
+            m_links.erase(id);
+            if (m_listener != nullptr) {
+                m_listener->onLinkLost(id, std::move(*error));
+            }
+        });
+        return;
+    }
+    if (item.pairingDrop && !item.paired) {
+        // Plan 0069 F1a: the pairing fails and BlueZ drops the link.
+        QTimer::singleShot(
+            std::chrono::milliseconds(item.pairingDelayMs), link->context.get(), [this, id] {
+                m_links.erase(id);
+                if (m_listener != nullptr) {
+                    m_listener->onLinkLost(id, makeError(ErrorCode::BleConnectFailed,
+                                                         "fake: remote disconnect while pairing"));
+                }
+            });
+        return;
+    }
     QTimer::singleShot(std::chrono::milliseconds(item.pairingDelayMs), link->context.get(),
                        [this, id] { linkReady(id); });
 }
@@ -478,7 +524,72 @@ Status FakeBleApi::write(LinkId id, std::span<const std::byte> chunk, WriteMode 
 
 void FakeBleApi::disconnect(LinkId id) {
     checkThread();
+    if (const Link* link = find(id); link != nullptr && !link->ready) {
+        // A dropped link that waited for the passkey: the dialog closes (from the event loop).
+        auto cancelled = m_passkeys.cancel(m_scenario.devices.at(link->device).id);
+        if (!cancelled.empty()) {
+            QTimer::singleShot(0, m_context.get(), [this, cancelled = std::move(cancelled)] {
+                for (const auto& [device, request] : cancelled) {
+                    if (m_listener != nullptr) {
+                        m_listener->onPasskeyCancelled(device, request);
+                    }
+                }
+            });
+        }
+    }
     m_links.erase(id); // its context cancels the pending timers
+}
+
+void FakeBleApi::askPasskey(const BleDeviceId& deviceId, std::uint32_t expected,
+                            std::function<void(std::optional<Error> error)> done) {
+    QTimer::singleShot(
+        std::chrono::milliseconds(pairingResultDelayMs), m_context.get(),
+        [this, deviceId, expected, done = std::move(done)]() mutable {
+            if (m_listener == nullptr) {
+                return;
+            }
+            const auto asked = std::chrono::steady_clock::now();
+            const auto request =
+                m_passkeys.add(deviceId, [this, deviceId, expected, asked, done = std::move(done)](
+                                             std::optional<std::uint32_t> passkey) mutable {
+                    // Called inside providePasskey() (an IBleApi call): the result follows
+                    // from the event loop. The passkey is compared, never logged.
+                    std::optional<Error> error;
+                    if (!passkey &&
+                        std::chrono::steady_clock::now() - asked >= m_scenario.passkeyTimeout) {
+                        // As QtBleApi when Device1.Pair gives up (plan 0069 U8).
+                        error = detail::pairingCancelled("fake: passkey not entered in time");
+                    } else if (!passkey) {
+                        error = detail::pairingCancelled("fake: passkey request cancelled");
+                    } else if (*passkey != expected) {
+                        error =
+                            detail::pairingFailed("fake: wrong passkey", detail::PairingAgent::Own);
+                    }
+                    if (!m_context) {
+                        return; // destroyed
+                    }
+                    QTimer::singleShot(std::chrono::milliseconds(pairingResultDelayMs),
+                                       m_context.get(),
+                                       [this, deviceId, error = std::move(error),
+                                        done = std::move(done)]() mutable {
+                                           if (!error) {
+                                               if (FakeDevice* paired = device(deviceId)) {
+                                                   paired->paired = true;
+                                               }
+                                           }
+                                           done(std::move(error));
+                                       });
+                });
+            if (request && m_listener != nullptr) {
+                m_listener->onPasskeyRequested(deviceId, *request);
+            }
+        });
+}
+
+void FakeBleApi::providePasskey(const BleDeviceId& deviceId, std::uint64_t request,
+                                std::optional<std::uint32_t> passkey) {
+    checkThread();
+    static_cast<void>(m_passkeys.answer(deviceId, request, passkey));
 }
 
 Status FakeBleApi::requestPairing(const BleDeviceId& deviceId) {
@@ -491,6 +602,15 @@ Status FakeBleApi::requestPairing(const BleDeviceId& deviceId) {
         return std::unexpected(makeError(ErrorCode::BleDeviceNotFound, deviceId));
     }
     if (item->pairing == "never") {
+        return {};
+    }
+    if (item->passkeyRequest && !item->paired) {
+        askPasskey(item->id, *item->passkeyRequest, [this, deviceId](std::optional<Error> error) {
+            if (m_listener != nullptr) {
+                m_listener->onPairingFinished(
+                    deviceId, error ? Status(std::unexpected(std::move(*error))) : Status{});
+            }
+        });
         return {};
     }
     const bool ok = item->pairing == "ok";

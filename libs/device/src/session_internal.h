@@ -179,6 +179,9 @@ struct SessionTiming {
     // Diagnose (ADR-0069): the overall budget and the RTT search budget of the `rtt` step.
     std::chrono::milliseconds diagnoseBudget = device::diagnoseBudget;
     std::chrono::milliseconds diagnoseRttBudget = device::diagnoseRttBudget;
+    // ADR-0425: the boot settle after a console attach; bootQuiet 0 = Connected at once.
+    std::chrono::milliseconds bootQuiet = device::bootQuiet;
+    std::chrono::milliseconds bootSettleMax = device::bootSettleMax;
 };
 
 struct WorkerConfig {

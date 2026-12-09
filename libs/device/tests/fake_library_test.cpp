@@ -371,10 +371,13 @@ TEST_F(FakeLibrarySession, OpenDoesNotWaitForASlowConnect) {
 
 // ADR-0176 (plan 0021 review): output already waiting in the target's buffer when a line is sent
 // comes before the line's echo, although the next read cycle is far away (1 s latency).
+// ADR-0425: at 1 s latency the boot settle's quiet read comes 1 s after the attach (Connected then,
+// and one read cycle at once), so "pending" arrives 1250 ms after boot, between that read and the
+// line sent 450 ms later.
 TEST_F(FakeLibrarySession, BufferedOutputComesBeforeTheEcho) {
     useScenario(R"({"probes": [{"serialNumber": 7,
         "rtt": {"output": [{"atMs": 0, "buffer": 0, "text": "first\n"},
-                           {"atMs": 250, "buffer": 0, "text": "pending\n"}]}}]})");
+                           {"atMs": 1250, "buffer": 0, "text": "pending\n"}]}}]})");
     auto opts = options(7);
     opts.latencyMs = hwio::device::maxLatencyMs;
     auto session = DeviceSession::open(registry(), location(), std::move(opts));
@@ -395,10 +398,11 @@ TEST_F(FakeLibrarySession, BufferedOutputComesBeforeTheEcho) {
 }
 
 // ADR-0176: when that read fails, the link is reported down and the line is not written.
+// ADR-0425: the reads fail from 1250 ms after boot, after the boot settle's quiet read (as above).
 TEST_F(FakeLibrarySession, ALineIsNotWrittenWhenTheReadBeforeItFails) {
     useScenario(R"({"probes": [{"serialNumber": 7,
         "rtt": {"output": [{"atMs": 0, "buffer": 0, "text": "first\n"}],
-                "readErrors": [[300, 600000]]}}]})");
+                "readErrors": [[1250, 600000]]}}]})");
     auto opts = options(7);
     opts.latencyMs = hwio::device::maxLatencyMs;
     auto session = DeviceSession::open(registry(), location(), std::move(opts));
@@ -855,6 +859,35 @@ TEST_F(FakeLibrarySession, RttAddressIsPassedToTheLibrary) {
     ASSERT_TRUE(hwio::device::waitUntilConnected(**session, std::chrono::milliseconds(10000)));
     ASSERT_TRUE(waitFor([&] { return !events.lines.empty(); }));
     EXPECT_EQ(events.lines.front().text, "found");
+}
+
+// Plan 0057 (ADR-0398, D7): a generic Nordic chip whose firmware names no RTT buffer gets its
+// console from up / down buffer 0 and its log from up buffer 1 (rttt's default indexes).
+TEST_F(FakeLibrarySession, GenericNordicConsoleFallsBackToBuffers0And1) {
+    useScenario(R"json({"probes": [{"serialNumber": 801000001,
+        "rtt": {"up": [{"name": "", "size": 1024}, {"name": "", "size": 512}],
+                "down": [{"name": "", "size": 16}],
+                "output": [{"atMs": 0, "buffer": 0, "text": "uart:~$ unnamed\n"},
+                           {"atMs": 0, "buffer": 1, "text": "<inf> app: log\n"}],
+                "responses": {"version": "Firmware version: X\n"}}}]})json");
+    SessionOptions opts = options(801000001);
+    opts.profile = hwio::device::ProfileRegistry::find("nrf");
+    opts.targetId = "nrf52";
+    auto session = DeviceSession::open(registry(), location(), opts);
+    ASSERT_TRUE(session) << session.error().message;
+    Recorder recorder(**session);
+    ASSERT_TRUE(hwio::device::waitUntilConnected(**session, std::chrono::milliseconds(10000)));
+    ASSERT_TRUE(waitFor([&] {
+        return !recorder.texts(Channel::Shell, Direction::Out).empty() &&
+               !recorder.texts(Channel::Log, Direction::Out).empty();
+    }));
+    EXPECT_EQ(recorder.texts(Channel::Shell, Direction::Out).front(), "uart:~$ unnamed");
+    EXPECT_EQ(recorder.texts(Channel::Log, Direction::Out).front(), "<inf> app: log");
+    EXPECT_TRUE(recorder.warnings.empty());
+    ASSERT_TRUE((*session)->sendLine("version"));
+    ASSERT_TRUE(
+        waitFor([&] { return recorder.texts(Channel::Shell, Direction::Out).size() >= 2; }));
+    EXPECT_EQ(recorder.texts(Channel::Shell, Direction::Out)[1], "Firmware version: X");
 }
 
 } // namespace
