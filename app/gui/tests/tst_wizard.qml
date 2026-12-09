@@ -322,6 +322,46 @@ TestCase {
         verify(String(unknown.source).endsWith("/placeholder.svg"));
     }
 
+    // Plan 0073 F2 (ADR-0489): the cable drawings carry translatable labels over the image, inside
+    // the painted drawing also when the illustration is narrower; the step's connector is
+    // highlighted; other slots have none.
+    function test_illustrationLabels() {
+        const expected = {
+            "chester-app-cable": ["CHESTER", "APP", "LTE", "pin 1", "Connect here"],
+            "chester-lte-cable": ["CHESTER", "APP", "LTE", "pin 1", "Connect here"],
+            "chester-lrw-cable": ["CHESTER", "APP", "LTE", "LRW", "pin 1", "Connect here"]
+        };
+        const highlighted = { "chester-app-cable": "app", "chester-lte-cable": "lte", "chester-lrw-cable": "lrw" };
+        for (const slot in expected) {
+            for (const width of [480, 320]) {
+                const item = createTemporaryObject(illustrationComponent, testCase, { slot: slot, width: width, height: width * 270 / 480 });
+                const image = findChild(item, "illustrationImage");
+                tryCompare(image, "status", Image.Ready);
+                compare(item.labels.length, expected[slot].length, slot);
+                for (const label of item.labels) {
+                    const box = findChild(item, "illustrationLabel_" + label.id);
+                    verify(box !== null, slot + ": " + label.id + " not found");
+                    compare(box.visible, image.visible, slot + ": " + label.id + " shown with the image");
+                    verify(box.width > 0 && box.height > 0, slot + ": " + label.id + " empty");
+                    verify(expected[slot].indexOf(box.modelData.text) >= 0, slot + ": " + box.modelData.text);
+                    const centre = box.mapToItem(image, box.width / 2, box.height / 2);
+                    const left = (image.width - image.paintedWidth) / 2;
+                    const top = (image.height - image.paintedHeight) / 2;
+                    verify(centre.x >= left && centre.x <= left + image.paintedWidth, slot + ": " + label.id + " x " + centre.x);
+                    verify(centre.y >= top && centre.y <= top + image.paintedHeight, slot + ": " + label.id + " y " + centre.y);
+                    if (label.id === highlighted[slot] || label.id === "connect-here")
+                        verify(label.highlight, slot + ": " + label.id);
+                }
+                const name = findChild(item, "illustrationLabel_" + highlighted[slot]);
+                compare(findChild(name, "illustrationLabelText").color, Theme.accent);
+            }
+        }
+        for (const slot of ["jlink-usb", "chester-power", "placeholder", "nope", ""]) {
+            const item = createTemporaryObject(illustrationComponent, testCase, { slot: slot });
+            compare(item.labels.length, 0, slot);
+        }
+    }
+
     // Plan 0052 (ADR-0387): the report is a view of the page area; Close returns to the page.
     function test_reportDialog() {
         AppViewModel.report.show();

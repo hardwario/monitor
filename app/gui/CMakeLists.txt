@@ -101,10 +101,12 @@ set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 file(GLOB HWIO_GUI_ICONS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/*.svg")
-# Wizard illustration slots (ADR-0076, Git LFS): <slot>[-dark].svg / .png.
+# Wizard illustration slots (ADR-0076, Git LFS): <slot>[-dark].svg / .png, and the translatable
+# label overlays <slot>.labels.json (ADR-0489, plain Git).
 file(GLOB HWIO_GUI_ILLUSTRATIONS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/assets/wizard/*.svg"
-    "${CMAKE_CURRENT_SOURCE_DIR}/assets/wizard/*.png")
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/wizard/*.png"
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/wizard/*.labels.json")
 
 qt_add_library(hwio_gui STATIC)
 hwio_apply_target_defaults(hwio_gui)
