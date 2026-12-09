@@ -62,3 +62,11 @@ race:libgio-2.0.so
 # libcrypto on the main thread, in RemoteSession.OperationClientTimesOutWithoutAnAnswer
 # (plan/features/0044). Matches only reports with a frame inside libcrypto.
 race:libcrypto.so
+
+# The test-only fake J-Link library (tests/fake_jlink, never shipped), loaded as a fresh copy per
+# session (dlopen of a copied file, ADR-0015). The loader maps it over address space that another
+# thread had mmap()ed and released before (seen: Qt in RelayWorker::openSocket()); the munmap /
+# dlopen ordering happens in the uninstrumented loader, so TSan reports the first access to the new
+# copy's static-local guard (state() in fake_jlink.cpp) as a race with that old mmap(). Seen in
+# McpRemote.* (tst_gui viewmodels) on linux-tsan, 2026-12-09. Matches only frames in that library.
+race:libhwio_fake_jlink.so

@@ -199,7 +199,9 @@ TEST_F(StickerAppCli, AnImageThatWritesTheIdentityIsRefused) {
 
 // ADR-0410: the STICKER answers after the battery was reinserted; the CLI says so once.
 TEST_F(StickerAppCli, WaitsForTheStickerToWake) {
-    sticker(QStringLiteral(R"("rdp": 0, "asleepUntilMs": 2500)"));
+    // 8 s after JLINKARM_Open: on the macOS ASan runner the first connect came after 2.5 s, when
+    // the STICKER was already awake (the wake window is 60 s).
+    sticker(QStringLiteral(R"("rdp": 0, "asleepUntilMs": 8000)"));
     const RunResult result = hwio(app({QStringLiteral("flash"), path(QStringLiteral("fw.hex"))}));
     ASSERT_EQ(result.exitCode, 0) << result.err;
     EXPECT_NE(result.err.find("The STICKER is asleep: remove the battery and insert it again"),
