@@ -7,6 +7,7 @@
 #include "hwio/core/result.h"
 #include "hwio/device/device_session.h"
 #include "hwio/device/lrw_update_procedure.h"
+#include "hwio/device/lte_update_procedure.h"
 #include "hwio/device/operation.h"
 #include "hwio/device/profile.h"
 #include "hwio/firmware/firmware_image.h"

@@ -6,6 +6,7 @@
 #include "hwio/core/localized_text.h"
 #include "hwio/core/result.h"
 #include "hwio/device/application_backup.h"
+#include "hwio/device/lte_update_procedure.h"
 #include "hwio/device/profile.h"
 #include "hwio/firmware/designated_firmware.h"
 #include "hwio/firmware/firmware_cache.h"
