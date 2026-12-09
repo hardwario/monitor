@@ -519,7 +519,7 @@ TEST_F(BleSessionTest, FirstFailureWithoutAutoReconnectIsStopped) {
     ASSERT_TRUE(waitFor([this] { return driver()->count(&Driver::connects) == 1; }));
     {
         const std::scoped_lock lock(driver()->mutex);
-        driver()->paired = true; // bonded: a drop is not a pairing failure (plan 0069 F1a)
+        driver()->paired = true; // bonded: a drop is not "no pairing agent" (plan 0069 F1a)
     }
     // During the CCCD write: not retried by NusLink (H6), so the first failure is final.
     driver()->run([](IBleListener& l) {
@@ -527,8 +527,14 @@ TEST_F(BleSessionTest, FirstFailureWithoutAutoReconnectIsStopped) {
         l.onLinkLost(1, hwio::makeError(ErrorCode::BleConnectFailed));
     });
     ASSERT_TRUE(waitFor([events] { return events->reached(ConnectionState::Stopped); }));
+#ifdef Q_OS_MACOS
     EXPECT_EQ(events->connections.back().error.value_or(hwio::Error{}).message,
               "Could not connect to CHESTER-ABC123 over Bluetooth.");
+#else
+    // Plan 0073 B1 (ADR-0484): a bonded device's drop while pairing is a stale bond.
+    EXPECT_EQ(events->connections.back().error.value_or(hwio::Error{}).message,
+              "Pairing with CHESTER-ABC123 failed.");
+#endif
 }
 
 // Plan 0069 F1a: the same drop on an unbonded device is a pairing error that stops the session

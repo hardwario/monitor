@@ -501,7 +501,9 @@ constexpr std::array modemFailedSteps{
               .learnMore = false},
 };
 
-// ---- bluetooth (manual, no wizard codes: ADR-0250) ----
+// ---- bluetooth (ADR-0484: opened by ble.connect_failed and ble.no_pairing_agent until the
+// BlePairing wizard of ADR-0250 exists) ----
+constexpr std::array bluetoothCodes{ErrorCode::BleConnectFailed, ErrorCode::BleNoPairingAgent};
 constexpr std::array bluetoothSteps{
     TopicStep{.kind = K::AutoEnvironment,
               .checkIds = envBluetooth,
@@ -614,7 +616,7 @@ constexpr std::array topics{
           .docsTopic = "trouble-nrf-util",
           .listed = true},
     Topic{.id = "bluetooth",
-          .codes = {},
+          .codes = bluetoothCodes,
           .titleSourceText = QT_TRANSLATE_NOOP("Troubleshooting", "Bluetooth"),
           .steps = bluetoothSteps,
           .docsTopic = "trouble-bluetooth",

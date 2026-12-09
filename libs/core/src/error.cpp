@@ -854,7 +854,9 @@ constexpr std::array defaultTexts{
             "hwio::core",
             "Move closer, disconnect other phones or computers from the device and try again.",
             "ble.connect_failed suggestion"),
-        .wizard = WizardId::BlePairing,
+        // ADR-0484: the Troubleshooting wizard's Bluetooth topic until the BlePairing wizard
+        // (ADR-0250) exists.
+        .wizard = WizardId::Troubleshooting,
     },
     DefaultTexts{
         .code = ErrorCode::BleServiceNotFound,
@@ -963,7 +965,7 @@ constexpr std::array defaultTexts{
             "Pair the device from the system Bluetooth settings, or with bluetoothctl: "
             "`agent KeyboardOnly`, `default-agent`, `pair <id>`.",
             "ble.no_pairing_agent suggestion"),
-        .wizard = WizardId::BlePairing,
+        .wizard = WizardId::Troubleshooting, // ADR-0484, as ble.connect_failed
     },
     DefaultTexts{
         .code = ErrorCode::McpPortInUse,

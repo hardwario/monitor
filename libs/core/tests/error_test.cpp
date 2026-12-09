@@ -229,7 +229,7 @@ TEST(ErrorTable, BleCodes) {
              Row{.code = ErrorCode::BleConnectFailed,
                  .id = "ble.connect_failed",
                  .category = ErrorCategory::Target,
-                 .wizard = ble},
+                 .wizard = WizardId::Troubleshooting}, // ADR-0484
              Row{.code = ErrorCode::BleServiceNotFound,
                  .id = "ble.service_not_found",
                  .category = ErrorCategory::Target,
@@ -261,7 +261,7 @@ TEST(ErrorTable, BleCodes) {
              Row{.code = ErrorCode::BleNoPairingAgent,
                  .id = "ble.no_pairing_agent",
                  .category = ErrorCategory::Dependency,
-                 .wizard = ble},
+                 .wizard = WizardId::Troubleshooting}, // ADR-0484
              Row{.code = ErrorCode::BleInUseByOtherProcess,
                  .id = "ble.in_use_by_other_process",
                  .category = ErrorCategory::Probe,

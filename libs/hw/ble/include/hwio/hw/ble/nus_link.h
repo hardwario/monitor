@@ -17,7 +17,9 @@
 //    pairingPromptDelay. Plan 0069 F1a: when the device is not bonded (IBleApi::isPaired; not on
 //    macOS, where that is unknown), a lost link during that wait is a pairing failure
 //    (ble.pairing_failed, or ble.no_pairing_agent on Linux within noAgentWindow without a passkey
-//    request), never retried. The pairing wait and its state are reset for every attempt.
+//    request), never retried. Plan 0073 B1 (ADR-0484): when the device is bonded (not on macOS),
+//    the same lost link is a stale bond (ble.pairing_failed, "old pairing no longer accepted"),
+//    never retried. The pairing wait and its state are reset for every attempt.
 //  - sendLine(): line + "\n" in chunks of MTU - 3 bytes. Write-with-response: one chunk in flight;
 //    write-without-response (only when the RX characteristic has that property bit): up to
 //    maxChunksInFlight chunks handed to the stack. The handler's onLineWritten (the echo) follows
@@ -153,7 +155,10 @@ private:
     std::optional<LinkId> m_link;
     bool m_pairingWait = false;
     bool m_pairingUnbonded = false; // F1a: the device had no bond when the pairing wait began
-    bool m_passkeySeen = false;     // F1a: the app's own agent asked for the passkey (ADR-0471)
+    // Plan 0073 B1 (ADR-0484): the host had a bond when the pairing wait began (false on macOS,
+    // where isPaired() is unknown); a drop then is a stale bond.
+    bool m_pairingBonded = false;
+    bool m_passkeySeen = false; // F1a: the app's own agent asked for the passkey (ADR-0471)
     std::chrono::steady_clock::time_point m_pairingStarted;
     bool m_automaticBlocked = false; // stop(): until a non-automatic connect()
     LinkReady m_ready;

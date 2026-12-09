@@ -60,8 +60,26 @@ Error pairingCancelled(std::string detail) {
     return error;
 }
 
-Error linkPairingFailure(std::string detail, std::chrono::milliseconds sincePairing,
+Error staleBond(std::string detail) {
+    Error error = makeError(ErrorCode::BlePairingFailed, std::move(detail));
+    setText(error, ErrorText::Cause, "hwio::ble",
+            QT_TRANSLATE_NOOP("hwio::ble",
+                              "This computer still has an old pairing with the device, but the "
+                              "device no longer accepts it (for example after a firmware "
+                              "update)."));
+    setText(error, ErrorText::Suggestion, "hwio::ble",
+            QT_TRANSLATE_NOOP("hwio::ble",
+                              "Remove the device in the system Bluetooth settings, then connect "
+                              "again; the app will pair it."));
+    return error;
+}
+
+Error linkPairingFailure(std::string detail, std::chrono::milliseconds sincePairing, HostBond bond,
                          bool passkeyRequested, std::chrono::milliseconds noAgentWindow) {
+    if (bond == HostBond::Bonded) {
+        return staleBond(std::format("link lost while pairing with a bond after {} ms: {}",
+                                     sincePairing.count(), detail));
+    }
     detail = std::format("link lost while pairing after {} ms: {}", sincePairing.count(), detail);
     if (passkeyRequested) {
         return pairingFailed(std::move(detail), PairingAgent::Own);

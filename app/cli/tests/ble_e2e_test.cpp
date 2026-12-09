@@ -467,6 +467,34 @@ TEST_F(FakeBleCli, PairingDropReportsPairingFailed) {
     EXPECT_LT(std::chrono::steady_clock::now() - started, 20s); // no retry loop
 }
 
+// Plan 0073 B1 (ADR-0484): the computer still has a bond the device lost; the link drops while
+// waiting for pairing. ble.pairing_failed (exit 6) at once with the stale-bond cause and
+// suggestion, no retry loop. macOS: isPaired() is unknown, the drop stays ble.connect_failed.
+TEST_F(FakeBleCli, StaleBondReportsPairingFailed) {
+    const auto started = std::chrono::steady_clock::now();
+    const RunResult result =
+        hwio("stale_bond.json",
+             {QStringLiteral("--json"), QStringLiteral("ble"), QStringLiteral("command"),
+              QStringLiteral("version"), QStringLiteral("-a"), device});
+    EXPECT_LT(std::chrono::steady_clock::now() - started, 20s); // no retry loop
+#ifdef Q_OS_MACOS
+    EXPECT_EQ(errorCode(result), QStringLiteral("ble.connect_failed")) << result.out;
+#else
+    EXPECT_EQ(result.exitCode, 6) << result.out << result.err;
+    EXPECT_EQ(errorCode(result), QStringLiteral("ble.pairing_failed"));
+    const QJsonObject error =
+        envelopes(result.out).back().value(QStringLiteral("error")).toObject();
+    EXPECT_EQ(error.value(QStringLiteral("cause")).toString(),
+              QStringLiteral("This computer still has an old pairing with the device, but the "
+                             "device no longer accepts it (for example after a firmware update)."))
+        << result.out;
+    EXPECT_EQ(error.value(QStringLiteral("suggestion")).toString(),
+              QStringLiteral("Remove the device in the system Bluetooth settings, then connect "
+                             "again; the app will pair it."))
+        << result.out;
+#endif
+}
+
 // Plan 0069 F1b (ADR-0471): `ble pair --passkey` answers the own agent's request.
 TEST_F(FakeBleCli, PairWithPasskeyOption) {
     const RunResult paired =

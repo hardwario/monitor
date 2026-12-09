@@ -96,6 +96,7 @@ FakeDevice deviceOf(const QJsonObject& object) {
     device.connectErrorOnce = object.value(QStringLiteral("connectErrorOnce")).toBool();
     device.pairingDelayMs = object.value(QStringLiteral("pairingDelayMs")).toInt();
     device.pairingDrop = object.value(QStringLiteral("pairingDrop")).toBool();
+    device.staleBond = object.value(QStringLiteral("staleBond")).toBool();
     if (const QString passkey = object.value(QStringLiteral("passkeyRequest")).toString();
         !passkey.isEmpty()) {
         device.passkeyRequest = parsePasskey(passkey.toStdString());
@@ -360,8 +361,9 @@ void FakeBleApi::startLink(LinkId id) {
         });
         return;
     }
-    if (item.pairingDrop && !item.paired) {
-        // Plan 0069 F1a: the pairing fails and BlueZ drops the link.
+    // Plan 0069 F1a: the pairing fails and BlueZ drops the link. Plan 0073 B1: the same drop
+    // when the device no longer accepts the host's bond.
+    if ((item.pairingDrop && !item.paired) || (item.staleBond && item.paired)) {
         QTimer::singleShot(
             std::chrono::milliseconds(item.pairingDelayMs), link->context.get(), [this, id] {
                 m_links.erase(id);
