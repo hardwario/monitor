@@ -238,12 +238,51 @@ bool FirmwareSourceViewModel::binaryElsewhere() const {
            m_kind != LrwFirmware;
 }
 
+FirmwareSourceViewModel::KindSource FirmwareSourceViewModel::currentSource() const {
+    return KindSource{.loaded = m_loaded,
+                      .loadedName = m_loadedName,
+                      .recentSource = m_recentSource,
+                      .meta = m_loadedMeta,
+                      .error = m_error,
+                      .state = m_state == Ready || m_state == Invalid ? m_state : None,
+                      .lteSource = m_lteSource,
+                      .allowUicr = m_allowUicr};
+}
+
+void FirmwareSourceViewModel::restoreSource(KindSource stored) {
+    m_loaded = std::move(stored.loaded);
+    m_loadedName = std::move(stored.loadedName);
+    m_recentSource = std::move(stored.recentSource);
+    m_loadedMeta = std::move(stored.meta);
+    m_error = std::move(stored.error);
+    m_state = m_loaded || m_error ? stored.state : None;
+    const bool lteChanged = stored.lteSource != m_lteSource;
+    const bool uicrChanged = stored.allowUicr != m_allowUicr;
+    m_lteSource = stored.lteSource;
+    m_allowUicr = stored.allowUicr;
+    if (lteChanged) {
+        lteSourceChanged(); // signal
+    }
+    if (uicrChanged) {
+        allowUicrChanged(); // signal
+    }
+}
+
 void FirmwareSourceViewModel::setKind(Kind kind) {
     if (kind == m_kind) {
         return;
     }
+    // Plan 0073 F6 (ADR-0492): a running load or download belongs to the kind it was started
+    // for: it is cancelled, never finished into the other kind's source.
+    cancelDownload();
+    if (m_state == Loading) {
+        m_generation = 0; // its result is stale now
+        restoreState();
+    }
+    m_kindSources.at(static_cast<std::size_t>(m_kind)) = currentSource();
     const QString designatedBefore = designatedKey();
     m_kind = kind;
+    restoreSource(std::exchange(m_kindSources.at(static_cast<std::size_t>(kind)), KindSource{}));
     m_recent->setKind(kindId(kind));
     // Plan 0040 (B4): the other card's entry is kept (prepared firmware, running download).
     if (forgetDesignatedOfAnotherProfile() || designatedKey() != designatedBefore) {
@@ -1328,11 +1367,36 @@ void FirmwareSourceViewModel::cancelDownload() {
 }
 
 void FirmwareSourceViewModel::acceptSuggestedKind() {
-    if (const int suggested = suggestedKind(); suggested >= 0) {
-        if (suggested == LteFirmware || suggested == LrwFirmware) {
-            setLteSource(OwnFile); // 0021: the file that caused the hint is the new card's file
-        }
-        kindSuggestionAccepted(suggested); // signal
+    const int suggested = suggestedKind();
+    if (suggested < 0 || !m_loaded) {
+        return;
+    }
+    // Plan 0073 F6 (ADR-0492): the file moves to the suggested kind's source (its own file there,
+    // 0021) - written before the owner switches, taken back when it does not.
+    const Kind origin = m_kind;
+    auto& target = m_kindSources.at(static_cast<std::size_t>(suggested));
+    KindSource before = target;
+    KindSource moved = currentSource();
+    moved.state = Ready; // the suggested kind is the one it fits (re-evaluated by setKind)
+    moved.error.reset();
+    moved.allowUicr = false; // never carried over (ADR-0036)
+    moved.lteSource =
+        suggested == LteFirmware || suggested == LrwFirmware ? OwnFile : before.lteSource;
+    target = std::move(moved);
+    kindSuggestionAccepted(suggested); // signal: the owner switches the kind
+    if (m_kind == static_cast<Kind>(suggested)) {
+        // The origin keeps its radio choice, not the file.
+        auto& left = m_kindSources.at(static_cast<std::size_t>(origin));
+        left = KindSource{.loaded = std::nullopt,
+                          .loadedName = {},
+                          .recentSource = {},
+                          .meta = {},
+                          .error = std::nullopt,
+                          .state = None,
+                          .lteSource = left.lteSource,
+                          .allowUicr = false};
+    } else {
+        target = std::move(before);
     }
 }
 

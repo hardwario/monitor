@@ -34,6 +34,13 @@
 // on the application or LTE card, or a .bin there, is LoRaWAN module firmware; an nRF image (below
 // 0x08000000) on the LoRaWAN card is suggested for the application card.
 //
+// Plan 0073 F6 (ADR-0492, amends ADR-0055): each kind keeps its own source - the loaded file or
+// download, its state and error, the radio choice (lteSource, the designated firmware by default)
+// and allowUicr - while the owner lives; setKind() stores the current kind's source and brings back
+// the new kind's. A load or download still running is cancelled by a kind change (never finished
+// into another kind). [Switch] (acceptSuggestedKind) moves the file to the suggested kind's source
+// (own file there) once the owner switched.
+//
 // Plan 0040 (B4): the designated state (state, running operation, progress, prepared source,
 // error) is kept per target (`lte`, `lrw`) in one map: switching the card neither forgets nor
 // cancels the other card's prepared firmware or running download; the designated* properties,
@@ -58,6 +65,7 @@
 #include <QtQmlIntegration>
 #include <QtTypes>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -375,6 +383,12 @@ private:
     [[nodiscard]] QString catalogInfoText() const;
     // "hio-chester-push-fm v4.0.1" when the page of `id` was read, else "Catalog ID <id>".
     [[nodiscard]] QString catalogName(const QString& id) const;
+    // Plan 0073 F6 (ADR-0492): the stored source of a kind that is not the current one.
+    struct KindSource;
+    // The current kind's source as stored (the running load or download is not part of it).
+    [[nodiscard]] KindSource currentSource() const;
+    // Makes `stored` the current kind's source (states other than Ready / Invalid: None).
+    void restoreSource(KindSource stored);
     // Plan 0073 F8: what the catalog said about a downloaded source, kept with it (the lookup
     // info is cleared when the ID field changes).
     struct SourceMeta {
@@ -384,6 +398,19 @@ private:
     };
     // "Intel HEX · 2 MB" etc. of the loaded own file (without the catalog part).
     [[nodiscard]] QString fileDetail(const LoadedSource& loaded) const;
+    struct KindSource {
+        std::optional<LoadedSource> loaded;
+        QString loadedName;
+        QString recentSource;
+        SourceMeta meta;
+        std::optional<Error> error;
+        SourceState state = None; // None, Ready or Invalid
+        LteSource lteSource = Designated;
+        bool allowUicr = false;
+    };
+    // One entry per Kind (bounded by the enum: AppFirmware ... LrwFirmware).
+    static constexpr std::size_t kindCount = static_cast<std::size_t>(LrwFirmware) + 1;
+    std::array<KindSource, kindCount> m_kindSources;
 
     FirmwareServices& m_services;
     std::function<const device::DeviceProfile*()> m_profile;

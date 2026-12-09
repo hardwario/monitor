@@ -40,6 +40,7 @@
 #include "zip_builder.h"
 
 #include <QByteArray>
+#include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
@@ -320,15 +321,64 @@ TEST_F(FlashTest, AKindChangeDoesNotAddToRecent) {
     start(probeScenario());
     ASSERT_TRUE(load(hexFile()));
     ASSERT_EQ(source().recent()->count(), 1);
-    // The HEX fits LTE firmware too (as the own file, 0021), but only an explicit load adds it to
-    // the LTE list (F7).
+    // Only an explicit load adds to a kind's list (F7); plan 0073 F6: the LTE card has its own
+    // source (nothing chosen there yet).
     flash().setKind(Kind::LteFirmware);
     source().setLteSource(FirmwareSourceViewModel::OwnFile);
-    ASSERT_EQ(source().sourceState(), FirmwareSourceViewModel::Ready);
+    EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::None);
     EXPECT_EQ(source().recent()->count(), 0);
     EXPECT_EQ(source().recent()->entries().size(), 1);
     flash().setKind(Kind::AppFirmware);
     EXPECT_EQ(source().recent()->count(), 1);
+    EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::Ready);
+}
+
+// Plan 0073 F6 (ADR-0492): each kind keeps its own file and radio choice; the designated
+// firmware is the default of a kind that has one; a running load is not finished into another
+// kind.
+TEST_F(FlashTest, EachKindKeepsItsOwnSource) {
+    start(probeScenario());
+    ASSERT_TRUE(load(hexFile()));
+    source().setAllowUicr(true);
+    // LTE: the designated firmware by default, also after a file on the application card.
+    flash().setKind(Kind::LteFirmware);
+    EXPECT_EQ(source().lteSource(), FirmwareSourceViewModel::Designated);
+    EXPECT_FALSE(source().allowUicr());
+    source().setLteSource(FirmwareSourceViewModel::OwnFile);
+    EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::None);
+    EXPECT_TRUE(source().kindHint().isEmpty());
+    ASSERT_TRUE(load(bundleFile()));
+    EXPECT_EQ(source().sourceName(), QStringLiteral("bundle.zip"));
+    // Back and forth: each kind's source and choice come back.
+    flash().setKind(Kind::AppFirmware);
+    EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::Ready);
+    EXPECT_EQ(source().sourceName(), QStringLiteral("app.hex"));
+    EXPECT_TRUE(source().allowUicr());
+    EXPECT_TRUE(flash().canFlash());
+    flash().setKind(Kind::LteFirmware);
+    EXPECT_EQ(source().lteSource(), FirmwareSourceViewModel::OwnFile);
+    EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::Ready);
+    EXPECT_EQ(source().sourceName(), QStringLiteral("bundle.zip"));
+    // An error stays with its kind too.
+    ASSERT_TRUE(load(writeFile("notes.txt", "hello")));
+    ASSERT_TRUE(source().error().valid());
+    flash().setKind(Kind::AppFirmware);
+    EXPECT_FALSE(source().error().valid());
+    flash().setKind(Kind::LteFirmware);
+    EXPECT_TRUE(source().error().valid());
+
+    // A load still running when the kind changes is dropped.
+    flash().setKind(Kind::AppFirmware);
+    source().loadFile(
+        QUrl::fromLocalFile(QString::fromStdString((root() / "app.hex").string()))); // Loading
+    ASSERT_EQ(source().sourceState(), FirmwareSourceViewModel::Loading);
+    flash().setKind(Kind::LteFirmware);
+    EXPECT_TRUE(source().error().valid()); // the LTE source is unchanged
+    flash().setKind(Kind::AppFirmware);
+    EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::Ready); // the previous file
+    QCoreApplication::processEvents();
+    QCoreApplication::processEvents();
+    EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::Ready);
 }
 
 TEST_F(FlashTest, AFileOfAnotherKindShowsAHintAndNeverSwitchesSilently) {
@@ -343,10 +393,15 @@ TEST_F(FlashTest, AFileOfAnotherKindShowsAHintAndNeverSwitchesSilently) {
     EXPECT_FALSE(flash().canFlash());
     source().acceptSuggestedKind();
     EXPECT_EQ(flash().kind(), Kind::LteFirmware);
-    // A file loaded for another kind is the LTE card's own file once switched.
-    source().setLteSource(FirmwareSourceViewModel::OwnFile);
+    // A file loaded for another kind is the LTE card's own file once switched (plan 0073 F6: it
+    // moves there; the application card has no file now).
+    EXPECT_EQ(source().lteSource(), FirmwareSourceViewModel::OwnFile);
     EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::Ready);
     EXPECT_TRUE(source().modemNoteVisible());
+    flash().setKind(Kind::AppFirmware);
+    EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::None);
+    flash().setKind(Kind::LteFirmware);
+    EXPECT_EQ(source().sourceName(), QStringLiteral("mfw_nrf91x1_2.0.2.zip"));
 
     // An LTE bundle under application firmware suggests LTE firmware.
     flash().setKind(Kind::AppFirmware);
@@ -2032,10 +2087,17 @@ TEST_F(LrwFlashTest, KindHintsTellTheModuleFirmwareByItsAddressRange) {
     EXPECT_EQ(source().kindHint(), QStringLiteral("This is LoRaWAN module firmware — switch?"));
     EXPECT_EQ(flash().cannotFlashReason(),
               QStringLiteral("The file does not match the chosen kind"));
-    // ... also on the LTE card.
+    // ... also on the LTE card (plan 0073 F6: loaded there; each card has its own file).
     flash().setKind(Kind::LteFirmware);
     source().setLteSource(FirmwareSourceViewModel::OwnFile);
+    EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::None);
+    ASSERT_TRUE(load(moduleHex()));
     EXPECT_EQ(source().suggestedKind(), Kind::LrwFirmware);
+    flash().setKind(Kind::AppFirmware);
+    EXPECT_EQ(source().suggestedKind(), Kind::LrwFirmware);
+    // The LoRaWAN card shows its designated firmware until the file is switched there.
+    flash().setKind(Kind::LrwFirmware);
+    EXPECT_EQ(source().lteSource(), FirmwareSourceViewModel::Designated);
     flash().setKind(Kind::AppFirmware);
     source().acceptSuggestedKind();
     EXPECT_EQ(flash().kind(), Kind::LrwFirmware);
