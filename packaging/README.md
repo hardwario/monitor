@@ -157,9 +157,38 @@ Configure the packaging build with `-DHWIO_LIBCRYPTO=<file> -DHWIO_LIBCRYPTO_SHA
 notices (licence: Apache-2.0, `OpenSSL-Apache-2.0.txt`). Without `HWIO_LIBCRYPTO` the package builds with a warning
 and the encrypted STICKER commands report `dependency.crypto_not_found`. The binary is never committed (CLAUDE.md).
 
-**Open (plan 0041, step 15):** the source of the pinned build (an OpenSSL release tarball built in CI, or a
-third-party binary distribution) and its version + SHA-256 are still to be decided; until then CI packages are built
-without libcrypto.
+### Source build (ADR-0504)
+
+The shipped libcrypto is built in CI from the official source tarball of a pinned **OpenSSL 3.5 LTS** patch release
+(supported until April 2030); nothing is committed. Currently **OpenSSL 3.5.10**, tarball SHA-256
+`809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03` (the official `openssl-3.5.10.tar.gz.sha256`).
+
+| File | Role |
+|---|---|
+| `openssl/openssl.env` | the one place for the OpenSSL version + tarball SHA-256 (and NASM's, Windows) |
+| `openssl/build-libcrypto.sh` | macOS: universal `libcrypto.3.dylib` (arm64 + x86_64, `lipo`), minimum macOS from `CMakePresets.json`, install name `@rpath/libcrypto.3.dylib`, ad-hoc signed; on Linux it builds `libcrypto.so.3` only to check the script |
+| `openssl/build-libcrypto.ps1` | Windows: `libcrypto-3-x64.dll`, OpenSSL's `VC-WIN64A` configuration: MSVC `cl` + `nmake` + NASM (pinned, SHA-256 checked) and Strawberry Perl; OpenSSL has no x64 clang-cl configuration |
+
+Both scripts download the tarball from openssl.org, check its SHA-256 before anything in it runs, and build only the
+shared libcrypto: `no-apps no-tests no-docs no-module no-engine no-legacy no-autoload-config` (no libssl, nothing
+installed, no `openssl.cnf` read automatically from the compiled-in OPENSSLDIR). They print the output path and its
+SHA-256. Locally: `packaging/openssl/build-libcrypto.sh <out-dir>` (macOS) or
+`packaging/openssl/build-libcrypto.ps1 -OutDir <dir>` from an x64 MSVC developer PowerShell.
+
+CI (`ci.yml`): the jobs `libcrypto-macos` and `libcrypto-windows` build it on a cache miss (key: hash of
+`packaging/openssl/`, macOS also `CMakePresets.json`) and hand it on as an artifact. The macOS and Windows test jobs
+configure with `-DHWIO_TEST_LIBCRYPTO=<file>`: the build copies it next to every executable of the build tree (test
+executables, `hwio`, `hwio-monitor`), where `CryptoLibrary` finds it in every build type, so the encrypted STICKER
+tests run there too. `package-macos` / `package-windows` ship it (`HWIO_LIBCRYPTO`, checked: SHA-256, universal,
+only in `Contents/Frameworks`, in the portable ZIP). `release.yml` builds its own copy in the `macos` and `windows`
+jobs, never from the Actions cache (review L-5, as Qt); `sign-macos` signs it with the app (every Mach-O in
+`Contents/Frameworks`); the Windows DLL is not Authenticode-signed (third-party file, like the Qt DLLs).
+
+**Bump** (an OpenSSL 3.5 security release, ADR-0342: a Monitor release on Windows and macOS follows): take the new
+version from <https://openssl-library.org/source/>, its SHA-256 from
+`https://www.openssl.org/source/openssl-<version>.tar.gz.sha256`, put both into `packaging/openssl/openssl.env`
+(the CI cache key changes with it) and check the version in this section. A new NASM: its `win64` ZIP from
+<https://www.nasm.us/pub/nasm/releasebuilds/> and the SHA-256 of the download (nasm.us publishes none).
 
 ## CI (ADR-0125)
 

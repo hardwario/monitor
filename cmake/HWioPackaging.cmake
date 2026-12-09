@@ -330,20 +330,95 @@ set(HWIO_LIBCRYPTO "" CACHE FILEPATH
 set(HWIO_LIBCRYPTO_SHA256 "" CACHE STRING "Expected SHA-256 of HWIO_LIBCRYPTO (checked at configure)")
 set(HWIO_OPENSSL_VERSION "" CACHE STRING "OpenSSL version of HWIO_LIBCRYPTO (third-party notices)")
 
+# Plan 0041 step 15 (ADR-0504): the Windows and macOS CI test jobs. HWIO_TEST_LIBCRYPTO (the same
+# pinned build, packaging/openssl/) is copied next to every executable of this project in the build
+# tree: the test executables, hwio, and hwio-monitor (macOS: its bundle's Contents/MacOS). That is
+# where CryptoLibrary looks in every build type, with or without HWIO_TEST_OVERRIDES
+# (libcrypto-3-x64.dll / libcrypto.3.dylib next to the executable). Builds without a package kind
+# only: in a package build the copy would end up in the bundle's Contents/MacOS, next to the
+# signed one in Contents/Frameworks.
+set(HWIO_TEST_LIBCRYPTO "" CACHE FILEPATH
+    "Windows/macOS development and CI builds: libcrypto copied next to every executable in the build tree")
+
+function(_hwio_collect_executables dir out_var)
+    set(_found "${${out_var}}")
+    get_property(_targets DIRECTORY "${dir}" PROPERTY BUILDSYSTEM_TARGETS)
+    foreach(_target IN LISTS _targets)
+        get_target_property(_type "${_target}" TYPE)
+        if(_type STREQUAL "EXECUTABLE")
+            list(APPEND _found "${_target}")
+        endif()
+    endforeach()
+    get_property(_subdirs DIRECTORY "${dir}" PROPERTY SUBDIRECTORIES)
+    foreach(_subdir IN LISTS _subdirs)
+        # This project's directories only, not the CPM dependencies (.cpm-cache, _deps).
+        cmake_path(IS_PREFIX PROJECT_SOURCE_DIR "${_subdir}" NORMALIZE _ours)
+        cmake_path(IS_PREFIX PROJECT_BINARY_DIR "${_subdir}" NORMALIZE _in_build)
+        if(_ours AND NOT _in_build AND NOT _subdir MATCHES "/\\.cpm-cache/")
+            _hwio_collect_executables("${_subdir}" _found)
+        endif()
+    endforeach()
+    set(${out_var} "${_found}" PARENT_SCOPE)
+endfunction()
+
+# Called at the end of the top-level CMakeLists.txt, when every executable exists.
+function(hwio_copy_test_libcrypto)
+    if(HWIO_TEST_LIBCRYPTO STREQUAL "")
+        return()
+    endif()
+    if(NOT HWIO_PACKAGE_KIND STREQUAL "dev")
+        message(FATAL_ERROR "HWIO_TEST_LIBCRYPTO is for builds without a package kind; package builds "
+                            "ship HWIO_LIBCRYPTO (HWIO_PACKAGE_KIND=${HWIO_PACKAGE_KIND}).")
+    endif()
+    if(WIN32)
+        set(_name "libcrypto-3-x64.dll")
+    elseif(APPLE)
+        set(_name "libcrypto.3.dylib")
+    else()
+        message(FATAL_ERROR "HWIO_TEST_LIBCRYPTO is for Windows and macOS; Linux uses the system libcrypto.")
+    endif()
+    file(TO_CMAKE_PATH "${HWIO_TEST_LIBCRYPTO}" _lib)
+    cmake_path(GET _lib FILENAME _file_name)
+    if(NOT _file_name STREQUAL _name)
+        message(FATAL_ERROR "HWIO_TEST_LIBCRYPTO must be a ${_name}: ${_lib}")
+    endif()
+    if(NOT EXISTS "${_lib}")
+        message(FATAL_ERROR "HWIO_TEST_LIBCRYPTO does not exist: ${_lib}")
+    endif()
+    set(_executables "")
+    _hwio_collect_executables("${PROJECT_SOURCE_DIR}" _executables)
+    # The directories go through a generated file (one short command line, also for cmd.exe).
+    set(_dirs "")
+    foreach(_exe IN LISTS _executables)
+        string(APPEND _dirs "$<TARGET_FILE_DIR:${_exe}>\n")
+    endforeach()
+    set(_list "${PROJECT_BINARY_DIR}/hwio_test_libcrypto_dirs.txt")
+    file(GENERATE OUTPUT "${_list}" CONTENT "${_dirs}")
+    list(LENGTH _executables _count)
+    add_custom_target(hwio_test_libcrypto ALL
+        COMMAND "${CMAKE_COMMAND}" "-DHWIO_LIBCRYPTO_FILE=${_lib}" "-DHWIO_DIRS_FILE=${_list}"
+                -P "${PROJECT_SOURCE_DIR}/cmake/HWioCopyTestLibcrypto.cmake"
+        COMMENT "Copying ${_name} next to ${_count} executables (HWIO_TEST_LIBCRYPTO)"
+        VERBATIM)
+    message(STATUS "HWIO_TEST_LIBCRYPTO: ${_name} next to ${_count} executables")
+endfunction()
+
 function(_hwio_install_libcrypto destination)
     if(HWIO_LIBCRYPTO STREQUAL "")
         message(WARNING "HWIO_LIBCRYPTO is not set: the package has no libcrypto and the encrypted "
                         "STICKER commands fail with dependency.crypto_not_found (plan 0041).")
         return()
     endif()
-    if(NOT EXISTS "${HWIO_LIBCRYPTO}")
-        message(FATAL_ERROR "HWIO_LIBCRYPTO does not exist: ${HWIO_LIBCRYPTO}")
+    # Forward slashes: a Windows path with backslashes would be read as escapes in cmake_install.cmake.
+    file(TO_CMAKE_PATH "${HWIO_LIBCRYPTO}" _lib)
+    if(NOT EXISTS "${_lib}")
+        message(FATAL_ERROR "HWIO_LIBCRYPTO does not exist: ${_lib}")
     endif()
-    file(SHA256 "${HWIO_LIBCRYPTO}" _hash)
+    file(SHA256 "${_lib}" _hash)
     if(NOT HWIO_LIBCRYPTO_SHA256 STREQUAL "" AND NOT _hash STREQUAL HWIO_LIBCRYPTO_SHA256)
         message(FATAL_ERROR "HWIO_LIBCRYPTO SHA-256 ${_hash} != HWIO_LIBCRYPTO_SHA256 ${HWIO_LIBCRYPTO_SHA256}")
     endif()
-    install(FILES "${HWIO_LIBCRYPTO}" DESTINATION "${destination}")
+    install(FILES "${_lib}" DESTINATION "${destination}")
 endfunction()
 
 function(hwio_add_packaging)

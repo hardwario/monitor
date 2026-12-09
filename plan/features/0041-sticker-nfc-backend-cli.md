@@ -429,7 +429,13 @@ history 1000 lines, template ≤ 64 KiB, ≤ 1000 templates.
 - [x] 13. `libs/diag` checks + `hwio doctor` output; Linux udev hint.
 - [x] 14. Error codes + texts; `update_translations`; translate cs/de/pl/sk (glossary: add NFC, reader, tag, mailbox,
       secret key, vendor token).
-- [ ] 15. Packaging: OpenSSL 3 libcrypto for Windows/macOS; deb dependencies; third-party notices.
+- [x] 15. Packaging: OpenSSL 3 libcrypto for Windows/macOS; deb dependencies; third-party notices.
+      *Done 2026-12-09 (plan 0073 R5b, ADR-0504):* OpenSSL 3.5.10 built from the official tarball (SHA-256
+      pinned in `packaging/openssl/openssl.env`) by `packaging/openssl/build-libcrypto.sh` (macOS universal dylib) /
+      `build-libcrypto.ps1` (Windows, MSVC + NASM: OpenSSL has no x64 clang-cl configuration), not by scripts in
+      `packaging/windows` / `packaging/macos` as the Packaging section above says; `release.yml` builds and ships it,
+      `ci.yml` caches it for the macOS / Windows test and package jobs (`HWIO_TEST_LIBCRYPTO`). See
+      `packaging/README.md`, "OpenSSL libcrypto".
 - [x] 16. Docs: user docs page "STICKER over NFC" (reader setup per OS, key file format, security note), CLI reference;
       `CLAUDE.md` Commands section (`hwio nfc readers`, `hwio sticker info`, fake scenario).
 - [ ] 17. HIL tests (`HWIO_HIL=1`, label `hil`, Linux + ACR1552 + STICKER FW 2.0 + key CSV): basic info, info, config

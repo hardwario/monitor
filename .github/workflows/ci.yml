@@ -241,8 +241,87 @@ jobs:
           name: fuzz-artifacts
           path: fuzz-artifacts
 
+  # ---- OpenSSL libcrypto for macOS and Windows (plan 0041 step 15, ADR-0342, ADR-0504) ------------
+  # The pinned OpenSSL 3.5 LTS release built from the official source tarball by
+  # packaging/openssl/build-libcrypto.{sh,ps1} (version and SHA-256 in packaging/openssl/openssl.env),
+  # cached by the hash of packaging/openssl/ (macOS also CMakePresets.json: the minimum macOS). The
+  # test jobs get it next to every executable (HWIO_TEST_LIBCRYPTO), the package jobs ship it
+  # (HWIO_LIBCRYPTO). release.yml builds its own copy for the signed packages (never from a cache).
+  libcrypto-macos:
+    name: libcrypto-macos
+    runs-on: macos-15
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.describe.outputs.version }}
+      sha256: ${{ steps.describe.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: cache
+        with:
+          path: ${{ runner.temp }}/libcrypto
+          key: libcrypto-macos-${{ hashFiles('packaging/openssl/**', 'CMakePresets.json') }}
+      - name: Build libcrypto (cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: packaging/openssl/build-libcrypto.sh "$RUNNER_TEMP/libcrypto"
+      - name: Version and SHA-256
+        id: describe
+        run: |
+          lib="$RUNNER_TEMP/libcrypto/libcrypto.3.dylib"
+          lipo -archs "$lib"
+          echo "version=$(sed -n 's/^OPENSSL_VERSION=//p' packaging/openssl/openssl.env)" >> "$GITHUB_OUTPUT"
+          echo "sha256=$(shasum -a 256 "$lib" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: libcrypto-macos
+          retention-days: 7
+          path: ${{ runner.temp }}/libcrypto/libcrypto.3.dylib
+          if-no-files-found: error
+
+  libcrypto-windows:
+    name: libcrypto-windows
+    runs-on: windows-2022
+    timeout-minutes: 90
+    outputs:
+      version: ${{ steps.describe.outputs.version }}
+      sha256: ${{ steps.describe.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: cache
+        with:
+          path: ${{ runner.temp }}/libcrypto
+          key: libcrypto-windows-${{ hashFiles('packaging/openssl/**') }}
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          arch: x64
+      - name: Build libcrypto (cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: packaging/openssl/build-libcrypto.ps1 -OutDir "$env:RUNNER_TEMP/libcrypto"
+      - name: Version and SHA-256
+        id: describe
+        shell: bash
+        run: |
+          lib="$RUNNER_TEMP/libcrypto/libcrypto-3-x64.dll"
+          test -f "$lib"
+          echo "version=$(sed -n 's/^OPENSSL_VERSION=//p' packaging/openssl/openssl.env | tr -d '\r')" >> "$GITHUB_OUTPUT"
+          echo "sha256=$(sha256sum "$lib" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: libcrypto-windows
+          retention-days: 7
+          path: ${{ runner.temp }}/libcrypto/libcrypto-3-x64.dll
+          if-no-files-found: error
+
   macos:
     name: macos-${{ matrix.preset }}
+    needs: libcrypto-macos
     runs-on: macos-15
     timeout-minutes: 60
     strategy:
@@ -281,10 +360,17 @@ jobs:
         with:
           path: .cpm-cache
           key: cpm-${{ hashFiles('cmake/HWioDeps.cmake') }}
+      # The pinned libcrypto next to every executable: the encrypted STICKER tests in every build
+      # type (plan 0041 step 15, ADR-0504).
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: libcrypto-macos
+          path: ${{ runner.temp }}/libcrypto
       - name: Configure
         shell: bash
         run: |
-          cmake --preset macos-${{ matrix.preset }} -DHWIO_REQUIRE_SOUND=ON # plan 0068, ADR-0469
+          cmake --preset macos-${{ matrix.preset }} -DHWIO_REQUIRE_SOUND=ON \
+            -DHWIO_TEST_LIBCRYPTO="$RUNNER_TEMP/libcrypto/libcrypto.3.dylib" # plan 0068, ADR-0469; plan 0041
       - name: Build
         shell: bash
         run: cmake --build --preset macos-${{ matrix.preset }}
@@ -293,6 +379,7 @@ jobs:
 
   windows:
     name: windows-${{ matrix.preset }}
+    needs: libcrypto-windows
     runs-on: windows-2022
     timeout-minutes: 90
     strategy:
@@ -342,11 +429,18 @@ jobs:
         with:
           path: .cpm-cache
           key: cpm-${{ hashFiles('cmake/HWioDeps.cmake') }}
+      # The pinned libcrypto next to every executable: the encrypted STICKER tests in every build
+      # type (plan 0041 step 15, ADR-0504).
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: libcrypto-windows
+          path: ${{ runner.temp }}/libcrypto
       - name: Configure
         shell: bash
         run: |
           clang-cl --version
-          cmake --preset windows-${{ matrix.preset }} -DHWIO_REQUIRE_SOUND=ON # plan 0068, ADR-0469
+          cmake --preset windows-${{ matrix.preset }} -DHWIO_REQUIRE_SOUND=ON \
+            -DHWIO_TEST_LIBCRYPTO="$(cygpath -m "$RUNNER_TEMP/libcrypto/libcrypto-3-x64.dll")" # plan 0068, ADR-0469; plan 0041
       - name: Build
         shell: bash
         run: cmake --build --preset windows-${{ matrix.preset }}
@@ -421,7 +515,7 @@ jobs:
     # Universal bundle, ad-hoc inside-out signature with the hardened runtime and the entitlements
     # (ADR-0126), verified; DMG. Notarization only in release.yml.
     name: package-macos
-    needs: macos
+    needs: [macos, libcrypto-macos]
     runs-on: macos-15
     timeout-minutes: 90
     steps:
@@ -460,8 +554,18 @@ jobs:
         with:
           path: .cpm-cache
           key: cpm-${{ hashFiles('cmake/HWioDeps.cmake') }}
+      # The pinned libcrypto, shipped in Contents/Frameworks (plan 0041 step 15, ADR-0504).
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: libcrypto-macos
+          path: ${{ runner.temp }}/libcrypto
       - name: Configure
-        run: cmake --preset macos-package
+        env:
+          OPENSSL_VERSION: ${{ needs.libcrypto-macos.outputs.version }}
+          LIBCRYPTO_SHA256: ${{ needs.libcrypto-macos.outputs.sha256 }}
+        run: |
+          cmake --preset macos-package -DHWIO_LIBCRYPTO="$RUNNER_TEMP/libcrypto/libcrypto.3.dylib" \
+            -DHWIO_LIBCRYPTO_SHA256="$LIBCRYPTO_SHA256" -DHWIO_OPENSSL_VERSION="$OPENSSL_VERSION"
       - name: Build
         run: cmake --build --preset macos-package
       - name: Install (macdeployqt)
@@ -471,12 +575,21 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
           HWIO_NO_CRASH_HANDLER: "1"
+          OPENSSL_VERSION: ${{ needs.libcrypto-macos.outputs.version }}
+          LIBCRYPTO_SHA256: ${{ needs.libcrypto-macos.outputs.sha256 }}
         run: |
           app="build/macos-install/HARDWARIO Monitor.app"
           "$app/Contents/MacOS/hwio" --version --json | tee version.json
           grep -q '"package":"macos-bundle"' version.json
           "$app/Contents/MacOS/hwio-monitor" --self-test
           lipo -archs "$app/Contents/MacOS/hwio-monitor" | grep -q "x86_64 arm64\|arm64 x86_64"
+          # Plan 0041 step 15: the libcrypto of HWIO_LIBCRYPTO, universal, only in Contents/Frameworks.
+          lib="$app/Contents/Frameworks/libcrypto.3.dylib"
+          [ "$(shasum -a 256 "$lib" | cut -d ' ' -f1)" = "$LIBCRYPTO_SHA256" ]
+          lipo -archs "$lib" | grep -q "x86_64 arm64\|arm64 x86_64"
+          [ ! -e "$app/Contents/MacOS/libcrypto.3.dylib" ]
+          grep -qx "OpenSSL libcrypto (Windows, macOS) $OPENSSL_VERSION" \
+            "$app/Contents/Resources/licenses/THIRD-PARTY-NOTICES.txt"
       - name: Sign ad-hoc and verify
         run: packaging/macos/sign-and-notarize.sh sign "build/macos-install/HARDWARIO Monitor.app" -
       - name: DMG
@@ -498,7 +611,7 @@ jobs:
     # ZIP from the same tree (packaging/windows/build-zip.ps1, check-zip.ps1, plan 0065), extracted
     # and started elsewhere.
     name: package-windows
-    needs: windows
+    needs: [windows, libcrypto-windows]
     runs-on: windows-2022
     timeout-minutes: 90
     steps:
@@ -548,10 +661,19 @@ jobs:
         with:
           path: .cpm-cache
           key: cpm-${{ hashFiles('cmake/HWioDeps.cmake') }}
+      # The pinned libcrypto, shipped next to the executables (plan 0041 step 15, ADR-0504).
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: libcrypto-windows
+          path: ${{ runner.temp }}/libcrypto
       - name: Configure
+        env:
+          OPENSSL_VERSION: ${{ needs.libcrypto-windows.outputs.version }}
+          LIBCRYPTO_SHA256: ${{ needs.libcrypto-windows.outputs.sha256 }}
         run: |
           cmake --version
-          cmake --preset windows-package
+          cmake --preset windows-package "-DHWIO_LIBCRYPTO=$env:RUNNER_TEMP/libcrypto/libcrypto-3-x64.dll" `
+            "-DHWIO_LIBCRYPTO_SHA256=$env:LIBCRYPTO_SHA256" "-DHWIO_OPENSSL_VERSION=$env:OPENSSL_VERSION"
       - name: Build
         run: cmake --build --preset windows-package
       - name: Signing (dry run)
@@ -564,6 +686,7 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
           HWIO_NO_CRASH_HANDLER: "1"
+          LIBCRYPTO_SHA256: ${{ needs.libcrypto-windows.outputs.sha256 }}
         run: |
           # Absolute: Qt runs windeployqt inside the prefix (as on macOS).
           cmake --install build/windows-package --prefix "$PWD/build/windows-install"
@@ -573,6 +696,10 @@ jobs:
           $gui = Start-Process -FilePath build/windows-install/hwio-monitor.exe -ArgumentList "--self-test" -Wait -PassThru
           if ($gui.ExitCode -ne 0) { throw "hwio-monitor --self-test failed: $($gui.ExitCode)" }
           Get-ChildItem build/windows-install -Filter "vcruntime140*.dll"
+          # Plan 0041 step 15: the libcrypto of HWIO_LIBCRYPTO next to the executables.
+          $lib = 'build/windows-install/libcrypto-3-x64.dll'
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $lib).Hash.ToLowerInvariant()
+          if ($hash -ne $env:LIBCRYPTO_SHA256) { throw "${lib}: SHA-256 $hash" }
       # The release path: the MSI packages the installed tree above as it is (no install scripts).
       - name: MSI from the installed tree
         shell: pwsh
@@ -611,6 +738,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "hwio --version --json failed: $LASTEXITCODE" }
           $json
           if ($json -notmatch '"package":"zip"') { throw "package kind of the portable copy is not zip" }
+          if (-not (Test-Path -LiteralPath (Join-Path $folder 'libcrypto-3-x64.dll') -PathType Leaf)) { throw "libcrypto-3-x64.dll missing in the portable ZIP" }
           $gui = Start-Process -FilePath (Join-Path $folder 'hwio-monitor.exe') -ArgumentList "--self-test" -Wait -PassThru
           if ($gui.ExitCode -ne 0) { throw "portable hwio-monitor --self-test failed: $($gui.ExitCode)" }
           $installed = & build/windows-install/hwio.exe --version --json

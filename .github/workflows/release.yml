@@ -12,8 +12,10 @@
 #                 (ci.yml through workflow_call, incl. the unsigned package jobs); the build and
 #                 sign jobs run in parallel with it, publish waits for it (ADR-0231)
 #   linux         Ubuntu 22.04 container: .deb + AppImage, checks, split DWARF symbols
-#   macos         universal bundle, unsigned (artifact unsigned-macos), .dSYM symbols
-#   windows       installed tree, unsigned (artifact unsigned-windows), .pdb symbols
+#   macos         universal bundle, unsigned (artifact unsigned-macos), .dSYM symbols; the
+#                 shipped libcrypto built here from the pinned OpenSSL source (ADR-0504)
+#   windows       installed tree, unsigned (artifact unsigned-windows), .pdb symbols; the shipped
+#                 libcrypto built here from the pinned OpenSSL source (ADR-0504)
 #   sign-macos    bundle signed with the Developer ID (temporary keychain), the app notarized and
 #                 stapled, then the DMG built from it, signed, notarized and stapled
 #   sign-windows  executables signed with Azure Artifact Signing (OIDC), the MSI built from the
@@ -183,11 +185,31 @@ jobs:
           # Review L-5 (plan/features/0025): signed release artifacts never use Qt from the
           # Actions cache (a poisoned entry would feed the signed binaries).
           cache: false
-      - name: Build and install
+      # Plan 0041 step 15 (ADR-0342, ADR-0504): libcrypto of the pinned OpenSSL 3.5 LTS release,
+      # built from the official source tarball (SHA-256 checked) in this job, never restored from
+      # the Actions cache (review L-5, as Qt above). Shipped in Contents/Frameworks and signed with
+      # the app by sign-macos (sign-and-notarize.sh signs every Mach-O in Contents/Frameworks).
+      - name: OpenSSL libcrypto (from source)
+        id: libcrypto
         run: |
-          cmake --preset macos-package
+          packaging/openssl/build-libcrypto.sh "$RUNNER_TEMP/libcrypto"
+          lib="$RUNNER_TEMP/libcrypto/libcrypto.3.dylib"
+          echo "path=$lib" >> "$GITHUB_OUTPUT"
+          echo "sha256=$(shasum -a 256 "$lib" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "version=$(sed -n 's/^OPENSSL_VERSION=//p' packaging/openssl/openssl.env)" >> "$GITHUB_OUTPUT"
+      - name: Build and install
+        env:
+          LIBCRYPTO: ${{ steps.libcrypto.outputs.path }}
+          LIBCRYPTO_SHA256: ${{ steps.libcrypto.outputs.sha256 }}
+          OPENSSL_VERSION: ${{ steps.libcrypto.outputs.version }}
+        run: |
+          cmake --preset macos-package -DHWIO_LIBCRYPTO="$LIBCRYPTO" \
+            -DHWIO_LIBCRYPTO_SHA256="$LIBCRYPTO_SHA256" -DHWIO_OPENSSL_VERSION="$OPENSSL_VERSION"
           cmake --build --preset macos-package
           cmake --install build/macos-package --prefix "$PWD/build/macos-install"
+          app="build/macos-install/HARDWARIO Monitor.app"
+          [ "$(shasum -a 256 "$app/Contents/Frameworks/libcrypto.3.dylib" | cut -d ' ' -f1)" = "$LIBCRYPTO_SHA256" ]
+          [ ! -e "$app/Contents/MacOS/libcrypto.3.dylib" ]
       - name: Symbols (.dSYM, ADR-0123)
         env:
           VERSION: ${{ needs.gate.outputs.version }}
@@ -244,12 +266,34 @@ jobs:
           # Review L-5 (plan/features/0025): signed release artifacts never use Qt from the
           # Actions cache (a poisoned entry would feed the signed binaries).
           cache: false
-      - name: Build and install (windeployqt, app-local MSVC runtime)
+      # Plan 0041 step 15 (ADR-0342, ADR-0504): libcrypto of the pinned OpenSSL 3.5 LTS release,
+      # built from the official source tarball (SHA-256 checked) with MSVC + NASM in this job, never
+      # restored from the Actions cache (review L-5, as Qt above). Shipped next to the executables:
+      # in the MSI and in the portable ZIP.
+      - name: OpenSSL libcrypto (from source)
+        id: libcrypto
+        shell: pwsh
         run: |
-          cmake --preset windows-package
+          packaging/openssl/build-libcrypto.ps1 -OutDir "$env:RUNNER_TEMP/libcrypto"
+          $lib = (Resolve-Path -LiteralPath "$env:RUNNER_TEMP/libcrypto/libcrypto-3-x64.dll").Path -replace '\\', '/'
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $lib).Hash.ToLowerInvariant()
+          $version = ((Get-Content -LiteralPath packaging/openssl/openssl.env | Where-Object { $_ -match '^OPENSSL_VERSION=' }) -replace '^OPENSSL_VERSION=', '').Trim()
+          "path=$lib" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "sha256=$hash" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+      - name: Build and install (windeployqt, app-local MSVC runtime)
+        env:
+          LIBCRYPTO: ${{ steps.libcrypto.outputs.path }}
+          LIBCRYPTO_SHA256: ${{ steps.libcrypto.outputs.sha256 }}
+          OPENSSL_VERSION: ${{ steps.libcrypto.outputs.version }}
+        run: |
+          cmake --preset windows-package "-DHWIO_LIBCRYPTO=$env:LIBCRYPTO" `
+            "-DHWIO_LIBCRYPTO_SHA256=$env:LIBCRYPTO_SHA256" "-DHWIO_OPENSSL_VERSION=$env:OPENSSL_VERSION"
           cmake --build --preset windows-package
           # Absolute: Qt runs windeployqt inside the prefix (as on macOS).
           cmake --install build/windows-package --prefix "$PWD/build/windows-install"
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath build/windows-install/libcrypto-3-x64.dll).Hash.ToLowerInvariant()
+          if ($hash -ne $env:LIBCRYPTO_SHA256) { throw "libcrypto-3-x64.dll in the installed tree: SHA-256 $hash" }
       - name: Symbols (.pdb, ADR-0123)
         shell: pwsh
         env:
@@ -465,6 +509,10 @@ jobs:
           if ($admin.ExitCode -ne 0) { throw "msiexec /a failed with exit code $($admin.ExitCode)" }
           $inside = @(Get-ChildItem -Path $extract -Recurse -File -Include hwio-monitor.exe, hwio.exe)
           if ($inside.Count -ne 2) { throw "Expected hwio-monitor.exe and hwio.exe in the MSI, found: $($inside.FullName -join ', ')" }
+          # Plan 0041 step 15: the OpenSSL libcrypto next to the executables (ADR-0342, ADR-0504).
+          foreach ($exe in $inside) {
+            if (-not (Test-Path -LiteralPath (Join-Path $exe.DirectoryName 'libcrypto-3-x64.dll') -PathType Leaf)) { throw "libcrypto-3-x64.dll is not next to $($exe.FullName) in the MSI" }
+          }
           $files = @('build/windows-install/hwio-monitor.exe', 'build/windows-install/hwio.exe', $msi) + $inside.FullName
           foreach ($file in $files) {
             $sig = Get-AuthenticodeSignature -LiteralPath $file

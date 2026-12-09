@@ -86,15 +86,28 @@ Update check (ADR-0501)
 - [x] R4 Docs links: the app already links `v2.1.0-alpha.1` to the docs at its tag (ADR-0259, no code change);
       the release notes link to `blob/v2.1.0-alpha.1/docs/…` instead of `blob/main/…`; check that they resolve.
 - [x] R5 Release notes `packaging/release-notes/v2.1.0-alpha.1.md` (links to the tag); roadmap row.
-- [ ] R5b OpenSSL libcrypto for Windows and macOS (plan 0041 step 15, ADR-0342, ADR-0504; decided 2026-12-09):
+- [x] R5b OpenSSL libcrypto for Windows and macOS (plan 0041 step 15, ADR-0342, ADR-0504; decided 2026-12-09):
       a CI script builds libcrypto of the pinned OpenSSL 3.5 LTS release from the official tarball (macOS universal
       dylib, Windows x64 DLL), cached; `release.yml` packaging passes `HWIO_LIBCRYPTO` / `_SHA256` /
       `HWIO_OPENSSL_VERSION`; the macOS and Windows CI test jobs use the same build. Found by the third CI run:
       131 STICKER tests failed on macOS (libcrypto not found) and the job timed out.
+      *Done:* OpenSSL 3.5.10 (`packaging/openssl/openssl.env`, `build-libcrypto.sh` / `.ps1`); Windows uses OpenSSL's
+      VC-WIN64A (MSVC `cl` + NASM 2.16.03, pinned): OpenSSL has no x64 clang-cl configuration. `ci.yml`: jobs
+      `libcrypto-macos` / `libcrypto-windows` (cache: hash of `packaging/openssl/`), test jobs configure with
+      `HWIO_TEST_LIBCRYPTO` (copied next to every executable of the build tree, all build types), the package jobs
+      ship and check it. `release.yml` builds it in the `macos` / `windows` jobs without the Actions cache
+      (review L-5, as Qt) instead of restoring it. Verified on Linux only (script, YAML, linux-debug); the macOS and
+      Windows parts are first checked by CI.
 - [ ] R5c Remaining CI findings of the third run: `readability-implicit-bool-conversion` on QPointer (fixed in
       `520511f5`, 94 places), `key_store.cpp` move-only row for the MSVC STL (fixed), `NusLinkTest.DropDuringPairing*`
       expecting `ble.pairing_failed` on macOS where `isPaired()` is unknown (2.0 line test; macOS gives
       `ble.connect_failed`).
+      *BLE part:* macOS expectations (designed NusLink behaviour: the drop keeps its code, no retry) in
+      `NusLinkTest.DropDuringPairingIsPairingFailed` (`ble.connect_failed`), `DropDuringPairingDoesNotRetry`
+      (`ble.disconnected`), `FakeBleCli.PairingDropReportsPairingFailed` and `BleGuiTest.PairingDropShowsPair`
+      (`ble.connect_failed`); Linux / Windows unchanged. Open until a macOS CI run confirms it.
+      `SessionWorker.ResetReportsConnectedAfterBootQuiet` (9 of 10 shell lines, J-Link fake timing) is not a
+      libcrypto or platform-expectation failure: watch it for flakiness.
 - [ ] R6 Gate (below) on the commit to be tagged.
 - [ ] R7 CI green on the commit to tag, signed tag `v2.1.0-alpha.1` (user), review the draft release,
       publish it as pre-release (user).

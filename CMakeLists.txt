@@ -156,5 +156,8 @@ if(HWIO_BUILD_TESTS)
     add_subdirectory(tools/nfc-probe)
 endif()
 
+# Windows/macOS CI: the pinned libcrypto next to every executable (HWIO_TEST_LIBCRYPTO, plan 0041).
+hwio_copy_test_libcrypto()
+
 # The backend link rule (ADR-0004) is checked automatically at the end of this file
 # (HWioBackendRules.cmake schedules it with cmake_language(DEFER)).
