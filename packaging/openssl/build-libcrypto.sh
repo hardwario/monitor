@@ -44,7 +44,7 @@ env_value() {
 
 sha256_of() {
     if command -v sha256sum > /dev/null; then
-        sha256sum "$1" | cut -d ' ' -f1
+        sha256sum < "$1" | cut -d ' ' -f1 # stdin: no "\" prefix for a path with backslashes
     else
         shasum -a 256 "$1" | cut -d ' ' -f1
     fi

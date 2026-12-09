@@ -311,7 +311,8 @@ jobs:
           lib="$RUNNER_TEMP/libcrypto/libcrypto-3-x64.dll"
           test -f "$lib"
           echo "version=$(sed -n 's/^OPENSSL_VERSION=//p' packaging/openssl/openssl.env | tr -d '\r')" >> "$GITHUB_OUTPUT"
-          echo "sha256=$(sha256sum "$lib" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+          # From stdin: Git Bash's sha256sum prefixes the hash with "\" for a path with backslashes.
+          echo "sha256=$(sha256sum < "$lib" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: libcrypto-windows
@@ -323,7 +324,9 @@ jobs:
     name: macos-${{ matrix.preset }}
     needs: libcrypto-macos
     runs-on: macos-15
-    timeout-minutes: 60
+    # 90: with libcrypto the STICKER tests run on macOS too (plan 0073 R5b); asan / release
+    # reached the old 60-minute limit about 100 tests before the end.
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
