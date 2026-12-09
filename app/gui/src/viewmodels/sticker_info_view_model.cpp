@@ -33,7 +33,7 @@ QVariantMap row(const QString& label, const QString& value) {
 
 StickerInfoViewModel::StickerInfoViewModel(DeviceTabViewModel* tab)
     : QObject(tab), m_tab(tab), m_sticker(tab != nullptr ? tab->sticker() : nullptr) {
-    if (m_sticker) {
+    if (!m_sticker.isNull()) {
         connect(m_sticker, &StickerTabViewModel::ready, this, &StickerInfoViewModel::readAgain);
         connect(m_sticker, &StickerTabViewModel::resumed, this, &StickerInfoViewModel::readAgain);
         connect(m_sticker, &StickerTabViewModel::restarted, this, &StickerInfoViewModel::readAgain);
@@ -58,7 +58,7 @@ void StickerInfoViewModel::clear() {
 }
 
 bool StickerInfoViewModel::canRead() const {
-    if (!m_sticker || m_reading || m_measuring) {
+    if (m_sticker.isNull() || m_reading || m_measuring) {
         return false;
     }
     // Without a session (stopped, or handed to another tab): [Read again] opens a new one.
@@ -68,12 +68,12 @@ bool StickerInfoViewModel::canRead() const {
 }
 
 bool StickerInfoViewModel::canMeasure() const {
-    return m_sticker && m_sticker->canRun() && !m_reading && !m_measuring;
+    return !m_sticker.isNull() && m_sticker->canRun() && !m_reading && !m_measuring;
 }
 
 QVariantList StickerInfoViewModel::headerRows() const {
     QVariantList rows;
-    if (!m_sticker || !m_sticker->basicInfo()) {
+    if (m_sticker.isNull() || !m_sticker->basicInfo()) {
         return rows;
     }
     const sticker::proto::BasicInfo& basic = *m_sticker->basicInfo();
@@ -117,11 +117,11 @@ QString StickerInfoViewModel::measuredText() const {
 }
 
 void StickerInfoViewModel::readAgain() {
-    if (m_sticker && !m_sticker->hasSession() && canRead()) {
+    if (!m_sticker.isNull() && !m_sticker->hasSession() && canRead()) {
         m_sticker->readAgain(); // a new session; ready() reads the info
         return;
     }
-    if (!m_sticker || !m_sticker->canRun() || m_reading) {
+    if (m_sticker.isNull() || !m_sticker->canRun() || m_reading) {
         return;
     }
     m_reading = true;

@@ -58,7 +58,7 @@ QString StickerKeyChangeWizard::title() const {
 
 bool StickerKeyChangeWizard::prepare(const QVariantMap& arguments, DeviceTabViewModel* tab) {
     if (!arguments.isEmpty() || tab == nullptr || !tab->isNfc() || tab->choosing() ||
-        !tab->sticker()->serial() || tab->sticker()->unknownDevice() || !m_keys) {
+        !tab->sticker()->serial() || tab->sticker()->unknownDevice() || m_keys.isNull()) {
         return false; // a STICKER tab whose STICKER has a saved key
     }
     m_tab = tab;
@@ -68,7 +68,7 @@ bool StickerKeyChangeWizard::prepare(const QVariantMap& arguments, DeviceTabView
 void StickerKeyChangeWizard::start(const ErrorInfo& context, DeviceTabViewModel* tab) {
     (void)context;
     (void)tab; // set by prepare()
-    if (m_vendor && m_tab && m_keys) {
+    if (m_vendor && !m_tab.isNull() && !m_keys.isNull()) {
         if (const std::optional<std::uint32_t> serial = m_tab->sticker()->serial()) {
             // The database answers on its thread; Next waits for it.
             m_checkingKeys = true;
@@ -80,7 +80,7 @@ void StickerKeyChangeWizard::start(const ErrorInfo& context, DeviceTabViewModel*
                              });
         }
     }
-    if (m_tab) {
+    if (!m_tab.isNull()) {
         connect(m_tab->sticker(), &StickerTabViewModel::changed, this, &Wizard::changed);
     }
     emit changed();
@@ -181,10 +181,10 @@ QString StickerKeyChangeWizard::progressText() const {
     if (!m_running) {
         return {};
     }
-    if (m_tab && m_tab->sticker()->awaitingReplace()) {
+    if (!m_tab.isNull() && m_tab->sticker()->awaitingReplace()) {
         return StickerTabViewModel::liftAndReplaceText(); // ADR-0412
     }
-    if (m_tab && m_tab->sticker()->rebootWait()) {
+    if (!m_tab.isNull() && m_tab->sticker()->rebootWait()) {
         return StickerTabViewModel::rebootWaitText();
     }
     return tr("Sending the new key…");
@@ -211,7 +211,7 @@ bool StickerKeyChangeWizard::canPrimary() const {
     case Step::Explain:
         return !m_missingVendorKey && !m_checkingKeys;
     case Step::Confirm:
-        return !m_missingVendorKey && !m_checkingKeys && !m_running && m_tab &&
+        return !m_missingVendorKey && !m_checkingKeys && !m_running && !m_tab.isNull() &&
                m_tab->sticker()->canRun();
     case Step::Progress:
         return false;
@@ -250,13 +250,13 @@ void StickerKeyChangeWizard::back() {
 }
 
 void StickerKeyChangeWizard::setTabBusy(bool busy) {
-    if (busy && m_tab && !m_tabBusy) {
+    if (busy && !m_tab.isNull() && !m_tabBusy) {
         m_tabBusy = true;
         m_tab->setBusy(id(), m_vendor ? tr("Resetting the STICKER") : tr("Changing the secret key"),
                        tr("The secret key of the STICKER is being changed; stopping now could "
                           "leave it unknown which key is valid. Close the tab anyway?"),
                        [] {}); // never interrupted: the tab closes when the command has ended
-    } else if (!busy && m_tabBusy && m_tab) {
+    } else if (!busy && m_tabBusy && !m_tab.isNull()) {
         m_tabBusy = false;
         m_tab->clearBusy(id());
     }
@@ -264,7 +264,7 @@ void StickerKeyChangeWizard::setTabBusy(bool busy) {
 
 void StickerKeyChangeWizard::run() {
     const std::optional<std::uint32_t> stickerSerial =
-        m_tab && m_keys ? m_tab->sticker()->serial() : std::nullopt;
+        !m_tab.isNull() && !m_keys.isNull() ? m_tab->sticker()->serial() : std::nullopt;
     if (!stickerSerial) {
         finish(ValidKey::Old, tr("Nothing was sent to the STICKER."), std::nullopt);
         return;
@@ -296,26 +296,26 @@ void StickerKeyChangeWizard::send(std::uint32_t serial,
     const bool vendor = m_vendor;
     const QPointer<StickerKeyChangeWizard> self(this);
     const bool submitted =
-        m_tab && m_tab->sticker()->submit<Outcome>(
-                     id(),
-                     [next, vendor](sticker::StickerClient& client) -> Result<Outcome> {
-                         auto restart =
-                             vendor ? client.vendorReset(*next) : client.setSecretKey(*next);
-                         if (!restart) {
-                             return std::unexpected(std::move(restart).error());
-                         }
-                         Outcome outcome{.backOnline = restart->backOnline, .confirmed = false};
-                         if (restart->backOnline) {
-                             // encrypted with the new key
-                             outcome.confirmed = client.info().has_value();
-                         }
-                         return outcome;
-                     },
-                     [this, self, serial](Result<Outcome> outcome) {
-                         if (self) {
-                             onDone(serial, std::move(outcome));
-                         }
-                     });
+        !m_tab.isNull() &&
+        m_tab->sticker()->submit<Outcome>(
+            id(),
+            [next, vendor](sticker::StickerClient& client) -> Result<Outcome> {
+                auto restart = vendor ? client.vendorReset(*next) : client.setSecretKey(*next);
+                if (!restart) {
+                    return std::unexpected(std::move(restart).error());
+                }
+                Outcome outcome{.backOnline = restart->backOnline, .confirmed = false};
+                if (restart->backOnline) {
+                    // encrypted with the new key
+                    outcome.confirmed = client.info().has_value();
+                }
+                return outcome;
+            },
+            [this, self, serial](Result<Outcome> outcome) {
+                if (self) {
+                    onDone(serial, std::move(outcome));
+                }
+            });
     if (!submitted) {
         // Nothing sent: the saved key goes back.
         changeSavedKey(serial, false, [this](const Status& /*rolledBack*/) {
@@ -331,7 +331,7 @@ void StickerKeyChangeWizard::send(std::uint32_t serial,
 
 void StickerKeyChangeWizard::changeSavedKey(std::uint32_t serial, bool commit,
                                             std::function<void(Status)> done) {
-    if (!m_keys) {
+    if (m_keys.isNull()) {
         done(std::unexpected(makeError(ErrorCode::StickerKeysWriteFailed, "no database")));
         return;
     }
@@ -391,7 +391,7 @@ void StickerKeyChangeWizard::onDone(std::uint32_t serial, Result<Outcome> outcom
         }
         finish(ValidKey::New, tr("The STICKER uses the new secret key; it is saved in Monitor."),
                std::nullopt);
-        if (m_tab) {
+        if (!m_tab.isNull()) {
             m_tab->sticker()->restarted(); // signal: the pages read again
         }
     });
@@ -407,7 +407,7 @@ void StickerKeyChangeWizard::finish(ValidKey valid, const QString& text,
 }
 
 void StickerKeyChangeWizard::action(const QString& actionId) {
-    if (actionId == readInfoAction && m_tab) {
+    if (actionId == readInfoAction && !m_tab.isNull()) {
         m_tab->sticker()->readAgain();
         m_tab->setCurrentPage(QString::fromLatin1(StickerInfoViewModel::pageId));
         emit finished(false);

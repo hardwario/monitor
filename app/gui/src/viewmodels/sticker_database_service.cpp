@@ -250,7 +250,7 @@ void StickerDatabaseService::setSettings(SettingsStore* store) {
 }
 
 int StickerDatabaseService::retentionDays() const {
-    if (!m_settings || !m_settings->isRegistered(QString::fromLatin1(retentionKey))) {
+    if (m_settings.isNull() || !m_settings->isRegistered(QString::fromLatin1(retentionKey))) {
         return defaultRetentionDays;
     }
     return m_settings->value(QString::fromLatin1(retentionKey)).toInt();
@@ -260,7 +260,7 @@ void StickerDatabaseService::setRetentionDays(int days) {
     if (days != 0 && days != 30 && days != 60 && days != 90) {
         return;
     }
-    if (m_settings) {
+    if (!m_settings.isNull()) {
         if (Status saved = m_settings->setValue(QString::fromLatin1(retentionKey), days); !saved) {
             logFailure("saving the change-log retention", saved);
             return;
@@ -283,13 +283,13 @@ void StickerDatabaseService::setRetentionDays(int days) {
 bool StickerDatabaseService::batchSound() const {
     // sticker/batchSound is registered by StickerBatchViewModel::registerKeys.
     constexpr const char* key = "sticker/batchSound";
-    return m_settings && m_settings->isRegistered(QString::fromLatin1(key)) &&
+    return !m_settings.isNull() && m_settings->isRegistered(QString::fromLatin1(key)) &&
            m_settings->value(QString::fromLatin1(key)).toBool();
 }
 
 void StickerDatabaseService::setBatchSound(bool on) {
     constexpr const char* key = "sticker/batchSound";
-    if (m_settings && on != batchSound()) {
+    if (!m_settings.isNull() && on != batchSound()) {
         logFailure("saving the batch sound", m_settings->setValue(QString::fromLatin1(key), on));
         changed(); // signal
     }

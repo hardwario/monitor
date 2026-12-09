@@ -176,10 +176,10 @@ StickerBatchViewModel::StickerBatchViewModel(DeviceTabViewModel* tab, QString bu
       m_devices(new StickerBatchDeviceListModel(*this)) { // NOLINT(cppcoreguidelines-owning-memory)
     connect(m_form, &StickerConfigViewModel::changed, this, &StickerBatchViewModel::changed);
     m_recorder = std::make_unique<Recorder>(m_sticker ? m_sticker->hooks().keys : nullptr);
-    if (m_tab && m_tab->wizard() != nullptr) {
+    if (!m_tab.isNull() && m_tab->wizard() != nullptr) {
         m_form->setAlarmWizardHost(m_tab->wizard(), QStringLiteral("sticker-batch-alarm"));
     }
-    if (m_sticker) {
+    if (!m_sticker.isNull()) {
         const StickerTabViewModel::Hooks& services = m_sticker->hooks();
         // NOLINTNEXTLINE(cppcoreguidelines-owning-memory): Qt parent ownership (this).
         m_engine = new StickerTabViewModel(
@@ -211,7 +211,7 @@ StickerBatchViewModel::StickerBatchViewModel(DeviceTabViewModel* tab, QString bu
             connect(services.nfc, &NfcService::changed, this, &StickerBatchViewModel::onReaders);
         }
     }
-    if (m_tab) {
+    if (!m_tab.isNull()) {
         connect(m_tab, &DeviceTabViewModel::busyChanged, this, &StickerBatchViewModel::changed);
     }
     refreshTemplates();
@@ -246,7 +246,8 @@ void StickerBatchViewModel::setMode(const QString& mode) {
 }
 
 bool StickerBatchViewModel::canStart() const {
-    if (m_scanning || !m_sticker || m_engine == nullptr || !m_tab || m_tab->isBusy() || full()) {
+    if (m_scanning || m_sticker.isNull() || m_engine == nullptr || m_tab.isNull() ||
+        m_tab->isBusy() || full()) {
         return false;
     }
     if (m_sticker->reader().isEmpty() || m_sticker->stopping() || m_sticker->operationRunning() ||
@@ -642,7 +643,7 @@ void StickerBatchViewModel::waitForRemoval() {
 }
 
 void StickerBatchViewModel::onReaders() {
-    if (!m_waitingForRemoval || !m_scanning || !m_sticker) {
+    if (!m_waitingForRemoval || !m_scanning || m_sticker.isNull()) {
         return;
     }
     const NfcService* nfc = m_sticker->hooks().nfc;
@@ -719,7 +720,8 @@ void StickerBatchViewModel::stop() {
     const std::optional<std::uint32_t> own = m_sticker ? m_sticker->serial() : std::nullopt;
     const std::optional<sticker::proto::BasicInfo>& engineBasic = m_engine->basicInfo();
     if (m_engine->hasSession() && !m_engine->operationRunning() && !m_engine->stopping() && own &&
-        m_engine->serial() == own && engineBasic && m_sticker && !m_sticker->hasSession()) {
+        m_engine->serial() == own && engineBasic && !m_sticker.isNull() &&
+        !m_sticker->hasSession()) {
         const sticker::proto::BasicInfo basic = *engineBasic;
         m_sticker->adopt(m_engine->takeSession(), basic);
     } else {
@@ -737,7 +739,7 @@ void StickerBatchViewModel::stop() {
         }
     }
     m_form->setLocked(false);
-    if (m_busy && m_tab) {
+    if (m_busy && !m_tab.isNull()) {
         m_busy = false;
         m_tab->clearBusy(m_busyPage);
     }
@@ -749,7 +751,7 @@ void StickerBatchViewModel::releaseReaderWhenFree() {
         return;
     }
     m_holdingReader = false;
-    if (m_tab) {
+    if (!m_tab.isNull()) {
         // The tab's watch starts again unarmed: a STICKER still lying there is not read
         // (amendment point 10: the tab waits for its own STICKER to be placed back).
         m_tab->holdNfcReader(this, {});

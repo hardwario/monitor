@@ -92,7 +92,7 @@ StickerDebugToolsViewModel::StickerDebugToolsViewModel(DeviceTabViewModel* tab, 
                                                        QObject* parent)
     : QObject(parent), m_tab(tab), m_sticker(tab != nullptr ? tab->sticker() : nullptr),
       m_busyPage(std::move(busyPage)) {
-    if (m_sticker) {
+    if (!m_sticker.isNull()) {
         connect(m_sticker, &StickerTabViewModel::changed, this, [this] {
             // The tab's session has ended: the console takes the reader now.
             if (m_opening && !m_sticker->stopping() && !m_sticker->hasSession()) {
@@ -101,7 +101,7 @@ StickerDebugToolsViewModel::StickerDebugToolsViewModel(DeviceTabViewModel* tab, 
             emit changed();
         });
     }
-    if (m_tab) {
+    if (!m_tab.isNull()) {
         connect(m_tab, &DeviceTabViewModel::busyChanged, this,
                 &StickerDebugToolsViewModel::changed);
     }
@@ -137,8 +137,8 @@ QString StickerDebugToolsViewModel::lockRefusalText() {
 }
 
 bool StickerDebugToolsViewModel::canOpenConsole() const {
-    return !m_worker && !m_opening && m_sticker && !m_sticker->reader().isEmpty() &&
-           !m_sticker->operationRunning() && m_tab && !m_tab->isBusy();
+    return !m_worker && !m_opening && !m_sticker.isNull() && !m_sticker->reader().isEmpty() &&
+           !m_sticker->operationRunning() && !m_tab.isNull() && !m_tab->isBusy();
 }
 
 QString StickerDebugToolsViewModel::fieldRecoveryText() const {
@@ -152,16 +152,16 @@ QString StickerDebugToolsViewModel::fieldRecoveryText() const {
 }
 
 bool StickerDebugToolsViewModel::canClaim() const {
-    return !m_worker && !m_opening && !m_claiming && m_sticker && m_sticker->canRun() && m_tab &&
-           !m_tab->isBusy();
+    return !m_worker && !m_opening && !m_claiming && !m_sticker.isNull() && m_sticker->canRun() &&
+           !m_tab.isNull() && !m_tab->isBusy();
 }
 
 void StickerDebugToolsViewModel::setTabBusy(bool busy, const QString& text) {
-    if (busy && m_tab && !m_tabBusy) {
+    if (busy && !m_tab.isNull() && !m_tabBusy) {
         m_tabBusy = true;
         m_tab->setBusy(m_busyPage, text, tr("The raw NFC console is open. Close it and the tab?"),
                        [this] { closeConsole(); });
-    } else if (!busy && m_tabBusy && m_tab) {
+    } else if (!busy && m_tabBusy && !m_tab.isNull()) {
         m_tabBusy = false;
         m_tab->clearBusy(m_busyPage);
     }
@@ -194,7 +194,7 @@ void StickerDebugToolsViewModel::startWorker() {
     if (!api) {
         m_error = ErrorInfo(makeError(ErrorCode::DependencyPcscNotFound, "no PC/SC backend"));
         setTabBusy(false, {});
-        if (m_tab) {
+        if (!m_tab.isNull()) {
             m_tab->holdNfcReader(this, {});
         }
         emit changed();
@@ -215,13 +215,13 @@ void StickerDebugToolsViewModel::closeConsole() {
     shutdown();
     m_sending = false;
     setTabBusy(false, {});
-    if (m_tab) {
+    if (!m_tab.isNull()) {
         m_tab->holdNfcReader(this, {}); // before the tab reads its STICKER again
     }
     if (wasOpen) {
         qCInfo(lcGui) << "NFC console: closed";
         addLine(tr("Console closed."));
-        if (m_sticker) {
+        if (!m_sticker.isNull()) {
             m_sticker->readAgain(); // the STICKER session again
         }
     }
@@ -373,7 +373,7 @@ void StickerDebugToolsViewModel::claim(const std::optional<sticker::proto::Bytes
                 return;
             }
             m_claiming = false;
-            if (m_tab) {
+            if (!m_tab.isNull()) {
                 m_tab->clearBusy(m_busyPage);
             }
             if (!result) {
@@ -385,7 +385,7 @@ void StickerDebugToolsViewModel::claim(const std::optional<sticker::proto::Bytes
             m_error = ErrorInfo();
             m_claimText = tr("The claim window is open; claim token %1.")
                               .arg(hexText(result->claim.claimToken).remove(QLatin1Char(' ')));
-            if (result->restart.backOnline && m_sticker) {
+            if (result->restart.backOnline && !m_sticker.isNull()) {
                 m_sticker->restarted(); // signal
             }
             emit changed();
@@ -393,12 +393,12 @@ void StickerDebugToolsViewModel::claim(const std::optional<sticker::proto::Bytes
     if (submitted) {
         m_claiming = true;
         m_claimText.clear();
-        if (m_tab) {
+        if (!m_tab.isNull()) {
             m_tab->setBusy(m_busyPage, tr("Opening the claim window"),
                            tr("The claim window of the STICKER is being opened. Cancel it and "
                               "close the tab?"),
                            [this] {
-                               if (m_sticker) {
+                               if (!m_sticker.isNull()) {
                                    m_sticker->cancelOperations();
                                }
                            });

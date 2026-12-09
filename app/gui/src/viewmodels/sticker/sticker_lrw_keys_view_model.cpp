@@ -64,7 +64,7 @@ StickerLrwKeysViewModel::StickerLrwKeysViewModel(
     QObject* parent)
     : QObject(parent), m_tab(tab), m_sticker(tab != nullptr ? tab->sticker() : nullptr),
       m_copy(std::move(copy)) {
-    if (m_sticker) {
+    if (!m_sticker.isNull()) {
         connect(m_sticker, &StickerTabViewModel::changed, this, &StickerLrwKeysViewModel::changed);
     }
 }
@@ -72,7 +72,7 @@ StickerLrwKeysViewModel::StickerLrwKeysViewModel(
 StickerLrwKeysViewModel::~StickerLrwKeysViewModel() { wipe(); }
 
 bool StickerLrwKeysViewModel::canRead() const {
-    return !m_reading && m_sticker && m_sticker->canRun();
+    return !m_reading && !m_sticker.isNull() && m_sticker->canRun();
 }
 
 QVariantList StickerLrwKeysViewModel::devices() const {

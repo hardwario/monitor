@@ -208,7 +208,7 @@ StickerHistoryViewModel::StickerHistoryViewModel(DeviceTabViewModel* tab, QStrin
       // Qt parent ownership: this view model.
       m_table(new StickerHistoryTableModel(*this)),    // NOLINT(cppcoreguidelines-owning-memory)
       m_series(new StickerHistorySeriesModel(*this)) { // NOLINT(cppcoreguidelines-owning-memory)
-    if (m_sticker) {
+    if (!m_sticker.isNull()) {
         connect(m_sticker, &StickerTabViewModel::changed, this, [this] {
             // Merge 2026-12-02: the tab chooses another device (ADR-0459 device bar): the history
             // of the previous STICKER goes, as the configuration form does.
@@ -229,13 +229,14 @@ StickerHistoryViewModel::StickerHistoryViewModel(DeviceTabViewModel* tab, QStrin
             emit changed();
         });
     }
-    if (m_tab) {
+    if (!m_tab.isNull()) {
         connect(m_tab, &DeviceTabViewModel::busyChanged, this, &StickerHistoryViewModel::changed);
     }
 }
 
 bool StickerHistoryViewModel::canStart() const {
-    return !m_running && m_sticker && m_sticker->canRun() && m_tab && !m_tab->isBusy();
+    return !m_running && !m_sticker.isNull() && m_sticker->canRun() && !m_tab.isNull() &&
+           !m_tab->isBusy();
 }
 
 double StickerHistoryViewModel::progress() const {
@@ -336,7 +337,7 @@ void StickerHistoryViewModel::start() {
     m_error = ErrorInfo();
     m_table->reset();
     m_series->reset();
-    if (m_tab) {
+    if (!m_tab.isNull()) {
         m_busy = true;
         m_tab->setBusy(m_busyPage, tr("Reading the history of the STICKER"),
                        tr("The history of the STICKER is being read. Stop it and close the tab?"),
@@ -348,7 +349,7 @@ void StickerHistoryViewModel::start() {
 }
 
 void StickerHistoryViewModel::requestPage() {
-    if (!m_sticker) {
+    if (m_sticker.isNull()) {
         finish(false);
         return;
     }
@@ -464,7 +465,7 @@ void StickerHistoryViewModel::finish(bool complete) {
 }
 
 void StickerHistoryViewModel::clearBusy() {
-    if (m_busy && m_tab) {
+    if (m_busy && !m_tab.isNull()) {
         m_busy = false;
         m_tab->clearBusy(m_busyPage);
     }

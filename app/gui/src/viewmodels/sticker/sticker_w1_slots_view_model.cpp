@@ -47,7 +47,7 @@ StickerW1SlotsViewModel::StickerW1SlotsViewModel(DeviceTabViewModel* tab, QStrin
                                                  QObject* parent)
     : QObject(parent), m_tab(tab), m_sticker(tab != nullptr ? tab->sticker() : nullptr),
       m_busyPage(std::move(busyPage)) {
-    if (m_sticker) {
+    if (!m_sticker.isNull()) {
         connect(m_sticker, &StickerTabViewModel::changed, this, [this] {
             // Merge 2026-12-02: the tab chooses another device (ADR-0459 device bar): the slots of
             // the previous STICKER go, as the configuration form does (never saved to another).
@@ -63,7 +63,7 @@ StickerW1SlotsViewModel::StickerW1SlotsViewModel(DeviceTabViewModel* tab, QStrin
             emit changed();
         });
     }
-    if (m_tab) {
+    if (!m_tab.isNull()) {
         connect(m_tab, &DeviceTabViewModel::busyChanged, this, &StickerW1SlotsViewModel::changed);
     }
 }
@@ -115,7 +115,8 @@ QVariantList StickerW1SlotsViewModel::scanned() const {
 }
 
 bool StickerW1SlotsViewModel::canRead() const {
-    return !m_busy && m_sticker && m_sticker->canRun() && m_tab && !m_tab->isBusy();
+    return !m_busy && !m_sticker.isNull() && m_sticker->canRun() && !m_tab.isNull() &&
+           !m_tab->isBusy();
 }
 
 bool StickerW1SlotsViewModel::canSave() const { return canRead() && hasChanges(); }
@@ -130,17 +131,17 @@ QString StickerW1SlotsViewModel::unsavedText() const {
 
 void StickerW1SlotsViewModel::setBusy(bool busy, const QString& text) {
     m_busy = busy;
-    if (busy && m_tab && !m_tabBusy) {
+    if (busy && !m_tab.isNull() && !m_tabBusy) {
         m_tabBusy = true;
         m_tab->setBusy(m_busyPage, text,
                        tr("The 1-Wire slots are being written to the STICKER. Cancel it and close "
                           "the tab?"),
                        [this] {
-                           if (m_sticker) {
+                           if (!m_sticker.isNull()) {
                                m_sticker->cancelOperations(); // non-blocking
                            }
                        });
-    } else if (!busy && m_tabBusy && m_tab) {
+    } else if (!busy && m_tabBusy && !m_tab.isNull()) {
         m_tabBusy = false;
         m_tab->clearBusy(m_busyPage);
     }
@@ -301,7 +302,7 @@ void StickerW1SlotsViewModel::save() {
             const bool back = result->restart && result->restart->backOnline;
             m_status = back ? tr("Saved. The STICKER restarted with the new slots.")
                             : tr("Saved. The STICKER has not answered after its restart yet.");
-            if (back && m_sticker) {
+            if (back && !m_sticker.isNull()) {
                 m_sticker->restarted(); // signal: the pages read again
             }
             emit changed();

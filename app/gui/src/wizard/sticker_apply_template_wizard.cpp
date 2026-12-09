@@ -221,8 +221,8 @@ QString StickerApplyTemplateWizard::statusText() const {
         return m_changed > 0 ? tr("Settings that change: %1").arg(m_changed)
                              : tr("The STICKER has these settings already: nothing to write.");
     case Step::Write:
-        return m_tab && m_tab->sticker()->rebootWait() ? m_tab->sticker()->statusText()
-                                                       : tr("Writing the settings…");
+        return !m_tab.isNull() && m_tab->sticker()->rebootWait() ? m_tab->sticker()->statusText()
+                                                                 : tr("Writing the settings…");
     default:
         return {};
     }
@@ -255,7 +255,7 @@ bool StickerApplyTemplateWizard::canPrimary() const {
     case Step::Choose:
         return !m_chosen.isEmpty();
     case Step::Read:
-        return !m_busy && m_tab && m_tab->sticker()->canRun();
+        return !m_busy && !m_tab.isNull() && m_tab->sticker()->canRun();
     case Step::Review:
         return m_changed == 0 || (m_tab && m_tab->sticker()->canRun());
     case Step::Write:
@@ -326,7 +326,7 @@ void StickerApplyTemplateWizard::back() {
 
 void StickerApplyTemplateWizard::setBusy(bool busy, const QString& text) {
     m_busy = busy;
-    if (!m_tab) {
+    if (m_tab.isNull()) {
         return;
     }
     if (busy && !m_tabBusy) {
@@ -346,7 +346,7 @@ void StickerApplyTemplateWizard::read() {
     m_device.reset();
     m_differences.clear();
     m_changed = 0;
-    if (!m_tab || !m_tab->sticker()->canRun()) {
+    if (m_tab.isNull() || !m_tab->sticker()->canRun()) {
         m_error = ErrorInfo(makeError(ErrorCode::NfcTagLost, "the STICKER is not ready"));
         return;
     }
@@ -390,7 +390,7 @@ void StickerApplyTemplateWizard::onRead(std::uint64_t run,
 
 void StickerApplyTemplateWizard::write() {
     m_error = ErrorInfo();
-    if (!m_tab || !m_template) {
+    if (m_tab.isNull() || !m_template) {
         return;
     }
     const std::uint64_t run = ++m_run;
@@ -448,7 +448,7 @@ void StickerApplyTemplateWizard::onWritten(std::uint64_t run,
     m_result = back ? tr("The template is saved; the STICKER restarted with it.")
                     : tr("The template is saved; the STICKER has not answered after its restart "
                          "yet. Read it again later.");
-    if (back && m_tab) {
+    if (back && !m_tab.isNull()) {
         m_tab->sticker()->restarted(); // signal: the pages read again
     }
     emit changed();
@@ -466,7 +466,7 @@ void StickerApplyTemplateWizard::cancelOperation() {
     if (!m_busy) {
         return;
     }
-    if (m_step == Step::Write && m_tab) {
+    if (m_step == Step::Write && !m_tab.isNull()) {
         m_tab->sticker()->cancelOperations(); // non-blocking: the write ends with `cancelled`
         return;
     }

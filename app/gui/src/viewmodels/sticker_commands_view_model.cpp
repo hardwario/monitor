@@ -214,7 +214,7 @@ std::function<Result<bool>(sticker::StickerClient&)> ackOperation(const QString&
 
 StickerCommandsViewModel::StickerCommandsViewModel(DeviceTabViewModel* tab)
     : QObject(tab), m_tab(tab), m_sticker(tab != nullptr ? tab->sticker() : nullptr) {
-    if (m_sticker) {
+    if (!m_sticker.isNull()) {
         connect(m_sticker, &StickerTabViewModel::changed, this, [this] {
             if (m_sticker->state() == StickerTabViewModel::Idle && m_running.isEmpty() &&
                 !m_results.isEmpty()) {
@@ -275,7 +275,7 @@ bool StickerCommandsViewModel::restarts(const QString& id) {
 }
 
 QString StickerCommandsViewModel::progressText() const {
-    if (m_running.isEmpty() || !m_sticker) {
+    if (m_running.isEmpty() || m_sticker.isNull()) {
         return {};
     }
     if (m_sticker->awaitingReplace()) {
@@ -291,7 +291,7 @@ QString StickerCommandsViewModel::progressText() const {
 bool StickerCommandsViewModel::canCancel() const { return !m_running.isEmpty(); }
 
 bool StickerCommandsViewModel::canRun() const {
-    return m_running.isEmpty() && m_sticker && m_sticker->canRun() && m_tab &&
+    return m_running.isEmpty() && !m_sticker.isNull() && m_sticker->canRun() && !m_tab.isNull() &&
            (!m_tab->isBusy() || m_tab->busyPage() == QLatin1String(pageId));
 }
 
@@ -348,7 +348,7 @@ bool StickerCommandsViewModel::submitRestarting(const QString& id) {
                            : tr("The command was sent, but the STICKER did not answer after "
                                 "the restart."));
             }
-            if (m_sticker) {
+            if (!m_sticker.isNull()) {
                 m_sticker->restarted(); // signal: the pages read again
             }
         });
@@ -415,7 +415,7 @@ QString StickerCommandsViewModel::ackDoneText(const QString& id) {
 }
 
 void StickerCommandsViewModel::cancel() {
-    if (m_running.isEmpty() || !m_sticker) {
+    if (m_running.isEmpty() || m_sticker.isNull()) {
         return;
     }
     // Closes the session: the running command ends with `cancelled` (finish() below).
@@ -430,7 +430,7 @@ void StickerCommandsViewModel::finish(const QString& id, bool ok, const QString&
     if (m_running == id) {
         m_running.clear();
     }
-    if (m_tab) {
+    if (!m_tab.isNull()) {
         m_tab->clearBusy(QString::fromLatin1(pageId));
     }
     changed(); // signal

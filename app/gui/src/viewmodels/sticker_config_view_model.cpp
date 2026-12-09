@@ -508,7 +508,7 @@ StickerConfigViewModel::StickerConfigViewModel(QObject* parent, BatchForm /*form
 StickerConfigViewModel::StickerConfigViewModel(DeviceTabViewModel* tab)
     : QObject(tab), m_tab(tab), m_sticker(tab != nullptr ? tab->sticker() : nullptr) {
     createModels();
-    if (m_sticker) {
+    if (!m_sticker.isNull()) {
         connect(m_sticker, &StickerTabViewModel::ready, this, [this] {
             if (!m_read && !m_reading) {
                 doRead(); // the first read of this STICKER
@@ -539,13 +539,13 @@ StickerConfigViewModel::StickerConfigViewModel(DeviceTabViewModel* tab)
             emit changed(); // canRead, canSave, editable
         });
     }
-    if (m_tab && m_tab->wizard() != nullptr) {
+    if (!m_tab.isNull() && m_tab->wizard() != nullptr) {
         setAlarmWizardHost(m_tab->wizard(), QString::fromLatin1(alarmWizardId));
     }
 }
 
 void StickerConfigViewModel::setAlarmWizardHost(WizardViewModel* host, const QString& wizardId) {
-    if (m_wizardHost) {
+    if (!m_wizardHost.isNull()) {
         m_wizardHost->disconnect(this);
     }
     m_wizardHost = host;
@@ -879,17 +879,17 @@ bool StickerConfigViewModel::editable() const {
     if (m_batchMode) {
         return m_read.has_value() && !m_locked;
     }
-    return m_read && !m_saving && !m_reading && m_sticker &&
+    return m_read && !m_saving && !m_reading && !m_sticker.isNull() &&
            m_sticker->state() == StickerTabViewModel::Ready;
 }
 
 bool StickerConfigViewModel::canRead() const {
-    return m_sticker && m_sticker->canRun() && !m_reading && !m_saving;
+    return !m_sticker.isNull() && m_sticker->canRun() && !m_reading && !m_saving;
 }
 
 bool StickerConfigViewModel::canSave() const {
-    return m_read && valid() && !m_reading && !m_saving && m_sticker && m_sticker->canRun() &&
-           !pendingChanges().empty();
+    return m_read && valid() && !m_reading && !m_saving && !m_sticker.isNull() &&
+           m_sticker->canRun() && !pendingChanges().empty();
 }
 
 bool StickerConfigViewModel::canRevert() const { return m_read && !m_saving && unsavedChanges(); }
@@ -899,7 +899,8 @@ bool StickerConfigViewModel::canAddAlarm() const {
 }
 
 bool StickerConfigViewModel::alarmWizardOpen() const {
-    return m_wizardHost && m_wizardHost->isOpen() && m_wizardHost->wizardId() == m_wizardId;
+    return !m_wizardHost.isNull() && m_wizardHost->isOpen() &&
+           m_wizardHost->wizardId() == m_wizardId;
 }
 
 bool StickerConfigViewModel::unsavedChanges() const { return hasChanges() || alarmWizardOpen(); }
@@ -1161,7 +1162,7 @@ void StickerConfigViewModel::confirmDiscard(const QString& action) {
         if (canRead()) {
             doRead();
         }
-    } else if (action.startsWith(QLatin1String("page:")) && m_tab) {
+    } else if (action.startsWith(QLatin1String("page:")) && !m_tab.isNull()) {
         m_tab->setCurrentPage(action.mid(5));
     }
 }
@@ -1192,7 +1193,7 @@ void StickerConfigViewModel::doRevert() {
 }
 
 void StickerConfigViewModel::doRead() {
-    if (!m_sticker || m_reading) {
+    if (m_sticker.isNull() || m_reading) {
         return;
     }
     const QPointer<StickerConfigViewModel> self(this);
@@ -1251,7 +1252,7 @@ void StickerConfigViewModel::save() {
     m_saving = true;
     m_error = ErrorInfo();
     m_status.clear();
-    if (m_tab) {
+    if (!m_tab.isNull()) {
         m_tab->setBusy(QString::fromLatin1(pageId), tr("Saving the configuration to the STICKER"),
                        tr("The configuration is being saved to the STICKER. Cancel it and close "
                           "the tab?"),
@@ -1261,7 +1262,7 @@ void StickerConfigViewModel::save() {
 }
 
 void StickerConfigViewModel::cancelSave() {
-    if (m_saving && m_sticker) {
+    if (m_saving && !m_sticker.isNull()) {
         m_sticker->cancelOperations(); // non-blocking; the save ends with `cancelled`
     }
 }
@@ -1269,7 +1270,7 @@ void StickerConfigViewModel::cancelSave() {
 void StickerConfigViewModel::onSaved(Result<sticker::SetParamResult> result,
                                      const sticker::proto::ConfigValues& sent) {
     m_saving = false;
-    if (m_tab) {
+    if (!m_tab.isNull()) {
         m_tab->clearBusy(QString::fromLatin1(pageId));
     }
     if (!result) {
@@ -1288,7 +1289,7 @@ void StickerConfigViewModel::onSaved(Result<sticker::SetParamResult> result,
                     : tr("Saved. The STICKER has not answered after its restart yet; read it "
                          "again later.");
     refreshAll();
-    if (back && m_sticker) {
+    if (back && !m_sticker.isNull()) {
         m_sticker->restarted(); // signal: the pages (and this form) read again
     }
 }
@@ -1309,7 +1310,7 @@ void StickerConfigViewModel::refreshAll() {
 // ---- plan 0043 step 4: config files ----------------------------------------------------------
 
 bool StickerConfigViewModel::canExport() const {
-    return !m_templateMode && m_read && m_sticker && m_sticker->serial() && !m_saving;
+    return !m_templateMode && m_read && !m_sticker.isNull() && m_sticker->serial() && !m_saving;
 }
 
 bool StickerConfigViewModel::canImport() const {
@@ -1318,7 +1319,7 @@ bool StickerConfigViewModel::canImport() const {
 
 std::vector<formats::DeviceConfig> StickerConfigViewModel::exportDevices() const {
     std::vector<formats::DeviceConfig> devices;
-    if (!m_read || !m_sticker) {
+    if (!m_read || m_sticker.isNull()) {
         return devices;
     }
     const std::optional<std::uint32_t> serial = m_sticker->serial();
@@ -1372,7 +1373,7 @@ bool StickerConfigViewModel::exportToFile(const QUrl& url) {
 }
 
 bool StickerConfigViewModel::importFromFile(const QUrl& url) {
-    if (!canImport() || !m_sticker) {
+    if (!canImport() || m_sticker.isNull()) {
         return false;
     }
     const std::optional<std::uint32_t> stickerSerial = m_sticker->serial();

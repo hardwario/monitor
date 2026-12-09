@@ -133,7 +133,7 @@ bool StickerAlarmWizard::prepare(const QVariantMap& arguments, DeviceTabViewMode
 void StickerAlarmWizard::start(const ErrorInfo& context, DeviceTabViewModel* tab) {
     (void)context;
     (void)tab; // set by prepare()
-    if (!m_config) {
+    if (m_config.isNull()) {
         emit finished(false);
         return;
     }
@@ -260,7 +260,7 @@ std::vector<WizardStep> StickerAlarmWizard::plannedSteps() const {
 WizardStep StickerAlarmWizard::current() const { return stepOf(m_step); }
 
 bool StickerAlarmWizard::canPrimary() const {
-    if (!m_config) {
+    if (m_config.isNull()) {
         return false;
     }
     switch (m_step) {
@@ -372,7 +372,7 @@ std::optional<formats::AlarmRule> StickerAlarmWizard::rule(QString* error) const
     if (!formats::alarmRuleShapeValid(rule, info->kind)) {
         return fail(tr("The STICKER would refuse this alarm. Check the values."));
     }
-    if (m_config) {
+    if (!m_config.isNull()) {
         for (const formats::AlarmRule& other : m_config->alarmsExcept(m_index)) {
             if (formats::alarmRulesDuplicate(rule, other)) {
                 return fail(tr("An identical alarm exists already. Change it or cancel."));
@@ -391,7 +391,7 @@ void StickerAlarmWizard::finish() {
         return;
     }
     // ADR-0411: Finish changes the form only; nothing is sent to the STICKER.
-    if (!m_config || !m_config->setAlarm(m_index, *made)) {
+    if (m_config.isNull() || !m_config->setAlarm(m_index, *made)) {
         emit finished(false);
         return;
     }

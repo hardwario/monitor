@@ -54,7 +54,16 @@ struct KeyCell {
     }
 };
 
+// Move-only (KeyCell holds a SecretKey). Said explicitly: the MSVC STL's std::map move is not
+// noexcept, so std::vector<Row> would otherwise pick the (ill-formed) copy when it grows.
 struct Row {
+    Row() = default;
+    Row(const Row&) = delete;
+    Row& operator=(const Row&) = delete;
+    Row(Row&&) = default;
+    Row& operator=(Row&&) = default;
+    ~Row() = default;
+
     std::size_t line = 0;
     bool blank = false;
     std::vector<std::string> cells; // key columns are empty here: see keys
