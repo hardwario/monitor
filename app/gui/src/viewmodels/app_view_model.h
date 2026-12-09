@@ -105,6 +105,11 @@ class AppViewModel : public QObject {
     Q_PROPERTY(int currentTab READ currentTab WRITE setCurrentTab NOTIFY currentTabChanged)
     Q_PROPERTY(hwio::gui::DeviceTabViewModel* currentTabViewModel READ currentTabViewModel NOTIFY
                    currentTabChanged)
+    // Plan 0073 S1 (ADR-0487): the device tab the rail acts on from the Settings tab - the current
+    // device tab, else the last one shown (the one showPage() returns to; a closed one is replaced
+    // by its neighbour, as there is always a device tab). Changes with currentTabChanged.
+    Q_PROPERTY(hwio::gui::DeviceTabViewModel* lastDeviceTabViewModel READ lastDeviceTabViewModel
+                   NOTIFY currentTabChanged)
     Q_PROPERTY(int maxTabs READ maxTabs CONSTANT)
     // Pages for the rail and the page hosts, in order; titles translated (review S9).
     Q_PROPERTY(hwio::gui::PageListModel* pages READ pages CONSTANT)
@@ -185,6 +190,7 @@ public:
     [[nodiscard]] int currentTab() const noexcept { return m_currentTab; }
     void setCurrentTab(int index);
     [[nodiscard]] DeviceTabViewModel* currentTabViewModel() const;
+    [[nodiscard]] DeviceTabViewModel* lastDeviceTabViewModel() const;
     [[nodiscard]] static int maxTabs() { return static_cast<int>(DeviceTabListModel::maxTabs); }
     [[nodiscard]] PageListModel* pages() const { return m_pageList; }
     [[nodiscard]] QString globalPage() const;

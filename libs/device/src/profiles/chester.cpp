@@ -161,6 +161,14 @@ constexpr std::array<std::string_view, 2> appSensitiveOutput{"claim token", "ble
 // Plan 0063 (ADR-0440, D1): the commands of the device information file, in this order.
 constexpr std::array<std::string_view, 2> infoFileCommands{"info show", "config show"};
 
+// Plan 0073 C3 (ADR-0486, O1: confirmed against the device's `help` before the release, H2): what
+// users type to restart the device.
+constexpr std::array commandAliases{
+    CommandAlias{.typed = "reboot", .use = "kernel reboot cold"},
+    CommandAlias{.typed = "restart", .use = "kernel reboot cold"},
+    CommandAlias{.typed = "reset", .use = "kernel reboot cold"},
+};
+
 constexpr std::array chesterTargets{
     // Application MCU: the RTT console of `hwio chester app console` / `command`.
     TargetProfile{.id = "app",
@@ -275,6 +283,7 @@ constinit const DeviceProfile chester{
             .defaultPasskey = "123456",
         },
     .firmwareDocsUrl = firmwareDocs,
-    .infoFileCommands = infoFileCommands};
+    .infoFileCommands = infoFileCommands,
+    .commandAliases = commandAliases};
 
 } // namespace hwio::device::profiles

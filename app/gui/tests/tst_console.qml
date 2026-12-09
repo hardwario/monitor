@@ -9,6 +9,7 @@
 // Plan 0051: the bottom bars line up (ADR-0378); the log toolbar is one row (ADR-0379).
 // Lines are added to the tab's log by testSupport (no device needed).
 import QtQuick
+import QtQuick.Controls
 import QtTest
 import HardwarioMonitor
 
@@ -771,13 +772,19 @@ TestCase {
         vm().log.filterText = "ctr"; // the filter count text is shown
         testSupport.appendConsoleLines(0, 1, 1, "x", 2, 0);
         waitForRendering(window.contentItem);
-        const names = ["resetButton", "reconnectButton", "batchButton", "clearButton", "saveButton",
-                       "followButton", "pauseButton", "consoleMore"];
-        let items = [];
-        for (const name of names)
-            items.push(one(name));
-        checkInside(items);
-        checkNoOverlap(items);
+        // Plan 0073 (ADR-0485): the device actions in the device bar, the panel actions in the
+        // toolbar; each row inside the window and without overlaps; Share never elided.
+        const barNames = ["probeChip", "stateText", "shareButton", "resetButton", "reconnectButton",
+                          "connectionAction", "advancedButton"];
+        const toolNames = ["batchButton", "batchHelpButton", "clearButton", "saveButton",
+                           "followButton", "pauseButton", "consoleMore"];
+        for (const names of [barNames, toolNames]) {
+            const items = names.map(one);
+            checkInside(items);
+            checkNoOverlap(items);
+        }
+        const share = one("shareButton");
+        verify(share.width >= share.implicitWidth - 0.5, `Share is narrower than its text: ${share.width} < ${share.implicitWidth}`);
         // The bottom bar of the log and the command input stay inside the window.
         checkInside([one("logSearchBar"), one("commandInput"), one("sendButton")]);
         checkInside(findAll(one("logSearchBar"), "levelError").concat(findAll(one("logSearchBar"), "searchField")));
@@ -974,6 +981,46 @@ TestCase {
         } finally {
             AppViewModel.setLanguage("en");
         }
+    }
+
+    // Plan 0073 C1, C2 (ADR-0485): Share (primary), Reset ▾ and Reconnect are in the device bar,
+    // not in the console toolbar, also on the Flash page; Reset is disabled while an operation runs
+    // (R4); the toolbar shows labels while they fit its own width.
+    function test_deviceActionsInTheDeviceBar() {
+        const actions = one("deviceActions");
+        const toolbar = one("consoleToolbar");
+        for (const name of ["shareButton", "resetButton", "reconnectButton"]) {
+            compare(findAll(actions, name).length, 1, name);
+            compare(findAll(toolbar, name).length, 0, name);
+        }
+        const share = one("shareButton");
+        compare(share.kind, "primary");
+        compare(share.text, "Share with support…");
+        verify(one("resetButton").enabled);
+
+        // R4: not while another page runs an operation.
+        testSupport.setAiBusy(0, true);
+        tryVerify(() => !one("resetButton").enabled);
+        verify(!one("reconnectButton").enabled);
+        testSupport.setAiBusy(0, false);
+        tryVerify(() => one("resetButton").enabled);
+
+        // Visible on every page of the tab.
+        AppViewModel.showPage("flash");
+        tryVerify(() => shown("consoleToolbar").length === 0, 5000);
+        one("shareButton");
+        one("resetButton");
+        one("reconnectButton");
+        AppViewModel.showPage("console");
+        tryVerify(() => shown("consoleToolbar").length === 1, 5000);
+
+        // The toolbar's labels follow its own width, not the window's (labels at 1099 px).
+        window.width = 1099;
+        waitForRendering(window.contentItem);
+        verify(AppViewModel.railCompact);
+        compare(one("batchButton").display, AbstractButton.TextBesideIcon);
+        compare(one("resetButton").display, AbstractButton.IconOnly); // the device bar is compact
+        compare(one("shareButton").display, AbstractButton.TextBesideIcon);
     }
 
     function test_settingsSection() {

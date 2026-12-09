@@ -51,6 +51,7 @@
 #include "hwio/device/shell_query.h"
 #include "viewmodels/ble_picker_view_model.h"
 #include "viewmodels/connection_view_model.h"
+#include "viewmodels/console_view_model.h"
 #include "viewmodels/probe_picker_view_model.h"
 #include "viewmodels/remote_join_view_model.h"
 #include "viewmodels/remote_share_view_model.h"
@@ -154,6 +155,9 @@ class DeviceTabViewModel : public QObject {
     Q_PROPERTY(bool bluetoothAvailable READ bluetoothAvailable CONSTANT)
     Q_PROPERTY(hwio::gui::ConnectionViewModel* connection READ connection CONSTANT)
     Q_PROPERTY(QObjectList pageViewModels READ pageViewModels CONSTANT) // in PageRegistry order
+    // Plan 0073 C1 (ADR-0485): the console page's view model for the device bar's Share, Reset and
+    // Reconnect; null when the console page is not registered (test registries).
+    Q_PROPERTY(hwio::gui::ConsoleViewModel* console READ console CONSTANT)
     Q_PROPERTY(QString currentPage READ currentPage WRITE setCurrentPage NOTIFY currentPageChanged)
     Q_PROPERTY(QString busyPage READ busyPage NOTIFY busyChanged) // "" when idle
     Q_PROPERTY(QString busyText READ busyText NOTIFY busyChanged)
@@ -210,12 +214,17 @@ public:
     Q_INVOKABLE [[nodiscard]] QString pageDisabledReason(const QString& pageId) const;
     [[nodiscard]] ConnectionViewModel* connection() const { return m_connection; }
     [[nodiscard]] QObjectList pageViewModels() const { return m_pageViewModels; }
+    [[nodiscard]] ConsoleViewModel* console() const;
     [[nodiscard]] QString currentPage() const { return m_currentPage; }
     // ADR-0369: a status line in the console ("— text —", a marker kept in the log and its file).
     void addStatusLine(const QString& text) {
         const QString line = QStringLiteral("— %1 —").arg(text);
         addMarker(LocalizedText{.translated = line, .english = line}); // remote: non-goal of 0050
     }
+    // A marker in both channels: the translated text for the GUI and console files, the English
+    // one for MCP (ConsoleLine::textEn, ADR-0374). Public for the console's wrong-command hint
+    // (plan 0073 C3, ADR-0486).
+    void addMarker(const LocalizedText& text);
     // A registered page the tab can use, or wizardPageId() while the wizard is open.
     void setCurrentPage(const QString& pageId);
     [[nodiscard]] QString busyPage() const;
@@ -408,9 +417,6 @@ private:
     void releaseSession();
     void tryReleaseWizardSession();
     void onConnectionChanged(const device::ConnectionEvent& event);
-    // A marker in both channels: the translated text for the GUI and console files, the English
-    // one for MCP (ConsoleLine::textEn, ADR-0374).
-    void addMarker(const LocalizedText& text);
     // localizedText() in this class's tr() context.
     [[nodiscard]] static LocalizedText markerText(const char* source,
                                                   std::initializer_list<TextArg> args = {});

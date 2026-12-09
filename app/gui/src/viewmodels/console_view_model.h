@@ -12,7 +12,12 @@
 // Session: the tab owns it (0004 contract). This view model keeps it only as QPointer and
 // reconnects on DeviceTabViewModel::sessionChanged, which is also emitted on tab close / quit
 // before the session is deleted. A Reset without a session calls ensureSession() first.
-// Markers ("— connected —", "— paused: … —", …) are added by the shell, never here (review S5).
+// Markers ("— connected —", "— paused: … —", …) are added by the shell, never here (review S5);
+// the one exception is the wrong-command hint of plan 0073 C3 (ADR-0486): after the device answers
+// "<alias>: command not found" to a command whose first word is an alias of the tab's profile,
+// one marker names the device's command (and, over J-Link, the Reset button), added through the
+// tab's addMarker(). The reply window is the first aliasReplyLines device lines of the shell after
+// the command; the next command ends it.
 //
 // Updates: linesReceived starts a 50 ms single-shot timer (≤ 20 model updates per second); a
 // 250 ms poll catches lines appended without a session signal (the shell's markers).
@@ -289,6 +294,7 @@ private:
     void resetHistoryNavigation();
     void onShellRowsAppended();
     void announceNewest();
+    void checkAliasReply(); // plan 0073 C3
     void setError(const Error& error);
     [[nodiscard]] bool busy() const;
     [[nodiscard]] bool targetHasConsole() const;
@@ -327,6 +333,16 @@ private:
     std::size_t m_historyIndex = 0;
     std::uint64_t m_historyRevision = noRevision;
     QString m_historyDraft;
+    // Plan 0073 C3 (ADR-0486): the last command sent while the profile has aliases (one entry),
+    // until the device's reply to it is seen: the shell lines after `cursor`, at most
+    // aliasReplyLines lines from the device.
+    struct PendingAlias {
+        std::string line;
+        std::uint64_t cursor = 0;
+        std::size_t deviceLines = 0;
+    };
+    static constexpr std::size_t aliasReplyLines = 8;
+    std::optional<PendingAlias> m_pendingAlias;
     std::filesystem::path m_lastConsoleFile; // of the previous session (Open log file)
     bool m_showLogPane = true;
     bool m_hasLines = false; // the log has lines (showConnectState)

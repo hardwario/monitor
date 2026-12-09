@@ -641,6 +641,12 @@ QString AppViewModel::globalPage() const {
 
 DeviceTabViewModel* AppViewModel::currentTabViewModel() const { return m_tabs->at(m_currentTab); }
 
+DeviceTabViewModel* AppViewModel::lastDeviceTabViewModel() const {
+    // m_lastDeviceTab follows setCurrentTab() and removeTab(), which both notify currentTabChanged.
+    return m_tabs->count() > 0 ? m_tabs->at(std::clamp(m_lastDeviceTab, 0, m_tabs->count() - 1))
+                               : nullptr;
+}
+
 bool AppViewModel::anyWizardOpen() const {
     if (m_globalWizard->isOpen()) {
         return true;

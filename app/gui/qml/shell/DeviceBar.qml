@@ -2,6 +2,8 @@
 // ("Connected", "Connecting…", "Reconnecting… (target not powered)", the busy page's text),
 // Connect / Cancel / Disconnect (a remote support tab: Leave session / Join again, ADR-0429) and the ⋯ Advanced popover. Plan 0012: a Bluetooth tab shows the
 // device chip (name · RSSI) with the Bluetooth icon. Plan 0014: Cancel of a running AI operation.
+// Plan 0073 (ADR-0485): right of the state, the device actions Share with support…, Reset ▾ and
+// Reconnect (moved from the console toolbar).
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -15,6 +17,9 @@ Rectangle {
     required property DeviceTabViewModel tab
     readonly property ConnectionViewModel connection: bar.tab.connection
     readonly property bool choosing: bar.tab.state === DeviceTabViewModel.ChoosingDevice
+    // Plan 0073 C1 (ADR-0485): Share, Reset and Reconnect act through the console's view model.
+    readonly property ConsoleViewModel consoleVm: bar.tab.console
+    readonly property bool compact: AppViewModel.railCompact
 
     implicitHeight: Theme.deviceBarHeight
     // Plan 0052: the J-Link firmware update view covers the page area, not the bar; its probe is
@@ -34,7 +39,8 @@ Rectangle {
         anchors.fill: parent
         anchors.leftMargin: Theme.spacingM
         anchors.rightMargin: Theme.spacingS
-        spacing: Theme.spacingM
+        // Plan 0073: tighter below the compact width, so that the device actions fit at 960 px.
+        spacing: bar.compact ? Theme.spacingS : Theme.spacingM
 
         Label {
             objectName: "chooseDeviceLabel"
@@ -47,7 +53,9 @@ Rectangle {
         Rectangle {
             objectName: "probeChip"
             visible: !bar.choosing
-            Layout.maximumWidth: 280
+            // Plan 0073: narrower below the compact width (the label elides in the middle), so that
+            // the state keeps room beside the device actions.
+            Layout.maximumWidth: bar.compact ? 180 : 280
             Layout.minimumWidth: 120
             Layout.preferredWidth: probeRow.implicitWidth + 2 * Theme.spacingM
             implicitHeight: 30
@@ -139,6 +147,70 @@ Rectangle {
         Item {
             visible: bar.choosing
             Layout.fillWidth: true
+        }
+
+        // Plan 0073 C1, C2 (ADR-0485): the device actions, on every page of the tab. Share is the
+        // main action (primary, always labelled); Reset ▾ (J-Link only) and Reconnect show icons
+        // only below the compact width. Reset stays disabled while an operation runs (canReset).
+        RowLayout {
+            objectName: "deviceActions"
+            visible: !bar.choosing && bar.consoleVm !== null
+            spacing: Theme.spacingXs
+            Accessible.role: Accessible.ToolBar
+            Accessible.name: qsTr("Device actions")
+
+            // Plan 0044: share this console with HARDWARIO Support (not in a remote tab).
+            HButton {
+                objectName: "shareButton"
+                kind: "primary"
+                // Below the compact width the label alone (it stays readable, ADR-0485).
+                iconName: bar.compact ? "" : "share"
+                Layout.minimumWidth: implicitWidth
+                text: bar.tab.remoteShare.sharing ? qsTr("Sharing…") : qsTr("Share with support…")
+                visible: bar.tab.transport !== "remote"
+                enabled: bar.tab.remoteShare.available && !bar.tab.remoteShare.sharing
+                onClicked: AppViewModel.openView("share") // plan 0052: a view of the page area
+            }
+
+            HToolButton {
+                id: resetButton
+
+                objectName: "resetButton"
+                iconName: "reset"
+                text: qsTr("Reset")
+                compact: bar.compact
+                // Plan 0012: not over Bluetooth (no Reset capability).
+                visible: bar.consoleVm !== null && bar.consoleVm.hasReset
+                enabled: bar.consoleVm !== null && bar.consoleVm.canReset
+                Accessible.description: qsTr("Opens the reset menu")
+                onClicked: resetMenu.popup(resetButton, 0, resetButton.height)
+
+                Menu {
+                    id: resetMenu
+
+                    MenuItem {
+                        objectName: "resetGo"
+                        text: qsTr("Reset")
+                        onTriggered: bar.consoleVm.reset(false)
+                    }
+
+                    MenuItem {
+                        objectName: "resetHalt"
+                        text: qsTr("Reset and halt")
+                        onTriggered: bar.consoleVm.reset(true)
+                    }
+                }
+            }
+
+            HToolButton {
+                objectName: "reconnectButton"
+                iconName: "reconnect"
+                text: qsTr("Reconnect")
+                shortcutId: "device.reconnect"
+                compact: bar.compact
+                enabled: bar.consoleVm !== null && bar.consoleVm.canReconnect
+                onClicked: bar.consoleVm.reconnect()
+            }
         }
 
         HButton {

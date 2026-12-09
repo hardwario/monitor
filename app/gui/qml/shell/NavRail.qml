@@ -7,6 +7,9 @@
 // Plan 0052 (ADR-0386): while the tab has a wizard open, the "Wizard" entry is the first item (its
 // tooltip and accessible description are the wizard's title, busy while the wizard runs an
 // operation); it shows the wizard view again. Usable also while the tab chooses a device.
+// Plan 0073 S1 (ADR-0487, amends ADR-0172): also shown on the Settings tab (Settings selected); the
+// page items then act on the last device tab (AppViewModel.lastDeviceTabViewModel; showPage()
+// switches to it) and are disabled without one.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -17,7 +20,8 @@ import HardwarioMonitor
 Rectangle {
     id: rail
 
-    readonly property DeviceTabViewModel tab: AppViewModel.currentTabViewModel
+    // Plan 0073 S1 (ADR-0487): on the Settings tab the page items act on the last device tab.
+    readonly property DeviceTabViewModel tab: AppViewModel.currentTabViewModel ?? AppViewModel.lastDeviceTabViewModel
     readonly property bool compact: AppViewModel.railCompact
 
     implicitWidth: rail.compact ? Theme.railWidthCompact : Theme.railWidth

@@ -175,7 +175,9 @@ TestCase {
         mouseClick(find("maintenanceTarget_lrw"));
         compare(flash.maintenanceTarget, "lrw");
         tryVerify(() => !find("resetHaltButton"));
-        verify(!find("resetButton")); // plan 0040 D9: no guided Reset of the module
+        // plan 0040 D9: no guided Reset of the module (plan 0073: the device bar's Reset is another
+        // button with the same name).
+        verify(findAll(find("flashPage"), "resetButton").filter(effectivelyVisible).length === 0);
         verify(!find("eraseCodeButton"));
         compare(find("eraseAllButton").text, "Erase chip…");
         mouseClick(find("recoverButton"));

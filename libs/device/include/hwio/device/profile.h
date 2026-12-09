@@ -251,6 +251,14 @@ struct BleProfile {
     std::string_view defaultPasskey;
 };
 
+// Plan 0073 C3 (ADR-0486): a word users type from other systems (`reboot`) and the command of this
+// device that does it (`kernel reboot cold`). Used only for a console hint after the device answers
+// "<typed>: command not found"; nothing is sent automatically.
+struct CommandAlias {
+    std::string_view typed; // one word, compared case-sensitively
+    std::string_view use;   // the device's command, shown to the user
+};
+
 struct DeviceProfile {
     std::string_view id;          // "chester"
     std::string_view displayName; // product name, not translated ("CHESTER")
@@ -270,6 +278,10 @@ struct DeviceProfile {
     // DeviceInfoCollector::maxCommands). Empty = the device has no such file.
     // NOLINTNEXTLINE(readability-redundant-member-init): keeps designated initializers optional
     std::span<const std::string_view> infoFileCommands = {};
+    // Plan 0073 C3 (ADR-0486): command aliases for the wrong-command hint (a few entries; empty =
+    // none).
+    // NOLINTNEXTLINE(readability-redundant-member-init): keeps designated initializers optional
+    std::span<const CommandAlias> commandAliases = {};
 };
 
 // Plan 0033 (ADR-0233): the target a J-Link console tab of `profile` always uses - the first
@@ -317,6 +329,12 @@ sensitivePrefixesOf(std::string_view profileId, std::string_view targetId) noexc
 // by spaces or tabs, compared case-sensitively), nullopt when none matches.
 [[nodiscard]] std::optional<std::string_view>
 matchSensitiveCommand(std::string_view line, std::span<const std::string_view> prefixes) noexcept;
+
+// Plan 0073 C3 (ADR-0486): the alias the device rejected - the first word of the sent `line` is the
+// `typed` word of one of `aliases` and the device's `reply` (ANSI codes ignored, spaces and tabs
+// trimmed) is exactly "<typed>: command not found". nullopt otherwise (no alias, another reply).
+[[nodiscard]] std::optional<CommandAlias> aliasHint(std::string_view line, std::string_view reply,
+                                                    std::span<const CommandAlias> aliases);
 
 // Plan 0028 (U2): the sensitive output keys of a console (as sensitivePrefixesOf).
 [[nodiscard]] std::span<const std::string_view>

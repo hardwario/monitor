@@ -1025,6 +1025,52 @@ TEST_F(ConsoleViewModelTest, SendReportsWhetherTheCommandWasSent) {
     EXPECT_TRUE(console().send(QStringLiteral("version")));
 }
 
+// Plan 0073 C3 (ADR-0486): "<alias>: command not found" gets one marker naming the device's
+// command (J-Link: and the Reset button); another unknown command gets none.
+TEST_F(ConsoleViewModelTest, AliasHintAfterCommandNotFound) {
+    useScenario(R"({
+  "libraryVersion": 81000,
+  "probes": [
+    {"serialNumber": 801000001, "product": "Test Probe",
+     "rtt": {"echo": true,
+             "output": [{"atMs": 0, "buffer": 0, "text": "uart:~$ booted A\n"}],
+             "responses": {
+               "reboot": "reboot: command not found\n",
+               "foo": "foo: command not found\n",
+               "version": "Firmware version: v3.1.0\n"}}}
+  ]})");
+    ASSERT_TRUE(connectAndWait(tab()));
+    const QString hint = QStringLiteral(
+        "— “reboot” is not a command of this device. Use “kernel reboot cold” or the Reset "
+        "button. —");
+    const auto hints = [this] {
+        return rows(*console().shell()).filter(QStringLiteral("is not a command of this device"));
+    };
+    ASSERT_TRUE(console().send(QStringLiteral("foo")));
+    ASSERT_TRUE(waitFor([&] {
+        return rows(*console().shell()).contains(QStringLiteral("foo: command not found"));
+    }));
+    ASSERT_TRUE(console().send(QStringLiteral("reboot")));
+    ASSERT_TRUE(waitFor([&] { return hints().size() == 1; }))
+        << rows(*console().shell()).join(QLatin1Char('|')).toStdString();
+    EXPECT_EQ(hints().front(), hint);
+    // One marker only, also after more output; the English text is kept for MCP (ADR-0374).
+    ASSERT_TRUE(console().send(QStringLiteral("version")));
+    ASSERT_TRUE(waitFor([&] {
+        return rows(*console().shell()).contains(QStringLiteral("Firmware version: v3.1.0"));
+    }));
+    spin(std::chrono::milliseconds(400));
+    EXPECT_EQ(hints().size(), 1);
+    std::size_t markers = 0;
+    for (const auto& line : tab().consoleLog()->linesSince(0, hwio::device::ChannelMask::Shell)) {
+        if (line.dir == Direction::Marker && hwio::toQString(line.text) == hint) {
+            ++markers;
+            EXPECT_EQ(hwio::toQString(hwio::device::englishText(line)), hint);
+        }
+    }
+    EXPECT_EQ(markers, 1U);
+}
+
 TEST_F(ConsoleViewModelTest, BatchStoppedByBusySaysSo) {
     ASSERT_TRUE(connectAndWait(tab()));
     console().batchRunner().setInterval(std::chrono::milliseconds(10'000));
