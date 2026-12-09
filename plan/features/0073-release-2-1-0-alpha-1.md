@@ -4,7 +4,8 @@
 - **Milestone:** 2.1
 - **Author:** Matej Strnad (with Claude)
 - **Related ADRs:** ADR-0500 (release branch `release/2.1`), ADR-0501 (alpha offered through the update check),
-  ADR-0502 (alpha.1 scope), ADR-0503 (alpha release gate), ADR-0504 (OpenSSL 3.5 LTS built from source);
+  ADR-0502 (alpha.1 scope), ADR-0503 (alpha release gate), ADR-0504 (OpenSSL 3.5 LTS built from source),
+  ADR-0505 (key file write retried);
   ADR-0125, ADR-0135, ADR-0116, ADR-0259
 - **Depends on:** 0041, 0043, 0058, 0068 (STICKER), 0069 (2.0.0 rc.7 line)
 
@@ -108,6 +109,8 @@ Update check (ADR-0501)
       (`ble.connect_failed`); Linux / Windows unchanged. Open until a macOS CI run confirms it.
       `SessionWorker.ResetReportsConnectedAfterBootQuiet` (9 of 10 shell lines, J-Link fake timing) is not a
       libcrypto or platform-expectation failure: watch it for flakiness.
+- [x] R5d The key file write is retried for 1 s (ADR-0505, decided 2026-12-09 after the Windows CI found a test
+      reading `keys.csv` while it was replaced: Windows refuses the rename then).
 - [ ] R6 Gate (below) on the commit to be tagged.
 - [ ] R7 CI green on the commit to tag, signed tag `v2.1.0-alpha.1` (user), review the draft release,
       publish it as pre-release (user).

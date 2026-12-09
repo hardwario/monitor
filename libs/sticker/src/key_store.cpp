@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -26,12 +27,17 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <thread>
 #include <utility>
 #include <vector>
 
 namespace hwio::sticker {
 
 namespace {
+
+// ADR-0505: retries of the key file write (at most writeRetries x writeRetryGap = 1 s more).
+constexpr int writeRetries = 4;
+constexpr std::chrono::milliseconds writeRetryGap{250};
 
 constexpr std::string_view bom = "\xEF\xBB\xBF";
 constexpr qsizetype maxTagLength = 32;
@@ -563,7 +569,15 @@ Status KeyStore::rewrite(std::uint32_t serial, Change change, const crypto::Secr
     if (ec) {
         return writeFailed(formats::detail::toQString(backup).toStdString() + ": " + ec.message());
     }
-    if (auto written = formats::detail::writeFileAtomically(data.path, text); !written) {
+    // ADR-0505: Windows refuses to replace a file another program holds open (antivirus, a
+    // backup tool, an editor or a spreadsheet reading it); that is usually over in moments. A
+    // few bounded retries before reporting the failure; nothing has been sent to the STICKER.
+    auto written = formats::detail::writeFileAtomically(data.path, text);
+    for (int retry = 0; !written && retry < writeRetries; ++retry) {
+        std::this_thread::sleep_for(writeRetryGap);
+        written = formats::detail::writeFileAtomically(data.path, text);
+    }
+    if (!written) {
         return writeFailed(std::move(written.error().detail));
     }
     formats::detail::wipe(text);
