@@ -56,6 +56,9 @@ class ProbePickerViewModel : public QAbstractListModel {
     // the chosen one (shown as text otherwise).
     Q_PROPERTY(bool profileChoice READ profileChoice CONSTANT)
     Q_PROPERTY(QString profileName READ profileName NOTIFY profileIdChanged)
+    // Plan 0073 F1 (ADR-0488): the hint under the Device choice, from the profile registry ("For
+    // the CHESTER-Z module, choose STM32 chip and then CHESTER-Z."); notified by retranslate().
+    Q_PROPERTY(QString deviceHint READ deviceHint NOTIFY profileIdChanged)
     // ADR-0233: the console target of the chosen profile. Plan 0039 (ADR-0274): a profile without
     // a console (STM32 chip) has a target choice labelled "Chip" (targetChoice, targets
     // [{id, title, hint}]); targetId is then the chosen chip (default: the first).
@@ -106,6 +109,7 @@ public:
     [[nodiscard]] QVariantList targets() const;
     [[nodiscard]] static bool profileChoice();
     [[nodiscard]] QString profileName() const;
+    [[nodiscard]] static QString deviceHint();
     [[nodiscard]] int selectedRow() const noexcept { return m_selectedRow; }
     void setSelectedRow(int row);
     [[nodiscard]] bool canConnect() const;

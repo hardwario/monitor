@@ -22,6 +22,7 @@
 #include <QString>
 #include <QStringLiteral>
 #include <QUrl>
+#include <QVariant>
 #include <QVariantList>
 #include <QVariantMap>
 #include <QtContainerFwd>
@@ -337,6 +338,21 @@ TEST_F(ProbePickerTest, Stm32DeviceHasAChipChoice) {
               QStringLiteral("STM32L0 cat. 3, 64 KiB"));
     picker.setProfileId(QStringLiteral("chester")); // another device: its console target again
     EXPECT_EQ(picker.targetId(), QStringLiteral("app"));
+}
+
+// Plan 0073 F1 (ADR-0488): the hint under Device comes from the profiles (the STM32 chip entry
+// covers CHESTER-Z), whatever device is chosen.
+TEST_F(ProbePickerTest, DeviceHintNamesTheChesterZEntry) {
+    const auto app = makeApp();
+    ProbePickerViewModel& picker = *app->currentTabViewModel()->picker();
+    const QString hint =
+        QStringLiteral("For the CHESTER-Z module, choose STM32 chip and then CHESTER-Z.");
+    EXPECT_EQ(ProbePickerViewModel::deviceHint(), hint);
+    QSignalSpy changed(&picker, &ProbePickerViewModel::profileIdChanged);
+    picker.retranslate(); // a language switch re-reads it
+    EXPECT_EQ(changed.count(), 1);
+    picker.setProfileId(QStringLiteral("stm32"));
+    EXPECT_EQ(picker.property("deviceHint").toString(), hint);
 }
 
 // ---- plan 0035: wizard mode (ADR-0252) ----------------------------------------------------------

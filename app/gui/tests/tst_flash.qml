@@ -104,6 +104,12 @@ TestCase {
         return testSupport.flashPage(0);
     }
 
+    // ADR-0494: an opener other than the Flash page's [Flash] (the connector banner,
+    // troubleshooting, the launcher): the wizard keeps its source step.
+    function openLteWizardElsewhere() {
+        AppViewModel.currentTabViewModel.openWizard("lte-update");
+    }
+
     function test_kindCardsAndSource() {
         const flash = vm();
         compare(flash.kind, FirmwareSourceViewModel.AppFirmware);
@@ -112,19 +118,22 @@ TestCase {
         compare(find("flashBarText").text, "Choose a firmware file or enter a catalog ID");
         verify(!find("flashButton").enabled);
 
-        // Plan 0033 (ADR-0234): the LTE card - a text and [Update LTE firmware…] instead of the
-        // firmware and options cards; the Flash button stays disabled.
+        // Plan 0073 F5 (ADR-0491, ADR-0494): the LTE kind has the same firmware card (the
+        // recommended firmware selected), no Options card (no Halt), and [Flash] opens the guided
+        // update; here nRF Util is missing.
         mouseClick(find("kindCard" + FirmwareSourceViewModel.LteFirmware));
         compare(flash.kind, FirmwareSourceViewModel.LteFirmware);
         verify(!find("guideMe"));
-        verify(!find("catalogIdField"));
-        verify(!find("designatedRadio"));
-        verify(find("lteUpdateCard") !== null);
-        verify(find("lteUpdateButton").enabled);
-        verify(!find("flashButton").enabled);
-        compare(find("flashBarText").text,
-                "Use Update LTE firmware… above: the J-Link has to be moved between the connectors.");
+        verify(!find("lteUpdateCard"));
+        verify(!find("lteUpdateButton"));
+        tryVerify(() => find("designatedRadio") !== null);
+        verify(find("designatedRadio").checked);
+        compare(find("designatedRadio").text, "HARDWARIO LTE firmware 1.7.0 (recommended)");
+        verify(!find("haltOption"));
+        verify(!find("optionsCard"));
         tryVerify(() => find("prerequisite") !== null, 10000); // nRF Util is missing
+        tryCompare(find("flashBarText"), "text", "nRF Util was not found", 10000);
+        verify(!find("flashButton").enabled);
         // Plan 0038 A0: direct Nordic download for this OS and our localized install guide.
         verify(find("nrfUtilDownload") !== null);
         verify(flash.nrfUtilDownloadUrl.startsWith("https://"), flash.nrfUtilDownloadUrl);
@@ -137,7 +146,11 @@ TestCase {
         compare(flash.kind, FirmwareSourceViewModel.AppFirmware);
         flash.source.loadFile(testSupport.writeHex("app.hex", 4096, false));
         tryVerify(() => flash.source.sourceState === FirmwareSourceViewModel.Ready, 5000);
-        verify(find("summaryText").text.startsWith("app.hex · Intel HEX"));
+        // Plan 0073 F8 (ADR-0493): one card - title, detail line, address range (Advanced).
+        compare(find("summaryTitle").text, "app.hex");
+        verify(find("summaryDetail").text.startsWith("Intel HEX · "), find("summaryDetail").text);
+        verify(find("summaryRange").text.startsWith("0x"), find("summaryRange").text);
+        verify(!find("summaryStatus"));
         compare(find("flashBarText").text, "Application firmware · app.hex");
         verify(find("flashButton").enabled);
         verify(find("recentRow0") !== null);
@@ -166,15 +179,63 @@ TestCase {
         mouseClick(find("switchKind"));
         compare(flash.kind, FirmwareSourceViewModel.LteFirmware);
         verify(!find("kindHint"));
-        // Plan 0033: LTE firmware goes through the LTE update wizard.
-        verify(find("lteUpdateButton") !== null);
+        // Plan 0073 F5/F6: the file is the LTE card's own file, shown on the same card.
+        verify(find("ownFileRadio").checked);
+        tryVerify(() => find("summaryTitle") !== null);
+        verify(!find("lteUpdateButton"));
+    }
+
+    // Plan 0073 F5 (ADR-0494): [Flash] of the LTE kind opens the LTE update with the page's
+    // source: no source step (seven steps, the APP connector first), the procedure started; Halt
+    // is not offered (the UICR gate: FlashTest.TheLteKindOpensTheLteUpdateWizard).
+    function test_lteFlashFromThePageSkipsTheSourceStep() {
+        const flash = vm();
+        mouseClick(find("kindCard" + FirmwareSourceViewModel.LteFirmware));
+        mouseClick(find("ownFileRadio"));
+        compare(flash.source.lteSource, FirmwareSourceViewModel.OwnFile);
+        flash.source.loadFile(testSupport.writeHex("lte.hex", 4096, false));
+        tryVerify(() => flash.source.sourceState === FirmwareSourceViewModel.Ready, 5000);
+        verify(!find("haltOption"));
+        tryVerify(() => find("flashButton").enabled, 5000);
+        compare(find("flashBarText").text, "LTE firmware · lte.hex");
+        mouseClick(find("flashButton"));
+        tryVerify(() => find("wizardView") !== null);
+        const wizard = testSupport.openWizard();
+        verify(wizard !== null);
+        const dialog = AppViewModel.currentTabViewModel.wizard;
+        compare(dialog.steps.length, 7);
+        compare(dialog.steps[0].id, "app-connector");
+        tryVerify(() => wizard.stage === LteUpdateWizard.Connector, 5000);
+        compare(dialog.currentIndex, 0);
+        verify(!find("lteSourceCard"));
+        // The page keeps its choice and file.
+        compare(flash.source.lteSource, FirmwareSourceViewModel.OwnFile);
+        compare(flash.source.sourceName, "lte.hex");
+        dialog.cancel(true);
+        tryVerify(() => !dialog.open, 10000);
+    }
+
+    // ADR-0494: from anywhere else the wizard keeps its source step (eight steps).
+    function test_lteWizardFromElsewhereKeepsTheSourceStep() {
+        mouseClick(find("kindCard" + FirmwareSourceViewModel.LteFirmware));
+        openLteWizardElsewhere();
+        tryVerify(() => find("wizardView") !== null);
+        const wizard = testSupport.openWizard();
+        const dialog = AppViewModel.currentTabViewModel.wizard;
+        compare(wizard.stage, LteUpdateWizard.Firmware);
+        compare(dialog.steps.length, 8);
+        compare(dialog.steps[0].id, "firmware");
+        compare(dialog.currentIndex, 0);
+        tryVerify(() => find("lteSourceCard") !== null, 10000);
+        dialog.cancel(false);
+        tryVerify(() => !dialog.open);
     }
 
     // 0021 (ADR-0165), plan 0033: the designated LTE firmware downloads when its row is shown in
     // the LTE update wizard (a local fixture here); "Use your own file…" shows the drop zone.
     function test_lteDesignatedFirmware() {
         mouseClick(find("kindCard" + FirmwareSourceViewModel.LteFirmware));
-        mouseClick(find("lteUpdateButton"));
+        openLteWizardElsewhere(); // ADR-0494: as the banner, troubleshooting or the launcher
         tryVerify(() => find("wizardView") !== null); // plan 0052: the wizard view of the tab
         const dialog = find("wizardView");
         const part = name => {
@@ -205,7 +266,7 @@ TestCase {
     // page, the guide keeps its stage, and the rail's "Wizard" entry shows it again.
     function test_lteUpdateRailSwitchKeepsTheGuide() {
         mouseClick(find("kindCard" + FirmwareSourceViewModel.LteFirmware));
-        mouseClick(find("lteUpdateButton"));
+        openLteWizardElsewhere(); // ADR-0494: as the banner, troubleshooting or the launcher
         tryVerify(() => find("wizardView") !== null);
         const wizard = testSupport.openWizard();
         tryVerify(() => find("lteSourceCard") !== null, 10000);
@@ -238,7 +299,7 @@ TestCase {
         waitForRendering(window.contentItem);
         mouseClick(find("kindCard" + FirmwareSourceViewModel.LteFirmware));
         compare(vm().kind, FirmwareSourceViewModel.LteFirmware);
-        mouseClick(find("lteUpdateButton"));
+        openLteWizardElsewhere(); // ADR-0494: as the banner, troubleshooting or the launcher
         tryVerify(() => find("wizardView") !== null); // plan 0052: the wizard view of the tab
         const dialog = find("wizardView");
         const part = name => {
@@ -270,7 +331,7 @@ TestCase {
     // nRF Util.
     function test_lteUpdateAsksBeforeTheErase() {
         mouseClick(find("kindCard" + FirmwareSourceViewModel.LteFirmware));
-        mouseClick(find("lteUpdateButton"));
+        openLteWizardElsewhere(); // ADR-0494: as the banner, troubleshooting or the launcher
         tryVerify(() => find("wizardView") !== null); // plan 0052: the wizard view of the tab
         const dialog = find("wizardView");
         const part = name => {
@@ -316,7 +377,7 @@ TestCase {
         AppViewModel.showPage("flash");
         tryVerify(() => find("kindCard" + FirmwareSourceViewModel.LteFirmware) !== null, 5000);
         mouseClick(find("kindCard" + FirmwareSourceViewModel.LteFirmware));
-        mouseClick(find("lteUpdateButton"));
+        openLteWizardElsewhere(); // ADR-0494: as the banner, troubleshooting or the launcher
         tryVerify(() => find("wizardView") !== null); // plan 0052: the wizard view of the tab
         const dialog = find("wizardView");
         const wizard = testSupport.openWizard();
@@ -375,7 +436,7 @@ TestCase {
     // but the Troubleshooting link of the error (a remaining LTE MCU target after a failure).
     function test_errorInsideTheWizardHasNoDeadButtons() {
         mouseClick(find("kindCard" + FirmwareSourceViewModel.LteFirmware));
-        mouseClick(find("lteUpdateButton"));
+        openLteWizardElsewhere(); // ADR-0494: as the banner, troubleshooting or the launcher
         tryVerify(() => find("wizardView") !== null);
         const dialog = find("wizardView");
         const step = findAll(dialog, "lteUpdateStep")[0];
@@ -538,6 +599,74 @@ TestCase {
         keyClick(Qt.Key_Escape);
         tryVerify(() => !dialog.visible);
         compare(flash.opState, FlashViewModel.Idle);
+    }
+
+    // Plan 0073 F3: "Guide me" is an outlined button with an icon; the header keeps its height
+    // when it is hidden (LTE), so the cards below do not move.
+    function test_guideMeButtonAndHeaderHeight() {
+        const guide = find("guideMe");
+        verify(guide !== null);
+        compare(guide.kind, "normal");
+        verify(guide.iconName !== "");
+        const header = find("flashHeader");
+        const height = header.height;
+        const cardY = rect(find("kindCard0")).y;
+        mouseClick(find("kindCard" + FirmwareSourceViewModel.LteFirmware));
+        verify(!find("guideMe"));
+        waitForRendering(window.contentItem);
+        compare(header.height, height);
+        compare(rect(find("kindCard0")).y, cardY);
+        mouseClick(find("kindCard" + FirmwareSourceViewModel.AppFirmware));
+    }
+
+    // Plan 0073 F4 (ADR-0490): Basic hides Halt, the Options card without another row and the
+    // Maintenance section; Advanced shows them again; troubleshooting still reaches Maintenance.
+    function test_basicModeHidesOptionsAndMaintenance() {
+        const flash = vm();
+        flash.source.loadFile(testSupport.writeHex("app.hex", 4096, false));
+        tryVerify(() => flash.source.sourceState === FirmwareSourceViewModel.Ready, 5000);
+        tryVerify(() => find("haltOption") !== null);
+        verify(find("maintenanceHeader") !== null);
+        verify(testSupport.setSetting("ui/mode", "basic"));
+        tryVerify(() => !find("haltOption"));
+        verify(!find("optionsCard"));
+        verify(!find("maintenanceHeader"));
+        // The UICR option stays (ADR-0036).
+        flash.source.loadFile(testSupport.writeHex("uicr.hex", 64, true));
+        tryVerify(() => find("uicrOption") !== null, 5000);
+        verify(find("optionsCard") !== null);
+        verify(!find("haltOption"));
+        // The target.protected hand-off unfolds Maintenance with Recover (ADR-0236).
+        flash.revealRecover("app");
+        tryVerify(() => find("recoverButton") !== null);
+        verify(testSupport.setSetting("ui/mode", "advanced"));
+        tryVerify(() => find("haltOption") !== null);
+    }
+
+    // Plan 0073 F7 (ADR-0490): the backups name their serial and date; while the serial is unknown
+    // the button opens the other devices' copies; hidden in Basic.
+    function test_backups() {
+        const flash = vm();
+        verify(testSupport.writeBackups(0, ["2159018-20261104-000000.hex", "1111111-20261103-000000.hex"]));
+        flash.source.refreshBackups();
+        tryVerify(() => find("backupLatest") !== null, 5000);
+        const button = find("backupLatest");
+        compare(button.text, "Backups of other devices");
+        compare(button.toolTipText, "Copies of the application saved before an LTE update erased it. Flash one to go back.");
+        verify(!find("backupMenuButton"));
+        mouseClick(button);
+        const menu = findChild(find("flashPage"), "otherBackupMenu");
+        tryVerify(() => menu.opened);
+        verify(menu.width >= 200 && menu.width <= 480, `menu width ${menu.width}`);
+        const item = menu.itemAt(0);
+        verify(item.text.startsWith("Backup of 2159018 · "), item.text);
+        verify(item.width >= item.implicitWidth - 0.5, "the entry is not elided");
+        menu.close();
+        tryVerify(() => !menu.visible);
+        verify(testSupport.setSetting("ui/mode", "basic"));
+        tryVerify(() => !find("backupLatest"));
+        verify(testSupport.setSetting("ui/mode", "advanced"));
+        verify(testSupport.writeBackups(0, []));
     }
 
     // Plan 0033 (ADR-0233): no connector warning; the maintenance stays on the application MCU.

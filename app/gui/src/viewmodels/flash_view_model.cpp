@@ -7,6 +7,7 @@
 #include "hwio/core/result.h"
 #include "hwio/device/device_session.h"
 #include "hwio/device/lrw_update_procedure.h"
+#include "hwio/device/lte_update_procedure.h"
 #include "hwio/device/operation.h"
 #include "hwio/device/profile.h"
 #include "hwio/firmware/firmware_image.h"
@@ -148,6 +149,7 @@ FlashViewModel::FlashViewModel(DeviceTabViewModel* tab, FirmwareServices& servic
     connect(&m_services, &FirmwareServices::languageChanged, this, &FlashViewModel::retranslate);
 
     m_source->setStm32TargetId(m_tab->consoleTargetId());
+    m_source->setAdvanced(advancedOptions());
     applyDefaultKind();
     m_source->setKind(m_kind);
     m_maintenanceTarget = m_tab->consoleTargetId();
@@ -312,8 +314,11 @@ bool FlashViewModel::needsNrfUtil() const {
 }
 
 bool FlashViewModel::haltAvailable() const {
-    if (m_kind == FirmwareSourceViewModel::LrwFirmware) {
-        return false; // plan 0040: the guided flow restarts the application MCU and the module
+    // Plan 0040: the guided flows restart the application MCU (and the module); ADR-0494: the
+    // LTE update ignores Halt.
+    if (m_kind == FirmwareSourceViewModel::LrwFirmware ||
+        m_kind == FirmwareSourceViewModel::LteFirmware) {
+        return false;
     }
     // Not for a modem-only file (nRF Util programs the modem; nothing to halt).
     const LoadedSource* loaded = m_source->loadedSource();
@@ -335,6 +340,21 @@ QString FlashViewModel::prerequisiteText() const {
     return toQString(problem->message) + QLatin1Char(' ') + toQString(problem->suggestion);
 }
 
+bool FlashViewModel::advancedOptions() const { return m_mode.shows(UiMode::Advanced); }
+
+bool FlashViewModel::optionsVisible() const {
+    // Plan 0073 F4 (ADR-0490, ADR-0036): the UICR and STM32 options in every mode, Halt from
+    // Advanced. The LTE kind has no Options card (its update is guided, ADR-0234).
+    if (m_kind == FirmwareSourceViewModel::LteFirmware) {
+        return false;
+    }
+    return stm32() || m_source->hasUicr() || (haltAvailable() && advancedOptions());
+}
+
+bool FlashViewModel::maintenanceVisible() const {
+    return advancedOptions() || m_maintenanceExpanded || recoverAvailable();
+}
+
 void FlashViewModel::setHalt(bool halt) {
     if (halt == m_halt) {
         return;
@@ -354,11 +374,6 @@ QString FlashViewModel::cannotFlashReason() const {
     if (m_tab->choosing()) {
         return tr("Choose a device first");
     }
-    if (m_kind == FirmwareSourceViewModel::LteFirmware) {
-        // ADR-0234: the LTE MCU is updated by the guided procedure only.
-        return tr("Use Update LTE firmware… above: the J-Link has to be moved between the "
-                  "connectors.");
-    }
     if (m_running || otherOperationRunning()) {
         return tr("Another operation is running");
     }
@@ -372,7 +387,9 @@ QString FlashViewModel::cannotFlashReason() const {
                        : toQString(problem->message);
         }
     }
-    if (m_source->hasUicr() && !m_source->allowUicr()) {
+    // ADR-0494: not for LTE (the LTE update procedure decides, as from its wizard).
+    if (m_kind != FirmwareSourceViewModel::LteFirmware && m_source->hasUicr() &&
+        !m_source->allowUicr()) {
         return tr("The firmware writes the UICR: allow it in Options");
     }
     if (m_kind == FirmwareSourceViewModel::Stm32Firmware ||
@@ -430,7 +447,18 @@ QString FlashViewModel::flashSummary() const {
 // -----------------------------------------------------------------------------------
 
 void FlashViewModel::flash() {
-    if (!canFlash() || m_kind == FirmwareSourceViewModel::LteFirmware) {
+    if (!canFlash()) {
+        return;
+    }
+    if (m_kind == FirmwareSourceViewModel::LteFirmware) {
+        // Plan 0073 F5 (ADR-0491, ADR-0494): the guided LTE update with this page's source.
+        m_lteRequest = m_source->lteUpdateSource();
+        if (!m_lteRequest) {
+            return;
+        }
+        lteUpdateRequested(); // signal
+        m_tab->openWizard(QStringLiteral("lte-update"));
+        m_lteRequest.reset(); // taken by the wizard, or the wizard could not open
         return;
     }
     if (m_kind == FirmwareSourceViewModel::LrwFirmware) {
@@ -452,7 +480,7 @@ void FlashViewModel::flash() {
             .kind = OperationKind::Flash,
             .targetId = targetId(),
             .source = std::move(placed),
-            .options = device::FlashOptions{.halt = m_halt,
+            .options = device::FlashOptions{.halt = haltApplies(),
                                             .allowUicr = m_source->hasEeprom() && !keepEeprom(),
                                             .eraseAll = m_eraseChip},
             .sourceName = m_source->sourceName()});
@@ -469,7 +497,7 @@ void FlashViewModel::flash() {
         .kind = kind,
         .targetId = targetId(),
         .source = *loaded,
-        .options = device::FlashOptions{.halt = haltAvailable() && m_halt,
+        .options = device::FlashOptions{.halt = haltApplies(),
                                         .allowUicr = m_source->hasUicr() && m_source->allowUicr(),
                                         .guided = false},
         .sourceName = m_source->sourceName()});
@@ -499,6 +527,10 @@ void FlashViewModel::openLrwWizard(device::LrwUpdateProcedure::Request request) 
     m_lrwRequest = std::move(request);
     m_tab->openWizard(QStringLiteral("lrw-update"));
     m_lrwRequest.reset(); // taken by the wizard, or the wizard could not open
+}
+
+std::optional<device::LteUpdateProcedure::Source> FlashViewModel::takeLteRequest() {
+    return std::exchange(m_lteRequest, std::nullopt);
 }
 
 std::optional<device::LrwUpdateProcedure::Request> FlashViewModel::takeLrwRequest() {
@@ -714,7 +746,10 @@ void FlashViewModel::onExpertActionsChanged() {
         m_maintenanceTarget != m_revealedRecover) {
         m_maintenanceTarget = m_tab->consoleTargetId();
     }
-    maintenanceChanged(); // signal
+    m_source->setAdvanced(advancedOptions()); // plan 0073 F4, F7, F8: backups, address range
+    modeChanged();                            // signal: advancedOptions
+    maintenanceChanged();                     // signal
+    stateChanged();                           // signal: optionsVisible
 }
 
 void FlashViewModel::setMaintenanceTarget(const QString& targetId) {
@@ -776,14 +811,6 @@ void FlashViewModel::revealRecover(const QString& targetId) {
     m_maintenanceExpanded = true;
     m_pending.reset();
     maintenanceChanged(); // signal
-}
-
-void FlashViewModel::requestLteUpdate() {
-    if (m_tab->choosing() || m_running || otherOperationRunning()) {
-        return;
-    }
-    lteUpdateRequested(); // signal
-    m_tab->openWizard(QStringLiteral("lte-update"));
 }
 
 void FlashViewModel::start(
@@ -1230,8 +1257,9 @@ QString FlashViewModel::consoleNote() const {
     case OperationKind::EraseAll:
         return tr("The console is paused. The erased MCU stays halted: reconnect after flashing.");
     case OperationKind::Flash:
-        return m_halt ? tr("The console is paused. The CPU stays halted after flashing.")
-                      : tr("The console is paused and resumes automatically after flashing.");
+        return m_lastFlash && m_lastFlash->options.halt
+                   ? tr("The console is paused. The CPU stays halted after flashing.")
+                   : tr("The console is paused and resumes automatically after flashing.");
     case OperationKind::Reset:
     case OperationKind::Recover:
     case OperationKind::Unlock:

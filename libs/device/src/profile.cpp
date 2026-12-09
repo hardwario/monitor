@@ -8,9 +8,12 @@
 #include "hwio/firmware/firmware_image.h"
 #include "profiles/profiles.h"
 
+#include <QChar>
 #include <QCoreApplication>
 #include <QString>
+#include <QStringList>
 #include <QStringLiteral>
+#include <QtContainerFwd>
 #include <QtTranslation>
 
 #include <algorithm>
@@ -380,6 +383,17 @@ QString powerHint(const DeviceProfile& profile) {
     }
     const std::string source(profile.powerHintSourceText);
     return QCoreApplication::translate("hwio::device", source.c_str());
+}
+
+QString deviceChoiceHint() {
+    QStringList hints;
+    for (const DeviceProfile* profile : ProfileRegistry::all()) {
+        if (!profile->deviceChoiceHintSourceText.empty()) {
+            const std::string source(profile->deviceChoiceHintSourceText);
+            hints.append(QCoreApplication::translate("hwio::device", source.c_str()));
+        }
+    }
+    return hints.join(QLatin1Char('\n'));
 }
 
 QString passkeyHint(const DeviceProfile& profile) {
