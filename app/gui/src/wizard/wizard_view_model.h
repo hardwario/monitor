@@ -16,6 +16,8 @@
 #include "wizard/check_list_model.h"
 #include "wizard/wizard.h"
 
+#include <QByteArray>
+#include <QHash>
 #include <QObject>
 #include <QPointer>
 #include <QString>
@@ -25,7 +27,9 @@
 #include <QVariantMap>
 #include <QtQmlIntegration>
 
+#include <expected>
 #include <functional>
+#include <vector>
 
 namespace hwio::gui {
 
@@ -124,6 +128,35 @@ public:
     [[nodiscard]] static QStringList illustrationSlots();
     // True when the slot has its own image (not the placeholder fallback).
     [[nodiscard]] static bool hasIllustration(const QString& slot);
+
+    // ADR-0489: translatable labels over a drawing (board name, header names, pin 1, "Connect
+    // here"), from app/gui/assets/wizard/<slot>.labels.json, shared by the light and the dark
+    // variant. The images themselves stay without text (ADR-0076).
+    struct IllustrationLabel {
+        QString id;             // one of illustrationLabelIds()
+        double x = 0.0;         // the label's centre, fraction of the drawing's width (0..1)
+        double y = 0.0;         // the label's centre, fraction of the drawing's height (0..1)
+        bool highlight = false; // marks the connector of the step (accent colour)
+    };
+    // Bounds of a labels file: at most this many labels and bytes (a longer file is rejected).
+    static constexpr qsizetype maxIllustrationLabels = 16;
+    static constexpr qsizetype maxIllustrationLabelsFileSize = qsizetype{16} * 1024;
+    // Parses a labels file: {"labels": [{"id", "x", "y", "highlight"?}, ...]}. Rejects (with an
+    // English reason for the log) bad JSON, an unknown id, a position outside 0..1 and a file over
+    // the bounds above.
+    [[nodiscard]] static std::expected<std::vector<IllustrationLabel>, QString>
+    parseIllustrationLabels(const QByteArray& json);
+    // The ids a labels file may use.
+    [[nodiscard]] static QStringList illustrationLabelIds();
+    // The translated text of a label id ("" for an unknown id).
+    [[nodiscard]] static QString illustrationLabelText(const QString& id);
+    // The slots that have a labels file, parsed once at first use (a file that does not parse is
+    // logged and has no labels).
+    [[nodiscard]] static const QHash<QString, std::vector<IllustrationLabel>>&
+    illustrationLabelSets();
+    // The labels of a slot for Illustration.qml: [{id, text, x, y, highlight}], text translated
+    // now; [] for a slot without labels (also the placeholder and an unknown slot).
+    Q_INVOKABLE [[nodiscard]] static QVariantList illustrationLabels(const QString& slot);
 
 signals:
     void openChanged();

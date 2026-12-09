@@ -21,8 +21,10 @@
 
 #include <QByteArray>
 #include <QClipboard>
+#include <QDir>
 #include <QFile>
 #include <QGuiApplication>
+#include <QIODevice>
 #include <QObject>
 #include <QPointer>
 #include <QSignalSpy>
@@ -30,6 +32,7 @@
 #include <QStringList>
 #include <QStringLiteral>
 #include <QUrl>
+#include <QVariant>
 #include <QVariantList>
 #include <QVariantMap>
 #include <QtEnvironmentVariables>
@@ -639,6 +642,94 @@ TEST(WizardIllustrations, EverySlotAndEveryGuideStepResolvesToAFile) {
     EXPECT_TRUE(WizardViewModel::illustrationUrl(QStringLiteral("jlink-usb"), true)
                     .toString()
                     .endsWith(QStringLiteral("/jlink-usb.svg")));
+}
+
+// ADR-0489: every <slot>.labels.json of the asset folder belongs to a slot, parses, and every label
+// resolves to a text at a position inside the drawing; the cable drawings have their labels.
+TEST(WizardIllustrations, EveryLabelsFileParsesAndEveryLabelResolves) {
+    const QDir dir(QStringLiteral(":/qt/qml/HardwarioMonitor/assets/wizard"));
+    const QStringList files =
+        dir.entryList({QStringLiteral("*.labels.json")}, QDir::Files, QDir::Name);
+    EXPECT_GE(files.size(), 3);
+    for (const QString& name : files) {
+        const QString slot = name.chopped(QStringLiteral(".labels.json").size());
+        EXPECT_TRUE(WizardViewModel::illustrationSlots().contains(slot)) << name.toStdString();
+        EXPECT_TRUE(WizardViewModel::hasIllustration(slot)) << name.toStdString();
+        QFile file(dir.filePath(name));
+        ASSERT_TRUE(file.open(QIODevice::ReadOnly)) << name.toStdString();
+        const auto labels = WizardViewModel::parseIllustrationLabels(file.readAll());
+        ASSERT_TRUE(labels.has_value())
+            << name.toStdString() << ": " << labels.error().toStdString();
+        EXPECT_FALSE(labels->empty()) << name.toStdString();
+        int highlighted = 0;
+        for (const auto& label : *labels) {
+            EXPECT_FALSE(WizardViewModel::illustrationLabelText(label.id).isEmpty())
+                << name.toStdString() << ": " << label.id.toStdString();
+            EXPECT_GE(label.x, 0.0);
+            EXPECT_LE(label.x, 1.0);
+            EXPECT_GE(label.y, 0.0);
+            EXPECT_LE(label.y, 1.0);
+            highlighted += label.highlight ? 1 : 0;
+        }
+        EXPECT_GE(highlighted, 1) << name.toStdString(); // the connector of the step
+        EXPECT_EQ(WizardViewModel::illustrationLabelSets().value(slot).size(), labels->size())
+            << name.toStdString();
+    }
+    for (const QString& slot :
+         {QStringLiteral("chester-app-cable"), QStringLiteral("chester-lte-cable"),
+          QStringLiteral("chester-lrw-cable")}) {
+        EXPECT_TRUE(files.contains(slot + QStringLiteral(".labels.json"))) << slot.toStdString();
+        const QVariantList labels = WizardViewModel::illustrationLabels(slot);
+        ASSERT_FALSE(labels.isEmpty()) << slot.toStdString();
+        QStringList texts;
+        for (const QVariant& label : labels) {
+            texts.append(label.toMap().value(QStringLiteral("text")).toString());
+        }
+        EXPECT_TRUE(texts.contains(QStringLiteral("CHESTER"))) << slot.toStdString();
+        EXPECT_TRUE(texts.contains(QStringLiteral("pin 1"))) << slot.toStdString();
+        EXPECT_TRUE(texts.contains(QStringLiteral("Connect here"))) << slot.toStdString();
+    }
+    EXPECT_TRUE(WizardViewModel::illustrationLabels(QStringLiteral("placeholder")).isEmpty());
+    EXPECT_TRUE(WizardViewModel::illustrationLabels(QStringLiteral("no-such-slot")).isEmpty());
+    EXPECT_TRUE(WizardViewModel::illustrationLabels(QString()).isEmpty());
+    for (const QString& id : WizardViewModel::illustrationLabelIds()) {
+        EXPECT_FALSE(WizardViewModel::illustrationLabelText(id).isEmpty()) << id.toStdString();
+    }
+    EXPECT_TRUE(WizardViewModel::illustrationLabelText(QStringLiteral("nope")).isEmpty());
+}
+
+TEST(WizardIllustrations, LabelsParserRejectsBadFiles) {
+    const auto parse = [](const char* json) {
+        return WizardViewModel::parseIllustrationLabels(QByteArray(json));
+    };
+    const auto ok = parse(R"({"labels": [{"id": "app", "x": 0.25, "y": 1, "highlight": true},
+                                         {"id": "pin-1", "x": 0, "y": 0.5}]})");
+    ASSERT_TRUE(ok.has_value()) << ok.error().toStdString();
+    ASSERT_EQ(ok->size(), 2U);
+    EXPECT_EQ((*ok)[0].id, QStringLiteral("app"));
+    EXPECT_DOUBLE_EQ((*ok)[0].x, 0.25);
+    EXPECT_TRUE((*ok)[0].highlight);
+    EXPECT_FALSE((*ok)[1].highlight);
+    EXPECT_FALSE(parse("not json").has_value());
+    EXPECT_FALSE(parse("[]").has_value());
+    EXPECT_FALSE(parse(R"({"labels": {}})").has_value());
+    EXPECT_FALSE(parse(R"({"labels": [{"id": "nope", "x": 0.5, "y": 0.5}]})").has_value());
+    EXPECT_FALSE(parse(R"({"labels": [{"id": "app", "x": 1.5, "y": 0.5}]})").has_value());
+    EXPECT_FALSE(parse(R"({"labels": [{"id": "app", "x": "0.5", "y": 0.5}]})").has_value());
+    EXPECT_FALSE(parse(R"({"labels": [{"id": "app", "y": 0.5}]})").has_value());
+    EXPECT_FALSE(
+        parse(R"({"labels": [{"id": "app", "x": 0.5, "y": 0.5, "highlight": 1}]})").has_value());
+    // Bounded: too many labels, too many bytes.
+    QByteArray many = R"({"labels": [)";
+    for (qsizetype i = 0; i <= WizardViewModel::maxIllustrationLabels; ++i) {
+        many += (i > 0 ? "," : "");
+        many += R"({"id": "app", "x": 0.5, "y": 0.5})";
+    }
+    many += "]}";
+    EXPECT_FALSE(WizardViewModel::parseIllustrationLabels(many).has_value());
+    QByteArray large = R"({"labels": []})";
+    large += QByteArray(WizardViewModel::maxIllustrationLabelsFileSize, ' ');
+    EXPECT_FALSE(WizardViewModel::parseIllustrationLabels(large).has_value());
 }
 
 TEST_F(WizardTest, DiagWorkerRunsChecksWithGenerations) {
