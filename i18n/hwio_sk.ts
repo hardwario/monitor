@@ -668,53 +668,57 @@
 <context>
     <name>ConsoleSearchBar</name>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="38"/>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="252"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="63"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="283"/>
         <source>Search in shell</source>
         <translation>Hľadať v shelli</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="38"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="63"/>
         <source>Search and filter the log</source>
         <translation>Hľadať a filtrovať záznam</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="193"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="220"/>
         <source>Search</source>
         <translation>Hľadať</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="200"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="227"/>
         <source>Filter</source>
         <translation>Filter</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="253"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="284"/>
         <source>Search in log (Ctrl+F)</source>
         <translation>Hľadať v zázname (Ctrl+F)</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="254"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="285"/>
         <source>Filter log lines (Ctrl+L)</source>
         <translation>Filtrovať riadky záznamu (Ctrl+L)</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="349"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="406"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="445"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="457"/>
         <source>Match case</source>
         <translation>Rozlišovať veľkosť písmen</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="362"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="422"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="445"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="471"/>
         <source>Regular expression</source>
         <translation>Regulárny výraz</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="288"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="327"/>
         <source>%1 / %2</source>
         <translation>%1 / %2</translation>
     </message>
     <message numerus="yes">
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="289"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="328"/>
         <source>%Ln matches</source>
         <translation>
             <numerusform>%Ln zhoda</numerusform>
@@ -723,67 +727,72 @@
         </translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="383"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="498"/>
         <source>Previous match</source>
         <translation>Predchádzajúca zhoda</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="394"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="509"/>
         <source>Next match</source>
         <translation>Ďalšia zhoda</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="405"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="520"/>
         <source>Clear the search</source>
         <translation>Zrušiť hľadanie</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="329"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="383"/>
         <source>Filter: %1</source>
         <translation>Filter: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="466"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="585"/>
         <source>Clear filter</source>
         <translation>Zrušiť filter</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="330"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="384"/>
         <source>Showing %1 of %2 lines</source>
         <translation>Zobrazených %1 z %2 riadkov</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="302"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="352"/>
         <source>Invalid regular expression: %1</source>
         <translation>Neplatný regulárny výraz: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="416"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="444"/>
+        <source>Search options</source>
+        <translation>Možnosti hľadania</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="533"/>
         <source>Log levels</source>
         <translation>Úrovne záznamu</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="423"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="540"/>
         <source>Debug</source>
         <translation>Ladenie</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="431"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="548"/>
         <source>Info</source>
         <translation>Informácie</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="439"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="556"/>
         <source>Warning</source>
         <translation>Varovanie</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="447"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="564"/>
         <source>Error</source>
         <translation>Chyba</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="456"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="573"/>
         <source>Show hexdump lines</source>
         <translation>Zobraziť riadky hexdumpu</translation>
     </message>

@@ -34,7 +34,7 @@
 <context>
     <name>ConsoleSearchBar</name>
     <message numerus="yes">
-        <location filename="../../../app/gui/qml/console/ConsoleSearchBar.qml" line="289"/>
+        <location filename="../../../app/gui/qml/console/ConsoleSearchBar.qml" line="328"/>
         <source>%Ln matches</source>
         <translation>
             <numerusform>%Ln match</numerusform>

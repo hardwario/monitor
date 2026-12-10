@@ -665,53 +665,57 @@
 <context>
     <name>ConsoleSearchBar</name>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="38"/>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="252"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="63"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="283"/>
         <source>Search in shell</source>
         <translation>In der Shell suchen</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="38"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="63"/>
         <source>Search and filter the log</source>
         <translation>Protokoll durchsuchen und filtern</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="193"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="220"/>
         <source>Search</source>
         <translation>Suchen</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="200"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="227"/>
         <source>Filter</source>
         <translation>Filter</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="253"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="284"/>
         <source>Search in log (Ctrl+F)</source>
         <translation>Im Protokoll suchen (Ctrl+F)</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="254"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="285"/>
         <source>Filter log lines (Ctrl+L)</source>
         <translation>Protokollzeilen filtern (Ctrl+L)</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="349"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="406"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="445"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="457"/>
         <source>Match case</source>
         <translation>Groß-/Kleinschreibung beachten</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="362"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="422"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="445"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="471"/>
         <source>Regular expression</source>
         <translation>Regulärer Ausdruck</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="288"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="327"/>
         <source>%1 / %2</source>
         <translation>%1 / %2</translation>
     </message>
     <message numerus="yes">
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="289"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="328"/>
         <source>%Ln matches</source>
         <translation>
             <numerusform>%Ln Treffer</numerusform>
@@ -719,67 +723,72 @@
         </translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="383"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="498"/>
         <source>Previous match</source>
         <translation>Vorheriger Treffer</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="394"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="509"/>
         <source>Next match</source>
         <translation>Nächster Treffer</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="405"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="520"/>
         <source>Clear the search</source>
         <translation>Suche löschen</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="329"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="383"/>
         <source>Filter: %1</source>
         <translation>Filter: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="466"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="585"/>
         <source>Clear filter</source>
         <translation>Filter löschen</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="330"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="384"/>
         <source>Showing %1 of %2 lines</source>
         <translation>%1 von %2 Zeilen angezeigt</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="302"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="352"/>
         <source>Invalid regular expression: %1</source>
         <translation>Ungültiger regulärer Ausdruck: %1</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="416"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="444"/>
+        <source>Search options</source>
+        <translation>Suchoptionen</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="533"/>
         <source>Log levels</source>
         <translation>Protokollstufen</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="423"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="540"/>
         <source>Debug</source>
         <translation>Debug</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="431"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="548"/>
         <source>Info</source>
         <translation>Info</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="439"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="556"/>
         <source>Warning</source>
         <translation>Warnung</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="447"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="564"/>
         <source>Error</source>
         <translation>Fehler</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="456"/>
+        <location filename="../app/gui/qml/console/ConsoleSearchBar.qml" line="573"/>
         <source>Show hexdump lines</source>
         <translation>Hexdump-Zeilen anzeigen</translation>
     </message>
