@@ -1,6 +1,7 @@
 # 0073 — Release 2.1.0-alpha.1 (STICKER support)
 
-- **Status:** In progress (decisions taken 2026-12-08 by Matej Strnad; R1–R3 done)
+- **Status:** Done (decisions taken 2026-12-08 by Matej Strnad; 2.1.0-alpha.1 published 2026-12-10 as a
+  pre-release without the hardware smoke test, by the user's decision)
 - **Milestone:** 2.1
 - **Author:** Matej Strnad (with Claude)
 - **Related ADRs:** ADR-0500 (release branch `release/2.1`), ADR-0501 (alpha offered through the update check),
@@ -99,7 +100,7 @@ Update check (ADR-0501)
       ship and check it. `release.yml` builds it in the `macos` / `windows` jobs without the Actions cache
       (review L-5, as Qt) instead of restoring it. Verified on Linux only (script, YAML, linux-debug); the macOS and
       Windows parts are first checked by CI.
-- [ ] R5c Remaining CI findings of the third run: `readability-implicit-bool-conversion` on QPointer (fixed in
+- [x] R5c Remaining CI findings of the third run: `readability-implicit-bool-conversion` on QPointer (fixed in
       `520511f5`, 94 places), `key_store.cpp` move-only row for the MSVC STL (fixed), `NusLinkTest.DropDuringPairing*`
       expecting `ble.pairing_failed` on macOS where `isPaired()` is unknown (2.0 line test; macOS gives
       `ble.connect_failed`).
@@ -111,9 +112,12 @@ Update check (ADR-0501)
       libcrypto or platform-expectation failure: watch it for flakiness.
 - [x] R5d The key file write is retried for 1 s (ADR-0505, decided 2026-12-09 after the Windows CI found a test
       reading `keys.csv` while it was replaced: Windows refuses the rename then).
-- [ ] R6 Gate (below) on the commit to be tagged.
-- [ ] R7 CI green on the commit to tag, signed tag `v2.1.0-alpha.1` (user), review the draft release,
-      publish it as pre-release (user).
+- [x] R6 Gate (below) on the commit to be tagged: CI run 48527240387 green on `08a56f28` (all jobs, macOS
+      included, which confirms R5c). **Not done:** the STICKER hardware smoke test and the downgrade check; the user
+      decided on 2026-12-10 to publish without them. Do them before alpha.2.
+- [x] R7 Tag `v2.1.0-alpha.1` on `08a56f28`, annotated and unsigned (user's decision 2026-12-10); release
+      workflow run 48557631305 green, signed and notarized assets (.deb, AppImage, DMG, MSI, portable ZIP,
+      SHA256SUMS); published as a pre-release on 2026-12-10 15:30 UTC.
 
 ## Tests and verification (alpha gate, ADR-0503)
 
