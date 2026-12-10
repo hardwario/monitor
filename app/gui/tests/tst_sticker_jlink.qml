@@ -117,7 +117,7 @@ TestCase {
     }
 
     function test_waitingStateAndResultHint() {
-        const flash = openSticker(0, `, "asleepUntilMs": 4000`);
+        const flash = openSticker(0, `, "asleepUntilMs": 10000`);
         tryVerify(() => find("flashButton") !== null && find("flashButton").enabled, 20000);
         mouseClick(find("flashButton"));
         tryVerify(() => find("wakeWaiting") !== null, 20000, "the wake window is shown");

@@ -261,7 +261,7 @@ TEST_F(StickerJLinkGui, FlashCardOffersThePreparedFirmware) {
 // instruction and the countdown, flashes as soon as the chip answers, keeps `storage` and ends with
 // the hint to disconnect the probe.
 TEST_F(StickerJLinkGui, FlashWaitsForTheStickerToWake) {
-    start(0, R"(, "asleepUntilMs": 4000)");
+    start(0, R"(, "asleepUntilMs": 10000)");
     ASSERT_TRUE(prepared());
     ASSERT_EQ(source().designatedState(), FirmwareSourceViewModel::DesignatedReady)
         << source().designatedError().detail().toStdString();

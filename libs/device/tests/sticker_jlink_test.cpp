@@ -272,7 +272,8 @@ TEST_F(StickerJLink, VerifiedFamilyUnlocksAndErasesTheChip) {
 // ADR-0410: a release STICKER in Stop2 answers only after the battery is reinserted; the
 // operation waits in WaitingForWake and flashes as soon as the chip answers.
 TEST_F(StickerJLink, WaitsForTheStickerToWake) {
-    useSticker(0, R"(, "asleepUntilMs": 2500)");
+    // 8 s after JLINKARM_Open: the macOS release runner reached the first connect after 2.5 s.
+    useSticker(0, R"(, "asleepUntilMs": 8000)");
     DeviceSession& session = open();
     const OperationResult flashed =
         run(session.flash("app", image(0x08000000, 64), hwio::device::FlashOptions{}));
