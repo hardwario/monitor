@@ -140,6 +140,8 @@ Kódy chýb: [`dependency.nrfutil_not_found`](#dependency.nrfutil_not_found), [`
 - Zapnite Bluetooth a otvorte zobrazenie Bluetooth v aplikácii alebo spustite `hwio ble scan`. Zobrazia sa len zariadenia, ktorých názov obsahuje `CHESTER`; **Show all devices** v aplikácii a `--all` zobrazia všetky zariadenia.
 - Priblížte zariadenie a odpojte ho od iných telefónov alebo počítačov.
 - Ak párovanie zlyhá, skontrolujte prístupový kľúč (passkey) a spárujte zariadenie znova; ak bolo zariadenie predtým spárované s iným počítačom, odstráňte ho tam alebo resetujte jeho spárovanie. V Linuxe si HARDWARIO Monitor prístupový kľúč pýta sám (okno v aplikácii, otázka v termináli alebo `--passkey N`). Pozrite si [Párovanie](bluetooth.md#párovanie).
+- Ak bol tento počítač so zariadením spárovaný už predtým (napríklad pred aktualizáciou firmvéru zariadenia), odstráňte zariadenie v systémových nastaveniach Bluetooth a pripojte sa znova; aplikácia ho spáruje nanovo.
+- Keď pripojenie zlyhá, panel chyby uvedie tieto kontroly a **Pomôžte mi to vyriešiť** otvorí túto tému v sprievodcovi riešením problémov.
 
 Kódy chýb: [`ble.adapter_off`](#ble.adapter_off), [`ble.device_not_found`](#ble.device_not_found), [`ble.connect_failed`](#ble.connect_failed), [`ble.not_paired`](#ble.not_paired), [`ble.pairing_failed`](#ble.pairing_failed), [`ble.no_pairing_agent`](#ble.no_pairing_agent).
 
@@ -280,6 +282,8 @@ V Linuxe musí bežať služba BlueZ. Chyba sa zobrazí aj pri neznámej chybe s
 - **What to do:** Pair the device from the system Bluetooth settings, or with bluetoothctl: `agent KeyboardOnly`, `default-agent`, `pair <id>`.
 
 Len Linux: párovanie bolo okamžite zrušené, pretože žiadny program nedokázal zobraziť dialóg na zadanie prístupového kľúča. HARDWARIO Monitor si prístupový kľúč bežne pýta sám; k tomu dôjde, len keď sa jeho vlastného párovacieho agenta nepodarilo zaregistrovať v BlueZ (chýba systémová D-Bus, napríklad v sandboxe). Pozrite si [Párovanie](bluetooth.md#párovanie).
+
+V desktopovej aplikácii zobrazí panel chyby rovnakú pomoc ako pri [`ble.connect_failed`](#ble.connect_failed) a **Pomôžte mi to vyriešiť** otvorí sprievodcu riešením problémov na téme **Bluetooth**. S `--json` je `wizard` chyby `troubleshooting`.
 
 <a id="dependency.jlink_function_missing"></a>
 #### `dependency.jlink_function_missing`
@@ -603,6 +607,8 @@ V aplikácii vás **Choose another device** vráti do zoznamu zariadení. V prí
 
 Variant príčiny je "The device refused to start the console: it may still be connected (to this or another computer) or the pairing was not completed." Potom počkajte niekoľko sekúnd alebo zariadenie odpojte v systémových nastaveniach Bluetooth. Pozrite si [Párovanie](bluetooth.md#párovanie).
 
+V desktopovej aplikácii panel chyby pridá: "Je zariadenie v dosahu a zapnuté? Nie je pripojené k telefónu alebo inému počítaču? Ak bolo s týmto počítačom už predtým spárované, odoberte ho v systémových nastaveniach Bluetooth a znova sa pripojte." **Pomôžte mi to vyriešiť** otvorí sprievodcu riešením problémov na téme **Bluetooth** ([Zariadenie Bluetooth sa nenašlo alebo párovanie zlyhá](#bluetooth-device-not-found-or-pairing-fails)). S `--json` je `wizard` chyby `troubleshooting`.
+
 <a id="ble.service_not_found"></a>
 #### `ble.service_not_found`
 
@@ -632,6 +638,8 @@ Stlačte **Pair** v aplikácii alebo spustite `hwio ble pair` (Linux a Windows);
 - **What to do:** Remove the device in the system Bluetooth settings and pair again.
 
 Keď si HARDWARIO Monitor pýtal prístupový kľúč sám (Linux), príčina znie "Prístupový kľúč bol nesprávny alebo zariadenie párovanie odmietlo." a odporúčanie "Skontrolujte prístupový kľúč a skúste to znova tlačidlom Spárovať. Ak bolo zariadenie predtým spárované s iným počítačom, odstráňte ho tam alebo resetujte jeho spárovanie."; po **Cancel** (zrušiť) je príčina "Párovanie bolo zrušené.". Spojenie so zariadením, ktoré sa počas párovania preruší, sa hlási tiež tu, nie ako [`ble.connect_failed`](#ble.connect_failed), a neopakuje sa. Na príkazovom riadku bez terminálu alebo s `--json` je odporúčanie "Run again with --passkey N.". V Linuxe bez vlastného párovacieho agenta aplikácie môže byť príčinou aj to, že sa nezobrazil dialóg na zadanie prístupového kľúča, pretože nebeží žiadny párovací agent. Pozrite si [Párovanie](bluetooth.md#párovanie).
+
+Keď má tento počítač spárovanie, ktoré zariadenie už neprijíma (Linux a Windows), príčina znie "Tento počítač má so zariadením stále staré spárovanie, ale zariadenie ho už neprijíma (napríklad po aktualizácii firmvéru)." a odporúčanie "Odoberte zariadenie v systémových nastaveniach Bluetooth a potom sa znova pripojte; aplikácia ho spáruje." Aplikácia ponúkne **Pair** a sama sa znova nepripojí.
 
 <a id="ble.write_failed"></a>
 #### `ble.write_failed`

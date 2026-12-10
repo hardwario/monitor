@@ -109,6 +109,19 @@ with [ble.pairing_failed](troubleshooting.md#ble.pairing_failed) and the suggest
 was paired with another computer before, remove it there or reset its bond, and if the passkey was changed on the device,
 remove the device in the system's Bluetooth settings and pair it again.
 
+**An old pairing on this computer.** When this computer is still paired with the device but the device no longer
+knows the pairing (for example after a firmware update), the connection ends with
+[ble.pairing_failed](troubleshooting.md#ble.pairing_failed): *This computer still has an old pairing with the device,
+but the device no longer accepts it.* Remove the device in the system's Bluetooth settings, then connect again; the
+app pairs it anew. It is not retried and the app does not reconnect by itself. Linux and Windows only: on macOS the
+app cannot see whether the computer is paired.
+
+**If the connection fails.** For [ble.connect_failed](troubleshooting.md#ble.connect_failed) and
+[ble.no_pairing_agent](troubleshooting.md#ble.no_pairing_agent) the error panel lists what to check: whether the
+device is in range and switched on, whether it is connected to a phone or another computer, and, if it was paired
+with this computer before, to remove it in the system's Bluetooth settings and connect again. **Help me fix this**
+opens the Troubleshooting guide at its **Bluetooth** topic.
+
 **Linux without the app's own pairing agent.** HARDWARIO Monitor registers its own pairing agent with BlueZ. If it
 cannot (no system D-Bus, for example in a sandbox), the desktop's agent asks for the passkey as before; some desktops
 (GNOME) ask only while their Bluetooth settings are open. If nothing asks, you get

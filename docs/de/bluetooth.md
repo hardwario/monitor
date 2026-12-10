@@ -119,6 +119,21 @@ neuen Versuch an. Wurde das Gerät zuvor mit einem anderen Computer gekoppelt, e
 seinen Bond zurück, und wurde der Passkey auf dem Gerät geändert, entfernen Sie das Gerät in den Bluetooth-Einstellungen
 des Systems und koppeln Sie es erneut.
 
+**Eine alte Kopplung auf diesem Computer.** Ist dieser Computer noch mit dem Gerät gekoppelt, aber das Gerät kennt die
+Kopplung nicht mehr (zum Beispiel nach einem Firmware-Update), endet die Verbindung mit
+[ble.pairing_failed](troubleshooting.md#ble.pairing_failed): „Dieser Computer hat noch eine alte Kopplung mit dem
+Gerät, aber das Gerät akzeptiert sie nicht mehr.“ Entfernen Sie das Gerät in den Bluetooth-Einstellungen des Systems
+und verbinden Sie es dann erneut; die App koppelt es neu. Es wird kein neuer Versuch unternommen, und die App verbindet
+sich nicht von selbst neu. Nur Linux und Windows: Unter macOS kann die App nicht erkennen, ob der Computer gekoppelt
+ist.
+
+**Wenn die Verbindung fehlschlägt.** Bei [ble.connect_failed](troubleshooting.md#ble.connect_failed) und
+[ble.no_pairing_agent](troubleshooting.md#ble.no_pairing_agent) listet der Fehlerbereich auf, was zu prüfen ist: ob
+das Gerät in Reichweite und eingeschaltet ist, ob es mit einem Telefon oder einem anderen Computer verbunden ist und,
+falls es schon einmal mit diesem Computer gekoppelt war, dass Sie es in den Bluetooth-Einstellungen des Systems
+entfernen und erneut verbinden. **Help me fix this** (Hilfe bei der Behebung) öffnet den Fehlerbehebungsassistenten
+beim Thema **Bluetooth**.
+
 **Linux ohne den eigenen Pairing-Agent der App.** HARDWARIO Monitor registriert bei BlueZ einen eigenen Pairing-Agent.
 Gelingt das nicht (kein System-D-Bus, zum Beispiel in einer Sandbox), fragt wie bisher der Agent des Desktops nach dem
 Passkey; manche Desktops (GNOME) fragen nur, solange ihre Bluetooth-Einstellungen geöffnet sind. Fragt nichts, erhalten

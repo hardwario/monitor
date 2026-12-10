@@ -114,6 +114,19 @@ od razu błędem [ble.pairing_failed](troubleshooting.md#ble.pairing_failed); ap
 ponownie. Jeśli urządzenie było wcześniej sparowane z innym komputerem, usuń je tam lub zresetuj jego powiązanie, a
 jeśli passkey został zmieniony w urządzeniu, usuń urządzenie w systemowych ustawieniach Bluetooth i sparuj je ponownie.
 
+**Stare parowanie na tym komputerze.** Gdy ten komputer jest nadal sparowany z urządzeniem, ale urządzenie już tego
+parowania nie zna (na przykład po aktualizacji firmware), połączenie kończy się błędem
+[ble.pairing_failed](troubleshooting.md#ble.pairing_failed): *Ten komputer ma nadal stare parowanie z urządzeniem, ale
+urządzenie już go nie akceptuje.* Usuń urządzenie w systemowych ustawieniach Bluetooth, a następnie połącz się
+ponownie; aplikacja sparuje je od nowa. Połączenie nie jest ponawiane i aplikacja nie łączy się ponownie sama. Tylko
+Linux i Windows: w macOS aplikacja nie widzi, czy komputer jest sparowany.
+
+**Jeśli połączenie się nie uda.** Przy błędach [ble.connect_failed](troubleshooting.md#ble.connect_failed) i
+[ble.no_pairing_agent](troubleshooting.md#ble.no_pairing_agent) panel błędu wymienia, co sprawdzić: czy urządzenie
+jest w zasięgu i włączone, czy jest połączone z telefonem lub innym komputerem, a jeśli było wcześniej sparowane z tym
+komputerem, aby usunąć je w systemowych ustawieniach Bluetooth i połączyć się ponownie. **Help me fix this** (pomóż mi
+to rozwiązać) otwiera kreator rozwiązywania problemów na temacie **Bluetooth**.
+
 **Linux bez własnego agenta parowania aplikacji.** HARDWARIO Monitor rejestruje w BlueZ własnego agenta parowania. Jeśli
 nie może (brak systemowej magistrali D-Bus, na przykład w piaskownicy), o passkey pyta jak dotąd agent środowiska
 graficznego; niektóre środowiska graficzne (GNOME) pytają tylko wtedy, gdy ich ustawienia Bluetooth są otwarte. Jeśli

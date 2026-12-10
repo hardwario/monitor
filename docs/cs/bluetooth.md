@@ -112,6 +112,19 @@ okamžitě chybou [ble.pairing_failed](troubleshooting.md#ble.pairing_failed); a
 pokus. Pokud bylo zařízení dříve spárované s jiným počítačem, odeberte ho tam nebo resetujte jeho spárování, a pokud byl
 přístupový klíč v zařízení změněn, odeberte zařízení v systémovém nastavení Bluetooth a spárujte ho znovu.
 
+**Staré spárování v tomto počítači.** Když je tento počítač se zařízením stále spárovaný, ale zařízení spárování už
+nezná (například po aktualizaci firmwaru), spojení skončí chybou
+[ble.pairing_failed](troubleshooting.md#ble.pairing_failed): *Tento počítač má se zařízením stále staré spárování, ale
+zařízení ho už nepřijímá.* Odeberte zařízení v systémovém nastavení Bluetooth a pak se znovu připojte; aplikace ho
+spáruje znovu. Pokus se neopakuje a aplikace se sama znovu nepřipojí. Jen Linux a Windows: v macOS aplikace nevidí,
+zda je počítač spárovaný.
+
+**Pokud se připojení nepodaří.** U chyb [ble.connect_failed](troubleshooting.md#ble.connect_failed) a
+[ble.no_pairing_agent](troubleshooting.md#ble.no_pairing_agent) vypíše panel chyby, co zkontrolovat: zda je zařízení
+v dosahu a zapnuté, zda není připojené k telefonu nebo jinému počítači, a pokud bylo s tímto počítačem už dříve
+spárované, odebrat ho v systémovém nastavení Bluetooth a znovu se připojit. **Pomozte mi to vyřešit** otevře průvodce
+řešením potíží u tématu **Bluetooth**.
+
 **Linux bez vlastního párovacího agenta aplikace.** HARDWARIO Monitor registruje v BlueZ vlastního párovacího agenta.
 Pokud to nejde (chybí systémová D-Bus, například v sandboxu), zeptá se na přístupový klíč jako dříve agent desktopového
 prostředí; některá desktopová prostředí (GNOME) se ptají, jen když je otevřené jejich nastavení Bluetooth. Pokud se nic

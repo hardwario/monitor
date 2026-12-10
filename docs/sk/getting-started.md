@@ -66,7 +66,7 @@ najprv spýta.
 
 Lišta vľavo prepína stránky karty: **Console** (konzola, <kbd>Ctrl</kbd>+<kbd>1</kbd>) a **Flash** (nahrávanie
 firmvéru, <kbd>Ctrl</kbd>+<kbd>2</kbd>). **Settings** (nastavenia, <kbd>Ctrl</kbd>+<kbd>,</kbd>) sa otvorí ako samostatná
-karta.
+karta. Lišta tam zostáva; **Console** a **Flash** vás vrátia na naposledy zobrazenú kartu zariadenia.
 
 Aplikácia sa vždy spustí s jednou kartou **New device** (**Choose a device to connect**); karty z minulého spustenia
 sa znova neotvárajú.
@@ -79,6 +79,9 @@ Naraz beží len jedno okno aplikácie. Jej opätovné spustenie prenesie otvore
 - [Nahrávanie firmvéru](flashing.md): aplikačný a LTE firmvér, vymazanie, obnovenie, reset.
 
 ## Nastavenia
+
+Zoznam sekcií vľavo v nastaveniach vás kliknutím prenesie na sekciu a zvýrazní sekciu, ktorú práve čítate. Uvádza len
+sekcie, ktoré [režim](#modes) zobrazuje, a v úzkom okne (pod 1100 pixelov) je skrytý.
 
 | Sekcia | Čo obsahuje |
 |---|---|
@@ -95,7 +98,7 @@ Zmeny sa uplatnia okamžite. V slovenskom rozhraní sa režimy volajú **Základ
 <a id="modes"></a>
 ### Režimy
 
-**Mode** (režim) určuje, koľko toho nastavenia ukazujú. Pri prvom spustení (a raz po aktualizácii z verzie 2.0.0-rc.3
+**Mode** (režim) určuje, koľko toho ukazujú nastavenia a stránka **Flash**. Pri prvom spustení (a raz po aktualizácii z verzie 2.0.0-rc.3
 alebo staršej) sa v prvom kroku sprievodcu nastavením, **Vitajte**, aplikácia opýta **Ako chcete HARDWARIO Monitor
 používať?**: kliknite na režim alebo ho vyberte pomocou <kbd>↑</kbd> / <kbd>↓</kbd>. Predvybraný je **Advanced**; ak ste
 v staršej verzii mali zapnutú voľbu **Show expert maintenance actions**, je to **Expert**. Vybraný režim sa uloží, nech
@@ -112,6 +115,7 @@ kedykoľvek v **Settings › General › Mode**.
 | **nRF Util**, **AI assistants (MCP)** | | ✓ | ✓ |
 | **Expert**: Support server | | | ✓ |
 | **About**, v režimoch Advanced a Expert s **Include pre-releases** | ✓ | ✓ | ✓ |
+| **Flash**: **Halt the CPU after flashing**, **Maintenance**, kópie aplikácie (zálohy), rozsah adries firmvéru | | ✓ | ✓ |
 | **Flash › Maintenance**: **Erase everything…**, **Recover…**, LTE MCU | | | ✓ |
 
 Režim nastavenia len skrýva: skryté nastavenie si ponechá svoju hodnotu a ďalej sa používa (napríklad vlastná cesta ku
@@ -140,7 +144,7 @@ oznámia to.
 ### Sprievodcovia a ďalšie zobrazenia
 
 Sprievodcovia (sprievodca nastavením, sprievodca pripojením, sprievodca riešením problémov, nahrávanie so sprievodcom a
-**Update LTE firmware…**), diagnostická správa, klávesové skratky, aktualizácia firmvéru J-Linku, **Join support
+aktualizácia LTE firmvéru), diagnostická správa, klávesové skratky, aktualizácia firmvéru J-Linku, **Join support
 session…** a **Share with support…** sa otvoria v ploche stránky karty vedľa lišty; karty a lišta zostanú. **×** alebo
 <kbd>Esc</kbd> ich zatvorí a vráti sa predchádzajúca stránka. Prepnutie na inú kartu ich zatvorí tiež, okrem času, keď
 pracujú (zber diagnostickej správy, zápis firmvéru J-Linku).

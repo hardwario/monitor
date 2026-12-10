@@ -141,6 +141,8 @@ Kody błędów: [`dependency.nrfutil_not_found`](#dependency.nrfutil_not_found),
 - Włącz Bluetooth i otwórz widok Bluetooth w aplikacji lub uruchom `hwio ble scan`. Wyświetlane są tylko urządzenia, których nazwa zawiera `CHESTER`; **Show all devices** w aplikacji i `--all` wyświetlają wszystkie urządzenia.
 - Przybliż urządzenie i odłącz je od innych telefonów lub komputerów.
 - Jeśli parowanie się nie udaje, sprawdź passkey i sparuj ponownie; jeśli urządzenie było wcześniej sparowane z innym komputerem, usuń je tam lub zresetuj jego powiązanie. W systemie Linux HARDWARIO Monitor sam pyta o passkey (okno w aplikacji, pytanie w terminalu lub `--passkey N`). Zobacz [Parowanie](bluetooth.md#parowanie).
+- Jeśli ten komputer był wcześniej sparowany z urządzeniem (na przykład przed aktualizacją firmware urządzenia), usuń urządzenie w systemowych ustawieniach Bluetooth i połącz się ponownie; aplikacja sparuje je od nowa.
+- Gdy połączenie się nie uda, panel błędu wymienia te kontrole, a **Pomóż mi to rozwiązać** otwiera ten temat w kreatorze rozwiązywania problemów.
 
 Kody błędów: [`ble.adapter_off`](#ble.adapter_off), [`ble.device_not_found`](#ble.device_not_found), [`ble.connect_failed`](#ble.connect_failed), [`ble.not_paired`](#ble.not_paired), [`ble.pairing_failed`](#ble.pairing_failed), [`ble.no_pairing_agent`](#ble.no_pairing_agent).
 
@@ -281,6 +283,8 @@ W systemie Linux musi działać usługa BlueZ. Błąd pojawia się też przy nie
 - **What to do:** Pair the device from the system Bluetooth settings, or with bluetoothctl: `agent KeyboardOnly`, `default-agent`, `pair <id>`.
 
 Tylko Linux: parowanie zostało natychmiast anulowane, ponieważ żaden program nie mógł wyświetlić okna z prośbą o passkey. HARDWARIO Monitor zwykle sam pyta o passkey; dzieje się tak tylko wtedy, gdy nie udało się zarejestrować w BlueZ jego własnego agenta parowania (brak systemowej magistrali D-Bus, na przykład w piaskownicy). Zobacz [Parowanie](bluetooth.md#parowanie).
+
+W aplikacji desktopowej panel błędu pokazuje tę samą pomoc co przy [`ble.connect_failed`](#ble.connect_failed), a **Pomóż mi to rozwiązać** otwiera kreator rozwiązywania problemów na temacie **Bluetooth**. Z `--json` pole `wizard` błędu ma wartość `troubleshooting`.
 
 <a id="dependency.jlink_function_missing"></a>
 #### `dependency.jlink_function_missing`
@@ -604,6 +608,8 @@ W aplikacji **Choose another device** wraca do listy urządzeń. W wierszu polec
 
 Wariant przyczyny to „The device refused to start the console: it may still be connected (to this or another computer) or the pairing was not completed.” Wtedy odczekaj kilka sekund lub rozłącz urządzenie w systemowych ustawieniach Bluetooth. Zobacz [Parowanie](bluetooth.md#parowanie).
 
+W aplikacji desktopowej panel błędu dodaje: „Czy urządzenie jest w zasięgu i włączone? Czy jest połączone z telefonem lub innym komputerem? Jeśli było wcześniej sparowane z tym komputerem, usuń je w systemowych ustawieniach Bluetooth i połącz się ponownie.” **Pomóż mi to rozwiązać** otwiera kreator rozwiązywania problemów na temacie **Bluetooth** ([Nie znaleziono urządzenia Bluetooth lub parowanie nie powiodło się](#bluetooth-device-not-found-or-pairing-fails)). Z `--json` pole `wizard` błędu ma wartość `troubleshooting`.
+
 <a id="ble.service_not_found"></a>
 #### `ble.service_not_found`
 
@@ -633,6 +639,8 @@ Naciśnij **Pair** w aplikacji lub uruchom `hwio ble pair` (Linux i Windows); w 
 - **What to do:** Remove the device in the system Bluetooth settings and pair again.
 
 Gdy HARDWARIO Monitor sam zapytał o passkey (Linux), przyczyna brzmi „Klucz dostępu był błędny lub urządzenie odrzuciło parowanie.”, a sugestia „Sprawdź klucz dostępu i spróbuj ponownie przyciskiem Sparuj. Jeśli urządzenie było wcześniej sparowane z innym komputerem, usuń je tam lub zresetuj jego powiązanie.”; po **Cancel** (anuluj) przyczyna to „Parowanie zostało anulowane.”. Zerwanie połączenia z urządzeniem w trakcie parowania jest również zgłaszane tutaj, a nie jako [`ble.connect_failed`](#ble.connect_failed), i nie jest ponawiane. W wierszu poleceń bez terminala lub z `--json` sugestia to „Run again with --passkey N.”. W systemie Linux bez własnego agenta parowania aplikacji przyczyną może być też to, że nie pojawiło się okno z prośbą o passkey, ponieważ nie działa żaden agent parowania. Zobacz [Parowanie](bluetooth.md#parowanie).
+
+Gdy ten komputer ma nadal parowanie, którego urządzenie już nie akceptuje (Linux i Windows), przyczyna brzmi „Ten komputer ma nadal stare parowanie z urządzeniem, ale urządzenie już go nie akceptuje (na przykład po aktualizacji firmware).”, a sugestia „Usuń urządzenie w systemowych ustawieniach Bluetooth, a następnie połącz się ponownie; aplikacja je sparuje.”. Aplikacja oferuje **Pair** (sparuj) i nie łączy się ponownie sama.
 
 <a id="ble.write_failed"></a>
 #### `ble.write_failed`

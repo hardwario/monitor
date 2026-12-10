@@ -318,7 +318,10 @@ hwio stm32 unlock --chip stm32l0-cat5-192k --yes
 `-a`/`--address ID` is the Bluetooth address (on macOS the device UUID shown by `hwio ble scan`); `--name N` is a part
 of the advertised name, which exactly one device found by a 5-second scan must match. `--passkey N` (Linux, 0–999999)
 gives the passkey when the device must be paired; without it `hwio` asks on a terminal, and never with `--json` or
-without a terminal (then the pairing fails with `ble.pairing_failed`). See [Bluetooth LE](bluetooth.md).
+without a terminal (then the pairing fails with `ble.pairing_failed`). When this computer still has a pairing that
+the device no longer accepts (Linux, Windows), `ble console` and `ble command` also end with `ble.pairing_failed` and
+the suggestion to remove the device in the system Bluetooth settings; `--auto-reconnect` does not retry it. See
+[Bluetooth LE](bluetooth.md).
 
 <a id="remote-support-hwio-remote"></a>
 ## Remote support (`hwio remote`)
@@ -405,6 +408,9 @@ With `--json`, `hwio` prints one JSON object per line on stdout, an *envelope*:
 
 - `schema` changes only with incompatible changes.
 - `error.code` is the stable error id ([Troubleshooting](troubleshooting.md)); `category` gives the exit code.
+- `error.wizard` names the desktop app's wizard for the error (**Help me fix this**) or is `null`: `first-run-setup`,
+  `connect-device`, `flash-firmware`, `troubleshooting`, `ble-pairing`, `lte-update` or `lrw-update`. Since 2.0.0-rc.8
+  `ble.connect_failed` and `ble.no_pairing_agent` name `troubleshooting` (before: `ble-pairing`).
 - Logs never go to stdout.
 
 Commands that run for a while print several envelopes (NDJSON):

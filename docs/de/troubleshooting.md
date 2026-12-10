@@ -141,6 +141,8 @@ Fehlercodes: [`dependency.nrfutil_not_found`](#dependency.nrfutil_not_found), [`
 - Schalten Sie Bluetooth ein und öffnen Sie die Bluetooth-Ansicht der App, oder führen Sie `hwio ble scan` aus. Es werden nur Geräte angezeigt, deren Name `CHESTER` enthält; **Show all devices** (alle Geräte anzeigen) in der App und `--all` zeigen jedes Gerät.
 - Bringen Sie das Gerät näher und trennen Sie es von anderen Telefonen oder Computern.
 - Schlägt die Kopplung fehl, prüfen Sie den Passkey und koppeln Sie erneut; wurde das Gerät zuvor mit einem anderen Computer gekoppelt, entfernen Sie es dort oder setzen Sie seinen Bond zurück. Unter Linux fragt HARDWARIO Monitor selbst nach dem Passkey (ein Fenster in der App, eine Frage im Terminal oder `--passkey N`). Siehe [Kopplung](bluetooth.md#kopplung).
+- War dieser Computer schon einmal mit dem Gerät gekoppelt (zum Beispiel vor einem Firmware-Update des Geräts), entfernen Sie das Gerät in den Bluetooth-Einstellungen des Systems und verbinden Sie es erneut; die App koppelt es neu.
+- Schlägt die Verbindung fehl, listet der Fehlerbereich diese Prüfungen auf, und **Hilfe bei der Behebung** öffnet dieses Thema im Fehlerbehebungsassistenten.
 
 Fehlercodes: [`ble.adapter_off`](#ble.adapter_off), [`ble.device_not_found`](#ble.device_not_found), [`ble.connect_failed`](#ble.connect_failed), [`ble.not_paired`](#ble.not_paired), [`ble.pairing_failed`](#ble.pairing_failed), [`ble.no_pairing_agent`](#ble.no_pairing_agent).
 
@@ -281,6 +283,8 @@ Unter Linux muss der Dienst BlueZ laufen. Der Fehler erscheint auch bei einem un
 - **What to do:** Pair the device from the system Bluetooth settings, or with bluetoothctl: `agent KeyboardOnly`, `default-agent`, `pair <id>`.
 
 Nur Linux: Die Kopplung wurde sofort abgebrochen, weil kein Programm den Passkey-Dialog anzeigen konnte. HARDWARIO Monitor fragt normalerweise selbst nach dem Passkey; dies passiert nur, wenn sein eigener Pairing-Agent nicht bei BlueZ registriert werden konnte (kein System-D-Bus, zum Beispiel in einer Sandbox). Siehe [Kopplung](bluetooth.md#kopplung).
+
+In der Desktop-App zeigt der Fehlerbereich dieselbe Hilfe wie bei [`ble.connect_failed`](#ble.connect_failed), und **Hilfe bei der Behebung** öffnet den Fehlerbehebungsassistenten beim Thema **Bluetooth**. Mit `--json` ist `wizard` des Fehlers `troubleshooting`.
 
 <a id="dependency.jlink_function_missing"></a>
 #### `dependency.jlink_function_missing`
@@ -604,6 +608,8 @@ In der App kehrt **Choose another device** (anderes Gerät wählen) zur Gerätel
 
 Eine Variante der Ursache lautet „The device refused to start the console: it may still be connected (to this or another computer) or the pairing was not completed.“ Warten Sie dann einige Sekunden, oder trennen Sie das Gerät in den Bluetooth-Einstellungen des Systems. Siehe [Kopplung](bluetooth.md#kopplung).
 
+In der Desktop-App ergänzt der Fehlerbereich: „Ist das Gerät in Reichweite und eingeschaltet? Ist es mit einem Telefon oder einem anderen Computer verbunden? Wenn es schon einmal mit diesem Computer gekoppelt war, entfernen Sie es in den Bluetooth-Einstellungen des Systems und verbinden Sie es erneut.“ **Hilfe bei der Behebung** öffnet den Fehlerbehebungsassistenten beim Thema **Bluetooth** ([Bluetooth-Gerät nicht gefunden oder Kopplung schlägt fehl](#bluetooth-device-not-found-or-pairing-fails)). Mit `--json` ist `wizard` des Fehlers `troubleshooting`.
+
 <a id="ble.service_not_found"></a>
 #### `ble.service_not_found`
 
@@ -633,6 +639,8 @@ Drücken Sie **Pair** (Koppeln) in der App oder führen Sie `hwio ble pair` aus 
 - **What to do:** Remove the device in the system Bluetooth settings and pair again.
 
 Hat HARDWARIO Monitor selbst nach dem Passkey gefragt (Linux), lautet die Ursache „Der Passkey war falsch, oder das Gerät hat die Kopplung abgelehnt.“ und der Vorschlag „Prüfen Sie den Passkey und versuchen Sie es mit Koppeln erneut. Wurde das Gerät zuvor mit einem anderen Computer gekoppelt, entfernen Sie es dort oder setzen Sie seine Kopplung zurück.“; nach **Cancel** (Abbrechen) lautet die Ursache „Die Kopplung wurde abgebrochen.“. Bricht die Verbindung zu einem Gerät während der Kopplung ab, wird das ebenfalls hier gemeldet, nicht als [`ble.connect_failed`](#ble.connect_failed), und nicht wiederholt. Auf der Befehlszeile ohne Terminal oder mit `--json` lautet der Vorschlag „Run again with --passkey N.“. Unter Linux ohne den eigenen Pairing-Agent der App kann die Ursache auch sein, dass kein Passkey-Dialog erschien, weil kein Pairing-Agent läuft. Siehe [Kopplung](bluetooth.md#kopplung).
+
+Hat dieser Computer noch eine Kopplung, die das Gerät nicht mehr akzeptiert (Linux und Windows), lautet die Ursache „Dieser Computer hat noch eine alte Kopplung mit dem Gerät, aber das Gerät akzeptiert sie nicht mehr (zum Beispiel nach einem Firmware-Update).“ und der Vorschlag „Entfernen Sie das Gerät in den Bluetooth-Einstellungen des Systems und verbinden Sie es dann erneut; die App koppelt es.“ Die App bietet **Pair** (Koppeln) an und verbindet sich nicht von selbst neu.
 
 <a id="ble.write_failed"></a>
 #### `ble.write_failed`

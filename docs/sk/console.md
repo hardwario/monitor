@@ -27,12 +27,25 @@ Zobrazenie sleduje nové riadky, ako prichádzajú. Ak sa posuniete nahor, zosta
 zmrazí zobrazenie, zatiaľ čo riadky ďalej prichádzajú; **Resume** ich zobrazí. Každý panel uchováva posledných
 100 000 riadkov.
 
-## Panel nástrojov
+## Akcie zariadenia
+
+Akcie pre zariadenie sú v lište zariadenia v hornej časti karty, vedľa stavu pripojenia a tlačidla **Disconnect**, takže
+sú po ruke na každej stránke karty:
 
 | Tlačidlo | Funkcia |
 |---|---|
-| **Reset** | Resetuje zariadenie, alebo pri **Reset and halt** ho resetuje a ponechá CPU zastavený |
+| **Share with support…** | Zdieľa túto konzolu s podporou HARDWARIO ([vzdialená podpora](remote-support.md)) |
+| **Reset** | Resetuje zariadenie, alebo pri **Reset and halt** ho resetuje a ponechá CPU zastavený (len J-Link; vypnuté, kým prebieha nahrávanie firmvéru alebo iná operácia) |
 | **Reconnect** | Znova sa pripojí ku konzole (<kbd>F4</kbd>) |
+
+V úzkom okne (pod 1100 pixelov) zobrazujú **Reset** a **Reconnect** len svoje ikony; názov uvádza popis tlačidla.
+
+## Panel nástrojov
+
+Panel nástrojov nad panelmi obsahuje akcie pre panely:
+
+| Tlačidlo | Funkcia |
+|---|---|
 | **Batch…** | Spustí [dávkový súbor](#dávkové-súbory) (<kbd>Ctrl</kbd>+<kbd>B</kbd>); ⓘ vedľa neho otvorí dokumentáciu |
 | **Clear** | Vymaže **Shell**, **Log** alebo **Both** (oba; <kbd>Ctrl</kbd>+<kbd>K</kbd> vymaže panel s fokusom) |
 | **Save view…** | Uloží panel s fokusom do textového súboru (<kbd>Ctrl</kbd>+<kbd>S</kbd>) |
@@ -52,6 +65,11 @@ alebo prebiehajúca operácia, napríklad nahrávanie firmvéru).
   <kbd>↑</kbd>/<kbd>↓</kbd> vyberajú, <kbd>Tab</kbd> alebo <kbd>→</kbd> potvrdí, <kbd>Esc</kbd> zoznam zatvorí.
 - Sivý text za kurzorom dopĺňa riadok; <kbd>→</kbd> alebo <kbd>End</kbd> ho potvrdí.
 - <kbd>Tab</kbd> doplní príkaz. Nikdy neopustí vstupné pole; na presun ďalej použite <kbd>Shift</kbd>+<kbd>Tab</kbd>.
+
+Keď zariadenie odpovie na príkaz, ktorý nepozná, ale ktorý je bežným názvom jedného z jeho príkazov, konzola pridá
+nápovedu, napríklad po `reboot`: **— “reboot” is not a command of this device. Use “kernel reboot cold” or the Reset
+button. —** (cez Bluetooth bez tlačidla Reset). Na zariadení CHESTER to platí pre `reboot`, `restart` a `reset`. Pri
+ostatných neznámych príkazoch sa zobrazí len vlastná odpoveď zariadenia.
 
 Príkazy zariadenia sa načítajú príkazom `help`, keď sa konzola pripojí. Vypnete to v **Settings → Console → Read
 the command list from the device on connect (sends “help”)** a návrhy pomocou **Suggest commands while typing**.

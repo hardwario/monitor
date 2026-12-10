@@ -15,7 +15,7 @@ Inne języki: [Čeština](../cs/remote-support.md) · [Deutsch](../de/remote-sup
 ## Udostępnianie konsoli
 
 1. Podłącz urządzenie (J-Link lub Bluetooth) i otwórz stronę **Konsola**.
-2. Kliknij **Udostępnij wsparciu…**. Strona wyjaśnia, co wsparcie może robić. Kliknij **Rozpocznij udostępnianie**.
+2. Kliknij **Udostępnij wsparciu…** na pasku urządzenia u góry karty. Strona wyjaśnia, co wsparcie może robić. Kliknij **Rozpocznij udostępnianie**.
 3. Baner pokazuje **Udostępniono wsparciu — kod 482 913**. Podaj kod wsparciu HARDWARIO. **Kopiuj link** kopiuje
    link z kodem.
 4. Gdy ktoś dołączy, HARDWARIO Monitor zapyta: *Ktoś dołączył do sesji 482 913. Zezwolić mu na wysyłanie poleceń do
@@ -28,8 +28,8 @@ Inne języki: [Čeština](../cs/remote-support.md) · [Deutsch](../de/remote-sup
    pochodzi wyłącznie z katalogu HARDWARIO, a Twój HARDWARIO Monitor sam je pobiera i weryfikuje.
 7. Jeśli wsparcie poprosi o aktualizację firmware LTE, pytanie podaje wersję zalecaną przez Twój HARDWARIO Monitor:
    *Wsparcie prosi o aktualizację firmware LTE do HARDWARIO LTE firmware 1.7.0. Będziesz musiał przełożyć kabel J-Link
-   między złączami APP i LTE.* Po kliknięciu **Zezwól** otwiera się **Wgraj** › **Aktualizuj firmware LTE…** z tym
-   firmware i uruchamia się sam: wykonuj jego kroki i przełóż kabel, gdy o to poprosi. Udostępnianie pozostaje
+   między złączami APP i LTE.* Po kliknięciu **Zezwól** otwiera się prowadzona
+   [aktualizacja firmware LTE](flashing.md#lte-firmware-update) z tym firmware i uruchamia się sama: wykonuj jego kroki i przełóż kabel, gdy o to poprosi. Udostępnianie pozostaje
    aktywne, gdy urządzenie się rozłącza i ponownie łączy, a wsparcie widzi każdy krok i wynik.
    Zanim cokolwiek zostanie zmienione, aktualizację potwierdza wsparcie HARDWARIO; Ty tylko widzisz, co się stanie, i
    wykonujesz polecenia dotyczące przełożenia kabla (nie ma nic do kliknięcia). Jeśli nie da się zrobić kopii

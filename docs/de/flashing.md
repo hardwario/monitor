@@ -25,10 +25,15 @@ Ansichten](getting-started.md#guides-and-views)); auf dem Tab einer Support-Sitz
 
 Die Karte zeigt die Firmware, die sich gerade im Gerät befindet, sofern das Gerät sie meldet.
 
-Ein Tab arbeitet immer mit der Anwendungs-MCU. **LTE firmware** (LTE-Firmware) wird nicht auf dieser Seite geflasht:
-Es startet das geführte [LTE-Firmware-Update](#lte-firmware-update), das Ihnen sagt, wann Sie das J-Link-Kabel
-umstecken. **LoRaWAN module** (LoRaWAN-Modul) funktioniert genauso: **Flash** öffnet einen Assistenten, der Ihnen
-sagt, wann Sie das Kabel umstecken ([LoRaWAN-Modul](#lorawan-module)).
+Alle drei Auswahlen haben dieselben Schritte: die Firmware in Schritt 2, die Optionen in Schritt 3 und **Flash** unten.
+Ein Tab arbeitet immer mit der Anwendungs-MCU, deshalb öffnet **Flash** bei **LTE firmware** (LTE-Firmware) und
+**LoRaWAN module** (LoRaWAN-Modul) einen Assistenten, der Ihnen sagt, wann Sie das J-Link-Kabel umstecken
+([LTE-Firmware-Update](#lte-firmware-update), [LoRaWAN-Modul](#lorawan-module)); der Assistent verwendet die auf der
+Seite gewählte Firmware.
+
+Jede Auswahl behält ihre eigene Firmware, solange der Tab geöffnet ist: Eine für **Application firmware** gewählte
+Datei wird nicht für **LTE firmware** oder **LoRaWAN module** übernommen; diese starten mit ihrer empfohlenen Firmware
+ausgewählt.
 
 ## 2. Firmware
 
@@ -44,9 +49,14 @@ sagt, wann Sie das Kabel umstecken ([LoRaWAN-Modul](#lorawan-module)).
 Heruntergeladene Firmware wird in einem Cache aufbewahrt und nicht erneut heruntergeladen. **Recent** (Zuletzt
 verwendet) listet die letzten 10 Dateien und IDs.
 
+Die gewählte Firmware wird als ein Eintrag angezeigt: ihr Name und ihre Version (oder der Dateiname), mit **Downloaded
+and checked** (Heruntergeladen und geprüft), sobald ein Download abgeschlossen ist, und darunter eine Zeile mit
+Details, zum Beispiel *Catalog · uploaded 2026-09-07 · Intel HEX · 2.0 MB*. Im [Modus](getting-started.md#modes)
+**Advanced** und **Expert** folgt der Adressbereich des Images.
+
 ### LTE-Firmware
 
-Sie wählen sie im ersten Schritt des [LTE-Firmware-Updates](#lte-firmware-update):
+Schritt 2 bietet an:
 
 - **HARDWARIO LTE firmware 1.7.0 (recommended)** (empfohlen): die LTE-Anwendung und die Modem-Firmware, die
   HARDWARIO mit CHESTER getestet hat. Sie wird von docs.hardwario.com heruntergeladen, und ihre Prüfsumme wird
@@ -62,12 +72,20 @@ Die Modem-Firmware benötigt **nRF Util**
 Wählen Sie eine Datei der anderen Art, bietet die Seite an, umzuschalten (**This is LTE firmware — switch to LTE
 firmware?**).
 
+**Flash** startet dann das geführte [LTE-Firmware-Update](#lte-firmware-update) mit dieser Firmware.
+
 ## 3. Optionen
 
 - **Halt the CPU after flashing** (CPU nach dem Flashen anhalten): Die CPU startet die neue Firmware erst, wenn Sie
-  sie zurücksetzen oder laufen lassen.
+  sie zurücksetzen oder laufen lassen (Modus **Advanced** und **Expert**).
 - **Allow writing UICR** (Schreiben des UICR erlauben): wird nur angezeigt, wenn das Image UICR-Einträge enthält;
   siehe unten.
+
+Der Schritt wird nur angezeigt, wenn er eine Option anzubieten hat. Im [Modus](getting-started.md#modes) **Basic** ist
+das **Allow writing UICR** oder die Optionen eines [STM32-Chips](#stm32-chips) oder des
+[LoRaWAN-Moduls](#lorawan-module). **LTE firmware** hat keine Optionen, auch kein **Allow writing UICR**: Ein LTE-Image, das den UICR schreibt, kann
+nur im Schritt **Firmware** des LTE-Update-Assistenten erlaubt werden, den der Assistent zeigt, wenn er nicht mit
+**Flash** gestartet wurde (zum Beispiel über das Banner).
 
 ### UICR und der Product Information Block
 
@@ -97,11 +115,12 @@ Am Ende zeigt die Seite zum Beispiel **Firmware flashed and verified in 12 s.**,
 ## LTE-Firmware-Update
 
 Bei einem CHESTER-M hat die LTE-MCU ihren eigenen Programmieranschluss, und die Anwendungsfirmware setzt die LTE-MCU
-zurück, wenn das Modem nicht antwortet, was einen Flash-Vorgang abbricht. **Update LTE firmware…** (LTE-Firmware
-aktualisieren…; auf der Karte **LTE firmware** oder im Banner, wenn der J-Link am LTE-Anschluss steckt) führt Sie
-deshalb durch den ganzen Ablauf:
+zurück, wenn das Modem nicht antwortet, was einen Flash-Vorgang abbricht. **Flash** mit **LTE firmware**
+(LTE-Firmware) in Schritt 1 (oder **Update LTE firmware…**, LTE-Firmware aktualisieren…, im Banner, wenn der J-Link
+am LTE-Anschluss steckt) führt Sie deshalb durch den ganzen Ablauf:
 
-1. **Firmware**: die HARDWARIO-LTE-Firmware oder Ihre eigene Datei.
+1. **Firmware**: die HARDWARIO-LTE-Firmware oder Ihre eigene Datei. Mit **Flash** gestartet, verwendet der Assistent
+   die Firmware aus Schritt 2 der Seite und überspringt diesen Schritt.
 2. **APP connector** (APP-Anschluss): Schließen Sie den J-Link an den APP-Anschluss an. Der Assistent geht von selbst
    weiter, sobald die Anwendungs-MCU antwortet; am falschen Anschluss meldet er **This is the LTE connector. Move the
    cable to the APP connector.** (das ist der LTE-Anschluss, stecken Sie das Kabel an den APP-Anschluss um).
@@ -119,6 +138,10 @@ deshalb durch den ganzen Ablauf:
 7. **Application** (Anwendung): Die Kopie wird zurückgeschrieben (Standard), oder Sie wählen Firmware aus dem Katalog
    oder eine Datei.
 8. **Done** (Fertig): Die Anwendung läuft wieder, und die Konsole verbindet sich neu.
+
+Die Zeichnungen der Kabelschritte (hier und in den anderen Assistenten) benennen die Platine und die Anschlüsse
+**APP**, **LTE** und **LRW**, markieren **pin 1** (Pin 1), wohin die rote Ader des Flachbandkabels gehört, und zeigen
+mit **Connect here** (Hier anschließen) auf den zu verwendenden Anschluss.
 
 Der Assistent ersetzt den Seitenbereich des Tabs; Sie können währenddessen die Konsole ansehen und mit **Wizard**
 (Assistent) oben in der Leiste zurückkehren ([Assistenten und weitere
@@ -141,12 +164,16 @@ Ohne Kopie (eine leere Anwendung) meldet Abbrechen, dass die Anwendungs-MCU gel�
 <a id="application-copies"></a>
 ### Anwendungskopien
 
-Liegen im Ordner `backups` Kopien des verbundenen CHESTER, zeigt die Karte **Application firmware**
-(Anwendungs-Firmware; auf der Seite **Flash** und in Schritt 7 des Assistenten) **Application copy from**
-(Anwendungskopie vom) mit Datum und Uhrzeit der neuesten Kopie; der Pfeil listet alle Kopien des Geräts auf (bis zu
-10). Eine ausgewählte Kopie wird wie eine Datei geladen. **Open backups folder** (Backup-Ordner öffnen) öffnet den
+Die Kopien sind die Anwendungsfirmware, die der Assistent gespeichert hat, bevor er die Anwendung gelöscht hat. Liegen
+im Ordner `backups` Kopien des verbundenen CHESTER, zeigt die Karte **Application firmware** (Anwendungs-Firmware; auf
+der Seite **Flash** und in Schritt 7 des Assistenten) die neueste als **Backup of** (Backup von) mit der Seriennummer
+sowie Datum und Uhrzeit, zum Beispiel *Backup of 2159018864 · 11/19/26 1:08 PM*; der Pfeil daneben listet alle
+Kopien des Geräts auf (bis zu 10), und **All backups** (Alle Backups) am Ende dieser Liste zeigt die Kopien anderer
+Geräte. Eine ausgewählte Kopie wird wie eine Datei geladen. **Open backups folder** (Backup-Ordner öffnen) öffnet den
 Ordner, und der Dateidialog startet dort. Solange die Seriennummer des Geräts nicht bekannt ist (zum Beispiel wenn die
-Anwendung gelöscht ist), listet die Karte alle Kopien mit ihren Seriennummern auf. Im Terminal: `hwio chester app
+Anwendung gelöscht ist), heißt die Schaltfläche **Backups of other devices** (Backups anderer Geräte) und listet alle
+Kopien mit ihren Seriennummern auf. Auf der Seite **Flash** werden die Kopien nur im [Modus](getting-started.md#modes)
+**Advanced** und **Expert** angezeigt; Schritt 7 des Assistenten zeigt sie in jedem Modus. Im Terminal: `hwio chester app
 backups` und `hwio chester app flash --backup latest` ([Kommandozeile](../en/cli.md)).
 
 Schlägt ein Schritt des Assistenten fehl, zeigt das Fehlerfeld statt der Schaltflächen der Seite Flash
@@ -155,7 +182,9 @@ Schlägt ein Schritt des Assistenten fehl, zeigt das Fehlerfeld statt der Schalt
 
 ## Wartung
 
-**Maintenance — application MCU** (Wartung — Anwendungs-MCU) unten auf der Seite ist standardmäßig eingeklappt:
+**Maintenance — application MCU** (Wartung — Anwendungs-MCU) unten auf der Seite ist standardmäßig eingeklappt. Im
+[Modus](getting-started.md#modes) **Basic** ist sie ausgeblendet, außer auf dem Tab eines STM32-Chips und wenn ein
+Fehlerbehebungsassistent Sie dorthin schickt (zum Beispiel zu **Recover…**, unten).
 
 | Aktion | Funktion | Fragt zuerst |
 |---|---|---|
@@ -240,7 +269,9 @@ HARDWARIO Monitor flasht über den J-Link auch STM32L0-Chips, zum Beispiel den C
 **Anschließen:** Verbinden Sie die SWD-Pins des J-Link mit dem Chip: **SWDIO**, **SWCLK**, **GND** und **VTref** (die
 Versorgungsspannung des Chips, an der der J-Link erkennt, dass die Platine versorgt ist). Die Platine braucht eine
 eigene Stromversorgung. Wählen Sie im Tab **New device** (Neues Gerät) die Probe, dann unter **Device** (Gerät) **STM32
-chip** (STM32-Chip), unter **Chip** den Baustein, und drücken Sie **Connect** (Verbinden).
+chip** (STM32-Chip), unter **Chip** den Baustein, und drücken Sie **Connect** (Verbinden). Bei
+einem CHESTER-Z sagt die Zeile unter **Device** das: **For the CHESTER-Z module, choose STM32 chip and then CHESTER-Z.**
+(Für das CHESTER-Z-Modul wählen Sie STM32-Chip und dann CHESTER-Z.)
 
 **Chip** listet die unterstützten STM32L0-Bausteine nach Kategorie und Flash-Größe, zum Beispiel **STM32L0 cat. 3, 64
 KiB**; der Hinweis nennt die Chips, die der Eintrag abdeckt. Chips einer Kategorie mit gleicher Flash-Größe haben

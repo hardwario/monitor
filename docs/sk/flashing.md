@@ -24,9 +24,13 @@ zobrazenia](getting-started.md#guides-and-views)); na karte relácie podpory nie
 
 Karta zobrazuje firmvér, ktorý je teraz v zariadení, ak ho zariadenie hlási.
 
-Karta vždy pracuje s aplikačným MCU. **LTE firmware** sa z tejto stránky nenahráva: spustí sprievodcu [aktualizáciou
-LTE firmvéru](#aktualizácia-lte-firmvéru), ktorý vám povie, kedy prepojiť kábel J-Linku. **LoRaWAN module** funguje
-rovnako: **Flash** otvorí sprievodcu, ktorý vám povie, kedy prepojiť kábel ([Modul LoRaWAN](#lorawan-module)).
+Všetky tri voľby majú rovnaké kroky: firmvér v kroku 2, možnosti v kroku 3 a **Flash** v dolnej časti. Karta vždy
+pracuje s aplikačným MCU, preto pri **LTE firmware** a **LoRaWAN module** otvorí **Flash** sprievodcu, ktorý vám
+povie, kedy prepojiť kábel J-Linku ([Aktualizácia LTE firmvéru](#lte-firmware-update), [Modul
+LoRaWAN](#lorawan-module)); sprievodca použije firmvér zvolený na stránke.
+
+Kým je karta otvorená, každá voľba si uchováva vlastný firmvér: súbor zvolený pre **Application firmware** sa
+neprenesie do **LTE firmware** ani **LoRaWAN module**, ktoré začínajú so zvoleným odporúčaným firmvérom.
 
 ## 2. Firmvér
 
@@ -40,9 +44,14 @@ rovnako: **Flash** otvorí sprievodcu, ktorý vám povie, kedy prepojiť kábel 
 Stiahnutý firmvér sa uchováva vo vyrovnávacej pamäti a znova sa nesťahuje. **Recent** (nedávne) uvádza posledných 10
 súborov a ID.
 
+Zvolený firmvér sa zobrazí ako jedna položka: jeho názov a verzia (alebo názov súboru), po dokončení sťahovania
+s **Downloaded and checked** (stiahnuté a overené), a pod ňou jeden riadok podrobností, napríklad *Catalog · uploaded
+2026-09-07 · Intel HEX · 2.0 MB*. V [režime](getting-started.md#modes) **Advanced** a **Expert** nasleduje rozsah
+adries obrazu.
+
 ### LTE firmvér
 
-Vyberáte ho v prvom kroku [aktualizácie LTE firmvéru](#aktualizácia-lte-firmvéru):
+Krok 2 ponúka:
 
 - **HARDWARIO LTE firmware 1.7.0 (recommended)**: LTE aplikácia a firmvér modemu, ktoré HARDWARIO otestovalo so
   zariadením CHESTER. Sťahuje sa z docs.hardwario.com a overuje sa jeho kontrolný súčet.
@@ -55,11 +64,18 @@ modemu trvá 1–3 minúty a konzola je počas nej odpojená.
 
 Ak zvolíte súbor druhého druhu, stránka ponúkne prepnutie (**This is LTE firmware — switch to LTE firmware?**).
 
+**Flash** potom spustí sprievodcu [aktualizáciou LTE firmvéru](#lte-firmware-update) s týmto firmvérom.
+
 ## 3. Možnosti
 
 - **Halt the CPU after flashing** (zastaviť CPU po nahratí): CPU nespustí nový firmvér, kým ho neresetujete alebo
-  nenecháte bežať.
+  nenecháte bežať (režim **Advanced** a **Expert**).
 - **Allow writing UICR** (povoliť zápis UICR): zobrazí sa len vtedy, keď obraz obsahuje záznamy UICR; pozrite nižšie.
+
+Krok sa zobrazí len vtedy, keď má čo ponúknuť. V [režime](getting-started.md#modes) **Basic** je to **Allow writing
+UICR** alebo možnosti [čipu STM32](#stm32-chips) či [modulu LoRaWAN](#lorawan-module). **LTE firmware** nemá žiadne
+možnosti, ani **Allow writing UICR**: obraz LTE, ktorý zapisuje do UICR, sa dá povoliť len v kroku **Firmware**
+sprievodcu aktualizáciou LTE, ktorý sprievodca ukáže, keď nie je spustený tlačidlom **Flash** (napríklad z banera).
 
 ### UICR a blok informácií o produkte
 
@@ -87,10 +103,11 @@ Na konci stránka zobrazí napríklad **Firmware flashed and verified in 12 s.**
 ## Aktualizácia LTE firmvéru
 
 Na zariadení CHESTER-M má LTE MCU vlastný programovací konektor a aplikačný firmvér resetuje LTE MCU, keď modem
-neodpovedá, čo preruší nahrávanie. **Update LTE firmware…** (aktualizovať LTE firmvér; na karte **LTE firmware** alebo
-v banneri, keď je J-Link na konektore LTE) vás preto prevedie celým postupom:
+neodpovedá, čo preruší nahrávanie. **Flash** so zvoleným **LTE firmware** v kroku 1 (alebo **Update LTE firmware…**,
+aktualizovať LTE firmvér, v banneri, keď je J-Link na konektore LTE) vás preto prevedie celým postupom:
 
-1. **Firmware**: LTE firmvér HARDWARIO alebo váš vlastný súbor.
+1. **Firmware**: LTE firmvér HARDWARIO alebo váš vlastný súbor. Keď sprievodcu spustíte tlačidlom **Flash**, použije
+   firmvér z kroku 2 stránky a tento krok preskočí.
 2. **APP connector** (konektor APP): pripojte J-Link ku konektoru APP. Sprievodca pokračuje sám, keď aplikačný MCU
    odpovie; na nesprávnom konektore zobrazí **This is the LTE connector. Move the cable to the APP connector.** (toto
    je konektor LTE, prepojte kábel ku konektoru APP).
@@ -105,6 +122,10 @@ v banneri, keď je J-Link na konektore LTE) vás preto prevedie celým postupom:
 6. **APP connector**: prepojte J-Link späť.
 7. **Application** (aplikácia): zapíše sa späť kópia (predvolené), alebo zvoľte firmvér z katalógu alebo zo súboru.
 8. **Done** (hotovo): aplikácia znova beží a konzola sa znova pripojí.
+
+Nákresy krokov s káblom (tu aj v ostatných sprievodcoch) uvádzajú názov dosky a konektory **APP**, **LTE** a **LRW**,
+označujú **pin 1**, kam patrí červený vodič plochého kábla, a ukazujú na konektor, ktorý treba použiť, nápisom
+**Connect here** (pripojte sem).
 
 Sprievodca nahradí plochu stránky karty; medzitým sa môžete pozrieť do konzoly a vrátiť sa cez **Wizard** (sprievodca)
 hore v lište ([Sprievodcovia a ďalšie zobrazenia](getting-started.md#sprievodcovia-a-ďalšie-zobrazenia)). Kým
@@ -125,11 +146,15 @@ Bez kópie (prázdna aplikácia) Cancel oznámi, že aplikačný MCU je vymazan�
 <a id="application-copies"></a>
 ### Kópie aplikácie
 
-Keď priečinok `backups` obsahuje kópie pripojeného zariadenia CHESTER, karta **Application firmware** (aplikačný
-firmvér; stránka **Flash** a krok 7 sprievodcu) zobrazí **Application copy from** (kópia aplikácie z) s dátumom a
-časom najnovšej kópie; šípka vypíše všetky kópie zariadenia (až 10). Zvolená kópia sa načíta ako súbor. **Open backups
-folder** (otvoriť priečinok záloh) priečinok otvorí a dialóg výberu súboru v ňom začína. Kým sériové číslo zariadenia
-nie je známe (napríklad keď je aplikácia vymazaná), karta vypíše všetky kópie s ich sériovými číslami. V termináli:
+Kópie sú aplikačný firmvér, ktorý sprievodca uložil pred vymazaním aplikácie. Keď priečinok `backups` obsahuje kópie
+pripojeného zariadenia CHESTER, karta **Application firmware** (aplikačný firmvér; stránka **Flash** a krok 7
+sprievodcu) zobrazí najnovšiu z nich ako **Backup of** (záloha zariadenia) so sériovým číslom, dátumom a časom,
+napríklad *Backup of 2159018864 · 11/19/26 1:08 PM*; šípka vedľa nej vypíše všetky kópie zariadenia (až 10)
+a **All backups** (všetky zálohy) na konci zoznamu zobrazí kópie iných zariadení. Zvolená kópia sa načíta ako súbor.
+**Open backups folder** (otvoriť priečinok záloh) priečinok otvorí a dialóg výberu súboru v ňom začína. Kým sériové
+číslo zariadenia nie je známe (napríklad keď je aplikácia vymazaná), tlačidlo znie **Backups of other devices** (zálohy
+iných zariadení) a vypíše všetky kópie s ich sériovými číslami. Na stránke **Flash** sa kópie zobrazujú len
+v [režime](getting-started.md#modes) **Advanced** a **Expert**; krok 7 sprievodcu ich zobrazí v každom režime. V termináli:
 `hwio chester app backups` a `hwio chester app flash --backup latest` ([Príkazový riadok](../en/cli.md)).
 
 Keď krok sprievodcu zlyhá, panel chyby namiesto tlačidiel stránky Flash zobrazí **Troubleshooting** (riešenie
@@ -138,7 +163,9 @@ pokračujú.
 
 ## Údržba
 
-Časť **Maintenance — application MCU** v dolnej časti stránky je predvolene zbalená:
+Časť **Maintenance — application MCU** v dolnej časti stránky je predvolene zbalená. V [režime](getting-started.md#modes)
+**Basic** je skrytá, okrem karty čipu STM32 a prípadu, keď vás k nej pošle sprievodca riešením problémov (napríklad
+k **Recover…**, nižšie).
 
 | Akcia | Funkcia | Pýta sa najprv |
 |---|---|---|
@@ -217,6 +244,8 @@ HARDWARIO Monitor cez J-Link nahráva aj čipy STM32L0, napríklad riadiaci čip
 **Pripojenie:** prepojte piny SWD J-Linku s čipom: **SWDIO**, **SWCLK**, **GND** a **VTref** (napájacie napätie čipu,
 podľa ktorého J-Link spozná, že je doska napájaná). Doska potrebuje vlastné napájanie. Na karte **New device** vyberte
 programátor, v časti **Device** zvoľte **STM32 chip** (čip STM32), v časti **Chip** vyberte typ a stlačte **Connect**.
+Pri CHESTER-Z to uvádza riadok pod **Device**: **For the CHESTER-Z module, choose STM32 chip and then CHESTER-Z.**
+(pre modul CHESTER-Z zvoľte čip STM32 a potom CHESTER-Z).
 
 **Chip** ponúka podporované čipy STM32L0 podľa kategórie a veľkosti flash pamäte, napríklad **STM32L0 cat. 3, 64
 KiB**; nápoveda uvádza čipy, ktoré položka pokrýva. Čipy jednej kategórie s rovnakou veľkosťou flash pamäte majú

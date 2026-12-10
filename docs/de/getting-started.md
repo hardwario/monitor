@@ -69,7 +69,7 @@ nach.
 
 Die Leiste links wechselt die Seiten des Tabs: **Console** (Konsole, <kbd>Ctrl</kbd>+<kbd>1</kbd>) und **Flash**
 (Flashen, <kbd>Ctrl</kbd>+<kbd>2</kbd>). **Settings** (Einstellungen, <kbd>Ctrl</kbd>+<kbd>,</kbd>) öffnet sich als
-eigener Tab.
+eigener Tab. Die Leiste bleibt dabei; **Console** und **Flash** bringen Sie zum zuletzt angezeigten Geräte-Tab zurück.
 
 Die App startet immer mit einem Tab **New device** (**Choose a device to connect**); die Tabs der letzten Sitzung
 werden nicht wieder geöffnet.
@@ -82,6 +82,10 @@ Es läuft jeweils nur ein Fenster der App. Ein erneuter Start holt das geöffnet
 - [Flashen](flashing.md): Anwendungs- und LTE-Firmware, Löschen, Recover, Reset.
 
 ## Einstellungen
+
+Links in den Einstellungen bringt Sie eine Liste der Abschnitte mit einem Klick zu einem Abschnitt und hebt den
+Abschnitt hervor, den Sie gerade lesen. Sie listet nur die Abschnitte auf, die der [Modus](#modes) zeigt, und ist in
+einem schmalen Fenster (unter 1100 Pixeln) ausgeblendet.
 
 | Abschnitt | Inhalt |
 |---|---|
@@ -98,7 +102,7 @@ Es läuft jeweils nur ein Fenster der App. Ein erneuter Start holt das geöffnet
 <a id="modes"></a>
 ### Modi
 
-Der **Mode** (Modus) bestimmt, wie viel die Einstellungen zeigen. Beim ersten Start (und einmal nach dem Update von
+Der **Mode** (Modus) bestimmt, wie viel die Einstellungen und die Seite **Flash** zeigen. Beim ersten Start (und einmal nach dem Update von
 2.0.0-rc.3 oder älter) fragt der erste Schritt des Einrichtungsassistenten, **Willkommen**, **Wie möchten Sie HARDWARIO
 Monitor verwenden?**: Klicken Sie auf einen Modus oder wählen Sie ihn mit <kbd>↑</kbd> / <kbd>↓</kbd>. Vorausgewählt ist
 **Advanced**; hatten Sie in einer älteren Version **Show expert maintenance actions** eingeschaltet, ist es **Expert**.
@@ -115,6 +119,7 @@ Der gewählte Modus wird gespeichert, egal wie Sie den Schritt verlassen: **Weit
 | **nRF Util**, **AI assistants (MCP)** | | ✓ | ✓ |
 | **Expert**: Support server | | | ✓ |
 | **About**, in Advanced und Expert mit **Include pre-releases** | ✓ | ✓ | ✓ |
+| **Flash**: **Halt the CPU after flashing**, **Maintenance**, die Anwendungskopien (Backups), der Adressbereich der Firmware | | ✓ | ✓ |
 | **Flash › Maintenance**: **Erase everything…**, **Recover…**, die LTE-MCU | | | ✓ |
 
 Ein Modus blendet Einstellungen nur aus: Eine ausgeblendete Einstellung behält ihren Wert und wird weiter verwendet
@@ -145,8 +150,8 @@ Geräte-Tab). Sie arbeiten mit einem Gerät, das an diesen Computer angeschlosse
 <a id="assistenten-und-weitere-ansichten"></a>
 ### Assistenten und weitere Ansichten
 
-Assistenten (der Einrichtungs-, der Verbindungs- und der Fehlerbehebungsassistent, das geführte Flashen und **Update LTE
-firmware…**), der Diagnosebericht, die Tastenkürzel, das Update der J-Link-Firmware, **Join support session…** und
+Assistenten (der Einrichtungs-, der Verbindungs- und der Fehlerbehebungsassistent, das geführte Flashen und das
+LTE-Firmware-Update), der Diagnosebericht, die Tastenkürzel, das Update der J-Link-Firmware, **Join support session…** und
 **Share with support…** öffnen sich im Seitenbereich des Tabs neben der Leiste; die Tabs und die Leiste bleiben
 sichtbar. **×** oder <kbd>Esc</kbd> schließt sie, und die vorherige Seite erscheint wieder. Auch der Wechsel zu einem
 anderen Tab schließt sie, außer während sie arbeiten (der Bericht wird gesammelt, die J-Link-Firmware wird geschrieben).

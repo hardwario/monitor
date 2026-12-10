@@ -30,12 +30,26 @@ Schaltfläche **▼ N new lines** (N neue Zeilen) bringt Sie zurück, ebenso <kb
 **Pause** (<kbd>Ctrl</kbd>+<kbd>P</kbd>) friert die Ansicht ein, während weiter Zeilen eintreffen; **Resume**
 (Fortsetzen) zeigt sie an. Jeder Bereich behält die letzten 100 000 Zeilen.
 
-## Werkzeugleiste
+## Geräteaktionen
+
+Die Aktionen für das Gerät befinden sich in der Geräteleiste oben im Tab, neben dem Verbindungszustand und
+**Disconnect** (Trennen), sodass sie auf jeder Seite des Tabs zur Hand sind:
 
 | Schaltfläche | Funktion |
 |---|---|
-| **Reset** | Setzt das Gerät zurück, oder mit **Reset and halt** setzt es zurück und hält die CPU angehalten |
+| **Share with support…** | Teilt diese Konsole mit dem HARDWARIO-Support ([Fernsupport](remote-support.md)) |
+| **Reset** | Setzt das Gerät zurück, oder mit **Reset and halt** setzt es zurück und hält die CPU angehalten (nur J-Link; deaktiviert, während ein Flash-Vorgang oder ein anderer Vorgang läuft) |
 | **Reconnect** | Verbindet sich erneut mit der Konsole (<kbd>F4</kbd>) |
+
+In einem schmalen Fenster (unter 1100 Pixeln) zeigen **Reset** und **Reconnect** nur ihre Symbole; der Tooltip nennt
+sie.
+
+## Werkzeugleiste
+
+Die Werkzeugleiste über den Bereichen enthält die Aktionen für die Bereiche:
+
+| Schaltfläche | Funktion |
+|---|---|
 | **Batch…** | Führt eine [Batch-Datei](#batch-dateien) aus (<kbd>Ctrl</kbd>+<kbd>B</kbd>); ⓘ daneben öffnet die Dokumentation |
 | **Clear** | Leert die **Shell**, das **Log** oder **Both** (beide) (<kbd>Ctrl</kbd>+<kbd>K</kbd> leert den fokussierten Bereich) |
 | **Save view…** | Speichert den fokussierten Bereich in eine Textdatei (<kbd>Ctrl</kbd>+<kbd>S</kbd>) |
@@ -57,6 +71,12 @@ Befehl ein und drücken Sie <kbd>Enter</kbd>. Ist das Eingabefeld deaktiviert, s
 - Grauer Text nach dem Cursor vervollständigt die Zeile; <kbd>→</kbd> oder <kbd>End</kbd> übernimmt ihn.
 - <kbd>Tab</kbd> vervollständigt den Befehl. Er verlässt das Eingabefeld nie; verwenden Sie
   <kbd>Shift</kbd>+<kbd>Tab</kbd>, um weiterzugehen.
+
+Antwortet das Gerät auf einen Befehl, den es nicht kennt, der aber ein üblicher Name eines seiner Befehle ist, fügt
+die Konsole einen Hinweis hinzu, zum Beispiel nach `reboot`: **— “reboot” is not a command of this device. Use “kernel
+reboot cold” or the Reset button. —** (— „reboot“ ist kein Befehl dieses Geräts. Verwenden Sie „kernel reboot cold“
+oder die Schaltfläche Reset. —) (über Bluetooth ohne die Schaltfläche Reset). Beim CHESTER betrifft das `reboot`,
+`restart` und `reset`. Andere unbekannte Befehle erhalten nur die eigene Antwort des Geräts.
 
 Die Befehle des Geräts werden beim Verbinden der Konsole mit `help` gelesen. Schalten Sie das in **Settings →
 Console → Read the command list from the device on connect (sends “help”)** aus, und die Vorschläge mit **Suggest

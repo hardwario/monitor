@@ -146,6 +146,8 @@ Error codes: [`dependency.nrfutil_not_found`](#dependency.nrfutil_not_found), [`
 - Turn Bluetooth on and open the Bluetooth view of the app, or run `hwio ble scan`. Only devices whose name contains `CHESTER` are shown; **Show all devices** in the app and `--all` show every device.
 - Bring the device closer and disconnect it from other phones or computers.
 - If pairing fails, check the passkey and pair again; if the device was paired with another computer before, remove it there or reset its bond. On Linux HARDWARIO Monitor asks for the passkey itself (a window in the app, a question in the terminal or `--passkey N`). See [Pairing](bluetooth.md#pairing).
+- If this computer was paired with the device before (for example before a firmware update of the device), remove the device in the system Bluetooth settings and connect again; the app pairs it anew.
+- When the connection fails, the error panel lists these checks, and **Help me fix this** opens this topic in the Troubleshooting guide.
 
 Error codes: [`ble.adapter_off`](#ble.adapter_off), [`ble.device_not_found`](#ble.device_not_found), [`ble.connect_failed`](#ble.connect_failed), [`ble.not_paired`](#ble.not_paired), [`ble.pairing_failed`](#ble.pairing_failed), [`ble.no_pairing_agent`](#ble.no_pairing_agent).
 
@@ -286,6 +288,8 @@ On Linux, the BlueZ service must be running. It also appears for an unknown erro
 - **What to do:** Pair the device from the system Bluetooth settings, or with bluetoothctl: `agent KeyboardOnly`, `default-agent`, `pair <id>`.
 
 Linux only: the pairing was cancelled at once because no program could show the passkey dialog. HARDWARIO Monitor normally asks for the passkey itself; this happens only when its own pairing agent could not be registered with BlueZ (no system D-Bus, for example in a sandbox). See [Pairing](bluetooth.md#pairing).
+
+In the desktop app the error panel shows the same help as for [`ble.connect_failed`](#ble.connect_failed), and **Help me fix this** opens the Troubleshooting guide at its **Bluetooth** topic. With `--json` the error's `wizard` is `troubleshooting`.
 
 <a id="dependency.jlink_function_missing"></a>
 #### `dependency.jlink_function_missing`
@@ -612,6 +616,8 @@ In the app, **Choose another device** goes back to the device list. On the comma
 
 A variant cause is "The device refused to start the console: it may still be connected (to this or another computer) or the pairing was not completed." Then wait a few seconds, or disconnect the device in the system Bluetooth settings. See [Pairing](bluetooth.md#pairing).
 
+In the desktop app the error panel adds: "Is the device in range and switched on? Is it connected to a phone or another computer? If it was paired with this computer before, remove it in the system Bluetooth settings and connect again." **Help me fix this** opens the Troubleshooting guide at its **Bluetooth** topic ([Bluetooth device not found or pairing fails](#bluetooth-device-not-found-or-pairing-fails)). With `--json` the error's `wizard` is `troubleshooting`.
+
 <a id="ble.service_not_found"></a>
 #### `ble.service_not_found`
 
@@ -641,6 +647,8 @@ Press **Pair** in the app or run `hwio ble pair` (Linux and Windows); on macOS t
 - **What to do:** Remove the device in the system Bluetooth settings and pair again.
 
 When HARDWARIO Monitor asked for the passkey itself (Linux), the cause reads "The passkey was wrong or the device rejected the pairing." and the suggestion "Check the passkey and try again with Pair. If the device was paired with another computer before, remove it there or reset its bond."; after **Cancel** the cause is "Pairing was cancelled.". The link of a device that is dropped while it pairs is reported here too, not as [`ble.connect_failed`](#ble.connect_failed), and is not retried. On the command line without a terminal or with `--json` the suggestion is "Run again with --passkey N.". On Linux without the app's own pairing agent the cause can also be that no passkey dialog appeared because no pairing agent is running. See [Pairing](bluetooth.md#pairing).
+
+When this computer still has a pairing that the device no longer accepts (Linux and Windows), the cause reads "This computer still has an old pairing with the device, but the device no longer accepts it (for example after a firmware update)." and the suggestion "Remove the device in the system Bluetooth settings, then connect again; the app will pair it." The app offers **Pair** and does not reconnect by itself.
 
 <a id="ble.write_failed"></a>
 #### `ble.write_failed`

@@ -24,10 +24,13 @@ na karcie sesji wsparcia nie jest dostępny.
 
 Karta pokazuje firmware, które jest obecnie w urządzeniu, o ile urządzenie je zgłasza.
 
-Karta zawsze pracuje z MCU aplikacji. **LTE firmware** nie jest wgrywane z tej strony: uruchamia prowadzoną
-[aktualizację firmware LTE](#aktualizacja-firmware-lte), która informuje, kiedy przełożyć kabel J-Link. **LoRaWAN
-module** działa tak samo: **Flash** otwiera kreator, który informuje, kiedy przełożyć kabel ([Moduł
-LoRaWAN](#lorawan-module)).
+Wszystkie trzy wybory mają te same kroki: firmware w kroku 2, opcje w kroku 3 i **Flash** na dole. Karta zawsze
+pracuje z MCU aplikacji, dlatego przy **LTE firmware** i **LoRaWAN module** przycisk **Flash** otwiera kreator, który
+informuje, kiedy przełożyć kabel J-Link ([aktualizacja firmware LTE](#aktualizacja-firmware-lte), [Moduł
+LoRaWAN](#lorawan-module)); kreator używa firmware wybranego na stronie.
+
+Każdy wybór zachowuje własne firmware, dopóki karta jest otwarta: plik wybrany dla **Application firmware** nie
+przechodzi do **LTE firmware** ani **LoRaWAN module**, które zaczynają z wybranym zalecanym firmware.
 
 ## 2. Firmware
 
@@ -41,9 +44,14 @@ LoRaWAN](#lorawan-module)).
 Pobrane firmware jest przechowywane w pamięci podręcznej i nie jest pobierane ponownie. **Recent** wyświetla
 ostatnich 10 plików i identyfikatorów.
 
+Wybrane firmware jest pokazane jako jeden wpis: jego nazwa i wersja (lub nazwa pliku), po zakończeniu pobierania
+z **Downloaded and checked** (pobrano i sprawdzono), a pod nim jeden wiersz szczegółów, na przykład *Catalog ·
+uploaded 2026-09-07 · Intel HEX · 2.0 MB*. W [trybie](getting-started.md#modes) **Advanced** i **Expert** następuje
+po nim zakres adresów obrazu.
+
 ### Firmware LTE
 
-Wybierasz je w pierwszym kroku [aktualizacji firmware LTE](#aktualizacja-firmware-lte):
+Krok 2 oferuje:
 
 - **HARDWARIO LTE firmware 1.7.0 (recommended)**: aplikacja LTE i firmware modemu przetestowane przez HARDWARIO
   z CHESTER. Jest pobierane z docs.hardwario.com, a jego suma kontrolna jest weryfikowana.
@@ -57,11 +65,19 @@ Aktualizacja modemu trwa 1–3 minuty, a konsola jest w tym czasie rozłączona.
 Jeśli wybierzesz plik innego rodzaju, strona zaproponuje przełączenie (**This is LTE firmware — switch to LTE
 firmware?**).
 
+Następnie **Flash** uruchamia prowadzoną [aktualizację firmware LTE](#aktualizacja-firmware-lte) z tym firmware.
+
 ## 3. Opcje
 
 - **Halt the CPU after flashing**: CPU nie uruchomi nowego firmware, dopóki go nie zresetujesz lub nie pozwolisz
-  mu działać.
+  mu działać (tryb **Advanced** i **Expert**).
 - **Allow writing UICR**: wyświetlane tylko wtedy, gdy obraz zawiera rekordy UICR; zobacz niżej.
+
+Krok jest wyświetlany tylko wtedy, gdy ma jakąś opcję do zaoferowania. W [trybie](getting-started.md#modes)
+**Basic** jest to **Allow writing UICR** lub opcje [układu STM32](#stm32-chips) albo [modułu
+LoRaWAN](#lorawan-module). **LTE firmware** nie ma żadnych opcji, także **Allow writing UICR**: obraz LTE, który zapisuje UICR, można
+zezwolić tylko w kroku **Firmware** kreatora aktualizacji LTE, który kreator pokazuje, gdy nie został uruchomiony
+przyciskiem **Flash** (na przykład z banera).
 
 ### UICR i blok informacji o produkcie
 
@@ -89,10 +105,11 @@ Na koniec strona wyświetla na przykład **Firmware flashed and verified in 12 s
 ## Aktualizacja firmware LTE
 
 W CHESTER-M MCU LTE ma własne złącze programowania, a firmware aplikacji resetuje MCU LTE, gdy modem nie odpowiada, co
-przerywa wgrywanie. **Update LTE firmware…** (zaktualizuj firmware LTE; na karcie **LTE firmware** lub w banerze, gdy
-J-Link jest na złączu LTE) prowadzi więc przez całą procedurę:
+przerywa wgrywanie. **Flash** przy wybranym w kroku 1 **LTE firmware** (lub **Update LTE firmware…**, zaktualizuj
+firmware LTE, w banerze, gdy J-Link jest na złączu LTE) prowadzi więc przez całą procedurę:
 
-1. **Firmware**: firmware LTE od HARDWARIO lub własny plik.
+1. **Firmware**: firmware LTE od HARDWARIO lub własny plik. Gdy kreator zostanie uruchomiony przyciskiem **Flash**,
+   używa firmware z kroku 2 strony i pomija ten krok.
 2. **APP connector** (złącze APP): podłącz J-Link do złącza APP. Kreator przechodzi dalej sam, gdy MCU aplikacji
    odpowie; na niewłaściwym złączu wyświetla **This is the LTE connector. Move the cable to the APP connector.** (to
    jest złącze LTE, przełóż kabel do złącza APP).
@@ -110,6 +127,10 @@ J-Link jest na złączu LTE) prowadzi więc przez całą procedurę:
 7. **Application** (aplikacja): kopia jest zapisywana z powrotem (domyślnie) albo wybierz firmware z katalogu lub z
    pliku.
 8. **Done** (gotowe): aplikacja znowu działa, a konsola łączy się ponownie.
+
+Rysunki kroków z kablem (tutaj i w innych kreatorach) opisują płytkę oraz złącza **APP**, **LTE** i **LRW**,
+zaznaczają **pin 1**, do którego idzie czerwony przewód taśmy, i wskazują złącze do użycia napisem **Connect here**
+(podłącz tutaj).
 
 Kreator zastępuje obszar strony karty; w międzyczasie możesz zajrzeć do konsoli i wrócić przez **Wizard** (kreator) na
 górze paska bocznego ([Kreatory i inne widoki](getting-started.md#kreatory-i-inne-widoki)). Podczas działania kreatora
@@ -130,12 +151,16 @@ Bez kopii (pusta aplikacja) Cancel informuje, że MCU aplikacji jest wymazane. K
 <a id="application-copies"></a>
 ### Kopie aplikacji
 
-Gdy folder `backups` zawiera kopie podłączonego urządzenia CHESTER, karta **Application firmware** (firmware
-aplikacji; strona **Flash** i krok 7 kreatora) pokazuje **Application copy from** (kopia aplikacji z) z datą i
-godziną najnowszej kopii; strzałka wyświetla wszystkie kopie urządzenia (do 10). Wybrana kopia jest wczytywana jak
-plik. **Open backups folder** (otwórz folder kopii zapasowych) otwiera folder, a okno wyboru pliku startuje w nim.
-Dopóki numer seryjny urządzenia nie jest znany (na przykład gdy aplikacja jest wymazana), karta wyświetla wszystkie
-kopie z ich numerami seryjnymi. W terminalu: `hwio chester app backups` i `hwio chester app flash --backup latest`
+Kopie to firmware aplikacji, które kreator zapisał, zanim wymazał aplikację. Gdy folder `backups` zawiera kopie
+podłączonego urządzenia CHESTER, karta **Application firmware** (firmware aplikacji; strona **Flash** i krok 7
+kreatora) pokazuje najnowszą z nich jako **Backup of** (kopia zapasowa) z numerem seryjnym oraz datą i godziną, na
+przykład *Backup of 2159018864 · 11/19/26 1:08 PM*; strzałka obok niej wyświetla wszystkie kopie urządzenia (do 10),
+a **All backups** (wszystkie kopie zapasowe) na końcu tej listy pokazuje kopie innych urządzeń. Wybrana kopia jest
+wczytywana jak plik. **Open backups folder** (otwórz folder kopii zapasowych) otwiera folder, a okno wyboru pliku
+startuje w nim. Dopóki numer seryjny urządzenia nie jest znany (na przykład gdy aplikacja jest wymazana), przycisk
+ma napis **Backups of other devices** (kopie zapasowe innych urządzeń) i wyświetla wszystkie kopie z ich numerami
+seryjnymi. Na stronie **Flash** kopie są wyświetlane tylko w [trybie](getting-started.md#modes) **Advanced** i
+**Expert**; krok 7 kreatora pokazuje je w każdym trybie. W terminalu: `hwio chester app backups` i `hwio chester app flash --backup latest`
 ([Wiersz poleceń](../en/cli.md)).
 
 Gdy krok kreatora się nie powiedzie, panel błędu zamiast przycisków strony Flash pokazuje **Troubleshooting**
@@ -144,7 +169,9 @@ działają dalej.
 
 ## Konserwacja
 
-Sekcja **Maintenance — application MCU** na dole strony jest domyślnie zwinięta:
+Sekcja **Maintenance — application MCU** na dole strony jest domyślnie zwinięta. W [trybie](getting-started.md#modes)
+**Basic** jest ukryta, z wyjątkiem karty układu STM32 i sytuacji, gdy przewodnik rozwiązywania problemów kieruje do
+niej (na przykład do **Recover…**, niżej).
 
 | Akcja | Działanie | Pyta najpierw |
 |---|---|---|
@@ -227,7 +254,8 @@ rozszerzeń CHESTER.
 **Podłączenie:** połącz piny SWD J-Link z układem: **SWDIO**, **SWCLK**, **GND** i **VTref** (napięcie zasilania
 układu, po którym J-Link rozpoznaje, że płytka jest zasilana). Płytka potrzebuje własnego zasilania. W karcie **New
 device** wybierz programator, następnie w sekcji **Device** wybierz **STM32 chip** (układ STM32), w sekcji **Chip**
-wybierz układ i naciśnij **Connect**.
+wybierz układ i naciśnij **Connect**. Dla CHESTER-Z mówi o tym wiersz pod **Device**: **For the CHESTER-Z module,
+choose STM32 chip and then CHESTER-Z.** (dla modułu CHESTER-Z wybierz układ STM32, a następnie CHESTER-Z).
 
 **Chip** zawiera obsługiwane układy STM32L0 według kategorii i rozmiaru pamięci flash, na przykład **STM32L0 cat. 3,
 64 KiB**; podpowiedź wymienia układy, które obejmuje pozycja. Układy jednej kategorii z tym samym rozmiarem pamięci

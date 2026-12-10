@@ -63,7 +63,8 @@ Each device is a tab; up to 8 can be open. <kbd>Ctrl</kbd>+<kbd>T</kbd> or **+**
 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd> switch. If an operation is running in the tab, closing it asks first.
 
 The rail on the left switches the pages of the tab: **Console** (<kbd>Ctrl</kbd>+<kbd>1</kbd>) and **Flash**
-(<kbd>Ctrl</kbd>+<kbd>2</kbd>). **Settings** (<kbd>Ctrl</kbd>+<kbd>,</kbd>) opens as a tab of its own.
+(<kbd>Ctrl</kbd>+<kbd>2</kbd>). **Settings** (<kbd>Ctrl</kbd>+<kbd>,</kbd>) opens as a tab of its own. The rail stays
+there; **Console** and **Flash** take you back to the device tab shown last.
 
 The app always starts with one **New device** tab (**Choose a device to connect**); the tabs of the last session are
 not reopened.
@@ -76,6 +77,10 @@ Only one window of the app runs at a time. Starting it again brings the open win
 - [Flashing](flashing.md): application and LTE firmware, erase, recover, reset.
 
 ## Settings
+
+On the left of Settings, a list of the sections takes you to a section with a click and highlights the section you
+are reading. It lists only the sections that the [mode](#modes) shows and is hidden in a narrow window (below 1100
+pixels).
 
 | Section | What is there |
 |---|---|
@@ -92,7 +97,7 @@ Changes apply immediately.
 <a id="modes"></a>
 ### Modes
 
-The **Mode** decides how much Settings shows. At the first start (and once after updating from 2.0.0-rc.3 or older)
+The **Mode** decides how much Settings and the Flash page show. At the first start (and once after updating from 2.0.0-rc.3 or older)
 the first step of the setup wizard, **Welcome**, asks **How do you want to use HARDWARIO Monitor?**: click a mode, or
 select it with <kbd>↑</kbd> / <kbd>↓</kbd>. **Advanced** is preselected; if you had **Show expert maintenance
 actions** on in an older version, **Expert** is. The selected mode is stored when you leave the step in any way:
@@ -108,6 +113,7 @@ actions** on in an older version, **Expert** is. The selected mode is stored whe
 | **nRF Util**, **AI assistants (MCP)** | | ✓ | ✓ |
 | **Expert**: Support server | | | ✓ |
 | **About**, with **Include pre-releases** in Advanced and Expert | ✓ | ✓ | ✓ |
+| **Flash**: **Halt the CPU after flashing**, **Maintenance**, the application copies (backups), the address range of the firmware | | ✓ | ✓ |
 | **Flash › Maintenance**: **Erase everything…**, **Recover…**, the LTE MCU | | | ✓ |
 
 A mode only hides settings: a hidden setting keeps its value and is still used (for example a custom J-Link library
@@ -134,7 +140,7 @@ open and say so.
 <a id="guides-and-views"></a>
 ### Guides and other views
 
-Guides (the setup, Connect, Troubleshooting and guided flash wizards and **Update LTE firmware…**), the diagnostic
+Guides (the setup, Connect, Troubleshooting and guided flash wizards and the LTE firmware update), the diagnostic
 report, the keyboard shortcuts, the J-Link firmware update, **Join support session…** and **Share with support…** open
 in the page area of the tab, next to the rail; the tabs and the rail stay. **×** or <kbd>Esc</kbd> closes them and the page shown before comes back. Switching to
 another tab closes them too, except while they work (the report collecting, the J-Link firmware being written).

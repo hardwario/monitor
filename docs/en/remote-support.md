@@ -13,7 +13,7 @@ Other languages: [Čeština](../cs/remote-support.md) · [Deutsch](../de/remote-
 ## Share your console
 
 1. Connect the device (J-Link or Bluetooth) and open the **Console** page.
-2. Click **Share with support…**. A page explains what support can do. Click **Start sharing**.
+2. Click **Share with support…** in the device bar at the top of the tab. A page explains what support can do. Click **Start sharing**.
 3. A banner shows **Shared with support — code 482 913**. Read the code to HARDWARIO Support. **Copy link** copies a
    link with the code.
 4. When someone joins, HARDWARIO Monitor asks: *Someone joined session 482 913. Allow them to send commands to the
@@ -26,8 +26,8 @@ Other languages: [Čeština](../cs/remote-support.md) · [Deutsch](../de/remote-
    HARDWARIO Monitor downloads and verifies it.
 7. If support asks to update the LTE firmware, the question names the version your HARDWARIO Monitor recommends:
    *Support asks to update the LTE firmware to HARDWARIO LTE firmware 1.7.0. You will have to move the J-Link cable
-   between the APP and LTE connectors.* After **Allow**, **Flash** › **Update LTE firmware…** opens with that firmware
-   and starts by itself: follow its steps and move the cable when it asks. Sharing stays on while the device
+   between the APP and LTE connectors.* After **Allow**, the guided [LTE firmware update](flashing.md#lte-firmware-update) opens
+   with that firmware and starts by itself: follow its steps and move the cable when it asks. Sharing stays on while the device
    disconnects and reconnects, and support sees each step and the result.
    Before anything is changed, HARDWARIO Support confirms the update; you only see what will happen and follow the
    cable instructions (there is no button to click). If no copy of the application can be made, support decides

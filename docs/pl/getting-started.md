@@ -66,7 +66,8 @@ Jeśli w karcie trwa jakaś operacja, przed zamknięciem pojawi się pytanie.
 
 Pasek boczny po lewej stronie przełącza strony karty: **Console** (konsola, <kbd>Ctrl</kbd>+<kbd>1</kbd>) i
 **Flash** (wgrywanie, <kbd>Ctrl</kbd>+<kbd>2</kbd>). **Settings** (ustawienia, <kbd>Ctrl</kbd>+<kbd>,</kbd>)
-otwiera się jako osobna karta.
+otwiera się jako osobna karta. Pasek boczny pozostaje na miejscu; **Console** i **Flash** przenoszą z powrotem do
+ostatnio wyświetlanej karty urządzenia.
 
 Aplikacja zawsze uruchamia się z jedną kartą **New device** (**Choose a device to connect**); karty z poprzedniej
 sesji nie są ponownie otwierane.
@@ -79,6 +80,10 @@ Jednocześnie działa tylko jedno okno aplikacji. Ponowne uruchomienie aplikacji
 - [Wgrywanie firmware](flashing.md): firmware aplikacji i LTE, kasowanie, recover, reset.
 
 ## Ustawienia
+
+Po lewej stronie ustawień lista sekcji przenosi kliknięciem do wybranej sekcji i podświetla sekcję, którą właśnie
+czytasz. Zawiera tylko sekcje wyświetlane w danym [trybie](#modes) i jest ukryta w wąskim oknie (poniżej 1100
+pikseli).
 
 | Sekcja | Zawartość |
 |---|---|
@@ -95,7 +100,7 @@ Zmiany obowiązują natychmiast. W polskim interfejsie tryby nazywają się **Po
 <a id="modes"></a>
 ### Tryby
 
-**Mode** (tryb) decyduje, ile pokazują ustawienia. Przy pierwszym uruchomieniu (i jeden raz po aktualizacji z wersji
+**Mode** (tryb) decyduje, ile pokazują ustawienia i strona **Flash**. Przy pierwszym uruchomieniu (i jeden raz po aktualizacji z wersji
 2.0.0-rc.3 lub starszej) pierwszy krok kreatora konfiguracji, **Witaj**, pyta **Jak chcesz używać HARDWARIO Monitor?**:
 kliknij tryb lub wybierz go klawiszami <kbd>↑</kbd> / <kbd>↓</kbd>. Wstępnie wybrany jest **Advanced**; jeśli w starszej
 wersji było włączone **Show expert maintenance actions**, jest to **Expert**. Wybrany tryb zostaje zapisany niezależnie
@@ -112,6 +117,7 @@ dowolnej chwili w **Settings › General › Mode**.
 | **nRF Util**, **AI assistants (MCP)** | | ✓ | ✓ |
 | **Expert**: Support server | | | ✓ |
 | **About**, w trybach Advanced i Expert z **Include pre-releases** | ✓ | ✓ | ✓ |
+| **Flash**: **Halt the CPU after flashing**, **Maintenance**, kopie aplikacji (kopie zapasowe), zakres adresów firmware | | ✓ | ✓ |
 | **Flash › Maintenance**: **Erase everything…**, **Recover…**, MCU LTE | | | ✓ |
 
 Tryb tylko ukrywa ustawienia: ukryte ustawienie zachowuje swoją wartość i nadal jest używane (na przykład własna
@@ -141,8 +147,8 @@ otwierają i informują o tym.
 <a id="kreatory-i-inne-widoki"></a>
 ### Kreatory i inne widoki
 
-Kreatory (kreator konfiguracji, kreator połączenia, kreator rozwiązywania problemów, wgrywanie z kreatorem i **Update
-LTE firmware…**), raport diagnostyczny, skróty klawiaturowe, aktualizacja firmware J-Linka, **Join support session…** i
+Kreatory (kreator konfiguracji, kreator połączenia, kreator rozwiązywania problemów, wgrywanie z kreatorem i aktualizacja
+firmware LTE), raport diagnostyczny, skróty klawiaturowe, aktualizacja firmware J-Linka, **Join support session…** i
 **Share with support…** otwierają się w obszarze strony karty, obok paska bocznego; karty i pasek boczny pozostają.
 **×** lub <kbd>Esc</kbd> je zamyka i wraca poprzednia strona. Przełączenie na inną kartę również je zamyka, z wyjątkiem
 czasu, gdy pracują (zbieranie raportu, zapis firmware J-Linka).
