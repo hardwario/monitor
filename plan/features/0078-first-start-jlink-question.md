@@ -1,6 +1,7 @@
 # 0078 — First start: "Will you use a J-Link?"
 
-- **Status:** Approved (2026-12-11, Matej Strnad: "Approve 0078"; U1–U5 and D1–D21 as answered on 2026-12-11)
+- **Status:** In progress (implementation on `strnad/impl-0078-jlink-question-127bb7`, cut from `release/2.1`, 2026-12-11).
+  Approved 2026-12-11, Matej Strnad: "Approve 0078"; U1–U5 and D1–D21 as answered on 2026-12-11.
 - **Milestone:** release **2.1** (user, 2026-12-11)
 - **Author:** Claude, for Matej Strnad, 2026-12-11 (interview of 2026-12-11)
 - **Related ADRs:** ADR-0506 (first-start question), ADR-0507 (J-Link off hides the J-Link UI), ADR-0508 (auto-detect
@@ -41,6 +42,15 @@ Today every user is treated as a J-Link user:
 A Bluetooth-only CHESTER user (or a STICKER / NFC user) meets J-Link everywhere: a setup wizard that insists on
 SEGGER software, a "J-Link Software is needed" wizard at later starts (until "Don't show at start"), an empty probe
 list on Choose device, a Flash page and J-Link settings they cannot use.
+
+### Re-verification on `release/2.1` (2026-12-11, implementation)
+
+The `file:line` citations above were written against `strnad/impl-0069-rc7`. On `release/2.1` every cited fact holds;
+only line numbers moved (e.g. `app_view_model.cpp:296` for the constructor lookup, `environment.cpp:896-1000` for
+`dependsOn`, `device_tab_view_model.cpp:146` `restoreLastTransport()`, `:322` / `:695` / `:1238` forcing J-Link).
+One difference: **plan 0042 (NFC) is already merged here** (`DeviceTabViewModel::nfcAvailable`, the
+[J-Link | Bluetooth | NFC] switch of `ChooseDevicePage.qml`). The design already names NFC ("tab opens on Bluetooth (or
+NFC)", D16 "no Bluetooth and no NFC"), so `defaultLocalTransport()` includes NFC from the start; no design change.
 
 ## Goals / Non-goals
 
