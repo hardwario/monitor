@@ -221,6 +221,22 @@ TEST(UsbHotplugMonitor, StopDropsThePendingNotification) {
     EXPECT_EQ(arrivals.count(), 1);
 }
 
+TEST(UsbHotplugMonitor, TheSlotMayStopTheMonitor) {
+    FakeUsbHotplugMonitor monitor;
+    const Arrivals arrivals(monitor);
+    // The owner's likely pattern: the first arrival raises the offer and stops listening.
+    QObject::connect(&monitor, &IUsbHotplugMonitor::seggerDeviceArrived, &monitor,
+                     [&monitor] { monitor.stop(); });
+    ASSERT_TRUE(monitor.start());
+    monitor.fire(100);
+    settle();
+    EXPECT_EQ(arrivals.count(), 1);
+    EXPECT_FALSE(monitor.isRunning());
+    monitor.fire(1);
+    settle();
+    EXPECT_EQ(arrivals.count(), 1);
+}
+
 TEST(UsbHotplugMonitor, StartAndStopAreIdempotent) {
     FakeUsbHotplugMonitor monitor;
     monitor.stop(); // not running: nothing
