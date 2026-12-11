@@ -5,7 +5,7 @@
 - **Milestone:** release **2.1** (user, 2026-12-11)
 - **Author:** Claude, for Matej Strnad, 2026-12-11 (interview of 2026-12-11)
 - **Related ADRs:** ADR-0506 (first-start question), ADR-0507 (J-Link off hides the J-Link UI), ADR-0508 (auto-detect
-  by OS hot-plug notifications), all Accepted 2026-12-11. They amend (the plans stay frozen): ADR-0392 (mode
+  by OS hot-plug notifications), all Accepted 2026-12-11; ADR-0514 (hot-plug monitor in `libs/core`, amends ADR-0508). They amend (the plans stay frozen): ADR-0392 (mode
   question in the setup wizard, D-5 "Welcome at once, no J-Link check", plan 0056), ADR-0071 (when the setup wizard
   opens), ADR-0359 / ADR-0361 (user modes, hidden setting revealed for one visit, plan 0045), ADR-0081 (a new tab
   opens in the last transport). Builds on: ADR-0006 (vendor software from the user's installation), ADR-0072 /
@@ -52,9 +52,9 @@ One difference: **plan 0042 (NFC) is already merged here** (`DeviceTabViewModel:
 [J-Link | Bluetooth | NFC] switch of `ChooseDevicePage.qml`). The design already names NFC ("tab opens on Bluetooth (or
 NFC)", D16 "no Bluetooth and no NFC"), so `defaultLocalTransport()` includes NFC from the start; no design change.
 
-A full re-check (2026-12-11) found differences that **need the user's decision** before the affected steps:
+A full re-check (2026-12-11) found these differences. **Decided by the user, 2026-12-11: all five recommendations accepted** ("Accept all (Recommended)"); R5 is recorded in ADR-0514.
 
-| # | Difference on `release/2.1` | Affects | Recommendation (not decided) |
+| # | Difference on `release/2.1` | Affects | Decision (user, 2026-12-11) |
 |---|---|---|---|
 | R1 | STICKER "Update firmware over J-Link…" (plan 0058 C4) opens a J-Link tab through `AppViewModel::openJLinkTab` → `DeviceTabViewModel::chooseJLinkDevice()` (`device_tab_view_model.cpp:317-327`), from `qml/sticker/InfoPage.qml:157-162`, `shell/PageHost.qml:201-202` (`sticker.legacy_firmware`) and `shell/NfcReaderList.qml:216`. Not in the D11 table; it bypasses `setTransport()`. | steps 5, 6 | keep it reachable while off (D13 spirit, like MCP `connect`, D14): the tab it opens is a J-Link tab and keeps its J-Link view (D17 extended to that choosing tab) |
 | R2 | D16 cannot trigger in the shipped app: `bluetoothAvailable` / `nfcAvailable` mean "the service exists" (`AppOptions::bluetooth` / `nfc` default true, `app_view_model.h:93,97`), not "an adapter / reader is present". | step 5 | keep D16 as written on these properties (reachable in builds / tests without the services); no adapter detection |
@@ -256,7 +256,7 @@ signals:
 
 ### Auto-detect watcher (D18 (C), decided 2026-12-11)
 
-Two parts, both backend (`libs/diag`, headless, no QtGui):
+Two parts, both backend (headless, no QtGui): the check in `libs/diag`, the monitor in `libs/core` next to `IUsbProbeScanner` (ADR-0514, R5):
 
 1. **`jlink-presence` environment check**: `locateLibrary` (file system only) + `IUsbProbeScanner::scan()`, **never
    loads the library**, `dependsOn = {}`; result "J-Link Software: found / not found · SEGGER USB devices: N" (N bounded
