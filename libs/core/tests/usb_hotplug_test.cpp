@@ -283,6 +283,22 @@ TEST(UsbHotplugMonitor, StopWhileArrivalsComeInFromAnotherThread) {
     settle();
 }
 
+// The real OS part on every platform (Linux netlink, Windows cfgmgr32, macOS IOKit): it starts,
+// or fails with io.read_failed (e.g. a sandbox), and stops; restartable.
+TEST(UsbHotplugMonitor, ThePlatformMonitorStartsOrReportsWhyNot) {
+    const auto monitor = hwio::diag::platformUsbHotplugMonitor();
+    const hwio::Status started = monitor->start();
+    if (started) {
+        EXPECT_TRUE(monitor->isRunning());
+        monitor->stop();
+        EXPECT_FALSE(monitor->isRunning());
+        EXPECT_TRUE(monitor->start());
+        settle();
+    } else {
+        EXPECT_EQ(started.error().code, ErrorCode::IoReadFailed); // e.g. a sandbox
+    }
+}
+
 #ifdef Q_OS_LINUX
 
 // A socketpair stands in for the netlink socket: the test writes uevents into `peer`.
@@ -378,17 +394,6 @@ TEST(UsbHotplugNetlink, ASocketThatCannotBeOpenedFailsTheStart) {
     monitor->stop(); // nothing to stop
     settle();
     EXPECT_EQ(arrivals.count(), 0);
-}
-
-TEST(UsbHotplugNetlink, ThePlatformMonitorStartsOrReportsWhyNot) {
-    const auto monitor = hwio::diag::platformUsbHotplugMonitor();
-    const hwio::Status started = monitor->start();
-    if (started) {
-        EXPECT_TRUE(monitor->isRunning());
-        monitor->stop();
-    } else {
-        EXPECT_EQ(started.error().code, ErrorCode::IoReadFailed); // e.g. a sandbox
-    }
 }
 
 #endif

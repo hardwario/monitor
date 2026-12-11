@@ -31,6 +31,9 @@ namespace hwio::diag {
 
 namespace {
 
+// IO_OBJECT_NULL without its C-style cast (-Wold-style-cast).
+constexpr io_object_t noObject = 0;
+
 // Releases every object of `iterator`; true when there was at least one. This also re-arms the
 // notification.
 bool drain(io_iterator_t iterator) noexcept {
@@ -124,9 +127,9 @@ private:
         if (m_queue != nullptr) {
             dispatch_sync_f(m_queue, this, [](void* context) {
                 auto* const self = static_cast<IoKitUsbHotplugMonitor*>(context);
-                if (self->m_iterator != IO_OBJECT_NULL) {
+                if (self->m_iterator != noObject) {
                     IOObjectRelease(self->m_iterator);
-                    self->m_iterator = IO_OBJECT_NULL;
+                    self->m_iterator = noObject;
                 }
                 if (self->m_port != nullptr) {
                     IONotificationPortDestroy(self->m_port);
@@ -145,7 +148,7 @@ private:
 
     dispatch_queue_t m_queue = nullptr;
     IONotificationPortRef m_port = nullptr;
-    io_iterator_t m_iterator = IO_OBJECT_NULL; // the queue only, once armed
+    io_iterator_t m_iterator = noObject; // the queue only, once armed
 };
 
 } // namespace

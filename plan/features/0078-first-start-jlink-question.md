@@ -342,10 +342,11 @@ glossary: "turn on J-Link support". Docs: `docs/<lang>/getting-started.md` (the 
 - [ ] 7. Settings › General row (switch), D9 hand-off to the setup wizard, D17 behaviour.
 - [ ] 8. `jlink-presence` check in `libs/diag` (unit tests with a temporary search root and a fake
       `IUsbProbeScanner`; asserts the library is never loaded); `hwio doctor` lists it (CLI end-to-end, D21); the
-      check at start and on window activation, and the banner (D18, D19).
-- [ ] 8b. `IUsbHotplugMonitor` with Linux (netlink uevent), Windows (`CM_Register_Notification`) and macOS (IOKit,
+      check at start and on window activation, and the banner (D18, D19) — backend part done (jlink-presence check, doctor).
+- [x] 8b. `IUsbHotplugMonitor` with Linux (netlink uevent), Windows (`CM_Register_Notification`) and macOS (IOKit,
       dispatch queue) implementations and a fake; RAII start / stop; unit tests of the event parsing (Linux uevent
-      text, Windows symbolic link, macOS matching dictionary) and of coalescing (D18).
+      text, Windows symbolic link, macOS matching dictionary) and of coalescing (D18). Windows and macOS
+      shims are not compiled on Linux: CI (macOS, Windows) builds them; the macOS part needs the manual check.
 - [ ] 9. `update_translations`, cs / de / pl / sk, glossary; docs en / cs / de / pl / sk; release notes.
 - [ ] 10. Verification below; plan status Done.
 
