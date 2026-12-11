@@ -13,7 +13,7 @@
   ADR-0441 (USB presence scan; D18 adds OS hot-plug notifications), ADR-0386 / ADR-0387 (views), ADR-0388 (fresh start).
 - **Depends on:** plans 0008 (first-run setup), 0045 (user modes, Done), 0047 (J-Link USB presence), 0053 (fresh
   start), 0056 (wizards as views) — all on this branch. NFC parts: plan 0042 (STICKER over NFC, branch
-  `strnad/sticker-support-c12656`, not merged here). Related drafts: 0071 (WIMBER serial transport), 0079 (NFC reader
+  `strnad/sticker-support-c12656`; merged on `release/2.1`, see Re-verification). Related drafts: 0071 (WIMBER serial transport), 0079 (NFC reader
   capability check).
 
 ## Context
@@ -51,6 +51,16 @@ only line numbers moved (e.g. `app_view_model.cpp:296` for the constructor looku
 One difference: **plan 0042 (NFC) is already merged here** (`DeviceTabViewModel::nfcAvailable`, the
 [J-Link | Bluetooth | NFC] switch of `ChooseDevicePage.qml`). The design already names NFC ("tab opens on Bluetooth (or
 NFC)", D16 "no Bluetooth and no NFC"), so `defaultLocalTransport()` includes NFC from the start; no design change.
+
+A full re-check (2026-12-11) found differences that **need the user's decision** before the affected steps:
+
+| # | Difference on `release/2.1` | Affects | Recommendation (not decided) |
+|---|---|---|---|
+| R1 | STICKER "Update firmware over J-Link…" (plan 0058 C4) opens a J-Link tab through `AppViewModel::openJLinkTab` → `DeviceTabViewModel::chooseJLinkDevice()` (`device_tab_view_model.cpp:317-327`), from `qml/sticker/InfoPage.qml:157-162`, `shell/PageHost.qml:201-202` (`sticker.legacy_firmware`) and `shell/NfcReaderList.qml:216`. Not in the D11 table; it bypasses `setTransport()`. | steps 5, 6 | keep it reachable while off (D13 spirit, like MCP `connect`, D14): the tab it opens is a J-Link tab and keeps its J-Link view (D17 extended to that choosing tab) |
+| R2 | D16 cannot trigger in the shipped app: `bluetoothAvailable` / `nfcAvailable` mean "the service exists" (`AppOptions::bluetooth` / `nfc` default true, `app_view_model.h:93,97`), not "an adapter / reader is present". | step 5 | keep D16 as written on these properties (reachable in builds / tests without the services); no adapter detection |
+| R3 | There is no `docs/<lang>/settings.md`; Settings and Modes are in `getting-started.md` § Settings (`docs/en/getting-started.md:78,93`). Release notes are `packaging/release-notes/v*.md`. | step 9 | the switch goes into `getting-started.md` § Settings; release notes in the next 2.1 notes file |
+| R4 | The Welcome body says "…ready to work with CHESTER over a J-Link probe" (`setup_wizard.cpp:317-318`), next to the new question. | step 4 | drop "over a J-Link probe" from the Welcome text |
+| R5 | `cfgmgr32` is linked only to `hwio_core` (`libs/core/CMakeLists.txt:53-55`), next to the USB scanner and its portable parsing (`usb_probe_cfgmgr.{h,cpp}`); ADR-0508 puts `IUsbHotplugMonitor` in `libs/diag`, "already linked". Also: no window-activation observer exists in `AppViewModel` yet (only `attachWindow`), contrary to "already sees activation" — mechanical, an observer is added. | step 8b | `IUsbHotplugMonitor` in `libs/core` next to `IUsbProbeScanner` (a new ADR amends ADR-0508's location); the `jlink-presence` check stays in `libs/diag` |
 
 ## Goals / Non-goals
 
