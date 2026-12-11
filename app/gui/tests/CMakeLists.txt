@@ -11,8 +11,22 @@ set(HWIO_GUI_TEST_SUPPORT
     support/test_wizard.cpp
     support/test_wizard.h)
 
+# Plan 0074 P2: test-only illustration slots under the app's asset prefix (merged with the module's
+# resources): "test-png" (<slot>.png, <slot>-dark.png and <slot>.svg; the PNG wins) and "test-svg"
+# (SVG only); "test-png-2x" is 960 x 540, the size of the real pictures. Tiny solid images, not
+# pictures; the PNGs are Git LFS like every *.png.
+set(HWIO_GUI_TEST_ILLUSTRATIONS
+    assets/wizard/test-png.png
+    assets/wizard/test-png-dark.png
+    assets/wizard/test-png-2x.png
+    assets/wizard/test-png.svg
+    assets/wizard/test-svg.svg)
+
 qt_add_executable(tst_gui tst_gui.cpp ${HWIO_GUI_TEST_SUPPORT})
 hwio_apply_target_defaults(tst_gui)
+qt_add_resources(tst_gui "hwio_gui_test_illustrations"
+    PREFIX "/qt/qml/HardwarioMonitor"
+    FILES ${HWIO_GUI_TEST_ILLUSTRATIONS})
 target_include_directories(tst_gui PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     # hex_builder.h, zip_builder.h (plan 0006 test files)
@@ -109,6 +123,9 @@ add_executable(hwio_gui_tests
     wizard/wizard_coverage_test.cpp
     ${HWIO_GUI_TEST_SUPPORT})
 hwio_apply_target_defaults(hwio_gui_tests)
+qt_add_resources(hwio_gui_tests "hwio_gui_test_illustrations"
+    PREFIX "/qt/qml/HardwarioMonitor"
+    FILES ${HWIO_GUI_TEST_ILLUSTRATIONS})
 target_include_directories(hwio_gui_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${CMAKE_CURRENT_SOURCE_DIR}/viewmodels"

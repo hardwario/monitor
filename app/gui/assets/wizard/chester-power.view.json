@@ -1,0 +1,12 @@
+{
+    "device": "chester-m",
+    "camera": {
+        "target": [-0.02, 0.005, 0.008],
+        "yaw": -25,
+        "pitch": 55,
+        "distance": 0.14,
+        "fovY": 22
+    },
+    "highlight": ["conn_battery"],
+    "labels": []
+}

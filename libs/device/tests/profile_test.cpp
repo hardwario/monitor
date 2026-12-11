@@ -558,7 +558,8 @@ TEST(Profiles, ChesterLrwTarget) {
     EXPECT_EQ(lrw->connectionGuide.front().illustrationSlot, "chester-lrw-cable");
     EXPECT_EQ(
         hwio::device::guideStepBody(lrw->connectionGuide.front()),
-        QStringLiteral("Connect the J-Link to the programming connector of the LoRaWAN module."));
+        QStringLiteral("Connect the J-Link to the programming connector of the LoRaWAN module. "
+                       "The red wire goes on the side of the white dot."));
     // The memory-write ranges are those of the generic STM32L0 target.
     const auto* generic =
         hwio::device::findTarget(*ProfileRegistry::find("stm32"), "stm32l0-cat5-192k");

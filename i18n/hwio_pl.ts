@@ -6022,61 +6022,66 @@
         <translation>Sprawdź, czy firmware jest przeznaczony dla MCU %1.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="63"/>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="73"/>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="86"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="64"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="75"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="89"/>
         <location filename="../libs/device/src/profiles/nrf.cpp" line="119"/>
         <location filename="../libs/device/src/profiles/stm32.cpp" line="28"/>
         <source>Cable</source>
         <translation>Kabel</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="64"/>
-        <source>Connect the J-Link flat cable to the programming connector of the application MCU.</source>
-        <translation>Podłącz taśmę J-Linka do złącza programowania MCU aplikacji.</translation>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="65"/>
+        <source>Connect the J-Link flat cable to the programming connector of the application MCU. The red wire goes on the side of the white dot.</source>
+        <translation>Podłącz taśmę J-Linka do złącza programowania MCU aplikacji. Czerwony przewód musi być po stronie białej kropki.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="74"/>
-        <source>Connect the J-Link flat cable to the programming connector of the LTE MCU.</source>
-        <translation>Podłącz taśmę J-Linka do złącza programowania MCU LTE.</translation>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="76"/>
+        <source>Connect the J-Link flat cable to the programming connector of the LTE MCU. The red wire goes on the side of the white dot.</source>
+        <translation>Podłącz taśmę J-Linka do złącza programowania MCU LTE. Czerwony przewód musi być po stronie białej kropki.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="98"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="90"/>
+        <source>Connect the J-Link to the programming connector of the LoRaWAN module. The red wire goes on the side of the white dot.</source>
+        <translation>Podłącz J-Link do złącza programowania modułu LoRaWAN. Czerwony przewód musi być po stronie białej kropki.</translation>
+    </message>
+    <message>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="102"/>
         <source>Bluetooth</source>
         <translation>Bluetooth</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="99"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="103"/>
         <source>Make sure the device is powered and its Bluetooth is on.</source>
         <translation>Upewnij się, że urządzenie jest zasilane i ma włączony Bluetooth.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="105"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="109"/>
         <source>Pairing</source>
         <translation>Parowanie</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="106"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="110"/>
         <source>When the system asks for the passkey, enter it in the system dialog.</source>
         <translation>Gdy system poprosi o klucz dostępu, wpisz go w oknie systemowym.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="175"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="179"/>
         <source>application</source>
         <translation>aplikacji</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="217"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="221"/>
         <source>LTE</source>
         <translation>LTE</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="270"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="274"/>
         <source>Power CHESTER with batteries or the USB-C power input.</source>
         <translation>Zasilaj CHESTER z baterii lub przez wejście zasilania USB-C.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="279"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="283"/>
         <source>The passkey is 123456 unless it was changed when the device was configured.</source>
         <translation>Klucz dostępu to 123456, chyba że zmieniono go podczas konfiguracji urządzenia.</translation>
     </message>
@@ -6280,12 +6285,7 @@
         <translation>Sprawdź, czy firmware jest przeznaczony dla układu %1.</translation>
     </message>
     <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="87"/>
-        <source>Connect the J-Link to the programming connector of the LoRaWAN module.</source>
-        <translation>Podłącz J-Link do złącza programowania modułu LoRaWAN.</translation>
-    </message>
-    <message>
-        <location filename="../libs/device/src/profiles/chester.cpp" line="254"/>
+        <location filename="../libs/device/src/profiles/chester.cpp" line="258"/>
         <source>LoRaWAN module</source>
         <translation>Moduł LoRaWAN</translation>
     </message>
@@ -10160,37 +10160,43 @@ Udostępnianie kończy się po 30 minutach bezczynności lub po 8 godzinach.</tr
 <context>
     <name>hwio::gui::Wizard</name>
     <message>
-        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="358"/>
+        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="368"/>
         <source>CHESTER</source>
         <extracomment>Board name on the J-Link wizard drawing (a product name; usually kept as is).</extracomment>
         <translation>CHESTER</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="361"/>
+        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="371"/>
         <source>APP</source>
         <extracomment>Name of the application MCU&apos;s programming connector on the drawing (as printed on the board).</extracomment>
         <translation>APP</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="363"/>
+        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="373"/>
         <source>LTE</source>
         <extracomment>Name of the LTE modem&apos;s programming connector on the drawing (as printed on the board).</extracomment>
         <translation>LTE</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="365"/>
+        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="375"/>
         <source>LRW</source>
         <extracomment>Name of the LoRaWAN module&apos;s programming connector on the drawing (as printed on the board).</extracomment>
         <translation>LRW</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="367"/>
+        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="377"/>
         <source>pin 1</source>
         <extracomment>Marker of pin 1 of the connector (the red wire of the flat cable goes there).</extracomment>
         <translation>pin 1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="370"/>
+        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="379"/>
+        <source>Red wire</source>
+        <extracomment>The red wire of the J-Link flat cable on the drawing; it marks pin 1 (ADR-0501).</extracomment>
+        <translation>Czerwony przewód</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="382"/>
         <source>Connect here</source>
         <extracomment>Next to the connector the J-Link cable goes to in this step.</extracomment>
         <translation>Podłącz tutaj</translation>

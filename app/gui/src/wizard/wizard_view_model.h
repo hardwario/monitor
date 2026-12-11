@@ -121,12 +121,13 @@ public:
     // set (remembered per control object). Null `item` or no wizard: nothing happens.
     Q_INVOKABLE void applyEmbeddedOptions(QObject* item);
 
-    // ADR-0076: the image of an illustration slot: <slot>-dark.svg in the dark theme when it
-    // exists, else <slot>.svg, else the placeholder (also for an empty slot id).
+    // ADR-0076: the image of an illustration slot: the dark variant in the dark theme when it
+    // exists, else the light one, else the placeholder (also for an empty slot id). Plan 0074 P2
+    // (ADR-0498): each variant is <name>.png when it exists, else <name>.svg.
     Q_INVOKABLE [[nodiscard]] static QUrl illustrationUrl(const QString& slot, bool dark);
     // The slots of plan 0007's table (shared by 0008-0010; 0008 adds setup-welcome).
     [[nodiscard]] static QStringList illustrationSlots();
-    // True when the slot has its own image (not the placeholder fallback).
+    // True when the slot has its own image, PNG or SVG (not the placeholder fallback).
     [[nodiscard]] static bool hasIllustration(const QString& slot);
 
     // ADR-0489: translatable labels over a drawing (board name, header names, pin 1, "Connect

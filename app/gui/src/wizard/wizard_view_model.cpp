@@ -341,8 +341,18 @@ void WizardViewModel::copyText(const QString& text) {
 
 namespace {
 
+// Plan 0074 P2 (ADR-0498): the image file of `name` (a slot id, or a slot id with "-dark"):
+// <name>.png (rendered from the CAD model) when it exists, else <name>.svg (the drawing); empty
+// when neither exists.
 QString illustrationPath(const QString& name) {
-    return QStringLiteral(":/qt/qml/HardwarioMonitor/assets/wizard/%1.svg").arg(name);
+    for (const QString& suffix : {QStringLiteral(".png"), QStringLiteral(".svg")}) {
+        QString path =
+            QStringLiteral(":/qt/qml/HardwarioMonitor/assets/wizard/%1%2").arg(name, suffix);
+        if (QFile::exists(path)) {
+            return path;
+        }
+    }
+    return {};
 }
 
 QUrl qrcUrl(const QString& path) { return {QStringLiteral("qrc") + path}; }
@@ -365,6 +375,8 @@ constexpr std::array labelTexts{
     LabelText{.id = "lrw", .sourceText = QT_TRANSLATE_NOOP("hwio::gui::Wizard", "LRW")},
     //: Marker of pin 1 of the connector (the red wire of the flat cable goes there).
     LabelText{.id = "pin-1", .sourceText = QT_TRANSLATE_NOOP("hwio::gui::Wizard", "pin 1")},
+    //: The red wire of the J-Link flat cable on the drawing; it marks pin 1 (ADR-0501).
+    LabelText{.id = "red-wire", .sourceText = QT_TRANSLATE_NOOP("hwio::gui::Wizard", "Red wire")},
     //: Next to the connector the J-Link cable goes to in this step.
     LabelText{.id = "connect-here",
               .sourceText = QT_TRANSLATE_NOOP("hwio::gui::Wizard", "Connect here")},
@@ -490,11 +502,14 @@ QVariantList WizardViewModel::illustrationLabels(const QString& slot) {
 
 QUrl WizardViewModel::illustrationUrl(const QString& slot, bool dark) {
     if (!slot.isEmpty()) {
-        if (dark && QFile::exists(illustrationPath(slot + QStringLiteral("-dark")))) {
-            return qrcUrl(illustrationPath(slot + QStringLiteral("-dark")));
+        if (dark) {
+            if (const QString path = illustrationPath(slot + QStringLiteral("-dark"));
+                !path.isEmpty()) {
+                return qrcUrl(path);
+            }
         }
-        if (QFile::exists(illustrationPath(slot))) {
-            return qrcUrl(illustrationPath(slot));
+        if (const QString path = illustrationPath(slot); !path.isEmpty()) {
+            return qrcUrl(path);
         }
     }
     return qrcUrl(illustrationPath(QStringLiteral("placeholder")));
@@ -509,7 +524,7 @@ QStringList WizardViewModel::illustrationSlots() {
 }
 
 bool WizardViewModel::hasIllustration(const QString& slot) {
-    return !slot.isEmpty() && QFile::exists(illustrationPath(slot));
+    return !slot.isEmpty() && !illustrationPath(slot).isEmpty();
 }
 
 void WizardViewModel::onWizardChanged() {

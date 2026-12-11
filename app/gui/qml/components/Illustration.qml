@@ -1,5 +1,6 @@
-// A wizard illustration slot (ADR-0076): app/gui/assets/wizard/<slot>[-dark].svg, 480 × 270
-// logical px, scaled down to fit; no text in images (the caption is a separate text). A slot
+// A wizard illustration slot (ADR-0076): app/gui/assets/wizard/<slot>[-dark].svg, or the picture
+// rendered from the CAD model <slot>[-dark].png when it exists (plan 0074, ADR-0498), 16:9 at
+// 480 × 270 logical px, scaled down to fit; no text in images (the caption is a separate text). A slot
 // without a dark variant uses the light one on a `surface` background; an unknown slot shows the
 // placeholder. ADR-0489: the translatable labels of a drawing (board name, header names, pin 1,
 // "Connect here"; <slot>.labels.json) are drawn over the image, placed at fractions of the painted
@@ -32,7 +33,10 @@ Rectangle {
         anchors.fill: parent
         anchors.margins: Theme.spacingS
         source: illustration.source
-        sourceSize: Qt.size(480, 270)
+        // An SVG is rendered at 480 x 270 (Qt scales it by the device pixel ratio); a PNG keeps its
+        // own resolution (960 x 540, ADR-0498), so it stays sharp at a device pixel ratio of 2
+        // (a raster sourceSize would decode it at 480 x 270). undefined resets the property.
+        sourceSize: String(illustration.source).endsWith(".svg") ? Qt.size(480, 270) : undefined
         fillMode: Image.PreserveAspectFit
         asynchronous: false
 

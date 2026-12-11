@@ -54,8 +54,9 @@ constexpr std::array ltePartsList{
              .uicrDebugOpen = std::nullopt},
 };
 
-// Connection guides (ADR-0077). Neutral wording until HARDWARIO provides the connector names, the
-// cable type and the pin-1 marking (open question 22, before 0009 is Done).
+// Connection guides (ADR-0077). ADR-0501: the cable is the 10-pin 1.27 mm flat cable of the J-Link
+// 9-pin Cortex-M adapter; its red wire is pin 1, marked on the board by a white dot next to each
+// CHESTER programming connector (APP, LTE, LRW), so every cable step says where the red wire goes.
 constexpr std::array appGuide{
     ConnectionGuideStep{
         .id = "cable",
@@ -63,7 +64,8 @@ constexpr std::array appGuide{
         .titleSourceText = QT_TRANSLATE_NOOP("hwio::device", "Cable"),
         .bodySourceText = QT_TRANSLATE_NOOP(
             "hwio::device",
-            "Connect the J-Link flat cable to the programming connector of the application MCU."),
+            "Connect the J-Link flat cable to the programming connector of the application MCU. "
+            "The red wire goes on the side of the white dot."),
     },
 };
 constexpr std::array lteGuide{
@@ -73,7 +75,8 @@ constexpr std::array lteGuide{
         .titleSourceText = QT_TRANSLATE_NOOP("hwio::device", "Cable"),
         .bodySourceText = QT_TRANSLATE_NOOP(
             "hwio::device",
-            "Connect the J-Link flat cable to the programming connector of the LTE MCU."),
+            "Connect the J-Link flat cable to the programming connector of the LTE MCU. "
+            "The red wire goes on the side of the white dot."),
     },
 };
 
@@ -86,7 +89,8 @@ constexpr std::array lrwGuide{
         .titleSourceText = QT_TRANSLATE_NOOP("hwio::device", "Cable"),
         .bodySourceText = QT_TRANSLATE_NOOP(
             "hwio::device",
-            "Connect the J-Link to the programming connector of the LoRaWAN module."),
+            "Connect the J-Link to the programming connector of the LoRaWAN module. "
+            "The red wire goes on the side of the white dot."),
     },
 };
 

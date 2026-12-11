@@ -644,6 +644,32 @@ TEST(WizardIllustrations, EverySlotAndEveryGuideStepResolvesToAFile) {
                     .endsWith(QStringLiteral("/jlink-usb.svg")));
 }
 
+// Plan 0074 P2 (ADR-0498): a slot's PNG (rendered from the CAD model) wins over its SVG drawing,
+// in the light and the dark variant; a slot without a PNG keeps its SVG; an unknown slot shows the
+// placeholder. "test-png" and "test-svg" are test-only resources (app/gui/tests/assets/wizard).
+TEST(WizardIllustrations, PngIsPreferredOverSvg) {
+    const auto url = [](const char* slot, bool dark) {
+        return WizardViewModel::illustrationUrl(QString::fromLatin1(slot), dark).toString();
+    };
+    EXPECT_EQ(url("test-png", false),
+              QStringLiteral("qrc:/qt/qml/HardwarioMonitor/assets/wizard/test-png.png"));
+    EXPECT_EQ(url("test-png", true),
+              QStringLiteral("qrc:/qt/qml/HardwarioMonitor/assets/wizard/test-png-dark.png"));
+    EXPECT_EQ(url("test-svg", false),
+              QStringLiteral("qrc:/qt/qml/HardwarioMonitor/assets/wizard/test-svg.svg"));
+    // No dark variant: the light SVG.
+    EXPECT_EQ(url("test-svg", true),
+              QStringLiteral("qrc:/qt/qml/HardwarioMonitor/assets/wizard/test-svg.svg"));
+    EXPECT_EQ(url("no-such-slot", true),
+              QStringLiteral("qrc:/qt/qml/HardwarioMonitor/assets/wizard/placeholder.svg"));
+    EXPECT_EQ(url("", false),
+              QStringLiteral("qrc:/qt/qml/HardwarioMonitor/assets/wizard/placeholder.svg"));
+    EXPECT_TRUE(WizardViewModel::hasIllustration(QStringLiteral("test-png")));
+    EXPECT_TRUE(WizardViewModel::hasIllustration(QStringLiteral("test-svg")));
+    EXPECT_FALSE(WizardViewModel::hasIllustration(QStringLiteral("no-such-slot")));
+    EXPECT_FALSE(WizardViewModel::hasIllustration(QString()));
+}
+
 // ADR-0489: every <slot>.labels.json of the asset folder belongs to a slot, parses, and every label
 // resolves to a text at a position inside the drawing; the cable drawings have their labels.
 TEST(WizardIllustrations, EveryLabelsFileParsesAndEveryLabelResolves) {
@@ -686,7 +712,9 @@ TEST(WizardIllustrations, EveryLabelsFileParsesAndEveryLabelResolves) {
             texts.append(label.toMap().value(QStringLiteral("text")).toString());
         }
         EXPECT_TRUE(texts.contains(QStringLiteral("CHESTER"))) << slot.toStdString();
-        EXPECT_TRUE(texts.contains(QStringLiteral("pin 1"))) << slot.toStdString();
+        // ADR-0501: the red wire of the plugged cable, not "pin 1".
+        EXPECT_TRUE(texts.contains(QStringLiteral("Red wire"))) << slot.toStdString();
+        EXPECT_FALSE(texts.contains(QStringLiteral("pin 1"))) << slot.toStdString();
         EXPECT_TRUE(texts.contains(QStringLiteral("Connect here"))) << slot.toStdString();
     }
     EXPECT_TRUE(WizardViewModel::illustrationLabels(QStringLiteral("placeholder")).isEmpty());
@@ -696,6 +724,14 @@ TEST(WizardIllustrations, EveryLabelsFileParsesAndEveryLabelResolves) {
         EXPECT_FALSE(WizardViewModel::illustrationLabelText(id).isEmpty()) << id.toStdString();
     }
     EXPECT_TRUE(WizardViewModel::illustrationLabelText(QStringLiteral("nope")).isEmpty());
+    // ADR-0501: "red-wire" for the plugged J-Link cable; "pin-1" stays for other drawings.
+    EXPECT_TRUE(WizardViewModel::illustrationLabelIds().contains(QStringLiteral("red-wire")));
+    EXPECT_EQ(WizardViewModel::illustrationLabelText(QStringLiteral("red-wire")),
+              QStringLiteral("Red wire"));
+    EXPECT_TRUE(WizardViewModel::illustrationLabelIds().contains(QStringLiteral("pin-1")));
+    EXPECT_TRUE(WizardViewModel::parseIllustrationLabels(
+                    QByteArray(R"({"labels": [{"id": "red-wire", "x": 0.5, "y": 0.5}]})"))
+                    .has_value());
 }
 
 TEST(WizardIllustrations, LabelsParserRejectsBadFiles) {

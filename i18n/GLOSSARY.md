@@ -53,6 +53,8 @@ change a term here should change it in the whole catalog.
 | speed (kHz) | rychlost | Geschwindigkeit | prędkość | rýchlosť |
 | update (app) | aktualizace | Update / Aktualisierung | aktualizacja | aktualizácia |
 | cable (flat cable) | kabel (plochý kabel) | Kabel (Flachbandkabel) | kabel (taśma) | kábel (plochý kábel) |
+| red wire (of the flat cable, ADR-0501) | červený vodič | rote Ader | czerwony przewód | červený vodič |
+| white dot (pin-1 mark on the board) | bílá tečka | weißer Punkt | biała kropka | biela bodka |
 | permission | oprávnění | Berechtigung | uprawnienie | oprávnenie |
 | connector (APP / LTE) | konektor (APP / LTE) | Anschluss (APP-Anschluss) | złącze (APP / LTE) | konektor (APP / LTE) |
 | application MCU / LTE MCU | MCU aplikace / LTE MCU | Anwendungs-MCU / LTE-MCU | MCU aplikacji / MCU LTE | MCU aplikácie / LTE MCU |
