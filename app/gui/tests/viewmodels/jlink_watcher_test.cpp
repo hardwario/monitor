@@ -182,11 +182,13 @@ TEST_F(JLinkWatcherTest, StartFailureFallsBackToTheCheck) {
     EXPECT_TRUE(app().toasts().isEmpty());
     EXPECT_EQ(writeFailed.count(), 0);
 
-    // Wanted again (on, a new run, off): no second start of the monitor, the check runs.
+    // Wanted again (on, off, then a new run: ADR-0517 hides the offer in the run that turned it
+    // off): no second start of the monitor, the check runs.
     jlink().dismissOffer(false);
     jlink().setEnabled(true);
-    jlink().resetRun();
     jlink().setEnabled(false);
+    EXPECT_FALSE(watcher.watching());
+    jlink().resetRun();
     ASSERT_TRUE(watcher.watching());
     ASSERT_TRUE(settle(watcher));
     EXPECT_EQ(monitor().startCount(), 1);
@@ -247,7 +249,12 @@ TEST_F(JLinkWatcherTest, NothingWhileJLinkIsOn) {
     EXPECT_EQ(detection().monitorsCreated, 0);
     EXPECT_EQ(watcher.checksRequested(), 0);
 
+    // ADR-0517: turning J-Link off watches nothing in this run; the next start (resetRun) does.
     jlink().setEnabled(false);
+    EXPECT_FALSE(watcher.watching());
+    EXPECT_EQ(detection().monitorsCreated, 0);
+    EXPECT_EQ(watcher.checksRequested(), 0);
+    jlink().resetRun();
     EXPECT_TRUE(watcher.watching());
     EXPECT_EQ(detection().monitorsCreated, 1);
     EXPECT_TRUE(watcher.monitorRunning());

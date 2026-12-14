@@ -5,7 +5,7 @@
 - **Milestone:** release **2.1** (user, 2026-12-11)
 - **Author:** Claude, for Matej Strnad, 2026-12-11 (interview of 2026-12-11)
 - **Related ADRs:** ADR-0506 (first-start question), ADR-0507 (J-Link off hides the J-Link UI), ADR-0508 (auto-detect
-  by OS hot-plug notifications), all Accepted 2026-12-11; ADR-0514 (hot-plug monitor in `libs/core`, amends ADR-0508). They amend (the plans stay frozen): ADR-0392 (mode
+  by OS hot-plug notifications), all Accepted 2026-12-11; ADR-0514 (hot-plug monitor in `libs/core`, amends ADR-0508); ADR-0517 (J-Link off hides the offer for the run, D22, amends ADR-0507 / ADR-0508). They amend (the plans stay frozen): ADR-0392 (mode
   question in the setup wizard, D-5 "Welcome at once, no J-Link check", plan 0056), ADR-0071 (when the setup wizard
   opens), ADR-0359 / ADR-0361 (user modes, hidden setting revealed for one visit, plan 0045), ADR-0081 (a new tab
   opens in the last transport). Builds on: ADR-0006 (vendor software from the user's installation), ADR-0072 /
@@ -178,7 +178,7 @@ appears (per run), a non-modal banner on top of the page area (not a toast: it w
 | J-Link Software | "J-Link Software is installed. Turn on J-Link support?" |
 | SEGGER USB device | "A J-Link probe is connected. Turn on J-Link support?" |
 
-[Turn on] = the Settings switch on (with D9). [Not now] = no offer until the next start. [Don't ask again] =
+Turning J-Link off hides the offer for the rest of that run (D22, ADR-0517). [Turn on] = the Settings switch on (with D9). [Not now] = no offer until the next start. [Don't ask again] =
 `ui/offerJLink = false` (the Settings switch is still there). Present at start counts as "appeared" — e.g. J-Link
 Software installed between two runs, or a probe already plugged in (USB scan on Linux and Windows). Design: D18.
 
@@ -334,6 +334,7 @@ glossary: "turn on J-Link support". Docs: `docs/<lang>/getting-started.md` (the 
 | D19 | The offer's form and "Don't ask again" | (A) banner with [Turn on] [Not now] [Don't ask again] (`ui/offerJLink`); (B) a toast with [Turn on] only, once per run | **(A)** banner (user, 2026-12-11) | ADR-0508 |
 | D20 | Mechanism for hiding | (A) own `JLinkUseController` + `needsJLink` flag on page / section descriptors, per-tab rule (a J-Link tab keeps its J-Link items); (B) fold into `UiModeController` as a pseudo-mode filter | **(A)** (user, 2026-12-11: recommendation accepted) | ADR-0507 |
 | D21 | CLI surface of the new backend check | (A) `jlink-presence` shown by `hwio doctor`, no new command; (B) a new `hwio jlink detect`; (C) none (GUI-only helper outside `libs/diag`) | **(A)** (user, 2026-12-11: recommendation accepted) | ADR-0508 |
+| D22 | The offer right after the user turns J-Link off (Settings, Welcome "No", "I don't use a J-Link") while J-Link Software is found or a J-Link is plugged in (found in implementation, 2026-12-14) | (A) hide the offer for the rest of that run; the next start follows ADR-0508; (B) keep it (offer at once, every start) | **(A)** "Hide for the run" (user, 2026-12-14) | ADR-0517 |
 
 ## Implementation steps
 

@@ -47,6 +47,13 @@ bool JLinkUseController::detectionWanted() const noexcept {
 }
 
 Status JLinkUseController::store(bool on) {
+    if (!on) {
+        // ADR-0517: the user turned J-Link off (Settings, Welcome "No", "I don't use a J-Link"):
+        // no offer for the rest of this run (set before the write: valueChanged → reload()); the
+        // next start offers again (unless "Don't ask again").
+        m_offeredThisRun = true;
+        setOffer(std::nullopt);
+    }
     Status status = m_store.setValue(useKey, on ? onValue : offValue); // valueChanged → reload()
     if (!status) {
         qCWarning(lcGui) << "JLinkUse: could not store" << useKey

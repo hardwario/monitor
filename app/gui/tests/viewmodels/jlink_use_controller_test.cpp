@@ -123,14 +123,15 @@ TEST_F(JLinkUseTest, StoreIsKeptAfterARestart) {
     EXPECT_FALSE(controller().enabled());
     EXPECT_TRUE(controller().asked());
     EXPECT_EQ(enabled.count(), 1);
-    EXPECT_EQ(wanted.count(), 1);
-    EXPECT_TRUE(controller().detectionWanted());
+    EXPECT_EQ(wanted.count(), 0);
+    EXPECT_FALSE(controller().detectionWanted()); // ADR-0517: no offer in this run
     close();
     EXPECT_EQ(raw(QStringLiteral("ui/useJLink")).toString(), QStringLiteral("off"));
 
     open();
     EXPECT_FALSE(controller().enabled());
-    ASSERT_TRUE(controller().store(true)); // the setup wizard: no D9
+    EXPECT_TRUE(controller().detectionWanted()); // the next start: offers again
+    ASSERT_TRUE(controller().store(true));       // the setup wizard: no D9
     EXPECT_TRUE(controller().enabled());
     EXPECT_EQ(needed.count(), 0);
     close();
@@ -221,6 +222,35 @@ TEST_F(JLinkUseTest, OfferOncePerRun) {
     controller().reportDetected(Source::UsbDevice);
     EXPECT_EQ(controller().offerText(),
               QStringLiteral("A J-Link probe is connected. Turn on J-Link support?"));
+}
+
+// ADR-0517: turning J-Link off hides the offer for the rest of the run, even when J-Link Software
+// is found or a probe is plugged in; the next start offers again.
+TEST_F(JLinkUseTest, TurningOffHidesTheOfferForTheRun) {
+    open(); // missing key = on
+    controller().setEnabled(false);
+    EXPECT_FALSE(controller().enabled());
+    EXPECT_FALSE(controller().detectionWanted());
+    controller().reportDetected(Source::Software);
+    controller().reportDetected(Source::UsbDevice);
+    EXPECT_FALSE(controller().offer());
+    EXPECT_TRUE(controller().offersEnabled()); // nothing like "Don't ask again" is stored
+    close();
+    EXPECT_FALSE(raw(QStringLiteral("ui/offerJLink")).isValid());
+
+    // Turned off again in a run that starts with J-Link off: still hidden for that run.
+    open();
+    ASSERT_TRUE(controller().detectionWanted());
+    controller().setEnabled(true);
+    controller().setEnabled(false);
+    controller().reportDetected(Source::UsbDevice);
+    EXPECT_FALSE(controller().offer());
+
+    // The next start: the existing rules apply again.
+    open();
+    EXPECT_TRUE(controller().detectionWanted());
+    controller().reportDetected(Source::Software);
+    EXPECT_TRUE(controller().offer());
 }
 
 // [Don't ask again]: ui/offerJLink = false; no offer at later starts.
