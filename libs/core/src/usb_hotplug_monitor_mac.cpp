@@ -99,7 +99,9 @@ protected:
         if (m_queue == nullptr || m_port == nullptr) {
             CFRelease(matching);
             release();
-            return failure("IONotificationPortCreate", KERN_RESOURCE_SHORTAGE);
+            return failure(m_queue == nullptr ? "dispatch_queue_create"
+                                              : "IONotificationPortCreate",
+                           KERN_RESOURCE_SHORTAGE);
         }
         IONotificationPortSetDispatchQueue(m_port, m_queue);
         // Consumes one reference of `matching`.
