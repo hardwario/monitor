@@ -38,6 +38,7 @@ Each error code below has an anchor equal to the code, so you can link to it dir
 <a id="no-j-link-found"></a>
 ### No J-Link found
 
+- If the desktop app has no J-Link view, no **Flash** page and no **Settings › J-Link**, J-Link is turned off: turn it on in **Settings › General › J-Link** ([J-Link on or off](getting-started.md#jlink)).
 - Check the USB cable between the J-Link and the computer. Try another USB port or cable.
 - Run `hwio jlink list` to see the probes. If you gave a serial number (`-n <serial>`), check it.
 - On Linux, check the [USB permissions](#usb-permissions-on-linux).

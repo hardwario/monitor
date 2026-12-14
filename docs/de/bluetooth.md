@@ -27,14 +27,19 @@ Der Tab funktioniert wie ein J-Link-Tab: die Konsole mit Vorschlägen, Verlauf, 
 Konsolendateien ([Konsole](console.md)). Der Log-Bereich erscheint nur, wenn das Gerät Log-Meldungen sendet. Was sich
 unterscheidet:
 
-- Flashen braucht einen J-Link: **Flash** (Flashen) ist in einem Bluetooth-Tab deaktiviert. Öffnen Sie einen
-  J-Link-Tab, um das Gerät zu flashen.
+- Flashen braucht einen J-Link: **Flash** (Flashen) ist in einem Bluetooth-Tab deaktiviert (und ausgeblendet,
+  solange J-Link aus ist). Öffnen Sie einen J-Link-Tab, um das Gerät zu flashen.
 - **Auto-reconnect** (automatisch neu verbinden) befindet sich im Menü **⋯** der Geräteleiste und ist standardmäßig
   aus; die App merkt es sich pro Gerät.
 - Das erste Verbinden mit einem Gerät, das noch nicht gekoppelt ist, zeigt **Waiting for pairing — enter the passkey
   in the system dialog** (warte auf Kopplung — geben Sie den Passkey im Systemdialog ein) und bei Bedarf **Pair**
   (Koppeln; Linux, Windows). Siehe [Kopplung](#kopplung).
 - Wird das Gerät nicht gefunden, kehrt **Choose another device** (anderes Gerät wählen) zur Liste zurück.
+
+**Nur Bluetooth:** Haben Sie keinen J-Link, antworten Sie beim ersten Start auf **Werden Sie einen J-Link
+verwenden?** mit **Nein**, oder schalten Sie **Use a SEGGER J-Link probe** unter **Settings › General** aus. Ein neuer
+Tab öffnet sich dann auf Bluetooth, und die App verlangt keine J-Link Software mehr
+([J-Link ein- oder ausschalten](getting-started.md#jlink)).
 
 Die App startet Bluetooth erst, wenn Sie die Bluetooth-Ansicht zum ersten Mal öffnen, daher fragt macOS erst dann
 nach dem Bluetooth-Zugriff.

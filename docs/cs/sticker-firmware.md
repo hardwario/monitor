@@ -33,7 +33,8 @@ používat jen jeden program.
 ## Nahrávání v desktopové aplikaci
 
 1. Na kartě **Nové zařízení** zvolte **Připojit přes** › **J-Link**, vyberte programátor, v části **Zařízení** zvolte
-   **STICKER** a stiskněte **Připojit**. Karta má stránky **Konzole** a **Nahrát FW**.
+   **STICKER** a stiskněte **Připojit**. Karta má stránky **Konzole** a **Nahrát FW**. Pokud **Připojit přes** nemá
+   **J-Link**, zapněte ho v **Nastavení › Obecné › J-Link** ([Zapnutí a vypnutí J-Linku](getting-started.md#jlink)).
 
    Z karty STICKER [čtečky NFC](sticker-nfc.md#sticker-tab) otevře **Aktualizovat firmware přes J-Link…** na stránce
    **Informace** (nebo **Aktualizovat přes J-Link…**, když má STICKER firmware 1.4) novou kartu na **Připojit přes

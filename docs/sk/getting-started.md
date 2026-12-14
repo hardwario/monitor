@@ -6,7 +6,9 @@ HARDWARIO Monitor zobrazuje konzolu a log zariadení HARDWARIO CHESTER a nahráv
 SEGGER J-Link. Konzola funguje aj cez Bluetooth LE ([Bluetooth LE](bluetooth.md)). MCP server pre AI asistentov je
 dostupný v príkazovom riadku (`hwio`, pozrite si [MCP server](../en/mcp.md)).
 
-Skôr než začnete, nainštalujte aplikáciu a SEGGER J-Link Software ([Inštalácia](install.md)).
+Skôr než začnete, nainštalujte aplikáciu a SEGGER J-Link Software ([Inštalácia](install.md)). Bez J-Linku (napríklad
+len cez Bluetooth) J-Link Software nepotrebujete: pri prvom spustení odpovedzte na **Budete používať J-Link?** **Nie**
+([Zapnutie a vypnutie J-Linku](#jlink)).
 
 ## Zariadenie
 
@@ -24,7 +26,7 @@ alebo cez jeho napájací vstup USB-C.
 
 1. Spustite **HARDWARIO Monitor**. Prvá karta, **New device** (nové zariadenie), zobrazuje **Choose a device to
    connect** (vyberte zariadenie na pripojenie) so sondami J-Link pripojenými k tomuto počítaču. Zoznam sa obnovuje
-   každé dve sekundy.
+   každé dve sekundy. (Keď je [J-Link vypnutý](#jlink), otvorí sa v zobrazení [Bluetooth](bluetooth.md).)
 2. Vyberte sondu. Sonda, ktorá je už otvorená v inej karte, má označenie **In use (tab N)**; jej výberom sa prepnete
    do tejto karty. Sonda, ktorú drží iný program, má označenie **In use by another program** a nedá sa vybrať.
 3. V časti **Device** ponechajte **CHESTER** a zvoľte cieľ: **app** alebo **lte**.
@@ -82,7 +84,7 @@ Naraz beží len jedno okno aplikácie. Jej opätovné spustenie prenesie otvore
 
 | Sekcia | Čo obsahuje |
 |---|---|
-| **General** | **Mode** (Basic, Advanced, Expert), **Language** (System, English, Čeština, Deutsch, Polski, Slovenčina), **Theme** (System, Light, Dark) |
+| **General** | **Mode** (Basic, Advanced, Expert), **J-Link** ([zapnutý alebo vypnutý](#jlink)), **Language** (System, English, Čeština, Deutsch, Polski, Slovenčina), **Theme** (System, Light, Dark) |
 | **Console** | veľkosť písma, časové značky, zalamovanie riadkov, návrhy príkazov, história príkazov, súbory konzoly a ich priečinok |
 | **J-Link** | knižnica J-Link (**Automatic** alebo **Custom path**) a predvolené možnosti pripojenia |
 | **nRF Util** | program nRF Util (**Automatic** alebo **Custom path**), potrebný len pre firmvér LTE modemu |
@@ -118,6 +120,52 @@ Režim nastavenia len skrýva: skryté nastavenie si ponechá svoju hodnotu a ď
 knižnici J-Link v režime Basic). Keď chyba alebo sprievodca otvorí nastavenie, ktoré režim skrýva (**Open Settings**),
 zobrazí sa počas tejto návštevy s poznámkou "Shown because it was needed."; režim sa nezmení.
 
+<a id="jlink"></a>
+### Zapnutie a vypnutie J-Linku
+
+HARDWARIO Monitor funguje aj bez J-Linku, napríklad so zariadením CHESTER cez [Bluetooth LE](bluetooth.md) alebo so
+STICKERom cez [NFC](sticker-nfc.md). Vtedy môžete J-Link vypnúť a aplikácia skryje všetko, čo ho potrebuje.
+
+**Pri prvom spustení** sa krok **Vitajte** sprievodcu nastavením pod režimami opýta **Budete používať J-Link?**:
+
+- **Áno — zariadenia pripájam programátorom SEGGER J-Link.** (predvybrané): sprievodca nastavením pokračuje krokmi
+  J-Link Software, prístup k USB (Linux), nRF Util a J-Link.
+- **Nie — používam len Bluetooth (alebo NFC).**: sprievodca nastavením má len kroky **Vitajte** a **Hotovo**, kde je
+  "J-Link je vypnutý. Zapnite ho v Nastavenia › Všeobecné, keď ho budete mať." Karta **New device** sa potom otvorí v
+  zobrazení Bluetooth.
+
+Odpoveď sa uloží, nech krok **Vitajte** opustíte akokoľvek, rovnako ako režim. Keď sa J-Link Software v počítači
+nájde, otázka sa nezobrazí: J-Link je potom zapnutý. Po aktualizácii zo staršej verzie na počítači bez J-Link Software
+sa aplikácia opýta raz. **Pomocník › Sprievodca nastavením…** sa pýta znova. Keď je pri neskoršom spustení J-Link
+zapnutý a J-Link Software chýba, sprievodca nastavením ukáže **Je potrebný J-Link Software**; jeho odkaz **Nepoužívam
+J-Link** J-Link vypne a sprievodcu zatvorí.
+
+**Settings › General › J-Link**: prepínač **Use a SEGGER J-Link probe** (používať programátor SEGGER J-Link), vo
+všetkých režimoch. Keď je vypnutý:
+
+- **Choose a device to connect** nemá zobrazenie J-Link: **Connect via** ponúka len Bluetooth (a NFC) a aplikácia sondy
+  J-Link nehľadá.
+- Stránka **Flash** je skrytá. Karta, ktorá už J-Link používa, si ho ponechá, kým nevyberiete iné zariadenie.
+- **Settings › J-Link** a **Settings › nRF Util** sú skryté (chyba, ktorá ich potrebuje, ich pre túto návštevu aj tak
+  otvorí, rovnako ako nastavenie skryté režimom).
+- **Pomocník › Pripojiť zariadenie…** a **Pomocník › Nahrať firmvér (so sprievodcom)…** sú skryté.
+- Pri spustení aplikácia J-Link Software nehľadá a nikdy neukáže **Je potrebný J-Link Software**.
+
+Zapnutím sa všetko naraz znova zobrazí. Keď sa J-Link Software nenájde, otvorí sa sprievodca nastavením v kroku
+**J-Link Software**. Chyba týkajúca sa J-Linku ponúka, keď je vypnutý, vedľa **Pomôžte mi to vyriešiť** aj **Zapnúť
+J-Link**.
+
+Keď je J-Link vypnutý, aplikácia si všimne, že ste nainštalovali J-Link Software alebo pripojili J-Link, a raz za beh sa
+opýta v pruhu nad stránkou: "J-Link Software je nainštalovaný. Zapnúť podporu J-Linku?" alebo "Je pripojený
+programátor J-Link. Zapnúť podporu J-Linku?"
+
+- **Zapnúť**: zapne prepínač (pozri vyššie).
+- **Teraz nie**: do ďalšieho spustenia sa aplikácia nepýta.
+- **Už sa nepýtať**: aplikácia sa prestane pýtať; prepínač v **Settings › General** zostáva.
+
+V Linuxe a vo Windows sa počíta aj programátor pripojený už pri spustení aplikácie. V macOS aplikácia J-Link zaznamená,
+len keď ho pripojíte počas jej behu.
+
 ## Pomocník
 
 **Help** (pomocník) v dolnej časti lišty:
@@ -128,6 +176,7 @@ zobrazí sa počas tejto návštevy s poznámkou "Shown because it was needed.";
 - **Riešiť problémy s pripojením…**: vyberte problém; sprievodca spustí kontroly a prevedie vás krok za krokom.
 - **Nahrať firmvér (so sprievodcom)…**: nahrá aplikačný firmvér krok za krokom ([Nahrávanie](flashing.md)).
 
+**Pripojiť zariadenie…** a **Nahrať firmvér (so sprievodcom)…** sú skryté, keď je [J-Link vypnutý](#jlink).
 Tieto tri pracujú s aktuálnou kartou zariadenia (z karty nastavení: s naposledy zobrazenou kartou zariadenia). Pracujú
 so zariadením pripojeným k tomuto počítaču: na karte [relácie podpory](remote-support.md#join-a-session) sa neotvoria a
 oznámia to.

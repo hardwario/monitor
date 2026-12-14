@@ -24,11 +24,16 @@ messages the firmware sends appear as log lines.
 The tab works like a J-Link tab: the console with suggestions, history, find, batch files and console files
 ([Console](console.md)). The log pane appears only when the device sends log messages. What differs:
 
-- Flashing needs a J-Link: **Flash** is disabled in a Bluetooth tab. Open a J-Link tab to flash the device.
+- Flashing needs a J-Link: **Flash** is disabled in a Bluetooth tab (hidden while J-Link is off). Open a J-Link tab to
+  flash the device.
 - **Auto-reconnect** is in the **⋯** menu of the device bar and is off by default; the app remembers it per device.
 - The first connect to a device that is not paired yet shows **Waiting for pairing — enter the passkey in the system
   dialog**, and if needed **Pair** (Linux, Windows). See [Pairing](#pairing).
 - If the device cannot be found, **Choose another device** goes back to the list.
+
+**Bluetooth only:** if you have no J-Link, answer **No** to **Will you use a J-Link?** at the first start, or turn off
+**Use a SEGGER J-Link probe** in **Settings › General**. A new tab then opens on Bluetooth, and the app no longer asks
+for the J-Link Software ([J-Link on or off](getting-started.md#jlink)).
 
 The app starts Bluetooth only when you first open the Bluetooth view, so on macOS it asks for Bluetooth access only
 then.

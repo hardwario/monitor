@@ -7,6 +7,9 @@ oraz kasuje, odzyskuje (recover) i resetuje jego MCU. Działa w trzech krokach, 
 rozpoczyna wgrywanie (<kbd>Ctrl</kbd>+<kbd>Enter</kbd>). Gdy przycisk jest nieaktywny, tekst obok niego podaje
 przyczynę, na przykład **Choose a firmware file or enter a catalog ID**.
 
+Jeśli brakuje strony Flash, J-Link jest wyłączony: włącz go w **Settings › General › J-Link**
+([Włączanie i wyłączanie J-Link](getting-started.md#jlink)).
+
 Podczas wgrywania konsola karty jest wstrzymana i po zakończeniu wznawia się samoczynnie.
 
 Aby wgrać firmware aplikacji z kreatorem (programator, sprawdzenie kabla, plik, potwierdzenie), użyj **Pomoc** › **Wgraj

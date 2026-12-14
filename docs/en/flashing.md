@@ -7,6 +7,9 @@ recovers and resets its MCUs. It works in three steps, and the **Flash** button 
 (<kbd>Ctrl</kbd>+<kbd>Enter</kbd>). When the button is disabled, the text next to it says why, for example **Choose a
 firmware file or enter a catalog ID**.
 
+If the Flash page is missing, J-Link is turned off: turn it on in **Settings › General › J-Link**
+([J-Link on or off](getting-started.md#jlink)).
+
 While a flash runs, the console of the tab is paused and resumes by itself afterwards.
 
 To be guided through a flash of application firmware (probe, cable check, file, confirmation), use **Help** ›

@@ -7,6 +7,9 @@ obnovuje (recover) a resetuje jeho MCU. Postup má tři kroky a spouští ho tla
 (<kbd>Ctrl</kbd>+<kbd>Enter</kbd>). Když je tlačítko zakázané, text vedle něj uvádí proč, například **Vyberte soubor s
 firmwarem nebo zadejte ID z katalogu**.
 
+Pokud stránka Nahrát FW chybí, je J-Link vypnutý: zapněte ho v **Nastavení › Obecné › J-Link**
+([Zapnutí a vypnutí J-Linku](getting-started.md#jlink)).
+
 Během flashování je konzole karty pozastavená a poté se sama obnoví.
 
 Pro nahrání aplikačního firmwaru s průvodcem (programátor, kontrola kabelu, soubor, potvrzení) použijte **Nápověda** ›

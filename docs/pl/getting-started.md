@@ -6,7 +6,9 @@ HARDWARIO Monitor wyświetla konsolę i log urządzeń HARDWARIO CHESTER i wgryw
 J-Link. Konsola działa także przez Bluetooth LE ([Bluetooth LE](bluetooth.md)). Serwer MCP dla asystentów AI jest
 dostępny w wierszu poleceń (`hwio`, zobacz [Serwer MCP](../en/mcp.md)).
 
-Przed rozpoczęciem zainstaluj aplikację i SEGGER J-Link Software ([Instalacja](install.md)).
+Przed rozpoczęciem zainstaluj aplikację i SEGGER J-Link Software ([Instalacja](install.md)). Bez J-Link (na przykład
+tylko przez Bluetooth) J-Link Software nie jest potrzebne: przy pierwszym uruchomieniu odpowiedz **Nie** na pytanie
+**Czy będziesz używać J-Link?** ([Włączanie i wyłączanie J-Link](#jlink)).
 
 ## Urządzenie
 
@@ -24,7 +26,7 @@ wejście zasilania USB-C.
 
 1. Uruchom **HARDWARIO Monitor**. Pierwsza karta, **New device** (nowe urządzenie), wyświetla **Choose a device to
    connect** (wybierz urządzenie do połączenia) z sondami J-Link podłączonymi do tego komputera. Lista odświeża się
-   co dwie sekundy.
+   co dwie sekundy. (Gdy [J-Link jest wyłączony](#jlink), karta otwiera się na widoku [Bluetooth](bluetooth.md).)
 2. Wybierz sondę. Sonda otwarta już w innej karcie jest oznaczona **In use (tab N)**; jej wybranie przełącza na tę
    kartę. Sonda zajęta przez inny program jest oznaczona **In use by another program** i nie można jej wybrać.
 3. W sekcji **Device** pozostaw **CHESTER** i wybierz cel: **app** lub **lte**.
@@ -82,7 +84,7 @@ Jednocześnie działa tylko jedno okno aplikacji. Ponowne uruchomienie aplikacji
 
 | Sekcja | Zawartość |
 |---|---|
-| **General** | **Mode** (Basic, Advanced, Expert), **Language** (System, English, Čeština, Deutsch, Polski, Slovenčina), **Theme** (System, Light, Dark) |
+| **General** | **Mode** (Basic, Advanced, Expert), **J-Link** ([włączony lub wyłączony](#jlink)), **Language** (System, English, Čeština, Deutsch, Polski, Slovenčina), **Theme** (System, Light, Dark) |
 | **Console** | rozmiar czcionki, znaczniki czasu, zawijanie wierszy, podpowiedzi poleceń, historia poleceń, pliki konsoli i ich folder |
 | **J-Link** | biblioteka J-Link (**Automatic** lub **Custom path**) i domyślne opcje połączenia |
 | **nRF Util** | program nRF Util (**Automatic** lub **Custom path**), potrzebny tylko do firmware modemu LTE |
@@ -118,6 +120,52 @@ Tryb tylko ukrywa ustawienia: ukryte ustawienie zachowuje swoją wartość i nad
 ścieżka do biblioteki J-Link w trybie Basic). Gdy błąd lub przewodnik otworzy ustawienie ukryte przez tryb (**Open
 Settings**), jest ono wyświetlane podczas tej wizyty z uwagą „Shown because it was needed.”; tryb się nie zmienia.
 
+<a id="jlink"></a>
+### Włączanie i wyłączanie J-Link
+
+HARDWARIO Monitor działa także bez J-Link, na przykład z CHESTER przez [Bluetooth LE](bluetooth.md) lub ze STICKER
+przez [NFC](sticker-nfc.md). Wtedy możesz wyłączyć J-Link, a aplikacja ukryje wszystko, co go wymaga.
+
+**Przy pierwszym uruchomieniu** krok **Witaj** kreatora konfiguracji pyta pod trybami **Czy będziesz używać J-Link?**:
+
+- **Tak — łączę urządzenia programatorem SEGGER J-Link.** (wstępnie wybrane): kreator konfiguracji przechodzi dalej
+  do J-Link Software, dostępu do USB (Linux), nRF Util i J-Link.
+- **Nie — używam tylko Bluetooth (lub NFC).**: kreator konfiguracji ma tylko kroki **Witaj** i **Gotowe**, gdzie jest
+  napisane „J-Link jest wyłączony. Włącz go w Ustawienia › Ogólne, gdy będziesz go mieć.” Karta **New device** otwiera
+  się wtedy na widoku Bluetooth.
+
+Odpowiedź zostaje zapisana niezależnie od tego, jak opuścisz krok **Witaj**, tak jak tryb. Gdy J-Link Software
+zostanie znalezione na komputerze, pytanie się nie pojawia: J-Link jest wtedy włączony. Po aktualizacji ze starszej
+wersji na komputerze bez J-Link Software aplikacja zapyta jeden raz. **Pomoc › Kreator konfiguracji…** pyta ponownie.
+Gdy przy późniejszym uruchomieniu J-Link jest włączony, a J-Link Software brakuje, kreator konfiguracji pokazuje
+**Potrzebne jest J-Link Software**; jego odnośnik **Nie używam J-Link** wyłącza J-Link i zamyka kreator.
+
+**Settings › General › J-Link**: przełącznik **Use a SEGGER J-Link probe** (używaj programatora SEGGER J-Link),
+w każdym trybie. Gdy jest wyłączony:
+
+- **Choose a device to connect** nie ma widoku J-Link: **Connect via** oferuje tylko Bluetooth (i NFC), a aplikacja nie
+  szuka sond J-Link.
+- Strona **Flash** jest ukryta. Karta, która już używa J-Link, zachowuje go, dopóki nie wybierzesz innego urządzenia.
+- **Settings › J-Link** i **Settings › nRF Util** są ukryte (błąd, który ich wymaga, i tak otwiera je podczas tej
+  wizyty, tak jak ustawienie ukryte przez tryb).
+- **Pomoc › Połącz urządzenie…** i **Pomoc › Wgraj firmware (z kreatorem)…** są ukryte.
+- Przy uruchomieniu aplikacja nie szuka J-Link Software i nigdy nie pokazuje **Potrzebne jest J-Link Software**.
+
+Włączenie od razu przywraca wszystko. Gdy J-Link Software nie zostanie znalezione, kreator konfiguracji otwiera się na
+kroku **J-Link Software**. Błąd dotyczący J-Link przy wyłączonym J-Link oferuje obok **Pomóż mi to rozwiązać** także
+**Włącz J-Link**.
+
+Gdy J-Link jest wyłączony, aplikacja zauważa, że zainstalowano J-Link Software lub podłączono J-Link, i raz na
+uruchomienie pyta na pasku nad stroną: „J-Link Software jest zainstalowane. Włączyć obsługę J-Link?” lub „Podłączono
+programator J-Link. Włączyć obsługę J-Link?”
+
+- **Włącz**: włącza przełącznik (jak wyżej).
+- **Nie teraz**: bez pytania do następnego uruchomienia.
+- **Nie pytaj ponownie**: aplikacja przestaje pytać; przełącznik w **Settings › General** pozostaje.
+
+W systemach Linux i Windows liczy się także sonda podłączona już przy uruchomieniu aplikacji. W systemie macOS
+aplikacja zauważa J-Link tylko wtedy, gdy podłączysz go w trakcie jej działania.
+
 ## Pomoc
 
 **Help** (pomoc) na dole paska bocznego:
@@ -129,6 +177,7 @@ Settings**), jest ono wyświetlane podczas tej wizyty z uwagą „Shown because 
   po kroku.
 - **Wgraj firmware (z kreatorem)…**: wgrywa firmware aplikacji krok po kroku ([Wgrywanie](flashing.md)).
 
+**Połącz urządzenie…** i **Wgraj firmware (z kreatorem)…** są ukryte, gdy [J-Link jest wyłączony](#jlink).
 Te trzy działają na bieżącej karcie urządzenia (z karty ustawień: na ostatnio wyświetlonej karcie urządzenia). Działają
 z urządzeniem podłączonym do tego komputera: na karcie [sesji wsparcia](remote-support.md#join-a-session) się nie
 otwierają i informują o tym.

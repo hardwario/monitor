@@ -38,6 +38,7 @@ Každý kód chyby níže má kotvu shodnou s kódem, takže na něj můžete od
 <a id="no-j-link-found"></a>
 ### Nenalezen žádný J-Link
 
+- Pokud desktopová aplikace nemá zobrazení J-Link, stránku **Nahrát FW** ani **Nastavení › J-Link**, je J-Link vypnutý: zapněte ho v **Nastavení › Obecné › J-Link** ([Zapnutí a vypnutí J-Linku](getting-started.md#jlink)).
 - Zkontrolujte kabel USB mezi J-Linkem a počítačem. Zkuste jiný port USB nebo kabel.
 - Sondy zobrazíte příkazem `hwio jlink list`. Pokud jste zadali sériové číslo (`-n <serial>`), zkontrolujte ho.
 - V Linuxu zkontrolujte [oprávnění USB](#oprávnění-usb-v-linuxu).

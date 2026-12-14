@@ -38,6 +38,7 @@ Jeder Fehlercode unten hat einen Anker, der dem Code entspricht, sodass Sie dire
 <a id="no-j-link-found"></a>
 ### Kein J-Link gefunden
 
+- Hat die Desktop-App keine J-Link-Ansicht, keine Seite **Flash** und kein **Settings › J-Link**, ist J-Link ausgeschaltet: Schalten Sie ihn unter **Settings › General › J-Link** ein ([J-Link ein- oder ausschalten](getting-started.md#jlink)).
 - Prüfen Sie das USB-Kabel zwischen dem J-Link und dem Computer. Versuchen Sie einen anderen USB-Anschluss oder ein anderes Kabel.
 - Führen Sie `hwio jlink list` aus, um die Probes zu sehen. Wenn Sie eine Seriennummer angegeben haben (`-n <serial>`), prüfen Sie sie.
 - Prüfen Sie unter Linux die [USB-Berechtigungen](#usb-berechtigungen-unter-linux).

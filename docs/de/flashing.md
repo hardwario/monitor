@@ -8,6 +8,9 @@ löscht, stellt wieder her (Recover) und setzt seine MCUs zurück. Sie arbeitet 
 Text daneben, warum, zum Beispiel **Choose a firmware file or enter a catalog ID** (Firmware-Datei wählen oder
 Katalog-ID eingeben).
 
+Fehlt die Seite Flash, ist J-Link ausgeschaltet: Schalten Sie ihn unter **Settings › General › J-Link** ein
+([J-Link ein- oder ausschalten](getting-started.md#jlink)).
+
 Während ein Flash-Vorgang läuft, ist die Konsole des Tabs angehalten und wird danach selbstständig fortgesetzt.
 
 Für ein geführtes Flashen von Anwendungsfirmware (Adapter, Kabelprüfung, Datei, Bestätigung) verwenden Sie **Hilfe** ›
