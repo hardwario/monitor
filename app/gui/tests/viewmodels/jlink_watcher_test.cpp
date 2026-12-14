@@ -10,7 +10,6 @@
 #include "hwio/core/usb_probe_scanner.h"
 #include "hwio/diag/check.h"
 #include "jlink_watcher.h"
-#include "settings_store.h"
 #include "startup_check.h"
 #include "viewmodels/app_view_model.h"
 #include "viewmodels/device_tab_view_model.h"
@@ -34,6 +33,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <stop_token>
 #include <thread>
 #include <vector>
@@ -89,7 +89,7 @@ protected:
     }
 
     // Waits until the watcher has no check in flight any more.
-    [[nodiscard]] bool settle(const JLinkWatcher& watcher) {
+    [[nodiscard]] static bool settle(const JLinkWatcher& watcher) {
         return waitFor([&watcher] { return !watcher.checkInFlight(); });
     }
 
@@ -287,8 +287,10 @@ TEST_F(JLinkWatcherTest, NoWizardRequestIsDroppedByTheWatcher) {
     // The worker is kept busy by the slow version probe.
     const std::uint64_t blocker = worker.runChecks(request(worker.newRequester()));
     ASSERT_TRUE(waitFor([&log] { return std::filesystem::exists(log); }));
+    constexpr int wizardCount = 9; // 8 tabs' wizards + the global wizard, one requester each
     std::vector<std::uint64_t> wizards;
-    for (int i = 0; i < 9; ++i) { // 8 tabs' wizards + the global wizard, one requester each
+    wizards.reserve(wizardCount);
+    for (int i = 0; i < wizardCount; ++i) {
         wizards.push_back(worker.runChecks(request(worker.newRequester())));
     }
     JLinkWatcher& watcher = runStartup();
