@@ -174,10 +174,10 @@ jen když ho připojíte za jejího běhu.
 - **Řešit potíže s připojením…**: vyberte problém; průvodce spustí kontroly a provede vás krok za krokem.
 - **Nahrát firmware (s průvodcem)…**: nahraje aplikační firmware krok za krokem ([Nahrávání](flashing.md)).
 
-**Připojit zařízení…** a **Nahrát firmware (s průvodcem)…** jsou skryté, když je [J-Link vypnutý](#jlink).
 Tyto tři pracují s aktuální kartou zařízení (z karty Nastavení: s naposledy zobrazenou kartou zařízení). Pracují se
 zařízením připojeným k tomuto počítači: na kartě [relace podpory](remote-support.md#join-a-session) se neotevřou a
 oznámí to.
+**Připojit zařízení…** a **Nahrát firmware (s průvodcem)…** jsou skryté, když je [J-Link vypnutý](#jlink).
 - **Vytvořit diagnostickou zprávu…**: soubor zip pro podporu HARDWARIO ([Soukromí](privacy.md#diagnostická-zpráva)).
 - **Dokumentace ↗**: tyto stránky na GitHubu, pro nainstalovanou verzi aplikace a v jazyce aplikace (anglicky,
   pokud stránka není přeložená).

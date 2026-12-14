@@ -171,10 +171,10 @@ only when you plug it in while the app runs.
 - **Troubleshoot connection…**: choose the problem; the wizard runs checks and guides you step by step.
 - **Flash firmware (guided)…**: flashes application firmware step by step ([Flashing](flashing.md)).
 
-**Connect a device…** and **Flash firmware (guided)…** are hidden while [J-Link is off](#jlink).
 These three work on the current device tab (from the Settings tab: on the device tab shown last). They work with a
 device connected to this computer: on a [support session](remote-support.md#join-a-session) tab they do not
 open and say so.
+**Connect a device…** and **Flash firmware (guided)…** are hidden while [J-Link is off](#jlink).
 - **Create diagnostic report…**: a zip file for HARDWARIO support ([Privacy](privacy.md#diagnostic-report)).
 - **Documentation ↗**: these pages on GitHub, for the installed version of the app and in the app language (English
   where a page is not translated).

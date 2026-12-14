@@ -177,10 +177,10 @@ aplikacja zauważa J-Link tylko wtedy, gdy podłączysz go w trakcie jej działa
   po kroku.
 - **Wgraj firmware (z kreatorem)…**: wgrywa firmware aplikacji krok po kroku ([Wgrywanie](flashing.md)).
 
-**Połącz urządzenie…** i **Wgraj firmware (z kreatorem)…** są ukryte, gdy [J-Link jest wyłączony](#jlink).
 Te trzy działają na bieżącej karcie urządzenia (z karty ustawień: na ostatnio wyświetlonej karcie urządzenia). Działają
 z urządzeniem podłączonym do tego komputera: na karcie [sesji wsparcia](remote-support.md#join-a-session) się nie
 otwierają i informują o tym.
+**Połącz urządzenie…** i **Wgraj firmware (z kreatorem)…** są ukryte, gdy [J-Link jest wyłączony](#jlink).
 - **Create diagnostic report…**: plik zip dla wsparcia technicznego HARDWARIO
   ([Prywatność](privacy.md#raport-diagnostyczny)).
 - **Documentation ↗**: te strony w serwisie GitHub, dla zainstalowanej wersji aplikacji i w języku aplikacji

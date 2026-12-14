@@ -38,7 +38,7 @@ unterscheidet:
 
 **Nur Bluetooth:** Haben Sie keinen J-Link, antworten Sie beim ersten Start auf **Werden Sie einen J-Link
 verwenden?** mit **Nein**, oder schalten Sie **Use a SEGGER J-Link probe** unter **Settings › General** aus. Ein neuer
-Tab öffnet sich dann auf Bluetooth, und die App verlangt keine J-Link Software mehr
+Tab öffnet sich dann in der Bluetooth-Ansicht, und die App verlangt keine J-Link Software mehr
 ([J-Link ein- oder ausschalten](getting-started.md#jlink)).
 
 Die App startet Bluetooth erst, wenn Sie die Bluetooth-Ansicht zum ersten Mal öffnen, daher fragt macOS erst dann

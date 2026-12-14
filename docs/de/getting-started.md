@@ -26,8 +26,8 @@ CHESTER mit Batterien oder über seinen USB-C-Stromeingang.
 
 1. Starten Sie **HARDWARIO Monitor**. Der erste Tab, **New device** (Neues Gerät), zeigt **Choose a device to
    connect** (Gerät zum Verbinden auswählen) mit den J-Link-Probes, die an diesen Computer angeschlossen sind. Die
-   Liste wird alle zwei Sekunden aktualisiert. (Ist [J-Link ausgeschaltet](#jlink), öffnet er sich auf
-   [Bluetooth](bluetooth.md).)
+   Liste wird alle zwei Sekunden aktualisiert. (Ist [J-Link ausgeschaltet](#jlink), öffnet er sich in der
+   [Bluetooth-Ansicht](bluetooth.md).)
 2. Wählen Sie die Probe. Eine Probe, die bereits in einem anderen Tab geöffnet ist, zeigt **In use (tab N)** (in
    Verwendung, Tab N); wenn Sie sie wählen, wechseln Sie zu diesem Tab. Eine Probe, die von einem anderen Programm
    belegt ist, zeigt **In use by another program** (von einem anderen Programm verwendet) und kann nicht gewählt
@@ -138,7 +138,7 @@ J-Link verwenden?**:
   geht weiter mit der J-Link Software, dem USB-Zugriff (Linux), nRF Util und dem J-Link.
 - **Nein — ich verwende nur Bluetooth (oder NFC).**: Der Einrichtungsassistent hat nur **Willkommen** und **Fertig**;
   dort steht „J-Link ist ausgeschaltet. Schalten Sie ihn unter Einstellungen › Allgemein ein, sobald Sie einen haben.“
-  Der Tab **New device** öffnet sich dann auf Bluetooth.
+  Der Tab **New device** öffnet sich dann in der Bluetooth-Ansicht.
 
 Die Antwort wird gespeichert, egal wie Sie **Willkommen** verlassen, wie beim Modus. Wird die J-Link Software auf dem
 Computer gefunden, entfällt die Frage: J-Link ist dann eingeschaltet. Nach einem Update von einer älteren Version auf
@@ -184,10 +184,10 @@ einen J-Link nur, wenn Sie ihn anstecken, während sie läuft.
   Schritt.
 - **Firmware flashen (mit Assistent)…**: flasht Anwendungsfirmware Schritt für Schritt ([Flashen](flashing.md)).
 
-**Gerät verbinden…** und **Firmware flashen (mit Assistent)…** sind ausgeblendet, solange [J-Link aus ist](#jlink).
 Diese drei arbeiten mit dem aktuellen Geräte-Tab (vom Tab der Einstellungen aus: mit dem zuletzt angezeigten
 Geräte-Tab). Sie arbeiten mit einem Gerät, das an diesen Computer angeschlossen ist: Auf dem Tab einer
 [Support-Sitzung](remote-support.md#join-a-session) öffnen sie sich nicht und weisen darauf hin.
+**Gerät verbinden…** und **Firmware flashen (mit Assistent)…** sind ausgeblendet, solange [J-Link aus ist](#jlink).
 - **Create diagnostic report…**: eine ZIP-Datei für den HARDWARIO-Support
   ([Datenschutz](privacy.md#diagnosebericht)).
 - **Documentation ↗**: diese Seiten auf GitHub, passend zur installierten Version der App und in der Sprache der App

@@ -176,10 +176,10 @@ len keď ho pripojíte počas jej behu.
 - **Riešiť problémy s pripojením…**: vyberte problém; sprievodca spustí kontroly a prevedie vás krok za krokom.
 - **Nahrať firmvér (so sprievodcom)…**: nahrá aplikačný firmvér krok za krokom ([Nahrávanie](flashing.md)).
 
-**Pripojiť zariadenie…** a **Nahrať firmvér (so sprievodcom)…** sú skryté, keď je [J-Link vypnutý](#jlink).
 Tieto tri pracujú s aktuálnou kartou zariadenia (z karty nastavení: s naposledy zobrazenou kartou zariadenia). Pracujú
 so zariadením pripojeným k tomuto počítaču: na karte [relácie podpory](remote-support.md#join-a-session) sa neotvoria a
 oznámia to.
+**Pripojiť zariadenie…** a **Nahrať firmvér (so sprievodcom)…** sú skryté, keď je [J-Link vypnutý](#jlink).
 - **Create diagnostic report…**: súbor zip pre podporu HARDWARIO ([Súkromie](privacy.md#diagnostická-správa)).
 - **Documentation ↗**: tieto stránky na GitHube, pre nainštalovanú verziu aplikácie a v jazyku aplikácie (anglicky,
   ak stránka nie je preložená).
