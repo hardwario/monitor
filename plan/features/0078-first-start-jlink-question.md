@@ -329,17 +329,17 @@ glossary: "turn on J-Link support". Docs: `docs/<lang>/getting-started.md` (the 
 
 - [x] 1. After approval (not an implementation step): ADRs (amend ADR-0392 D-5 / ADR-0071 for the start-up decision, ADR-0359 / ADR-0361 for the
       J-Link visibility filter, ADR-0081 for the default transport); plan status Approved.
-- [ ] 2. Keys `ui/useJLink`, `ui/offerJLink`; `JLinkUseController` with injected `softwarePresent`; unit tests
+- [x] 2. Keys `ui/useJLink`, `ui/offerJLink`; `JLinkUseController` with injected `softwarePresent`; unit tests
       (missing / on / off, upgrade D7, read-only settings, write failure).
-- [ ] 3. `StartupCheck`: quick lookup before Welcome (D1, D2), `decide()` with `jlinkEnabled`, no check while off;
+- [x] 3. `StartupCheck`: quick lookup before Welcome (D1, D2), `decide()` with `jlinkEnabled`, no check while off;
       decision-table tests.
-- [ ] 4. `SetupWizard`: J-Link block on Welcome (D3, D4, D12), `stepIds()` per D5, Done texts, "I don't use a J-Link"
+- [x] 4. `SetupWizard`: J-Link block on Welcome (D3, D4, D12), `stepIds()` per D5, Done texts, "I don't use a J-Link"
       in the JLinkNeeded variant (D10); `SetupStep.qml`; C++ and Qt Quick tests.
-- [ ] 5. `DeviceTabViewModel::defaultLocalTransport()` and `jlinkAvailable`; `ChooseDevicePage.qml` switch / views and
+- [x] 5. `DeviceTabViewModel::defaultLocalTransport()` and `jlinkAvailable`; `ChooseDevicePage.qml` switch / views and
       the D16 empty state; tests that the probe scanner never loads the library while off.
-- [ ] 6. `needsJLink` on `PageDescriptor` / `SettingsSectionDescriptor`; rail, Settings sections, shortcuts, Help menu,
+- [x] 6. `needsJLink` on `PageDescriptor` / `SettingsSectionDescriptor`; rail, Settings sections, shortcuts, Help menu,
       device bar; reveal for one visit kept (D13); `ErrorPanel` [Turn on J-Link].
-- [ ] 7. Settings › General row (switch), D9 hand-off to the setup wizard, D17 behaviour.
+- [x] 7. Settings › General row (switch), D9 hand-off to the setup wizard, D17 behaviour.
 - [ ] 8. `jlink-presence` check in `libs/diag` (unit tests with a temporary search root and a fake
       `IUsbProbeScanner`; asserts the library is never loaded); `hwio doctor` lists it (CLI end-to-end, D21); the
       check at start and on window activation, and the banner (D18, D19) — backend part done (jlink-presence check, doctor).

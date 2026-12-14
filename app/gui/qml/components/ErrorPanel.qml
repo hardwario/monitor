@@ -1,7 +1,8 @@
 // Inline error card for every hwio::Error (UX 0003, design system § 5): headline (message),
 // "Probably:" cause, "What to do:" suggestion, the primary action of the error category (a page
 // may override `primaryAction`), an optional secondary action, "Help me fix this" when the error's
-// wizard is registered (plan/features/0007: it opens the wizard with the error as context) and a
+// wizard is registered (plan/features/0007: it opens the wizard with the error as context), [Turn on
+// J-Link] while J-Link use is off and the wizard is J-Link only (plan 0078, D13) and a
 // Details expander (code, detail, Copy). Plan 0012: a page may replace the primary action by its own
 // (`customActionText`, e.g. [Pair]) and add a `note` below the suggestion.
 // `compact` (window height < 700 px) collapses it to the headline, the primary action and an
@@ -196,6 +197,14 @@ Rectangle {
                     visible: panel.showWizardButton && !panel.inWizard && AppViewModel.launcher.canOpen(panel.error.wizard)
                     text: qsTr("Help me fix this")
                     onClicked: AppViewModel.launcher.open(panel.error.wizard, panel.error, panel.tabIndex)
+                }
+
+                // Plan 0078 (ADR-0507, D13): J-Link use is off and the error's wizard is J-Link only.
+                HButton {
+                    objectName: "errorTurnOnJLink"
+                    visible: !AppViewModel.jlinkUse.enabled && AppViewModel.jlinkUse.offersTurnOnFor(panel.error)
+                    text: qsTr("Turn on J-Link")
+                    onClicked: AppViewModel.jlinkUse.turnOn()
                 }
 
                 HButton {

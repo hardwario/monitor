@@ -3,6 +3,9 @@
 // ErrorPanel when the J-Link Software is missing. Plan 0012 (ADR-0081): a "Connect via J-Link |
 // Bluetooth" switch on top; the Bluetooth view is BleDeviceList. Plan 0042 (ADR-0348): "| NFC"; the
 // NFC view is NfcReaderList (a STICKER placed on the chosen reader is read and opens the tab).
+// Plan 0078 (ADR-0507, D11, D16): while J-Link use is off (DeviceTabViewModel.jlinkAvailable) the
+// [J-Link] button and the J-Link view are hidden and the probe scanner never runs (the library is
+// never loaded); with no Bluetooth and no NFC an empty state offers [Turn on J-Link].
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -20,11 +23,16 @@ Item {
     readonly property bool nfc: page.tab.transport === "nfc"
     readonly property bool libraryMissing: page.picker.libraryError.valid
     readonly property bool noProbes: page.picker.scanned && page.picker.count === 0 && !page.libraryMissing
+    // Plan 0078: the J-Link view and its [J-Link] button.
+    readonly property bool jlink: page.tab.jlinkAvailable
+    // The number of buttons of the [J-Link | Bluetooth | NFC] switch (shown from two on).
+    readonly property int transportCount: (page.jlink ? 1 : 0) + (page.tab.bluetoothAvailable ? 1 : 0)
+                                          + (page.tab.nfcAvailable ? 1 : 0)
 
     Binding {
         target: page.picker
         property: "active"
-        value: page.active && !page.bluetooth && !page.nfc
+        value: page.active && !page.bluetooth && !page.nfc && page.jlink
     }
 
     Binding {
@@ -61,13 +69,13 @@ Item {
             spacing: Theme.spacingM
 
             Label {
-                visible: page.tab.bluetoothAvailable || page.tab.nfcAvailable
+                visible: page.transportCount > 1
                 text: qsTr("Connect via")
                 color: Theme.textMuted
             }
 
             Row {
-                visible: page.tab.bluetoothAvailable || page.tab.nfcAvailable
+                visible: page.transportCount > 1
                 objectName: "transportSwitch"
                 spacing: 0
                 Accessible.role: Accessible.Grouping
@@ -75,6 +83,7 @@ Item {
 
                 HButton {
                     objectName: "transportJLink"
+                    visible: page.jlink
                     kind: !page.bluetooth && !page.nfc ? "primary" : "normal"
                     iconName: "probe"
                     text: qsTr("J-Link")
@@ -142,6 +151,19 @@ Item {
         picker: page.tab.blePicker
     }
 
+    // Plan 0078 (D16, R2): J-Link use off and no Bluetooth or NFC in this application.
+    EmptyState {
+        objectName: "noTransportState"
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 2 * Theme.spacingXl, 520)
+        visible: !page.bluetooth && !page.nfc && !page.jlink
+        iconName: "bluetooth"
+        headline: qsTr("No Bluetooth adapter found")
+        text: qsTr("Turn on J-Link in Settings › General to use a J-Link probe.")
+        actionText: qsTr("Turn on J-Link")
+        onActionTriggered: AppViewModel.jlinkUse.turnOn()
+    }
+
     Item {
         id: jlinkView
 
@@ -150,7 +172,7 @@ Item {
         anchors.right: parent.right
         anchors.top: transportBar.bottom
         anchors.bottom: parent.bottom
-        visible: !page.bluetooth && !page.nfc
+        visible: !page.bluetooth && !page.nfc && page.jlink
 
         // Empty state: no probe found.
         EmptyState {

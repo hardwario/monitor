@@ -1,6 +1,8 @@
 // The Help menu at the rail's Help item (plan/features/0007): Keyboard shortcuts (F1), the wizards
 // that are registered (Setup, Connect a device, Troubleshoot connection, Flash firmware), Create
-// diagnostic report and Documentation ↗. Items whose wizard is not registered are hidden.
+// diagnostic report and Documentation ↗. Items whose wizard is not registered are hidden. Plan 0078
+// (ADR-0507, D11): Connect a device… and Flash firmware (guided)… (J-Link only) are hidden while
+// J-Link use is off.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -34,7 +36,7 @@ Menu {
 
     HelpItem {
         objectName: "helpConnect"
-        visible: AppViewModel.launcher.canOpen("connect-device")
+        visible: AppViewModel.jlinkUse.enabled && AppViewModel.launcher.canOpen("connect-device")
         text: qsTr("Connect a device…")
         onTriggered: AppViewModel.launcher.start("connect-device", -1)
     }
@@ -48,7 +50,7 @@ Menu {
 
     HelpItem {
         objectName: "helpFlash"
-        visible: AppViewModel.launcher.canOpen("flash-firmware")
+        visible: AppViewModel.jlinkUse.enabled && AppViewModel.launcher.canOpen("flash-firmware")
         text: qsTr("Flash firmware (guided)…")
         onTriggered: AppViewModel.launcher.start("flash-firmware", -1)
     }
