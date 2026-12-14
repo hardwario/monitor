@@ -294,6 +294,14 @@ New strings (context `SetupWizard`, `JLinkUseController`, `GeneralSection`, `Cho
 glossary: "turn on J-Link support". Docs: `docs/<lang>/getting-started.md` (the question), `settings.md` (the switch),
 `bluetooth.md` (Bluetooth-only use); release notes.
 
+#### Release-notes entry (for the next 2.1 notes file)
+
+**J-Link optional**
+- At the first start the setup wizard asks **Will you use a J-Link?** (not when the J-Link Software is found). **No** shortens the setup to Welcome and Done; Choose device then opens on Bluetooth (or NFC). After an update from 2.0 without the J-Link Software it is asked once.
+- **Settings › General › J-Link** (**Use a SEGGER J-Link probe**) turns J-Link off or on at any time. Off hides the J-Link view of Choose device, the Flash page, the J-Link and nRF Util settings and the J-Link guides of the Help menu, and the app no longer asks for the J-Link Software at start. Turning it on without the J-Link Software opens the setup wizard at its J-Link Software step. See [Getting started](https://github.com/hardwario/monitor/blob/v<VERSION>/docs/en/getting-started.md#jlink).
+- While J-Link is off, installing the J-Link Software or plugging in a J-Link brings a banner **Turn on J-Link support?** with **Turn on**, **Not now** and **Don't ask again** (on macOS only for a probe plugged in while the app runs).
+- `hwio doctor` has a new check `jlink-presence` ("J-Link Software: found · SEGGER USB devices: N") that looks for the J-Link Software and connected J-Links without loading the library.
+
 ## Decisions requiring user confirmation
 
 | # | Question | Options | Recommendation / Decision | ADR |
