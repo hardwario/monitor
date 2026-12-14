@@ -293,7 +293,11 @@ TEST(UsbHotplugMonitor, StopWhileArrivalsComeInFromAnotherThread) {
     ASSERT_TRUE(processUntil([&] { return arrivals.count() >= 3; }));
     monitor.stop();
     const int atStop = arrivals.count();
-    ASSERT_TRUE(processUntil([&] { return fired.load() > 1000; }));
+    // Arrivals after stop(): a fixed number past the stop (not an absolute count, which a slow
+    // TSan run under load does not reach within the timeout).
+    const int firedAtStop = fired.load();
+    ASSERT_TRUE(processUntil([&] { return fired.load() > firedAtStop + 200; },
+                             std::chrono::milliseconds(20000)));
     system.request_stop();
     system.join();
     settle();
