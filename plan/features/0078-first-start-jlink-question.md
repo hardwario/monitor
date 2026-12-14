@@ -356,7 +356,7 @@ glossary: "turn on J-Link support". Docs: `docs/<lang>/getting-started.md` (the 
       dispatch queue) implementations and a fake; RAII start / stop; unit tests of the event parsing (Linux uevent
       text, Windows symbolic link, macOS matching dictionary) and of coalescing (D18). Windows and macOS
       shims are not compiled on Linux: CI (macOS, Windows) builds them; the macOS part needs the manual check.
-- [ ] 9. `update_translations`, cs / de / pl / sk, glossary; docs en / cs / de / pl / sk; release notes.
+- [x] 9. `update_translations`, cs / de / pl / sk, glossary; docs en / cs / de / pl / sk; release notes.
 - [ ] 10. Verification below; plan status Done.
 
 ## Tests and verification

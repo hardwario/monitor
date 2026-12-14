@@ -128,3 +128,5 @@ change a term here should change it in the whole catalog.
 | STICKER key protection (Doctor check) / less protected (key file) | ochrana klíčů STICKER / slabší ochrana | Schutz der STICKER-Schlüssel / schwächer geschützt | ochrona kluczy STICKER / słabsza ochrona | ochrana kľúčov STICKER / slabšia ochrana |
 | backup (export of the saved STICKERs with keys) | záloha | Sicherung | kopia zapasowa | záloha |
 | Run checks (Doctor) | Spusťte kontroly (Doctor) | Führen Sie die Prüfungen (Doctor) aus | Uruchom sprawdzanie (Doctor) | Spustite kontroly (Doctor) |
+| turn on J-Link support / Turn on J-Link | zapnout podporu J-Linku / Zapnout J-Link | J-Link-Unterstützung einschalten / J-Link einschalten | włączyć obsługę J-Link / Włącz J-Link | zapnúť podporu J-Linku / Zapnúť J-Link |
+| J-Link detection (Doctor check) / SEGGER USB devices | detekce J-Linku / zařízení SEGGER na USB | J-Link-Erkennung / SEGGER-USB-Geräte | wykrywanie J-Link / urządzenia USB SEGGER | detekcia J-Linku / zariadenia SEGGER na USB |
