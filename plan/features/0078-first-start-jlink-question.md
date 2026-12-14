@@ -275,7 +275,8 @@ Two parts, both backend (headless, no QtGui): the check in `libs/diag`, the moni
      atomic flag and posts a queued call (no Qt object is touched from the callback; nothing throws), and
      `CM_Unregister_Notification` in the RAII owner's destructor.
    - **macOS:** IOKit `IOServiceAddMatchingNotification` (`kIOFirstMatchNotification`, matching the class `IOUSBHostDevice`; the handler reads `idVendor` and reports only
-     0x1366 — implementation 2026-12-14: Apple's USB matching rules do not accept `idVendor` alone)
+     0x1366 — implementation 2026-12-14, after a review: Apple's USB matching rules may not accept `idVendor` alone;
+     not yet confirmed by the user, to be checked on a Mac)
      on an `IONotificationPort` with a private dispatch queue (`IONotificationPortSetDispatchQueue`), so no run loop
      is needed on a Qt worker thread; the handler drains the iterator and posts a queued call. New link dependencies:
      the IOKit and CoreFoundation frameworks (system frameworks, no vendor SDK). This also gives macOS plug detection,
