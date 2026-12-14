@@ -359,13 +359,14 @@ glossary: "turn on J-Link support". Docs: `docs/<lang>/getting-started.md` (the 
       text, Windows symbolic link, macOS matching parameters and vendor check) and of coalescing (D18). Windows and macOS
       shims are not compiled on Linux: CI (macOS, Windows) builds them; the macOS part needs the manual check.
 - [x] 9. `update_translations`, cs / de / pl / sk, glossary; docs en / cs / de / pl / sk; release notes.
-- [ ] 10. Verification below; plan status Done. **Automated part passed 2026-12-14** (HEAD `e23cc223`): `linux-debug` ctest
-      2960 / 2960; ASan + UBSan and TSan full runs, then the plan's tests and every earlier failure rerun on the final code
-      (ASan 280 / 280, TSan 276 / 276; the other full-run failures were load-timing tests outside this plan that passed
-      on rerun; no sanitizer report); clang-tidy zero findings; clang-format, qmllint, `check_translations` (0
-      unfinished cs / de / pl / sk), `tools/check-lfs.sh`, `tools/check-includes.sh` clean. **Open:** the Windows and
-      macOS hot-plug code (`usb_hotplug_monitor_win.cpp`, `_mac.cpp`) is not compiled on Linux (CI); the manual checks
-      of § Tests and verification (Linux, Windows, macOS, real J-Link). Status stays In progress until they pass.
+- [ ] 10. Verification below; plan status Done. **Automated part passed 2026-12-14** (HEAD `1584de98`): `linux-debug` ctest
+      2960 / 2960; full ASan + UBSan 2959 / 2959, no report; full TSan 2876 / 2877 — the one failure is an intermittent
+      data race in `libs/remote` (`RemoteCli.HostSendsItsCommandTreeAndLearnsForTheJoiner`, `relay_client.cpp` /
+      `tunnel.cpp`), code this plan does not touch, passing 3 / 3 on rerun; clang-tidy zero findings; clang-format,
+      qmllint, `check_translations` (0 unfinished cs / de / pl / sk), `tools/check-lfs.sh`, `tools/check-includes.sh`
+      clean; Welcome with both blocks fits 960 x 600 in en / cs / de / pl / sk (`tst_jlink_use.qml`). **Open:** the
+      Windows and macOS hot-plug code (`usb_hotplug_monitor_win.cpp`, `_mac.cpp`) is reviewed but not compiled on
+      Linux (CI); the manual checks of § Tests and verification (Linux, Windows, macOS, real J-Link). Status stays In progress until they pass.
 
 ## Tests and verification
 
