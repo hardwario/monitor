@@ -28,7 +28,8 @@
 
 namespace hwio::diag {
 
-inline constexpr std::uint16_t seggerUsbVendorId = 0x1366;
+// The SEGGER USB vendor ID (number; libs/diag usb_access.h has the sysfs text "1366").
+inline constexpr std::uint16_t seggerUsbVendorIdNumeric = 0x1366;
 
 class IUsbHotplugMonitor : public QObject {
     Q_OBJECT

@@ -34,7 +34,9 @@ std::optional<std::uint32_t> parseHex(std::string_view text) noexcept {
     return value;
 }
 
-bool isSeggerVendor(std::string_view hex) noexcept { return parseHex(hex) == seggerUsbVendorId; }
+bool isSeggerVendor(std::string_view hex) noexcept {
+    return parseHex(hex) == seggerUsbVendorIdNumeric;
+}
 
 wchar_t asciiLower(wchar_t c) noexcept {
     return (c >= L'A' && c <= L'Z') ? static_cast<wchar_t>(c - L'A' + L'a') : c;
@@ -101,7 +103,9 @@ bool isSeggerDeviceInterfaceLink(std::wstring_view symbolicLink) noexcept {
 }
 
 IoKitUsbMatching seggerIoKitMatching() noexcept {
-    return {.className = "IOUSBHostDevice", .vendorKey = "idVendor", .vendorId = seggerUsbVendorId};
+    return {.className = "IOUSBHostDevice",
+            .vendorKey = "idVendor",
+            .vendorId = seggerUsbVendorIdNumeric};
 }
 
 } // namespace hwio::diag

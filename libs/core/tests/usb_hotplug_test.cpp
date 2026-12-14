@@ -124,7 +124,7 @@ TEST(UsbHotplugMatch, MacOsMatchingDictionary) {
     EXPECT_EQ(matching.className, "IOUSBHostDevice");
     EXPECT_EQ(matching.vendorKey, "idVendor");
     EXPECT_EQ(matching.vendorId, 0x1366);
-    EXPECT_EQ(matching.vendorId, hwio::diag::seggerUsbVendorId);
+    EXPECT_EQ(matching.vendorId, hwio::diag::seggerUsbVendorIdNumeric);
 }
 
 // Processes events until `done` or `timeout`.
