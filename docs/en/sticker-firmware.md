@@ -33,7 +33,8 @@ it at a time.
 ## Flashing in the desktop app
 
 1. In a **New device** tab, choose **Connect via** › **J-Link**, pick the probe, choose **STICKER** under
-   **Device** and press **Connect**. The tab has the pages **Console** and **Flash**.
+   **Device** and press **Connect**. The tab has the pages **Console** and **Flash**. If **Connect via** has no
+   **J-Link**, turn it on in **Settings › General › J-Link** ([J-Link on or off](getting-started.md#jlink)).
 
    From a STICKER tab of the [NFC reader](sticker-nfc.md#sticker-tab), **Update firmware over J-Link…** on the
    **Info** page (or **Update over J-Link…** when the STICKER runs firmware 1.4) opens a new tab on **Connect via

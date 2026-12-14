@@ -242,7 +242,9 @@ protected:
                            .crashDirectory = {},
                            .bluetooth = m_bluetooth,
                            .bleApiFactory = hwio::ble::createBleApi,
-                           .stickerDatabase = {}});
+                           .stickerDatabase = {},
+                           .jlinkSoftwarePresent = {},
+                           .jlinkDetection = {}});
         }
         return *m_app;
     }

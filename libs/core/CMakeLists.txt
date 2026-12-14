@@ -17,6 +17,7 @@ hwio_add_backend_library(hwio_core
     include/hwio/core/ring_buffer.h
     include/hwio/core/settings.h
     include/hwio/core/text_sanitizer.h
+    include/hwio/core/usb_hotplug_monitor.h
     include/hwio/core/usb_probe_scanner.h
     include/hwio/core/version.h
     src/app_identity.cpp
@@ -31,6 +32,9 @@ hwio_add_backend_library(hwio_core
     src/settings.cpp
     src/settings_internal.h
     src/text_sanitizer.cpp
+    src/usb_hotplug_match.cpp
+    src/usb_hotplug_match.h
+    src/usb_hotplug_monitor.cpp
     src/usb_probe_cfgmgr.cpp
     src/usb_probe_cfgmgr.h
     src/usb_probe_scanner.cpp
@@ -41,6 +45,8 @@ target_include_directories(hwio_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include
 target_link_libraries(hwio_core
     PUBLIC Qt6::Core
     PRIVATE hwio::version_info)
+# Plan 0078 step 8b (ADR-0514): IUsbHotplugMonitor is a QObject (signal).
+set_target_properties(hwio_core PROPERTIES AUTOMOC ON)
 
 # Crash handler (ADR-0123, plan/features/0015 B1): the platform part.
 if(WIN32)
@@ -53,8 +59,19 @@ if(WIN32)
     # Plan 0047 A2 (ADR-0370): J-Link USB scan; cfgmgr32 is a Windows system library.
     target_sources(hwio_core PRIVATE src/usb_probe_scanner_win.cpp)
     target_link_libraries(hwio_core PRIVATE cfgmgr32)
+    # Plan 0078 step 8b (ADR-0508, ADR-0514): USB hot-plug notifications, cfgmgr32 as above.
+    target_sources(hwio_core PRIVATE src/usb_hotplug_monitor_win.cpp)
 else()
     target_sources(hwio_core PRIVATE src/crash_handler_posix.cpp)
+endif()
+
+# Plan 0078 step 8b (ADR-0508, ADR-0514): USB hot-plug notifications. macOS: IOKit and
+# CoreFoundation are system frameworks (not a vendor SDK). Linux: netlink uevents, no library.
+if(APPLE)
+    target_sources(hwio_core PRIVATE src/usb_hotplug_monitor_mac.cpp)
+    target_link_libraries(hwio_core PRIVATE "-framework IOKit" "-framework CoreFoundation")
+elseif(UNIX)
+    target_sources(hwio_core PRIVATE src/usb_hotplug_linux.h src/usb_hotplug_monitor_linux.cpp)
 endif()
 
 if(HWIO_BUILD_TESTS)

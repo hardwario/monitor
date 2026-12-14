@@ -45,6 +45,9 @@ struct PageDescriptor {
     // "nfc"). Empty = the console transports (every transport but "nfc"). Pages of other
     // transports are not in the rail and cannot be current.
     QStringList transports;
+    // Plan 0078 (ADR-0507, D20): the page serves J-Link use (Flash): hidden while J-Link use is
+    // off, except on a tab whose transport is J-Link (D17) or remote (D15).
+    bool needsJLink = false;
 };
 
 struct SettingsSectionDescriptor {    // a section of the global Settings page (rendered by 0006)
@@ -55,6 +58,9 @@ struct SettingsSectionDescriptor {    // a section of the global Settings page (
     // Plan 0045 (ADR-0359): the lowest user mode that shows the section (its rows declare their
     // own minimum in QML, SettingsRow.minimumMode).
     UiMode minimumMode = UiMode::Basic;
+    // Plan 0078 (ADR-0507, D20): the section serves J-Link use (J-Link, nRF Util): hidden while
+    // J-Link use is off, revealed for one visit by an error or a guide (ADR-0361, D13).
+    bool needsJLink = false;
 };
 
 class PageRegistry {

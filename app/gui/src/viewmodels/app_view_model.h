@@ -17,6 +17,7 @@
 // the registries and the scanner go away. GUI thread only.
 
 #include "hwio/core/settings.h"
+#include "hwio/core/usb_hotplug_monitor.h"
 #include "hwio/device/nfc_backend.h"
 #include "hwio/device/session_registry.h"
 #include "hwio/hw/ble/ble_api.h"
@@ -28,6 +29,7 @@
 #include "viewmodels/device_tab_list_model.h"
 #include "viewmodels/device_tab_view_model.h"
 #include "viewmodels/history_store.h"
+#include "viewmodels/jlink_use_controller.h"
 #include "viewmodels/page_list_model.h"
 #include "viewmodels/page_registry.h"
 #include "viewmodels/probe_firmware_view_model.h"
@@ -46,6 +48,7 @@
 #include "workers/probe_scanner.h"
 
 #include <QJsonArray>
+#include <QMetaObject>
 #include <QObject>
 #include <QPointer>
 #include <QString>
@@ -101,6 +104,17 @@ struct AppOptions {
     // temporary database with the fake keychain). Null: no database in this run. hwio_gui itself
     // never links the OS keychain adapter.
     StickerDatabaseService::HostOptions stickerDatabase;
+    // Plan 0078 (ADR-0506, D1, D2): the quick lookup of J-Link Software (file system only, no
+    // library load). Empty: jlink::locateLibrary(locatorOptions()); tests inject their own.
+    std::function<bool()> jlinkSoftwarePresent;
+    // Plan 0078 (D18, ADR-0508, ADR-0514): the J-Link auto-detect watcher's seams. Empty: the
+    // platform hot-plug monitor (diag::platformUsbHotplugMonitor) and diagEnvironment() for the
+    // `jlink-presence` check; tests inject a fake monitor and their own lookup / USB scanner.
+    struct JLinkDetection {
+        std::function<std::unique_ptr<diag::IUsbHotplugMonitor>()> monitor;
+        std::function<diag::EnvironmentContext()> environment;
+    };
+    JLinkDetection jlinkDetection;
 };
 
 class AppViewModel : public QObject {
@@ -157,6 +171,8 @@ class AppViewModel : public QObject {
     Q_PROPERTY(hwio::gui::ProbeFirmwareViewModel* probeFirmware READ probeFirmware CONSTANT)
     // Plan 0045 (ADR-0359): the user mode Basic / Advanced / Expert and the first-start choice.
     Q_PROPERTY(hwio::gui::UiModeController* uiMode READ uiMode CONSTANT)
+    // Plan 0078 (ADR-0506, ADR-0507): "Will you use a J-Link?" and the auto-detect offer.
+    Q_PROPERTY(hwio::gui::JLinkUseController* jlinkUse READ jlinkUse CONSTANT)
     // Plan 0068: the database of saved STICKERs (Settings → STICKER, the unknown-device view).
     Q_PROPERTY(hwio::gui::StickerDatabaseService* stickers READ stickers CONSTANT)
 
@@ -182,7 +198,8 @@ public:
     static void registerShellKeys(SettingsStore& store);
 
     void setLanguageManager(LanguageManager* manager);
-    // Restores the window geometry (ui/windowGeometry); saveState() stores it.
+    // Restores the window geometry (ui/windowGeometry); saveState() stores it. Plan 0078 (D18):
+    // windowActivated() whenever the window becomes active.
     void attachWindow(QWindow* window);
     // Brings the window to the front (second instance, ADR-0058).
     void activateWindow();
@@ -250,6 +267,11 @@ public:
     [[nodiscard]] DiagWorker& diagWorker() { return *m_diagWorker; }
     // The environment of the checks (settings, overrides; GUI thread).
     [[nodiscard]] diag::EnvironmentContext diagEnvironment() const;
+    // Plan 0078 (D18): the context of the watcher's `jlink-presence` check
+    // (AppOptions::jlinkDetection, else diagEnvironment()) and a new, unstarted USB hot-plug
+    // monitor (else the platform one; null: none). The caller owns the monitor.
+    [[nodiscard]] diag::EnvironmentContext jlinkPresenceEnvironment() const;
+    [[nodiscard]] std::unique_ptr<diag::IUsbHotplugMonitor> makeUsbHotplugMonitor() const;
     // The console command histories, shared by the tabs per (profile, target) (plan 0005).
     [[nodiscard]] HistoryStore& historyStore() { return *m_history; }
     // Environment, the jlink/libraryPath setting and the search paths of this OS.
@@ -271,6 +293,9 @@ public:
     Q_INVOKABLE bool joinRemoteSession(const QString& text, bool allowForeignRelay);
     // The configured relay (setting remote/relayUrl or the default) as a URL.
     [[nodiscard]] QUrl relayUrl() const;
+    // Plan 0078 (D5): Choose device in its default transport (Bluetooth while J-Link use is off) on
+    // the current device tab while it chooses, else on a new tab, which becomes current.
+    void showChooseDevice();
     // Plan 0014 (ADR-0244): a Choose-device tab at the end without switching to it (MCP connect);
     // nullptr when the tab limit is reached.
     DeviceTabViewModel* appendTab();
@@ -359,6 +384,7 @@ public:
     [[nodiscard]] NfcService* nfcService() { return m_nfc.get(); }
     [[nodiscard]] ProbeFirmwareViewModel* probeFirmware() const noexcept { return m_probeFirmware; }
     [[nodiscard]] UiModeController* uiMode() const noexcept { return m_uiMode; }
+    [[nodiscard]] JLinkUseController* jlinkUse() const noexcept { return m_jlinkUse; }
     [[nodiscard]] UpdateService& updateService() noexcept { return *m_updateService; }
     // One spin-box step on the grid of `step` (review S15): up from 1 → 10, from 10 → 20; down
     // from 15 → 10; clamped to [minimum, maximum]. direction: +1 / -1.
@@ -389,6 +415,9 @@ signals:
     void probeUsageChanged();
     // Plan 0056: any wizard instance (global or a tab's) opened or closed.
     void wizardsOpenChanged();
+    // Plan 0078 (D18): the window attached by attachWindow() became active (the J-Link Software
+    // lookup of the auto-detect watcher runs again).
+    void windowActivated();
 
 private:
     struct Toast {
@@ -436,6 +465,12 @@ private:
     [[nodiscard]] bool overlayBusy() const; // it runs an operation
     // The J-Link firmware update writes: tab changes are refused (with a toast, true).
     [[nodiscard]] bool tabSwitchBlocked();
+    // Plan 0078 (D1, D2): the quick lookup (AppOptions::jlinkSoftwarePresent, else locateLibrary).
+    [[nodiscard]] bool jlinkSoftwarePresent() const;
+    void connectJLinkUse(); // plan 0078
+    // Plan 0078 (D9): J-Link was turned on without J-Link Software: the setup wizard at the
+    // J-Link Software step (as from dependency.jlink_not_found).
+    void openSetupAtJLinkStep();
     // Plan 0058 (C4): a new tab on Connect via J-Link with `profileId` preselected and the Connect
     // wizard (connection guide) for that device.
     void openJLinkTab(const QString& profileId);
@@ -447,9 +482,10 @@ private:
     [[nodiscard]] QJsonArray tabsJson() const;
 
     AppOptions m_options;
-    SettingsStore* m_settings = nullptr;     // child
-    ShortcutRegistry* m_shortcuts = nullptr; // child
-    UiModeController* m_uiMode = nullptr;    // child (plan 0045)
+    SettingsStore* m_settings = nullptr;      // child
+    ShortcutRegistry* m_shortcuts = nullptr;  // child
+    UiModeController* m_uiMode = nullptr;     // child (plan 0045)
+    JLinkUseController* m_jlinkUse = nullptr; // child (plan 0078)
     PageRegistry m_pages;
     PageListModel* m_pageList = nullptr; // child
     // Destroyed after the tabs (the destructor closes them) and in reverse order: the scanner's
@@ -477,7 +513,8 @@ private:
     DeviceTabListModel* m_tabs = nullptr;                         // child
     std::vector<std::pair<QString, QObject*>> m_globalViewModels; // children
     QPointer<LanguageManager> m_languageManager;                  // non-owning, owned by main()
-    QPointer<QWindow> m_window; // non-owning, owned by the QML engine
+    QPointer<QWindow> m_window;                       // non-owning, owned by the QML engine
+    QMetaObject::Connection m_windowActiveConnection; // plan 0078: QWindow::activeChanged
     QVariantList m_availableLanguages;
     int m_currentTab = 0;        // a row of m_tabs (the Settings row too)
     int m_lastDeviceTab = 0;     // the device tab to return to from the Settings tab

@@ -33,7 +33,9 @@ korzystać tylko jeden program.
 ## Wgrywanie w aplikacji desktopowej
 
 1. W karcie **Nowe urządzenie** wybierz **Połącz przez** › **J-Link**, wybierz programator, w sekcji **Urządzenie**
-   wybierz **STICKER** i naciśnij **Połącz**. Karta ma strony **Konsola** i **Wgraj FW**.
+   wybierz **STICKER** i naciśnij **Połącz**. Karta ma strony **Konsola** i **Wgraj FW**. Jeśli **Połącz przez** nie
+   oferuje **J-Link**, włącz go w **Ustawienia › Ogólne › J-Link**
+   ([Włączanie i wyłączanie J-Link](getting-started.md#jlink)).
 
    Z karty STICKER [czytnika NFC](sticker-nfc.md#sticker-tab) przycisk **Zaktualizuj firmware przez J-Link…** na
    stronie **Informacje** (lub **Aktualizuj przez J-Link…**, gdy STICKER ma firmware 1.4) otwiera nową kartę na

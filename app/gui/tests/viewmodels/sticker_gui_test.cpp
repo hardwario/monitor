@@ -140,7 +140,9 @@ protected:
                     }
                     return std::shared_ptr<hwio::hw::pcsc::IPcscApi>(m_api);
                 },
-                .stickerDatabase = stickerDatabase()});
+                .stickerDatabase = stickerDatabase(),
+                .jlinkSoftwarePresent = {},
+                .jlinkDetection = {}});
         }
         return *m_app;
     }

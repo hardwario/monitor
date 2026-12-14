@@ -3,6 +3,8 @@
 // The environment checks shared by `hwio doctor` and the wizards (plan/features/0007 § Check list
 // texts, ADR-0068), in this order:
 //   jlink-software  J-Link Software located, loadable, version >= 8.00         Failed when not
+//   jlink-presence  J-Link Software found on disk (never loaded) and the       always Ok
+//                   number of SEGGER USB devices (plan 0078, ADR-0508)         (information)
 //   nrfutil         nRF Util and its device command (only for the LTE modem)   Warning when not
 //   usb-access      Linux: USB access to SEGGER devices (ADR-0072)             Failed / Skipped
 //                   Windows: J-Link USB driver (plan 0047, ADR-0370)           Failed / Skipped
@@ -48,6 +50,7 @@
 #include <QJsonObject>
 #include <QtSystemDetection>
 
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <functional>
@@ -57,6 +60,16 @@
 #include <vector>
 
 namespace hwio::diag {
+
+// Plan 0078 (ADR-0508): what `jlink-presence` found. The lookup is the file system only
+// (jlink::locateLibrary, the library is never loaded); a set override that does not exist counts
+// as not found. usbDevices is at most maxUsbProbeDevices; a failing USB scan (macOS: no scan,
+// ADR-0370; a cfgmgr32 error) counts as 0.
+struct JLinkPresence {
+    bool softwareFound = false;
+    std::size_t usbDevices = 0;
+    friend bool operator==(const JLinkPresence&, const JLinkPresence&) = default;
+};
 
 // What the checks found, for the diagnostic report (filled while they run).
 struct EnvironmentFacts {
@@ -75,6 +88,9 @@ struct EnvironmentFacts {
     // `bluetooth` check read it (at most one: the check queries the default adapter; empty when
     // unknown, e.g. macOS). Only for the report's redaction, not part of toJson().
     std::vector<std::string> bluetoothAdapterAddresses;
+    // Plan 0078: the result of `jlink-presence` (nullopt when it did not run), for the GUI's
+    // J-Link auto-detect; not part of toJson().
+    std::optional<JLinkPresence> jlinkPresence;
 };
 
 [[nodiscard]] QJsonObject toJson(const EnvironmentFacts& facts);
@@ -144,6 +160,11 @@ defaultEnvironment(std::optional<std::filesystem::path> jlinkOption = std::nullo
                    std::optional<std::filesystem::path> nrfUtilOption = std::nullopt);
 
 [[nodiscard]] std::vector<Check> environmentChecks(const EnvironmentContext& context);
+
+// Plan 0078 (ADR-0508): the J-Link Software lookup (context.jlink, file system only) and the USB
+// scan (context.usbScanner, else the platform / sysfs scanner) of `jlink-presence`. Never loads
+// the J-Link library. Runs on the caller's thread (the scanner is not thread-safe).
+[[nodiscard]] JLinkPresence detectJLink(const EnvironmentContext& context);
 
 // The ids in execution order (UI check lists before the results arrive).
 [[nodiscard]] std::vector<std::string> environmentCheckIds();

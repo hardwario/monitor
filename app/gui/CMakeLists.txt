@@ -100,6 +100,7 @@ set(HWIO_GUI_QML_FILES
     qml/shell/DeviceBar.qml
     qml/shell/DeviceTabBar.qml
     qml/shell/HelpMenu.qml
+    qml/shell/JLinkOfferBanner.qml
     qml/components/ModeCards.qml
     qml/shell/NavRail.qml
     qml/shell/PageHost.qml
@@ -158,6 +159,8 @@ qt_add_qml_module(hwio_gui
         src/gui_log.h
         src/install_paths.cpp
         src/install_paths.h
+        src/jlink_watcher.cpp
+        src/jlink_watcher.h
         src/language_manager.cpp
         src/language_manager.h
         src/mcp/activity_model.cpp
@@ -233,6 +236,8 @@ qt_add_qml_module(hwio_gui
         src/viewmodels/flash_view_model.h
         src/viewmodels/history_store.cpp
         src/viewmodels/history_store.h
+        src/viewmodels/jlink_use_controller.cpp
+        src/viewmodels/jlink_use_controller.h
         src/viewmodels/licenses_model.cpp
         src/viewmodels/licenses_model.h
         src/viewmodels/page_list_model.cpp

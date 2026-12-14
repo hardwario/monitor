@@ -42,12 +42,15 @@
 #include <QtContainerFwd>
 #include <QtCore/qtmetamacros.h>
 #include <QtEnvironmentVariables>
+#include <QtTypes>
 
 #include <gtest/gtest.h>
 
 #include <chrono>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -105,6 +108,16 @@ protected:
     void recreateApp() {
         m_app.reset();
         m_app = makeApp();
+    }
+    // Plan 0078: as on the first start (ui/useJLink not stored).
+    void forgetJLinkAnswer() {
+        ASSERT_TRUE(m_app->settingsStore()->removeGroup(QStringLiteral("ui/useJLink")));
+        m_app->jlinkUse()->reload();
+        ASSERT_FALSE(m_app->jlinkUse()->asked());
+    }
+    void closeAll() {
+        wizard().cancel();
+        ASSERT_TRUE(waitFor([&] { return !wizard().isOpen(); }));
     }
 
     // The checks of this machine without its USB devices and processes: a temporary sysfs tree.
@@ -630,13 +643,20 @@ TEST_F(SetupWizardTest, ProbeFirmwareOfTheOwnTabIsChecked) {
 
 // ---- start-up (ADR-0071) -----------------------------------------------------------------------
 
+// completed × J-Link enabled × jlinkOk × showAtStart (plan 0078: J-Link off never needs the
+// software).
 TEST(StartupDecision, Table) {
-    EXPECT_EQ(StartupCheck::decide(false, true, true), Decision::Welcome);
-    EXPECT_EQ(StartupCheck::decide(false, false, false), Decision::Welcome);
-    EXPECT_EQ(StartupCheck::decide(true, true, true), Decision::None);
-    EXPECT_EQ(StartupCheck::decide(true, false, true), Decision::JLinkNeeded);
-    EXPECT_EQ(StartupCheck::decide(true, false, false), Decision::None);
-    EXPECT_EQ(StartupCheck::decide(true, true, false), Decision::None);
+    for (const bool enabled : {true, false}) {
+        for (const bool ok : {true, false}) {
+            for (const bool show : {true, false}) {
+                EXPECT_EQ(StartupCheck::decide(false, enabled, ok, show), Decision::Welcome);
+                const Decision expected =
+                    enabled && !ok && show ? Decision::JLinkNeeded : Decision::None;
+                EXPECT_EQ(StartupCheck::decide(true, enabled, ok, show), expected)
+                    << enabled << ok << show;
+            }
+        }
+    }
 }
 
 class StartupCheckTest : public SetupWizardTest {
@@ -647,13 +667,27 @@ protected:
         EXPECT_TRUE(waitFor([&] { return check.decision().has_value(); }));
         return check.decision().value_or(Decision::None);
     }
-    // Plan 0056 (D-3): completed = setup/completedVersion and a chosen mode.
-    void complete(bool chooseMode = true) {
+    // Plan 0056 (D-3): completed = setup/completedVersion and a chosen mode. Plan 0078: and the
+    // J-Link question answered "on" (`answerJLink`; false = an upgrade from 2.0, D7).
+    void complete(bool chooseMode = true, bool answerJLink = true) {
         ASSERT_TRUE(app().settingsStore()->setValue(QStringLiteral("setup/completedVersion"),
                                                     QStringLiteral("2.0.0")));
         if (chooseMode) {
             ASSERT_TRUE(app().uiMode()->choose(hwio::gui::UiMode::Advanced).has_value());
         }
+        if (answerJLink) {
+            ASSERT_TRUE(app().jlinkUse()->store(true).has_value());
+        }
+    }
+    // Counts the `jlink-software` results the DiagWorker delivers from now on (plan 0078: none
+    // while J-Link is off).
+    [[nodiscard]] std::shared_ptr<int> countJLinkChecks() {
+        auto count = std::make_shared<int>(0);
+        QObject::connect(&app().diagWorker(), &hwio::gui::DiagWorker::checkProgress, &app(),
+                         [count](quint64, const hwio::diag::CheckResult& result) {
+                             *count += result.id == "jlink-software" ? 1 : 0;
+                         });
+        return count;
     }
     void closeWizard() {
         wizard().cancel();
@@ -741,6 +775,240 @@ TEST_F(StartupCheckTest, AReplacedRequestRunsAgain) {
         .context = app().diagEnvironment(), .ids = {"jlink-software"}});
     ASSERT_TRUE(waitFor([&] { return check.decision().has_value(); }, std::chrono::seconds(30)));
     EXPECT_GE(dropped.count(), 1);
+}
+
+// ---- plan 0078: "Will you use a J-Link?" ------------------------------------------------------
+
+// D5: No → Welcome · Done, on every platform; Yes → the full sequence. The answer recomputes the
+// steps while Welcome is shown.
+TEST_F(SetupWizardTest, JLinkAnswerChangesTheSteps) {
+    const QStringList off{QStringLiteral("welcome"), QStringLiteral("done")};
+    for (const Platform platform : {Platform::Linux, Platform::MacOS, Platform::Windows}) {
+        ASSERT_TRUE(open(options(platform)));
+        ASSERT_TRUE(setup()->jlinkChoice());   // Help › Setup wizard… (D12): always asked
+        EXPECT_TRUE(setup()->jlinkSelected()); // D4: Yes preselected
+        const QStringList on = stepIds();
+        EXPECT_EQ(on.size(), platform == Platform::Linux ? 6 : 5);
+        setup()->selectJLink(false);
+        EXPECT_EQ(stepIds(), off);
+        EXPECT_EQ(stepId(), QStringLiteral("welcome"));
+        setup()->selectJLink(true);
+        EXPECT_EQ(stepIds(), on);
+        closeAll();
+    }
+}
+
+// D13: started from an error, the steps are kept even while J-Link is off (no question).
+TEST_F(SetupWizardTest, FromAnErrorTheStepsAreKeptWhileOff) {
+    ASSERT_TRUE(app().jlinkUse()->store(false).has_value());
+    ASSERT_TRUE(open(options(Platform::Linux),
+                     ErrorInfo(hwio::makeError(ErrorCode::DependencyJLinkNotFound))));
+    EXPECT_FALSE(setup()->jlinkChoice());
+    EXPECT_EQ(stepId(), QStringLiteral("jlink"));
+    EXPECT_EQ(stepIds(), (QStringList{QStringLiteral("jlink"), QStringLiteral("usb"),
+                                      QStringLiteral("nrfutil"), QStringLiteral("probe"),
+                                      QStringLiteral("done")}));
+    closeAll();
+    EXPECT_FALSE(app().jlinkUse()->enabled()); // nothing stored from an error
+}
+
+// D4: the answer is stored when Welcome is left in any way - Next, Skip setup, ×/Esc/Cancel.
+TEST_F(SetupWizardTest, LeavingWelcomeStoresTheAnswer) {
+    const std::vector<std::function<void()>> exits{
+        [this] { wizard().primary(); },                            // [Next]
+        [this] { wizard().action(QStringLiteral("skip-setup")); }, // [Skip setup]
+        [this] { wizard().cancel(); },                             // ×, Esc, Cancel
+    };
+    for (std::size_t i = 0; i < exits.size(); ++i) {
+        forgetJLinkAnswer();
+        ASSERT_TRUE(open(options(Platform::Linux)));
+        setup()->selectJLink(false);
+        exits.at(i)();
+        EXPECT_EQ(setting("ui/useJLink"), QStringLiteral("off")) << "exit " << i;
+        EXPECT_FALSE(app().jlinkUse()->enabled());
+        if (wizard().isOpen()) {
+            EXPECT_EQ(stepId(), QStringLiteral("done")); // [Next] while No: Done
+            closeAll();
+        }
+        ASSERT_TRUE(waitFor([&] { return !wizard().isOpen(); }));
+    }
+    // Yes (preselected) is stored too.
+    forgetJLinkAnswer();
+    ASSERT_TRUE(open(options(Platform::Linux)));
+    wizard().cancel();
+    ASSERT_TRUE(waitFor([&] { return !wizard().isOpen(); }));
+    EXPECT_EQ(setting("ui/useJLink"), QStringLiteral("on"));
+}
+
+// D12: Help › Setup wizard… asks again, prefilled with the setting.
+TEST_F(SetupWizardTest, HelpSetupIsPrefilled) {
+    ASSERT_TRUE(app().jlinkUse()->store(false).has_value());
+    ASSERT_TRUE(app().launcher()->start(QStringLiteral("first-run-setup")));
+    ASSERT_NE(setup(), nullptr);
+    EXPECT_TRUE(setup()->jlinkChoice());
+    EXPECT_FALSE(setup()->jlinkSelected());
+    EXPECT_EQ(stepIds(), (QStringList{QStringLiteral("welcome"), QStringLiteral("done")}));
+    // Welcome no longer says "over a J-Link probe" (R4).
+    EXPECT_FALSE(wizard()
+                     .step()
+                     .value(QStringLiteral("body"))
+                     .toString()
+                     .contains(QStringLiteral("J-Link")));
+    setup()->selectJLink(true);
+    wizard().primary();
+    EXPECT_TRUE(app().jlinkUse()->enabled());
+    EXPECT_EQ(stepId(), QStringLiteral("jlink"));
+    closeAll();
+}
+
+// D5: Done while off - how to turn J-Link on, and [Connect a device] opens Choose device on
+// Bluetooth (the Connect wizard is J-Link only).
+TEST_F(SetupWizardTest, DoneWhileOffOpensChooseDeviceOnBluetooth) {
+    ASSERT_TRUE(open(options(Platform::Linux)));
+    setup()->selectJLink(false);
+    wizard().primary();
+    ASSERT_EQ(stepId(), QStringLiteral("done"));
+    EXPECT_EQ(wizard().step().value(QStringLiteral("body")).toString(),
+              QStringLiteral("J-Link is turned off. Turn it on in Settings › General when you get "
+                             "one."));
+    EXPECT_EQ(setup()->summary()->rowCount(), 0);
+    const QVariantList list = actions();
+    ASSERT_EQ(list.size(), 1);
+    EXPECT_EQ(list.at(0).toMap().value(QStringLiteral("id")).toString(),
+              QStringLiteral("choose-device"));
+    EXPECT_EQ(list.at(0).toMap().value(QStringLiteral("text")).toString(),
+              QStringLiteral("Connect a device"));
+    hwio::gui::DeviceTabViewModel* tab = app().currentTabViewModel();
+    ASSERT_NE(tab, nullptr);
+    wizard().action(QStringLiteral("choose-device"));
+    ASSERT_TRUE(waitFor([&] { return !wizard().isOpen(); }));
+    hwio::gui::test::spin(std::chrono::milliseconds(50));
+    ASSERT_NE(app().currentTabViewModel(), nullptr);
+    EXPECT_TRUE(app().currentTabViewModel()->choosing());
+    EXPECT_EQ(app().currentTabViewModel()->transport(),
+              tab->bluetoothAvailable() ? QStringLiteral("ble") : QStringLiteral("nfc"));
+    EXPECT_FALSE(app().currentTabViewModel()->jlinkAvailable());
+}
+
+// D10: "I don't use a J-Link" in the "J-Link Software is needed" variant turns J-Link off and
+// closes the wizard.
+TEST_F(SetupWizardTest, JLinkNeededVariantOffersNoJLink) {
+    SetupWizard::Options opts = options(Platform::Linux);
+    opts.mode = SetupWizard::Mode::JLinkNeeded;
+    ASSERT_TRUE(open(std::move(opts)));
+    EXPECT_FALSE(setup()->jlinkChoice()); // only the link, no radio block
+    const QVariantList list = actions();
+    ASSERT_EQ(list.size(), 2);
+    EXPECT_EQ(list.at(1).toMap().value(QStringLiteral("id")).toString(),
+              QStringLiteral("no-jlink"));
+    EXPECT_EQ(list.at(1).toMap().value(QStringLiteral("text")).toString(),
+              QStringLiteral("I don't use a J-Link"));
+    wizard().action(QStringLiteral("no-jlink"));
+    ASSERT_TRUE(waitFor([&] { return !wizard().isOpen(); }));
+    EXPECT_EQ(setting("ui/useJLink"), QStringLiteral("off"));
+}
+
+// D1, D2 (fresh install, J-Link Software not found): Welcome with the mode cards and the question.
+TEST_F(StartupCheckTest, FirstStartWithoutSoftwareAsks) {
+    setJLinkSoftwarePresent(false);
+    recreateApp();
+    EXPECT_EQ(runCheck(), Decision::Welcome);
+    ASSERT_NE(setup(), nullptr);
+    EXPECT_TRUE(setup()->modeChoice());
+    EXPECT_TRUE(setup()->jlinkChoice());
+    setup()->selectJLink(false);
+    wizard().primary();
+    EXPECT_EQ(setting("ui/useJLink"), QStringLiteral("off"));
+    EXPECT_EQ(stepId(), QStringLiteral("done"));
+}
+
+// U2 (fresh install, found): no question; "on" is stored when Welcome is left.
+TEST_F(StartupCheckTest, FirstStartWithSoftwareDoesNotAsk) {
+    setJLinkSoftwarePresent(true);
+    recreateApp();
+    EXPECT_EQ(runCheck(), Decision::Welcome);
+    ASSERT_NE(setup(), nullptr);
+    EXPECT_TRUE(setup()->modeChoice());
+    EXPECT_FALSE(setup()->jlinkChoice());
+    EXPECT_FALSE(app().jlinkUse()->asked());
+    wizard().cancel();
+    ASSERT_TRUE(waitFor([&] { return !wizard().isOpen(); }));
+    EXPECT_EQ(setting("ui/useJLink"), QStringLiteral("on"));
+}
+
+// D7, U2 wins: a 2.0 upgrade with J-Link Software - not asked, "on" stored at this start, today's
+// behaviour.
+TEST_F(StartupCheckTest, UpgradeWithSoftwareIsOnWithoutAQuestion) {
+    setJLinkSoftwarePresent(true);
+    recreateApp();
+    complete(true, false);
+    EXPECT_EQ(runCheck(), Decision::None);
+    EXPECT_FALSE(wizard().isOpen());
+    EXPECT_EQ(setting("ui/useJLink"), QStringLiteral("on"));
+}
+
+// D7: a 2.0 upgrade without J-Link Software - asked once: Welcome without the mode block, even
+// with "Don't show at start"; the answer is stored on any exit.
+TEST_F(StartupCheckTest, UpgradeWithoutSoftwareIsAskedOnce) {
+    setJLinkSoftwarePresent(false);
+    recreateApp();
+    complete(true, false);
+    ASSERT_TRUE(app().settingsStore()->setValue(QStringLiteral("setup/showAtStart"), false));
+    EXPECT_EQ(runCheck(), Decision::Welcome);
+    ASSERT_NE(setup(), nullptr);
+    EXPECT_FALSE(setup()->modeChoice());
+    EXPECT_TRUE(setup()->jlinkChoice());
+    EXPECT_FALSE(setup()->showAtStartChoice());
+    EXPECT_EQ(wizard().step().value(QStringLiteral("heading")).toString(),
+              QStringLiteral("Welcome to HARDWARIO Monitor"));
+    setup()->selectJLink(false);
+    closeWizard(); // ×: the answer is stored
+    EXPECT_EQ(setting("ui/useJLink"), QStringLiteral("off"));
+    EXPECT_EQ(runCheck(), Decision::None); // asked once
+    EXPECT_FALSE(wizard().isOpen());
+}
+
+// rc.4 with a mode but no completed setup: as a fresh install (the question too).
+TEST_F(StartupCheckTest, ModeWithoutCompletedSetupIsAskedLikeAFreshInstall) {
+    setJLinkSoftwarePresent(false);
+    recreateApp();
+    ASSERT_TRUE(app().uiMode()->choose(hwio::gui::UiMode::Basic).has_value());
+    EXPECT_EQ(runCheck(), Decision::Welcome);
+    ASSERT_NE(setup(), nullptr);
+    EXPECT_FALSE(setup()->modeChoice());
+    EXPECT_TRUE(setup()->jlinkChoice());
+}
+
+// ADR-0506: J-Link off - no `jlink-software` check (no library load), never the "needed" variant.
+TEST_F(StartupCheckTest, OffRunsNoJLinkCheck) {
+    setJLinkSoftwarePresent(false);
+    recreateApp();
+    complete(true, false);
+    ASSERT_TRUE(app().jlinkUse()->store(false).has_value());
+    qputenv("HWIO_JLINK_LIBRARY", QByteArray("/nonexistent/libjlinkarm.so"));
+    const std::shared_ptr<int> checks = countJLinkChecks();
+    StartupCheck check(app(), nullptr);
+    check.run();
+    ASSERT_TRUE(check.decision().has_value()); // decided at once, no check requested
+    EXPECT_EQ(check.decision(), std::optional<Decision>(Decision::None));
+    hwio::gui::test::spin(std::chrono::milliseconds(300));
+    EXPECT_EQ(*checks, 0);
+    EXPECT_FALSE(wizard().isOpen());
+}
+
+// Read-only settings (newer schema): no wizard, so no question; J-Link on for the run.
+TEST_F(StartupCheckTest, ReadOnlySettingsKeepJLinkOn) {
+    setJLinkSoftwarePresent(false);
+    {
+        QSettings raw(QString::fromStdU16String(settingsFile().u16string()), QSettings::IniFormat);
+        raw.setValue(QStringLiteral("meta/schemaVersion"), hwio::currentSettingsSchema + 1);
+        raw.sync();
+    }
+    recreateApp();
+    ASSERT_TRUE(app().settingsStore()->readOnly());
+    EXPECT_EQ(runCheck(), Decision::None);
+    EXPECT_FALSE(wizard().isOpen());
+    EXPECT_TRUE(app().jlinkUse()->enabled());
 }
 
 } // namespace

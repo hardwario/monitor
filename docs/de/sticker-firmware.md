@@ -34,7 +34,8 @@ Programm kann ihn zur selben Zeit verwenden.
 
 1. Wählen Sie in einem Tab **New device** (Neues Gerät) **Connect via** › **J-Link** (Verbinden über › J-Link),
    wählen Sie die Probe, unter **Device** (Gerät) **STICKER**, und drücken Sie **Connect** (Verbinden). Der Tab hat
-   die Seiten **Console** (Konsole) und **Flash** (Flashen).
+   die Seiten **Console** (Konsole) und **Flash** (Flashen). Fehlt **J-Link** unter **Connect via**, schalten Sie ihn
+   unter **Settings › General › J-Link** ein ([J-Link ein- oder ausschalten](getting-started.md#jlink)).
 
    Aus einem STICKER-Tab des [NFC-Lesegeräts](sticker-nfc.md#sticker-tab) öffnet **Update firmware over J-Link…**
    (Firmware über J-Link aktualisieren…) auf der Seite **Info** (oder **Update over J-Link…**, Über J-Link

@@ -467,6 +467,7 @@ PC/SC service, encryption library or locked saved keys 4, database or key file p
 
 ```text
 ✓ J-Link Software              8.10 · /opt/SEGGER/JLink_V810
+✓ J-Link detection             J-Link Software: found · SEGGER USB devices: 1
 ✓ nRF Util                     8.2.1, device 2.23.0
 ! USB access to J-Link         Accessible to every account
 ✓ Other programs using J-Link  None found
@@ -484,9 +485,13 @@ PC/SC service, encryption library or locked saved keys 4, database or key file p
 ```
 
 `!` is a warning, `✗` a failure; each comes with what to do. `–` is a check that was skipped: for example "Could not be verified" when the J-Link firmware cannot be compared with the library's, which is not a problem. With `--json` each check has an `id` (`jlink-software`,
-`nrfutil`, `usb-access`, `probe-holders`, `probes`, `probe-firmware`, `app-dirs`, `bluetooth`, `pcsc-service`,
+`jlink-presence`, `nrfutil`, `usb-access`, `probe-holders`, `probes`, `probe-firmware`, `app-dirs`, `bluetooth`, `pcsc-service`,
 `nfc-reader-access`, `crypto-library`, `sticker-database`, `sticker-key-protection`), and the exit code is that of the
 first failed check.
+
+**J-Link detection** (`jlink-presence`) is information only and never fails: whether J-Link Software is found (without
+loading it) and how many SEGGER USB devices are connected (not on macOS). The desktop app uses it to offer turning on
+J-Link support ([J-Link on or off](getting-started.md#jlink)).
 
 The two STICKER checks never create the database: before the first STICKER is saved, **Saved STICKERs** says "Not
 created yet (no STICKER saved)". **STICKER key protection** names where the master key of the saved keys is kept

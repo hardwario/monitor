@@ -7,6 +7,9 @@ a vymazáva, obnovuje a resetuje jeho MCU. Postup má tri kroky a spúšťa ho t
 (<kbd>Ctrl</kbd>+<kbd>Enter</kbd>). Keď je tlačidlo vypnuté, text vedľa neho uvádza dôvod, napríklad **Choose a
 firmware file or enter a catalog ID**.
 
+Ak stránka Flash chýba, J-Link je vypnutý: zapnite ho v **Settings › General › J-Link**
+([Zapnutie a vypnutie J-Linku](getting-started.md#jlink)).
+
 Počas nahrávania je konzola karty pozastavená a potom sa sama obnoví.
 
 Na nahranie aplikačného firmvéru so sprievodcom (programátor, kontrola kábla, súbor, potvrdenie) použite **Pomocník** ›

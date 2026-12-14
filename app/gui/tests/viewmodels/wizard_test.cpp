@@ -80,7 +80,9 @@ protected:
                     hwio::gui::registerBuiltInPages(app);
                 },
             .crashDirectory = {},
-            .stickerDatabase = {}});
+            .stickerDatabase = {},
+            .jlinkSoftwarePresent = {},
+            .jlinkDetection = {}});
     }
 
     // Plan 0052: the current tab's wizard.

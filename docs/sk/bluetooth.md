@@ -24,14 +24,18 @@ firmvér posiela, sa zobrazujú ako riadky logu.
 Karta funguje ako karta J-Linku: konzola s návrhmi, históriou, vyhľadávaním, dávkovými súbormi a súbormi konzoly
 ([Konzola](console.md)). Panel logu sa zobrazí len vtedy, keď zariadenie posiela správy logu. Rozdiely:
 
-- Nahrávanie firmvéru potrebuje J-Link: **Flash** je v karte Bluetooth nedostupné. Na nahranie firmvéru do zariadenia
-  otvorte kartu J-Linku.
+- Nahrávanie firmvéru potrebuje J-Link: **Flash** je v karte Bluetooth nedostupné (a keď je J-Link vypnutý, skryté).
+  Na nahranie firmvéru do zariadenia otvorte kartu J-Linku.
 - **Auto-reconnect** (automatické opätovné pripojenie) je v ponuke **⋯** v lište zariadenia a je predvolene vypnuté;
   aplikácia si ho pamätá pre každé zariadenie.
 - Prvé pripojenie k zariadeniu, ktoré ešte nie je spárované, zobrazí **Waiting for pairing — enter the passkey in the
   system dialog** (čaká sa na párovanie, zadajte prístupový kľúč v systémovom dialógu) a v prípade potreby **Pair**
   (spárovať; Linux, Windows). Pozrite si [Párovanie](#párovanie).
 - Ak sa zariadenie nedá nájsť, **Choose another device** (vybrať iné zariadenie) vás vráti do zoznamu.
+
+**Len Bluetooth:** ak J-Link nemáte, odpovedzte pri prvom spustení na **Budete používať J-Link?** **Nie**, alebo
+vypnite **Use a SEGGER J-Link probe** v **Settings › General**. Nová karta sa potom otvorí v zobrazení Bluetooth a
+aplikácia už nevyžaduje J-Link Software ([Zapnutie a vypnutie J-Linku](getting-started.md#jlink)).
 
 Aplikácia spustí Bluetooth až vtedy, keď prvýkrát otvoríte zobrazenie Bluetooth, takže v macOS sa na prístup k
 Bluetooth spýta až vtedy.

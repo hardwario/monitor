@@ -205,6 +205,7 @@ Item {
                             Layout.fillWidth: true
                             visible: section.modelData.revealed
                             mode: section.modelData.minimumMode
+                            jlink: section.modelData.revealedForJLink // plan 0078
                         }
 
                         Loader {

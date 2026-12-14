@@ -48,6 +48,7 @@
 #include <QtTypes>
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -74,6 +75,8 @@ using std::chrono::milliseconds;
 
 // Titles (context "hwio::diag"; plan/features/0007 § Check list texts).
 const char* const jlinkTitle = QT_TRANSLATE_NOOP("hwio::diag", "J-Link Software");
+// Plan 0078 (ADR-0508): found on disk and plugged in, without loading the library.
+const char* const presenceTitle = QT_TRANSLATE_NOOP("hwio::diag", "J-Link detection");
 const char* const nrfUtilTitle = QT_TRANSLATE_NOOP("hwio::diag", "nRF Util");
 const char* const usbTitle = QT_TRANSLATE_NOOP("hwio::diag", "USB access to J-Link");
 const char* const usbDriverTitle = QT_TRANSLATE_NOOP("hwio::diag", "J-Link USB driver");
@@ -162,6 +165,26 @@ CheckResult checkJLink(const Check& check, const EnvironmentContext& context, Sh
     }
     return okResult(check, std::format("{} · {}", jlink::formatLibraryVersion(version),
                                        folderOf(location->path)));
+}
+
+// ---- jlink-presence (plan 0078, ADR-0508) -------------------------------------------------------
+
+CheckResult checkPresence(const Check& check, const EnvironmentContext& context) {
+    const JLinkPresence presence = detectJLink(context);
+    if (context.facts) {
+        context.facts->jlinkPresence = presence;
+    }
+    const auto devices = static_cast<qsizetype>(presence.usbDevices);
+    const QString text =
+        presence.softwareFound
+            ? QCoreApplication::translate(
+                  "hwio::diag", "J-Link Software: found · SEGGER USB devices: %1", "jlink-presence")
+                  .arg(devices)
+            : QCoreApplication::translate("hwio::diag",
+                                          "J-Link Software: not found · SEGGER USB devices: %1",
+                                          "jlink-presence")
+                  .arg(devices);
+    return okResult(check, text.toStdString());
 }
 
 // ---- nrfutil -----------------------------------------------------------------------------------
@@ -872,20 +895,35 @@ EnvironmentContext defaultEnvironment(std::optional<fs::path> jlinkOption,
     return context;
 }
 
+JLinkPresence detectJLink(const EnvironmentContext& context) {
+    JLinkPresence presence;
+    // File system only: an override that is set but missing is not found (D2).
+    presence.softwareFound = jlink::locateLibrary(context.jlink).has_value();
+    const std::shared_ptr<IUsbProbeScanner> scanner = usbScannerOf(context);
+    if (auto devices = scanner->scan()) {
+        presence.usbDevices = std::min(devices->size(), maxUsbProbeDevices);
+    } else {
+        // macOS has no scan (ADR-0370); cfgmgr32 / sysfs errors: counted as no device.
+        static std::atomic<bool> logged{false};
+        if (!logged.exchange(true)) {
+            qCDebug(log::lcDiag).noquote()
+                << "J-Link detection: USB scan failed, counted as no device:"
+                << QString::fromStdString(devices.error().detail);
+        }
+    }
+    return presence;
+}
+
 std::vector<std::string> environmentCheckIds() {
-    return {"jlink-software",
-            "nrfutil",
-            "usb-access",
-            "probe-holders",
-            "probes",
-            "probe-firmware",
-            "app-dirs",
-            "bluetooth",
-            "pcsc-service",
-            "nfc-reader-access",
-            "crypto-library",
-            "sticker-database",
-            "sticker-key-protection"};
+    return {
+        "jlink-software",    "jlink-presence",
+        "nrfutil",           "usb-access",
+        "probe-holders",     "probes",
+        "probe-firmware",    "app-dirs",
+        "bluetooth",         "pcsc-service",
+        "nfc-reader-access", "crypto-library",
+        "sticker-database",  "sticker-key-protection",
+    };
 }
 
 std::vector<Check> environmentChecks(const EnvironmentContext& context) {
@@ -900,6 +938,15 @@ std::vector<Check> environmentChecks(const EnvironmentContext& context) {
                            .run = {}});
     checks.back().run = [check = checks.back(), ctx, state](const std::stop_token&) {
         return checkJLink(check, *ctx, *state);
+    };
+    // Plan 0078 (ADR-0508): information only, never loads the library, no dependency.
+    checks.push_back(Check{.id = "jlink-presence",
+                           .titleSourceText = presenceTitle,
+                           .timeout = milliseconds(5000),
+                           .dependsOn = {},
+                           .run = {}});
+    checks.back().run = [check = checks.back(), ctx](const std::stop_token&) {
+        return checkPresence(check, *ctx);
     };
     checks.push_back(Check{.id = "nrfutil",
                            .titleSourceText = nrfUtilTitle,

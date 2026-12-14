@@ -6,7 +6,9 @@ HARDWARIO Monitor zobrazuje konzoli a log zařízení HARDWARIO CHESTER a flashu
 J-Link. Konzole funguje také přes Bluetooth LE ([Bluetooth LE](bluetooth.md)). Server MCP pro asistenty AI je
 k dispozici v příkazové řádce (`hwio`, viz [Server MCP](../en/mcp.md)).
 
-Než začnete, nainstalujte aplikaci a SEGGER J-Link Software ([Instalace](install.md)).
+Než začnete, nainstalujte aplikaci a SEGGER J-Link Software ([Instalace](install.md)). Bez J-Linku (například jen
+přes Bluetooth) J-Link Software nepotřebujete: při prvním spuštění odpovězte na **Budete používat J-Link?** **Ne**
+([Zapnutí a vypnutí J-Linku](#jlink)).
 
 ## Zařízení
 
@@ -23,7 +25,8 @@ přes jeho napájecí vstup USB-C.
 ## Připojení
 
 1. Spusťte **HARDWARIO Monitor**. První karta, **Nové zařízení**, zobrazí **Vyberte zařízení k připojení** se
-   sondami J-Link připojenými k tomuto počítači. Seznam se obnovuje každé dvě sekundy.
+   sondami J-Link připojenými k tomuto počítači. Seznam se obnovuje každé dvě sekundy. (Když je [J-Link
+   vypnutý](#jlink), otevře se v zobrazení [Bluetooth](bluetooth.md).)
 2. Vyberte sondu. U sondy, která je už otevřená v jiné kartě, je **Používá se (karta N)**; jejím výběrem se na tu
    kartu přepnete. U sondy, kterou drží jiný program, je **Používá jiný program** a nelze ji vybrat.
 3. V části **Zařízení** ponechte **CHESTER** a zvolte cíl: **app** nebo **lte**.
@@ -80,7 +83,7 @@ Současně běží jen jedno okno aplikace. Když ji spustíte znovu, přenese s
 
 | Oddíl | Co obsahuje |
 |---|---|
-| **Obecné** | **Režim** (Základní, Pokročilý, Expertní), **Jazyk** (Podle systému, English, Čeština, Deutsch, Polski, Slovenčina), **Vzhled** (Podle systému, Světlý, Tmavý) |
+| **Obecné** | **Režim** (Základní, Pokročilý, Expertní), **J-Link** ([zapnutý nebo vypnutý](#jlink)), **Jazyk** (Podle systému, English, Čeština, Deutsch, Polski, Slovenčina), **Vzhled** (Podle systému, Světlý, Tmavý) |
 | **Konzole** | velikost písma, časové značky, zalamování řádků, návrhy příkazů, historie příkazů, soubory konzole a jejich složka |
 | **J-Link** | knihovna J-Link (**Automaticky** nebo **Vlastní cesta**) a výchozí možnosti připojení |
 | **nRF Util** | program nRF Util (**Automaticky** nebo **Vlastní cesta**), potřebný jen pro firmware modemu LTE |
@@ -116,6 +119,51 @@ Režim nastavení jen skrývá: skryté nastavení si ponechá svou hodnotu a d�
 knihovně J-Link v režimu Základní). Když chyba nebo průvodce otevře nastavení, které režim skrývá (**Otevřít
 nastavení**), zobrazí se pro tuto návštěvu s poznámkou „Zobrazeno, protože to bylo potřeba.“; režim se nezmění.
 
+<a id="jlink"></a>
+### Zapnutí a vypnutí J-Linku
+
+HARDWARIO Monitor funguje i bez J-Linku, například se zařízením CHESTER přes [Bluetooth LE](bluetooth.md) nebo se
+STICKERem přes [NFC](sticker-nfc.md). Pak můžete J-Link vypnout a aplikace skryje vše, co ho potřebuje.
+
+**Při prvním spuštění** se krok **Vítejte** průvodce nastavením pod režimy zeptá **Budete používat J-Link?**:
+
+- **Ano — zařízení připojuji programátorem SEGGER J-Link.** (předvybráno): průvodce nastavením pokračuje kroky
+  J-Link Software, přístup k USB (Linux), nRF Util a J-Link.
+- **Ne — používám jen Bluetooth (nebo NFC).**: průvodce nastavením má jen kroky **Vítejte** a **Hotovo**, kde stojí
+  „J-Link je vypnutý. Zapněte ho v Nastavení › Obecné, až ho budete mít.“ Karta **Nové zařízení** se pak otevře v
+  zobrazení Bluetooth.
+
+Odpověď se uloží, ať krok **Vítejte** opustíte jakkoli, stejně jako režim. Když je J-Link Software v počítači
+nalezen, otázka se nezobrazí: J-Link je pak zapnutý. Po aktualizaci ze starší verze na počítači bez J-Link Software se
+aplikace zeptá jednou. **Nápověda › Průvodce nastavením…** se ptá znovu. Když je při pozdějším spuštění J-Link zapnutý a
+J-Link Software chybí, průvodce nastavením ukáže **Je potřeba J-Link Software**; jeho odkaz **Nepoužívám J-Link**
+J-Link vypne a průvodce zavře.
+
+**Nastavení › Obecné › J-Link**: přepínač **Používat programátor SEGGER J-Link**, ve všech režimech. Když je vypnutý:
+
+- **Vyberte zařízení k připojení** nemá zobrazení J-Link: **Připojit přes** nabízí jen Bluetooth (a NFC) a aplikace
+  sondy J-Link nehledá.
+- Stránka **Nahrát FW** je skrytá. Karta, která už J-Link používá, si ho ponechá, dokud nevyberete jiné zařízení.
+- **Nastavení › J-Link** a **Nastavení › nRF Util** jsou skryté (chyba, která je potřebuje, je pro tuto návštěvu přesto
+  otevře, stejně jako nastavení skryté režimem).
+- **Nápověda › Připojit zařízení…** a **Nápověda › Nahrát firmware (s průvodcem)…** jsou skryté.
+- Při spuštění aplikace J-Link Software nehledá a nikdy neukáže **Je potřeba J-Link Software**.
+
+Zapnutím se vše najednou znovu zobrazí. Když J-Link Software nalezen není, otevře se průvodce nastavením v kroku
+**J-Link Software**. Chyba týkající se J-Linku nabízí, když je vypnutý, vedle **Pomozte mi to vyřešit** také
+**Zapnout J-Link**.
+
+Když je J-Link vypnutý, aplikace si všimne, že jste nainstalovali J-Link Software nebo připojili J-Link, a jednou za
+běh se zeptá v pruhu nad stránkou: „J-Link Software je nainstalovaný. Zapnout podporu J-Linku?“ nebo „Je připojený
+programátor J-Link. Zapnout podporu J-Linku?“
+
+- **Zapnout**: zapne přepínač (viz výše).
+- **Teď ne**: do příštího spuštění se aplikace nezeptá.
+- **Už se neptat**: aplikace se přestane ptát; přepínač v **Nastavení › Obecné** zůstává.
+
+Na Linuxu a ve Windows se počítá i programátor připojený už při spuštění aplikace. Na macOS aplikace J-Link zaznamená,
+jen když ho připojíte za jejího běhu.
+
 ## Nápověda
 
 **Nápověda** ve spodní části lišty:
@@ -129,6 +177,7 @@ nastavení**), zobrazí se pro tuto návštěvu s poznámkou „Zobrazeno, proto
 Tyto tři pracují s aktuální kartou zařízení (z karty Nastavení: s naposledy zobrazenou kartou zařízení). Pracují se
 zařízením připojeným k tomuto počítači: na kartě [relace podpory](remote-support.md#join-a-session) se neotevřou a
 oznámí to.
+**Připojit zařízení…** a **Nahrát firmware (s průvodcem)…** jsou skryté, když je [J-Link vypnutý](#jlink).
 - **Vytvořit diagnostickou zprávu…**: soubor zip pro podporu HARDWARIO ([Soukromí](privacy.md#diagnostická-zpráva)).
 - **Dokumentace ↗**: tyto stránky na GitHubu, pro nainstalovanou verzi aplikace a v jazyce aplikace (anglicky,
   pokud stránka není přeložená).

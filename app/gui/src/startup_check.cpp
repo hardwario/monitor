@@ -2,10 +2,13 @@
 
 #include "gui_log.h"
 #include "hwio/core/error.h"
+#include "hwio/core/result.h"
 #include "hwio/diag/check.h"
+#include "jlink_watcher.h"
 #include "settings_store.h"
 #include "viewmodels/app_view_model.h"
 #include "viewmodels/error_info.h"
+#include "viewmodels/jlink_use_controller.h"
 #include "viewmodels/ui_mode_controller.h"
 #include "wizard/setup_wizard.h"
 #include "wizard/wizard_registry.h"
@@ -26,9 +29,13 @@
 
 namespace hwio::gui {
 
-StartupCheck::Decision StartupCheck::decide(bool completed, bool jlinkOk, bool showAtStart) {
+StartupCheck::Decision StartupCheck::decide(bool completed, bool jlinkEnabled, bool jlinkOk,
+                                            bool showAtStart) {
     if (!completed) {
         return Decision::Welcome;
+    }
+    if (!jlinkEnabled) {
+        return Decision::None; // plan 0078: no check, never "J-Link Software is needed"
     }
     if (!jlinkOk && showAtStart) {
         return Decision::JLinkNeeded;
@@ -37,7 +44,10 @@ StartupCheck::Decision StartupCheck::decide(bool completed, bool jlinkOk, bool s
 }
 
 StartupCheck::StartupCheck(AppViewModel& app, QObject* parent)
-    : QObject(parent), m_app(app), m_requester(app.diagWorker().newRequester()) {
+    : QObject(parent), m_app(app), m_requester(app.diagWorker().newRequester()),
+      // Qt parent ownership: a child of this check.
+      m_watcher(
+          new JLinkWatcher(app, m_requester, this)) { // NOLINT(cppcoreguidelines-owning-memory)
     connect(&m_app.diagWorker(), &DiagWorker::checksFinished, this, &StartupCheck::onFinished);
     // Review 0009 F7: a wizard's checks may replace this pending request; then it runs again, so
     // decided() always comes.
@@ -50,14 +60,37 @@ StartupCheck::StartupCheck(AppViewModel& app, QObject* parent)
 }
 
 void StartupCheck::run() {
+    // Plan 0078 (D18): the auto-detect watcher follows J-Link use from now on (idle while on).
+    m_watcher->begin();
     if (!m_app.wizardRegistry().has(WizardId::FirstRunSetup) || m_app.settingsStore()->readOnly()) {
         m_decision = Decision::None;
         emit decided();
         return;
     }
-    if (!completed()) {
+    // Plan 0078 (D1, D2, D7): not asked yet - the quick lookup decides whether Welcome asks.
+    JLinkUseController& jlink = *m_app.jlinkUse();
+    m_askJLink = false;
+    if (!jlink.asked()) {
+        if (!jlink.softwarePresent()) {
+            m_askJLink = true;
+        } else if (completed()) {
+            // An upgrading user with J-Link Software: on at this start (U2 wins over D7).
+            if (const Status stored = jlink.store(true); !stored) {
+                qCWarning(lcGui) << "Start-up check: ui/useJLink not stored";
+            }
+        }
+        // Not completed and found: Welcome without the question stores "on" when it is left.
+    }
+    if (!settled()) {
         // Plan 0056 (D-5, ADR-0392): Welcome at once; the check matters only for JLinkNeeded.
         openWizard();
+        return;
+    }
+    if (!jlink.enabled()) {
+        // Plan 0078 (ADR-0506): J-Link off - no check, no library load.
+        m_decision = Decision::None;
+        qCInfo(lcGui) << "Start-up check: J-Link is off - setup wizard not opened";
+        emit decided();
         return;
     }
     m_generation = m_app.diagWorker().runChecks(DiagWorker::ChecksRequest{
@@ -89,7 +122,7 @@ void StartupCheck::onFinished(quint64 generation, const std::vector<diag::CheckR
 
 void StartupCheck::openWizard() {
     SettingsStore& settings = *m_app.settingsStore();
-    const Decision decision = decide(completed(), m_jlinkOk,
+    const Decision decision = decide(settled(), m_app.jlinkUse()->enabled(), m_jlinkOk,
                                      settings.value(QStringLiteral("setup/showAtStart")).toBool());
     if (decision == Decision::JLinkNeeded && m_app.anyWizardOpen()) {
         if (!m_waiting) {
@@ -119,6 +152,9 @@ void StartupCheck::openWizard() {
         SetupWizard::Options options;
         options.mode = decision == Decision::JLinkNeeded ? SetupWizard::Mode::JLinkNeeded
                                                          : SetupWizard::Mode::Normal;
+        // Plan 0078 (D1, D7): Welcome asks "Will you use a J-Link?" only when it was not asked
+        // and J-Link Software was not found.
+        options.jlinkQuestion = m_askJLink;
         // Qt parent ownership: WizardViewModel::start reparents it (or deletes it when refused).
         auto* setup =
             new SetupWizard(m_app, std::move(options), // NOLINT(cppcoreguidelines-owning-memory)

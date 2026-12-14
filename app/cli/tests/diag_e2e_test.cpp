@@ -13,6 +13,7 @@
 #include <QJsonObject>
 #include <QProcess>
 #include <QProcessEnvironment>
+#include <QRegularExpression>
 #include <QString>
 #include <QStringList>
 #include <QStringLiteral>
@@ -115,7 +116,7 @@ TEST_F(DiagCli, DoctorJson) {
     ASSERT_EQ(all.size(), 1U);
     EXPECT_TRUE(all[0].value(QStringLiteral("ok")).toBool());
     const QJsonArray list = checks(all[0]);
-    ASSERT_EQ(list.size(), 13);
+    ASSERT_EQ(list.size(), 14);
     EXPECT_EQ(statusOf(list, QStringLiteral("jlink-software")), QStringLiteral("ok"));
     EXPECT_EQ(statusOf(list, QStringLiteral("nrfutil")), QStringLiteral("ok"));
     EXPECT_EQ(statusOf(list, QStringLiteral("probes")), QStringLiteral("ok"));
@@ -127,7 +128,7 @@ TEST_F(DiagCli, DoctorJson) {
     EXPECT_TRUE(first.value(QStringLiteral("error")).isNull());
 }
 
-[[maybe_unused]] QJsonObject checkOf(const QJsonArray& list, const QString& id) {
+QJsonObject checkOf(const QJsonArray& list, const QString& id) {
     for (const auto& value : list) {
         if (value.toObject().value(QStringLiteral("id")).toString() == id) {
             return value.toObject();
@@ -234,7 +235,7 @@ TEST_F(DiagCli, DoctorWithoutJLinkExitsWithTheDependencyCode) {
     EXPECT_EQ(all[0].value(QStringLiteral("error")).toObject().value(QStringLiteral("code")),
               QStringLiteral("dependency.jlink_not_found"));
     const QJsonArray list = checks(all[0]); // ADR-0070: the full list also on failure
-    ASSERT_EQ(list.size(), 13);
+    ASSERT_EQ(list.size(), 14);
     EXPECT_EQ(statusOf(list, QStringLiteral("probes")), QStringLiteral("skipped"));
 
     const RunResult human =
@@ -244,6 +245,47 @@ TEST_F(DiagCli, DoctorWithoutJLinkExitsWithTheDependencyCode) {
     EXPECT_NE(human.out.find("✗ J-Link Software"), std::string::npos) << human.out;
     EXPECT_NE(human.out.find("What to do:"), std::string::npos) << human.out;
     EXPECT_NE(human.out.find("1 failed"), std::string::npos) << human.out;
+}
+
+// Plan 0078 (D21, ADR-0508): `doctor` lists `jlink-presence` (human and --json), always Ok; it
+// counts the SEGGER USB devices of this machine, so the number is not asserted.
+TEST_F(DiagCli, DoctorListsJLinkPresence) {
+    const QRegularExpression found(
+        QStringLiteral("^J-Link Software: found · SEGGER USB devices: \\d+$"));
+    const RunResult json = hwio({QStringLiteral("--json"), QStringLiteral("doctor")});
+    EXPECT_EQ(json.exitCode, 0) << json.out << json.err;
+    const auto all = envelopes(json.out);
+    ASSERT_EQ(all.size(), 1U);
+    const QJsonArray list = checks(all[0]);
+    ASSERT_GE(list.size(), 2);
+    EXPECT_EQ(list.at(1).toObject().value(QStringLiteral("id")).toString(),
+              QStringLiteral("jlink-presence"));
+    const QJsonObject presence = checkOf(list, QStringLiteral("jlink-presence"));
+    EXPECT_EQ(presence.value(QStringLiteral("status")).toString(), QStringLiteral("ok"));
+    EXPECT_EQ(presence.value(QStringLiteral("title")).toString(),
+              QStringLiteral("J-Link detection"));
+    const QString result = presence.value(QStringLiteral("result")).toString();
+    EXPECT_TRUE(found.match(result).hasMatch()) << result.toStdString();
+    EXPECT_TRUE(presence.value(QStringLiteral("error")).isNull());
+
+    const RunResult human = hwio({QStringLiteral("doctor")});
+    EXPECT_EQ(human.exitCode, 0) << human.err;
+    EXPECT_NE(human.out.find("✓ J-Link detection"), std::string::npos) << human.out;
+    EXPECT_NE(human.out.find("J-Link Software: found · SEGGER USB devices: "), std::string::npos)
+        << human.out;
+
+    // A set override that does not exist is "not found" (D2); still Ok, not a second failure.
+    const RunResult missing =
+        hwio({QStringLiteral("--jlink-library"), QStringLiteral("/nonexistent/libjlinkarm.so"),
+              QStringLiteral("--json"), QStringLiteral("doctor")});
+    const auto failed = envelopes(missing.out);
+    ASSERT_EQ(failed.size(), 1U);
+    const QJsonObject notFound = checkOf(checks(failed[0]), QStringLiteral("jlink-presence"));
+    EXPECT_EQ(notFound.value(QStringLiteral("status")).toString(), QStringLiteral("ok"));
+    EXPECT_TRUE(notFound.value(QStringLiteral("result"))
+                    .toString()
+                    .startsWith(QStringLiteral("J-Link Software: not found · ")))
+        << notFound.value(QStringLiteral("result")).toString().toStdString();
 }
 
 TEST_F(DiagCli, DoctorWithoutNrfUtilOnlyWarns) {

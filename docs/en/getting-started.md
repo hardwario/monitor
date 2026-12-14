@@ -6,7 +6,9 @@ HARDWARIO Monitor shows the console and the log of HARDWARIO CHESTER devices and
 SEGGER J-Link probe. The console also works over Bluetooth LE ([Bluetooth LE](bluetooth.md)). The MCP server for AI
 assistants is available in the command line (`hwio`, see [MCP server](mcp.md)).
 
-Before you start, install the app and the SEGGER J-Link Software ([Installing](install.md)).
+Before you start, install the app and the SEGGER J-Link Software ([Installing](install.md)). Without a J-Link (for
+example Bluetooth only) you do not need the J-Link Software: answer **No** to **Will you use a J-Link?** at the first
+start ([J-Link on or off](#jlink)).
 
 ## The device
 
@@ -23,7 +25,8 @@ batteries or through its USB-C power input.
 ## Connect
 
 1. Start **HARDWARIO Monitor**. The first tab, **New device**, shows **Choose a device to connect** with the J-Link
-   probes connected to this computer. The list refreshes every two seconds.
+   probes connected to this computer. The list refreshes every two seconds. (With [J-Link off](#jlink) it opens on
+   [Bluetooth](bluetooth.md).)
 2. Pick the probe. A probe already open in another tab shows **In use (tab N)**; choosing it switches to that tab. A
    probe held by another program shows **In use by another program** and cannot be chosen.
 3. Under **Device**, keep **CHESTER** and choose the target: **app** or **lte**.
@@ -79,7 +82,7 @@ Only one window of the app runs at a time. Starting it again brings the open win
 
 | Section | What is there |
 |---|---|
-| **General** | **Mode** (Basic, Advanced, Expert), **Language** (System, English, Čeština, Deutsch, Polski, Slovenčina), **Theme** (System, Light, Dark) |
+| **General** | **Mode** (Basic, Advanced, Expert), **J-Link** ([on or off](#jlink)), **Language** (System, English, Čeština, Deutsch, Polski, Slovenčina), **Theme** (System, Light, Dark) |
 | **Console** | font size, timestamps, line wrap, command suggestions, command history, console files and their folder |
 | **J-Link** | the J-Link library (**Automatic** or **Custom path**) and the default connection options |
 | **nRF Util** | the nRF Util program (**Automatic** or **Custom path**), needed only for the LTE modem firmware |
@@ -114,6 +117,50 @@ A mode only hides settings: a hidden setting keeps its value and is still used (
 path in Basic mode). When an error or a guide opens a setting that the mode hides (**Open Settings**), it is shown
 for that visit with the note "Shown because it was needed."; the mode does not change.
 
+<a id="jlink"></a>
+### J-Link on or off
+
+HARDWARIO Monitor also works without a J-Link, for example with CHESTER over [Bluetooth LE](bluetooth.md) or STICKER
+over [NFC](sticker-nfc.md). Then you can turn J-Link off, and the app hides everything that needs it.
+
+**At the first start**, the **Welcome** step of the setup wizard asks **Will you use a J-Link?** below the modes:
+
+- **Yes — I connect devices with a SEGGER J-Link probe.** (preselected): the setup wizard goes on with the J-Link
+  Software, USB access (Linux), nRF Util and the J-Link.
+- **No — I use Bluetooth (or NFC) only.**: the setup wizard has only **Welcome** and **Done**, which says "J-Link is
+  turned off. Turn it on in Settings › General when you get one." The **New device** tab then opens on Bluetooth.
+
+The answer is stored when you leave **Welcome** in any way, like the mode. The question is not asked when the J-Link
+Software is found on the computer: J-Link is then on. After an update from an older version on a computer without
+the J-Link Software, it is asked once. **Help › Setup wizard…** asks it again. At a later start with J-Link on and
+the J-Link Software missing, the setup wizard shows **J-Link Software is needed**; its link **I don't use a J-Link**
+turns J-Link off and closes the wizard.
+
+**Settings › General › J-Link**: the switch **Use a SEGGER J-Link probe**, in every mode. When it is off:
+
+- **Choose a device to connect** has no J-Link view: **Connect via** offers Bluetooth (and NFC) only, and the app does
+  not look for J-Link probes.
+- The **Flash** page is hidden. A tab that already uses a J-Link keeps it until you choose another device.
+- **Settings › J-Link** and **Settings › nRF Util** are hidden (an error that needs them still opens them for that
+  visit, like a setting the mode hides).
+- **Help › Connect a device…** and **Help › Flash firmware (guided)…** are hidden.
+- At start the app does not look for the J-Link Software and never shows **J-Link Software is needed**.
+
+Turning it on shows everything again at once. If the J-Link Software is not found, the setup wizard opens at its
+**J-Link Software** step. An error about a J-Link while it is off offers **Turn on J-Link** next to **Help me fix
+this**.
+
+While J-Link is off, the app notices when you install the J-Link Software or plug in a J-Link, and asks once per run in
+a banner above the page: "J-Link Software is installed. Turn on J-Link support?" or "A J-Link probe is connected. Turn
+on J-Link support?"
+
+- **Turn on**: turns the switch on (as above).
+- **Not now**: no question until the next start.
+- **Don't ask again**: the app stops asking; the switch in **Settings › General** stays.
+
+A probe that is already plugged in when the app starts counts too on Linux and Windows. On macOS the app sees a J-Link
+only when you plug it in while the app runs.
+
 ## Help
 
 **Help** at the bottom of the rail:
@@ -127,6 +174,7 @@ for that visit with the note "Shown because it was needed."; the mode does not c
 These three work on the current device tab (from the Settings tab: on the device tab shown last). They work with a
 device connected to this computer: on a [support session](remote-support.md#join-a-session) tab they do not
 open and say so.
+**Connect a device…** and **Flash firmware (guided)…** are hidden while [J-Link is off](#jlink).
 - **Create diagnostic report…**: a zip file for HARDWARIO support ([Privacy](privacy.md#diagnostic-report)).
 - **Documentation ↗**: these pages on GitHub, for the installed version of the app and in the app language (English
   where a page is not translated).

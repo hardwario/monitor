@@ -85,8 +85,8 @@ ApplicationWindow {
             Layout.fillWidth: true
         }
 
-        // The shell banner area (plan 0015 B3, plan 0016 C2): one banner at a time, the crash
-        // notice before the update notice.
+        // The shell banner area (plan 0015 B3, plan 0016 C2, plan 0078): the crash notice before
+        // the update notice and the J-Link offer.
         CrashNoticeBanner {
             Layout.fillWidth: true
         }
@@ -94,6 +94,13 @@ ApplicationWindow {
         UpdateBanner {
             Layout.fillWidth: true
             visible: AppViewModel.update.bannerVisible && !AppViewModel.crashedLastRun
+        }
+
+        // Plan 0078 (ADR-0508, D19): the auto-detect offer while J-Link use is off; it waits for
+        // an answer.
+        JLinkOfferBanner {
+            Layout.fillWidth: true
+            visible: AppViewModel.jlinkUse.offer && !AppViewModel.crashedLastRun
         }
 
         RowLayout {

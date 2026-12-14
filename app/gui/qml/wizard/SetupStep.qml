@@ -1,6 +1,7 @@
 // The control "setup-step" of the setup wizard (plan/features/0008, SetupWizard): shown by
 // WizardView below the step's own content. Welcome: the language (ADR-0254), the user mode cards
-// while the mode is not chosen (plan 0056, ADR-0392) and "Don't show at start" (ADR-0071).
+// while the mode is not chosen (plan 0056, ADR-0392), "Will you use a J-Link?" (plan 0078,
+// ADR-0506) and "Don't show at start" (ADR-0071).
 // J-Link / USB access / nRF Util: the result with versions and paths (plain text), the commands
 // with [Copy], "It is installed elsewhere…" (file dialog) and "Use automatic detection". Done:
 // the summary. A read-only banner while the settings are read-only.
@@ -76,6 +77,51 @@ Item {
             modes: step.vm !== null ? step.vm.modes : []
             selected: step.vm !== null ? step.vm.selectedMode : UiMode.Advanced
             onModeSelected: mode => step.vm.selectMode(mode)
+        }
+
+        // Plan 0078 (ADR-0506, D3, D4): "Will you use a J-Link?" below the mode cards; the answer is
+        // stored when Welcome is left.
+        Column {
+            objectName: "setupJLinkChoice"
+            width: column.width
+            visible: step.vm !== null && step.vm.jlinkChoice
+            spacing: Theme.spacingXs
+            Accessible.role: Accessible.Grouping
+            Accessible.name: qsTr("Will you use a J-Link?")
+
+            Label {
+                width: parent.width
+                textFormat: Text.PlainText
+                text: qsTr("Will you use a J-Link?")
+                font: Theme.fontUiStrong
+                color: Theme.text
+                wrapMode: Text.Wrap
+            }
+
+            RadioButton {
+                objectName: "jlinkChoice_yes"
+                width: parent.width
+                text: qsTr("Yes — I connect devices with a SEGGER J-Link probe.")
+                checked: step.vm !== null && step.vm.jlinkSelected
+                onClicked: step.vm.selectJLink(true)
+            }
+
+            RadioButton {
+                objectName: "jlinkChoice_no"
+                width: parent.width
+                text: qsTr("No — I use Bluetooth (or NFC) only.")
+                checked: step.vm !== null && !step.vm.jlinkSelected
+                onClicked: step.vm.selectJLink(false)
+            }
+
+            Label {
+                width: parent.width
+                textFormat: Text.PlainText
+                text: qsTr("You can change it at any time in Settings › General.")
+                font: Theme.fontUiSmall
+                color: Theme.textMuted
+                wrapMode: Text.Wrap
+            }
         }
 
         CheckBox {

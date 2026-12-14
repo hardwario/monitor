@@ -25,14 +25,19 @@ logu wysyłane przez firmware pojawiają się jako wiersze logu.
 Karta działa jak karta J-Link: konsola z podpowiedziami, historią, wyszukiwaniem, plikami wsadowymi i plikami konsoli
 ([Konsola](console.md)). Panel logu pojawia się tylko wtedy, gdy urządzenie wysyła komunikaty logu. Różnice:
 
-- Wgrywanie firmware wymaga J-Link: **Flash** jest w karcie Bluetooth nieaktywny. Aby wgrać firmware do urządzenia,
-  otwórz kartę J-Link.
+- Wgrywanie firmware wymaga J-Link: **Flash** jest w karcie Bluetooth nieaktywny (a gdy J-Link jest wyłączony,
+  ukryty). Aby wgrać firmware do urządzenia, otwórz kartę J-Link.
 - **Auto-reconnect** znajduje się w menu **⋯** na pasku urządzenia i jest domyślnie wyłączone; aplikacja zapamiętuje
   je dla każdego urządzenia.
 - Pierwsze połączenie z urządzeniem, które nie jest jeszcze sparowane, wyświetla **Waiting for pairing — enter the
   passkey in the system dialog** (czekanie na parowanie — wpisz passkey w oknie systemowym), a w razie potrzeby
   **Pair** (sparuj) (Linux, Windows). Zobacz [Parowanie](#parowanie).
 - Jeśli nie można znaleźć urządzenia, **Choose another device** (wybierz inne urządzenie) wraca do listy.
+
+**Tylko Bluetooth:** jeśli nie masz J-Link, przy pierwszym uruchomieniu odpowiedz **Nie** na pytanie **Czy będziesz
+używać J-Link?** albo wyłącz **Use a SEGGER J-Link probe** w **Settings › General**. Nowa karta otwiera się wtedy na
+widoku Bluetooth, a aplikacja nie wymaga już J-Link Software
+([Włączanie i wyłączanie J-Link](getting-started.md#jlink)).
 
 Aplikacja uruchamia Bluetooth dopiero przy pierwszym otwarciu widoku Bluetooth, więc w macOS prosi o dostęp do
 Bluetooth dopiero wtedy.

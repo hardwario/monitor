@@ -6,7 +6,9 @@ HARDWARIO Monitor zeigt die Konsole und das Log von HARDWARIO-CHESTER-Geräten u
 SEGGER-J-Link-Probe. Die Konsole funktioniert auch über Bluetooth LE ([Bluetooth LE](bluetooth.md)). Der MCP-Server
 für KI-Assistenten ist auf der Kommandozeile verfügbar (`hwio`, siehe [MCP-Server](../en/mcp.md)).
 
-Installieren Sie vor dem Start die App und die SEGGER J-Link Software ([Installation](install.md)).
+Installieren Sie vor dem Start die App und die SEGGER J-Link Software ([Installation](install.md)). Ohne J-Link (zum
+Beispiel nur über Bluetooth) brauchen Sie die J-Link Software nicht: Antworten Sie beim ersten Start auf **Werden Sie
+einen J-Link verwenden?** mit **Nein** ([J-Link ein- oder ausschalten](#jlink)).
 
 ## Das Gerät
 
@@ -24,7 +26,8 @@ CHESTER mit Batterien oder über seinen USB-C-Stromeingang.
 
 1. Starten Sie **HARDWARIO Monitor**. Der erste Tab, **New device** (Neues Gerät), zeigt **Choose a device to
    connect** (Gerät zum Verbinden auswählen) mit den J-Link-Probes, die an diesen Computer angeschlossen sind. Die
-   Liste wird alle zwei Sekunden aktualisiert.
+   Liste wird alle zwei Sekunden aktualisiert. (Ist [J-Link ausgeschaltet](#jlink), öffnet er sich in der
+   [Bluetooth-Ansicht](bluetooth.md).)
 2. Wählen Sie die Probe. Eine Probe, die bereits in einem anderen Tab geöffnet ist, zeigt **In use (tab N)** (in
    Verwendung, Tab N); wenn Sie sie wählen, wechseln Sie zu diesem Tab. Eine Probe, die von einem anderen Programm
    belegt ist, zeigt **In use by another program** (von einem anderen Programm verwendet) und kann nicht gewählt
@@ -85,7 +88,7 @@ Es läuft jeweils nur ein Fenster der App. Ein erneuter Start holt das geöffnet
 
 | Abschnitt | Inhalt |
 |---|---|
-| **General** | **Mode** (Basic, Advanced, Expert), **Language** (System, English, Čeština, Deutsch, Polski, Slovenčina), **Theme** (System, Light, Dark) |
+| **General** | **Mode** (Basic, Advanced, Expert), **J-Link** ([ein oder aus](#jlink)), **Language** (System, English, Čeština, Deutsch, Polski, Slovenčina), **Theme** (System, Light, Dark) |
 | **Console** | Schriftgröße, Zeitstempel, Zeilenumbruch, Befehlsvorschläge, Befehlsverlauf, Konsolendateien und ihr Ordner |
 | **J-Link** | die J-Link-Bibliothek (**Automatic** oder **Custom path**) und die Standard-Verbindungsoptionen |
 | **nRF Util** | das Programm nRF Util (**Automatic** oder **Custom path**), nur für die LTE-Modem-Firmware nötig |
@@ -122,6 +125,54 @@ Ein Modus blendet Einstellungen nur aus: Eine ausgeblendete Einstellung behält 
 Einstellung, die der Modus ausblendet (**Open Settings**), wird sie für diesen Besuch mit dem Hinweis „Shown because it
 was needed.“ angezeigt; der Modus ändert sich nicht.
 
+<a id="jlink"></a>
+### J-Link ein- oder ausschalten
+
+HARDWARIO Monitor funktioniert auch ohne J-Link, zum Beispiel mit CHESTER über [Bluetooth LE](bluetooth.md) oder mit
+STICKER über [NFC](sticker-nfc.md). Dann können Sie J-Link ausschalten, und die App blendet alles aus, was ihn braucht.
+
+**Beim ersten Start** fragt der Schritt **Willkommen** des Einrichtungsassistenten unter den Modi **Werden Sie einen
+J-Link verwenden?**:
+
+- **Ja — ich verbinde Geräte mit einem SEGGER-J-Link-Programmieradapter.** (vorausgewählt): Der Einrichtungsassistent
+  geht weiter mit der J-Link Software, dem USB-Zugriff (Linux), nRF Util und dem J-Link.
+- **Nein — ich verwende nur Bluetooth (oder NFC).**: Der Einrichtungsassistent hat nur **Willkommen** und **Fertig**;
+  dort steht „J-Link ist ausgeschaltet. Schalten Sie ihn unter Einstellungen › Allgemein ein, sobald Sie einen haben.“
+  Der Tab **New device** öffnet sich dann in der Bluetooth-Ansicht.
+
+Die Antwort wird gespeichert, egal wie Sie **Willkommen** verlassen, wie beim Modus. Wird die J-Link Software auf dem
+Computer gefunden, entfällt die Frage: J-Link ist dann eingeschaltet. Nach einem Update von einer älteren Version auf
+einem Computer ohne J-Link Software wird einmal gefragt. **Hilfe › Einrichtungsassistent…** fragt erneut. Ist J-Link bei
+einem späteren Start eingeschaltet und fehlt die J-Link Software, zeigt der Einrichtungsassistent **J-Link Software
+wird benötigt**; sein Link **Ich verwende keinen J-Link** schaltet J-Link aus und schließt den Assistenten.
+
+**Settings › General › J-Link**: der Schalter **Use a SEGGER J-Link probe** (SEGGER-J-Link-Programmieradapter
+verwenden), in jedem Modus. Ist er aus:
+
+- **Choose a device to connect** hat keine J-Link-Ansicht: **Connect via** bietet nur Bluetooth (und NFC), und die App
+  sucht keine J-Link-Probes.
+- Die Seite **Flash** ist ausgeblendet. Ein Tab, der bereits einen J-Link verwendet, behält ihn, bis Sie ein anderes
+  Gerät wählen.
+- **Settings › J-Link** und **Settings › nRF Util** sind ausgeblendet (ein Fehler, der sie braucht, öffnet sie trotzdem
+  für diesen Besuch, wie eine Einstellung, die der Modus ausblendet).
+- **Hilfe › Gerät verbinden…** und **Hilfe › Firmware flashen (mit Assistent)…** sind ausgeblendet.
+- Beim Start sucht die App nicht nach der J-Link Software und zeigt nie **J-Link Software wird benötigt**.
+
+Einschalten zeigt alles sofort wieder an. Wird die J-Link Software nicht gefunden, öffnet sich der
+Einrichtungsassistent beim Schritt **J-Link Software**. Ein Fehler, der einen J-Link betrifft, bietet bei
+ausgeschaltetem J-Link neben **Hilfe bei der Behebung** auch **J-Link einschalten** an.
+
+Solange J-Link aus ist, bemerkt die App, wenn Sie die J-Link Software installieren oder einen J-Link anstecken, und
+fragt einmal pro Programmlauf in einer Leiste über der Seite: „J-Link Software ist installiert. J-Link-Unterstützung
+einschalten?“ oder „Ein J-Link-Programmieradapter ist angeschlossen. J-Link-Unterstützung einschalten?“
+
+- **Einschalten**: schaltet den Schalter ein (wie oben).
+- **Nicht jetzt**: keine Frage bis zum nächsten Start.
+- **Nicht mehr fragen**: Die App fragt nicht mehr; der Schalter unter **Settings › General** bleibt.
+
+Unter Linux und Windows zählt auch eine Probe, die beim Start der App schon angesteckt ist. Unter macOS bemerkt die App
+einen J-Link nur, wenn Sie ihn anstecken, während sie läuft.
+
 ## Hilfe
 
 **Help** (Hilfe) unten in der Leiste:
@@ -136,6 +187,7 @@ was needed.“ angezeigt; der Modus ändert sich nicht.
 Diese drei arbeiten mit dem aktuellen Geräte-Tab (vom Tab der Einstellungen aus: mit dem zuletzt angezeigten
 Geräte-Tab). Sie arbeiten mit einem Gerät, das an diesen Computer angeschlossen ist: Auf dem Tab einer
 [Support-Sitzung](remote-support.md#join-a-session) öffnen sie sich nicht und weisen darauf hin.
+**Gerät verbinden…** und **Firmware flashen (mit Assistent)…** sind ausgeblendet, solange [J-Link aus ist](#jlink).
 - **Create diagnostic report…**: eine ZIP-Datei für den HARDWARIO-Support
   ([Datenschutz](privacy.md#diagnosebericht)).
 - **Documentation ↗**: diese Seiten auf GitHub, passend zur installierten Version der App und in der Sprache der App

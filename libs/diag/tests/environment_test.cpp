@@ -13,6 +13,7 @@
 #include "hwio/hw/ble/ble_api.h"
 #include "hwio/hw/ble/ble_host.h"
 #include "hwio/hw/ble/types.h"
+#include "hwio/hw/jlink/library_locator.h"
 #include "hwio/hw/jlink/types.h"
 
 #include <QByteArray>
@@ -151,6 +152,16 @@ protected:
         return CheckRunner::run(hwio::diag::environmentChecks(context), {});
     }
 
+    // The list without `jlink-presence` (plan 0078): its own USB scan would add to the scan
+    // counts of `usb-access` and `probes` these tests are about.
+    [[nodiscard]] static std::vector<CheckResult>
+    runWithoutPresence(const hwio::diag::EnvironmentContext& context) {
+        std::vector<hwio::diag::Check> checks = hwio::diag::environmentChecks(context);
+        std::erase_if(checks,
+                      [](const hwio::diag::Check& check) { return check.id == "jlink-presence"; });
+        return CheckRunner::run(checks, {});
+    }
+
     [[nodiscard]] static const CheckResult& find(const std::vector<CheckResult>& results,
                                                  const std::string& id) {
         for (const CheckResult& result : results) {
@@ -175,7 +186,7 @@ TEST_F(Environment, AllGood) {
     fs::create_directories(root() / "sys/bus/usb/devices");
     const auto context = this->context();
     const auto results = run(context);
-    ASSERT_EQ(results.size(), 13U);
+    ASSERT_EQ(results.size(), 14U);
     std::vector<std::string> ids;
     ids.reserve(results.size());
     for (const auto& result : results) {
@@ -184,6 +195,12 @@ TEST_F(Environment, AllGood) {
     EXPECT_EQ(ids, hwio::diag::environmentCheckIds());
     EXPECT_EQ(find(results, "jlink-software").status, CheckStatus::Ok);
     EXPECT_TRUE(find(results, "jlink-software").result.starts_with("8.10 · "));
+    EXPECT_EQ(find(results, "jlink-presence").status, CheckStatus::Ok);
+    EXPECT_EQ(find(results, "jlink-presence").title, "J-Link detection");
+    EXPECT_EQ(find(results, "jlink-presence").result,
+              "J-Link Software: found · SEGGER USB devices: 0");
+    EXPECT_EQ(context.facts->jlinkPresence,
+              (hwio::diag::JLinkPresence{.softwareFound = true, .usbDevices = 0}));
     EXPECT_EQ(find(results, "nrfutil").status, CheckStatus::Ok);
     EXPECT_EQ(find(results, "nrfutil").result, "7.13.0, device 2.8.1");
 #ifdef Q_OS_LINUX
@@ -390,7 +407,7 @@ TEST_F(Environment, UsbDriverCheck) {
         scanner().setResult(row.scan);
         auto context = this->context();
         context.usbCheckMode = hwio::diag::UsbCheckMode::Driver;
-        const auto results = run(context);
+        const auto results = runWithoutPresence(context);
         const CheckResult& usb = find(results, "usb-access");
         EXPECT_EQ(usb.title, "J-Link USB driver");
         EXPECT_EQ(usb.status, row.status) << row.result;
@@ -453,7 +470,7 @@ TEST_F(Environment, NoProbeIsRefinedByTheUsbScan) {
         auto context = this->context();
         context.usbCheckMode = row.mode;
         context.usbScanner = fake;
-        const auto results = run(context);
+        const auto results = runWithoutPresence(context);
         const CheckResult& probes = find(results, "probes");
         EXPECT_EQ(probes.status, CheckStatus::Warning) << row.causePart;
         EXPECT_EQ(probes.result, "None found");
@@ -483,7 +500,7 @@ TEST_F(Environment, NoProbeWithoutUsbAccessIsUsbAccessDenied) {
     fs::permissions(node, fs::perms::none);
     auto context = this->context();
     context.usbCheckMode = hwio::diag::UsbCheckMode::Access;
-    const auto results = run(context);
+    const auto results = runWithoutPresence(context);
     EXPECT_EQ(find(results, "probes").error.value_or(hwio::Error{}).code,
               ErrorCode::UsbAccessDenied);
     EXPECT_EQ(scanner().scanCount(), 0);
@@ -493,7 +510,7 @@ TEST_F(Environment, NoProbeWithoutUsbAccessIsUsbAccessDenied) {
 TEST_F(Environment, ListedProbesNeedNoUsbScan) {
     auto context = this->context();
     context.usbCheckMode = hwio::diag::UsbCheckMode::Access;
-    const auto results = run(context);
+    const auto results = runWithoutPresence(context);
     EXPECT_EQ(find(results, "probes").status, CheckStatus::Ok);
     EXPECT_EQ(scanner().scanCount(), 0);
 }
@@ -704,5 +721,138 @@ TEST_F(Environment, UnwritableFolderFails) {
     fs::permissions(root() / "ro", fs::perms::owner_all);
 }
 #endif
+
+// ---- jlink-presence (plan 0078, ADR-0508) ------------------------------------------------------
+
+#ifdef Q_OS_WIN
+constexpr const char* jlinkLibraryName = "JLink_x64.dll";
+#elifdef Q_OS_MACOS
+constexpr const char* jlinkLibraryName = "libjlinkarm.dylib";
+#else
+constexpr const char* jlinkLibraryName = "libjlinkarm.so";
+#endif
+
+class Presence : public Environment {
+protected:
+    // A SEGGER installation whose "library" is a text file: found on disk, never loadable.
+    [[nodiscard]] hwio::diag::EnvironmentContext segger() const {
+        const fs::path library = root() / "SEGGER" / "JLink" / jlinkLibraryName;
+        fs::create_directories(library.parent_path());
+        std::ofstream(library) << "not really a library";
+        auto context = this->context();
+        context.jlink = hwio::jlink::LocatorOptions{};
+        context.jlink.searchRoots = {root() / "SEGGER"};
+        return context;
+    }
+
+    [[nodiscard]] static CheckResult runPresence(const hwio::diag::EnvironmentContext& context) {
+        std::vector<hwio::diag::Check> checks = hwio::diag::environmentChecks(context);
+        std::erase_if(checks,
+                      [](const hwio::diag::Check& check) { return check.id != "jlink-presence"; });
+        const auto results = CheckRunner::run(checks, {});
+        return results.size() == 1 ? results.front() : CheckResult{};
+    }
+
+    static std::vector<hwio::diag::UsbProbeDevice> devices(std::size_t count) {
+        return std::vector<hwio::diag::UsbProbeDevice>(count, usbDevice(UsbDriver::NotApplicable));
+    }
+};
+
+TEST_F(Presence, SoftwareOnDiskIsFoundWithoutLoadingTheLibrary) {
+    const auto context = segger();
+    const CheckResult presence = runPresence(context);
+    EXPECT_EQ(presence.status, CheckStatus::Ok);
+    EXPECT_EQ(presence.result, "J-Link Software: found · SEGGER USB devices: 0");
+    EXPECT_FALSE(presence.error.has_value());
+    EXPECT_EQ(hwio::diag::detectJLink(context),
+              (hwio::diag::JLinkPresence{.softwareFound = true, .usbDevices = 0}));
+    // The text file would fail to load: `jlink-software` on the same context fails, the presence
+    // check does not even make a library copy.
+    EXPECT_FALSE(fs::exists(context.instanceRoot));
+    std::vector<hwio::diag::Check> checks = hwio::diag::environmentChecks(context);
+    std::erase_if(checks,
+                  [](const hwio::diag::Check& check) { return check.id != "jlink-software"; });
+    const auto loaded = CheckRunner::run(checks, {});
+    ASSERT_EQ(loaded.size(), 1U);
+    EXPECT_EQ(loaded.front().status, CheckStatus::Failed);
+}
+
+TEST_F(Presence, TheFakeLibraryIsNeverLoaded) {
+    auto context = this->context(); // jlink.option = the fake J-Link library
+    const CheckResult presence = runPresence(context);
+    EXPECT_EQ(presence.status, CheckStatus::Ok);
+    EXPECT_EQ(presence.result, "J-Link Software: found · SEGGER USB devices: 0");
+    EXPECT_FALSE(fs::exists(context.instanceRoot)); // no library copy (ADR-0030)
+    EXPECT_FALSE(context.facts->jlinkLibrary.has_value());
+    EXPECT_EQ(context.facts->jlinkVersion, 0U);
+}
+
+TEST_F(Presence, NothingInstalledIsNotFoundAndStillOk) {
+    auto context = this->context();
+    context.jlink = hwio::jlink::LocatorOptions{};
+    context.jlink.searchRoots = {root() / "SEGGER"}; // does not exist
+    const CheckResult presence = runPresence(context);
+    EXPECT_EQ(presence.status, CheckStatus::Ok);
+    EXPECT_EQ(presence.title, "J-Link detection");
+    EXPECT_EQ(presence.result, "J-Link Software: not found · SEGGER USB devices: 0");
+    EXPECT_FALSE(presence.error.has_value());
+    EXPECT_EQ(context.facts->jlinkPresence,
+              (hwio::diag::JLinkPresence{.softwareFound = false, .usbDevices = 0}));
+}
+
+// D2: an override that is set but does not exist is not found, even with an installation that
+// auto-discovery would find.
+TEST_F(Presence, MissingOverrideIsNotFound) {
+    for (const auto set :
+         {&hwio::jlink::LocatorOptions::option, &hwio::jlink::LocatorOptions::environment,
+          &hwio::jlink::LocatorOptions::setting}) {
+        auto context = segger();
+        context.jlink.*set = root() / "nonexistent" / jlinkLibraryName;
+        EXPECT_FALSE(hwio::diag::detectJLink(context).softwareFound);
+        EXPECT_EQ(runPresence(context).result,
+                  "J-Link Software: not found · SEGGER USB devices: 0");
+    }
+}
+
+TEST_F(Presence, CountsSeggerUsbDevices) {
+    struct Row {
+        UsbScan scan;
+        std::size_t devices;
+        std::string result;
+    };
+    const std::vector<Row> rows = {
+        {.scan = devices(0), .devices = 0, .result = "found · SEGGER USB devices: 0"},
+        {.scan = devices(1), .devices = 1, .result = "found · SEGGER USB devices: 1"},
+        // Bounded by maxUsbProbeDevices (64).
+        {.scan = devices(65), .devices = 64, .result = "found · SEGGER USB devices: 64"},
+        // A failing scan (macOS: no scan; a cfgmgr32 error) counts as no device.
+        {.scan = std::unexpected(hwio::makeError(ErrorCode::IoReadFailed, "not available")),
+         .devices = 0,
+         .result = "found · SEGGER USB devices: 0"},
+    };
+    for (const Row& row : rows) {
+        auto fake = std::make_shared<hwio::test::FakeUsbProbeScanner>(row.scan);
+        auto context = segger();
+        context.usbScanner = fake;
+        const CheckResult presence = runPresence(context);
+        EXPECT_EQ(presence.status, CheckStatus::Ok) << row.result;
+        EXPECT_EQ(presence.result, "J-Link Software: " + row.result);
+        EXPECT_EQ(hwio::diag::detectJLink(context).usbDevices, row.devices) << row.result;
+        EXPECT_EQ(fake->scanCount(), 2);
+    }
+}
+
+// No dependency: it runs (and is Ok) when `jlink-software` fails.
+TEST_F(Presence, RunsWhenJLinkSoftwareFails) {
+    auto context = this->context();
+    context.jlink = hwio::jlink::LocatorOptions{};
+    context.jlink.option = root() / "nonexistent";
+    scanner().setResult(devices(1));
+    const auto results = run(context);
+    EXPECT_EQ(find(results, "jlink-software").status, CheckStatus::Failed);
+    EXPECT_EQ(find(results, "jlink-presence").status, CheckStatus::Ok);
+    EXPECT_EQ(find(results, "jlink-presence").result,
+              "J-Link Software: not found · SEGGER USB devices: 1");
+}
 
 } // namespace

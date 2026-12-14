@@ -1,6 +1,7 @@
 # Unit tests of libs/core (GoogleTest, ADR-0010).
 
-# Test fakes shared with the tests of libs/diag and libs/device (plan 0047: FakeUsbProbeScanner).
+# Test fakes shared with the tests of libs/diag, libs/device and the GUI (plan 0047:
+# FakeUsbProbeScanner; plan 0078: FakeUsbHotplugMonitor).
 add_library(hwio_core_test_support INTERFACE)
 add_library(hwio::core_test_support ALIAS hwio_core_test_support)
 target_include_directories(hwio_core_test_support INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/support")
@@ -19,6 +20,7 @@ add_executable(hwio_core_tests
     ring_buffer_test.cpp
     settings_test.cpp
     text_sanitizer_test.cpp
+    usb_hotplug_test.cpp
     usb_probe_cfgmgr_test.cpp
     usb_probe_no_probe_error_test.cpp
     usb_probe_scanner_test.cpp

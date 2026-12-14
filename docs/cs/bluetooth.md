@@ -24,13 +24,17 @@ logu, které firmware posílá, se zobrazují jako řádky logu.
 Karta funguje jako karta J-Link: konzole s návrhy, historií, hledáním, dávkovými soubory a soubory konzole
 ([Konzole](console.md)). Panel logu se zobrazí, jen když zařízení posílá zprávy logu. Co se liší:
 
-- Flashování potřebuje J-Link: **Nahrát FW** je v kartě Bluetooth zakázané. Pro flashování zařízení otevřete kartu
-  J-Link.
+- Flashování potřebuje J-Link: **Nahrát FW** je v kartě Bluetooth zakázané (a když je J-Link vypnutý, skryté). Pro
+  flashování zařízení otevřete kartu J-Link.
 - **Automaticky znovu připojit** je v nabídce **⋯** lišty zařízení a ve výchozím stavu je vypnuté; aplikace si ho
   pamatuje pro každé zařízení.
 - První připojení k zařízení, které ještě není spárované, ukáže **Čeká se na spárování — zadejte přístupový klíč
   v dialogu systému** a v případě potřeby **Spárovat** (Linux, Windows). Viz [Párování](#párování).
 - Pokud zařízení nelze najít, **Vybrat jiné zařízení** vás vrátí do seznamu.
+
+**Jen Bluetooth:** pokud J-Link nemáte, odpovězte při prvním spuštění na **Budete používat J-Link?** **Ne**, nebo
+vypněte **Používat programátor SEGGER J-Link** v **Nastavení › Obecné**. Nová karta se pak otevře v zobrazení
+Bluetooth a aplikace už nevyžaduje J-Link Software ([Zapnutí a vypnutí J-Linku](getting-started.md#jlink)).
 
 Aplikace spustí Bluetooth, až když poprvé otevřete zobrazení Bluetooth, takže v macOS se na přístup k Bluetooth zeptá
 teprve tehdy.

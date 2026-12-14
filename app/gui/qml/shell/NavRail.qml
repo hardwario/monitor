@@ -143,10 +143,10 @@ Rectangle {
                 required iconName
 
                 // The transport is read so that the binding follows it.
-                visible: !pageItem.isGlobal && (rail.tab === null || (rail.tab.transport !== "" && rail.tab.pageAvailable(pageItem.pageId)))
+                visible: !pageItem.isGlobal && (rail.tab === null || (rail.tab.transport !== "" && rail.tab.jlinkAvailable !== undefined && rail.tab.pageAvailable(pageItem.pageId)))
                 text: pageItem.title
                 // ADR-0459: the hint follows the page's position in this tab's rail.
-                shortcutId: rail.tab !== null && rail.tab.transport !== "" && rail.tab.pageNumber(pageItem.pageId) > 0
+                shortcutId: rail.tab !== null && rail.tab.transport !== "" && rail.tab.jlinkAvailable !== undefined && rail.tab.pageNumber(pageItem.pageId) > 0
                             ? "page." + rail.tab.pageNumber(pageItem.pageId) : ""
                 enabled: rail.tab !== null && rail.tab.state !== DeviceTabViewModel.ChoosingDevice
                 // The transport is read so that the binding follows it.

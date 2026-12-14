@@ -34,7 +34,8 @@ používať len jeden program.
 
 1. Na karte **New device** (Nové zariadenie) zvoľte **Connect via** (Pripojiť cez) › **J-Link**, vyberte programátor,
    v časti **Device** zvoľte **STICKER** a stlačte **Connect** (Pripojiť). Karta má stránky **Console** (Konzola) a
-   **Flash** (Nahrať FW).
+   **Flash** (Nahrať FW). Ak **Connect via** neponúka **J-Link**, zapnite ho v **Settings › General › J-Link**
+   ([Zapnutie a vypnutie J-Linku](getting-started.md#jlink)).
 
    Z karty STICKER [čítačky NFC](sticker-nfc.md#sticker-tab) otvorí **Update firmware over J-Link…** (Aktualizovať
    firmvér cez J-Link…) na stránke **Info** (alebo **Update over J-Link…** (Aktualizovať cez J-Link…), keď STICKER
