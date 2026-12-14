@@ -78,7 +78,8 @@ protected:
             .scanInterval = std::chrono::milliseconds(2000),
             .registerExtensions = &hwio::gui::registerBuiltInPages,
             .crashDirectory = {},
-            .stickerDatabase = {}});
+            .stickerDatabase = {},
+            .jlinkSoftwarePresent = {}});
         m_tab = m_app->currentTabViewModel();
         ASSERT_TRUE(m_tab->configure(QStringLiteral("chester"), QStringLiteral("app"), m_serial));
     }

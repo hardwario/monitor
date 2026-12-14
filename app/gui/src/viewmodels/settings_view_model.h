@@ -46,6 +46,7 @@ namespace hwio::gui {
 class AppViewModel;
 class FirmwareServices;
 class UiModeController;
+struct SettingsSectionDescriptor;
 
 class SettingsViewModel : public QObject {
     Q_OBJECT
@@ -89,6 +90,10 @@ class SettingsViewModel : public QObject {
     Q_PROPERTY(int mode READ mode NOTIFY modeChanged)
     Q_PROPERTY(QVariantList modes READ modes NOTIFY modeTextsChanged)
     Q_PROPERTY(QString modeDescription READ modeDescription NOTIFY modeChanged)
+    // Plan 0078 (ADR-0507): Settings › General "J-Link" - the switch "Use a SEGGER J-Link probe"
+    // (JLinkUseController). `sections` also leaves out the J-Link sections while it is off
+    // (revealed for one visit like a mode-hidden one, D13; "revealedForJLink" in the map).
+    Q_PROPERTY(bool useJLink READ useJLink NOTIFY useJLinkChanged)
     // ADR-0361: the section / row hidden by the mode that was opened for this visit ("" = none).
     Q_PROPERTY(QString revealedSection READ revealedSection NOTIFY revealChanged)
     Q_PROPERTY(QString revealedRow READ revealedRow NOTIFY revealChanged)
@@ -180,14 +185,21 @@ public:
     // The segmented control (UiMode values; others are ignored). A failed write shows writeError;
     // the mode then applies for this run only.
     Q_INVOKABLE void selectMode(int mode);
+    [[nodiscard]] bool useJLink() const;
+    // The switch: on = JLinkUseController::turnOn (D9: the setup wizard at the J-Link Software
+    // step when it is not found), off = setEnabled(false). A failed write shows writeError.
+    Q_INVOKABLE void setUseJLink(bool on);
     [[nodiscard]] QString revealedSection() const { return m_revealedSection; }
     [[nodiscard]] QString revealedRow() const { return m_revealedRow; }
     // Settings is opened at `sectionId` (and `rowId`, "" = none) by an error, a guide or a link
-    // (AppViewModel::openSettings): a section hidden by the mode is shown until Settings is left;
+    // (AppViewModel::openSettings): a section hidden by the mode (plan 0078: or by J-Link use
+    // off) is shown until Settings is left;
     // the row is remembered (its QML knows whether the mode hides it).
     void openAt(const QString& sectionId, const QString& rowId);
     // Settings was left: the revealed section / row are hidden again.
     void clearReveal();
+    // Plan 0078: not hidden by J-Link use off.
+    [[nodiscard]] bool shownByJLinkUse(const SettingsSectionDescriptor& section) const;
 
     [[nodiscard]] QString relayUrl() const;
     [[nodiscard]] static QString defaultRelayUrl();
@@ -231,6 +243,7 @@ signals:
     void modeChanged();
     void modeTextsChanged();
     void revealChanged();
+    void useJLinkChanged(); // plan 0078
     void writeErrorChanged();
     void languageChanged();
     void themeChanged();

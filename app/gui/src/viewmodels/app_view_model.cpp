@@ -3,6 +3,7 @@
 #include "gui_log.h"
 #include "hwio/core/crash_handler.h"
 #include "hwio/core/docs_urls.h"
+#include "hwio/core/error.h"
 #include "hwio/core/i18n.h"
 #include "hwio/core/json.h"
 #include "hwio/core/log.h"
@@ -31,6 +32,7 @@
 #include "viewmodels/error_info.h"
 #include "viewmodels/flash_view_model.h"
 #include "viewmodels/history_store.h"
+#include "viewmodels/jlink_use_controller.h"
 #include "viewmodels/page_list_model.h"
 #include "viewmodels/page_registry.h"
 #include "viewmodels/probe_firmware_view_model.h"
@@ -142,7 +144,10 @@ AppViewModel::AppViewModel(AppOptions options, QObject* parent)
       m_shortcuts(new ShortcutRegistry(this)), // NOLINT(cppcoreguidelines-owning-memory)
       // Plan 0045: the user mode (read after registerShellKeys, below).
       m_uiMode(new UiModeController(*m_settings, this)), // NOLINT(cppcoreguidelines-owning-memory)
-      m_pageList(new PageListModel(m_pages, this)),      // NOLINT(cppcoreguidelines-owning-memory)
+      // Plan 0078 (D1, D2): the quick lookup is called live (file system only, no library load).
+      m_jlinkUse(new JLinkUseController( // NOLINT(cppcoreguidelines-owning-memory)
+          *m_settings, [this] { return jlinkSoftwarePresent(); }, this)),
+      m_pageList(new PageListModel(m_pages, this)), // NOLINT(cppcoreguidelines-owning-memory)
       m_registry(std::make_unique<device::SessionRegistry>(m_options.registry)),
       m_scanner(std::make_unique<ProbeScanner>(m_options.registry.instanceRoot,
                                                m_options.registry.lockDirectory,
@@ -192,6 +197,8 @@ AppViewModel::AppViewModel(AppOptions options, QObject* parent)
     // Plan 0045: the user mode, read before the extensions (the Settings and Flash view models use
     // it).
     m_uiMode->reload();
+    // Plan 0078: J-Link use, read before the extensions and the first tab (they follow it).
+    m_jlinkUse->reload();
     registerShellShortcuts();
     // Plan 0036 (ADR-0257): the J-Link firmware update. Qt parent ownership: a child, deleted by
     // the destructor after the tabs. Created before the extensions: the MCP controller (plan 0014)
@@ -279,6 +286,7 @@ AppViewModel::AppViewModel(AppOptions options, QObject* parent)
     // mode choice follow their view models; a global wizard closes a content view.
     connect(m_report, &ReportViewModel::changed, this, &AppViewModel::syncOverlay);
     connect(m_uiMode, &UiModeController::chosenChanged, this, &AppViewModel::syncOverlay);
+    connectJLinkUse();
     connect(m_globalWizard, &WizardViewModel::openChanged, this, [this] {
         if (m_globalWizard->isOpen() && !overlayBusy()) {
             closeView();
@@ -366,7 +374,8 @@ AppViewModel* AppViewModel::create(QQmlEngine* qmlEngine, QJSEngine* /*jsEngine*
                    .scanInterval = ProbeScanner::defaultInterval,
                    .registerExtensions = {},
                    .crashDirectory = {},
-                   .stickerDatabase = {}},
+                   .stickerDatabase = {},
+                   .jlinkSoftwarePresent = {}},
         qmlEngine);
 }
 
@@ -386,6 +395,17 @@ void AppViewModel::registerShellKeys(SettingsStore& store) {
                    .type = QMetaType::QString,
                    .defaultValue = QString(),
                    .validator = validators::maxLength(1024)},
+        // Plan 0078 (ADR-0506, D6): J-Link use; "" = not asked yet (J-Link on). ui/offerJLink:
+        // the auto-detect offer ("Don't ask again" writes false).
+        SettingKey{.path = JLinkUseController::useKey,
+                   .type = QMetaType::QString,
+                   .defaultValue = QString(),
+                   .validator = validators::oneOf(
+                       {QString(), JLinkUseController::onValue, JLinkUseController::offValue})},
+        SettingKey{.path = JLinkUseController::offerKey,
+                   .type = QMetaType::Bool,
+                   .defaultValue = true,
+                   .validator = {}},
         // Plan 0045 (ADR-0359): the user mode; "" = not chosen yet (the setup wizard asks it).
         SettingKey{.path = UiModeController::modeKey,
                    .type = QMetaType::QString,
@@ -872,6 +892,7 @@ std::unique_ptr<DeviceTabViewModel> AppViewModel::makeTab() {
         return m_tabs->canAdd() ? addTab(makeTab()) : nullptr;
     };
     context.openJLinkTab = [this](const QString& profileId) { openJLinkTab(profileId); };
+    context.jlinkEnabled = [this] { return m_jlinkUse->enabled(); }; // plan 0078
     context.showTab = [this](DeviceTabViewModel* tab) {
         if (const int index = m_tabs->indexOf(tab); index >= 0) {
             setCurrentTab(index);
@@ -981,6 +1002,53 @@ void AppViewModel::newTab() {
     }
     if (addTab(makeTab()) != nullptr) {
         setCurrentTab(m_tabs->count() - 1);
+    }
+}
+
+void AppViewModel::showChooseDevice() {
+    if (tabSwitchBlocked()) {
+        return;
+    }
+    DeviceTabViewModel* tab = currentTabViewModel();
+    if (tab == nullptr || !tab->choosing()) {
+        if (!m_tabs->canAdd()) {
+            showToast(tr("Close a tab first: at most %1 device tabs can be open.").arg(maxTabs()));
+            return;
+        }
+        tab = addTab(makeTab());
+        if (tab == nullptr) {
+            return;
+        }
+    }
+    tab->showDefaultLocalTransport();
+    setCurrentTab(m_tabs->indexOf(tab));
+}
+
+bool AppViewModel::jlinkSoftwarePresent() const {
+    // Plan 0078 (D1, D2): the quick lookup, called live (file system only, no library load).
+    if (m_options.jlinkSoftwarePresent) {
+        return m_options.jlinkSoftwarePresent();
+    }
+    return jlink::locateLibrary(locatorOptions()).has_value();
+}
+
+void AppViewModel::connectJLinkUse() {
+    // Plan 0078 (ADR-0507): the tabs follow J-Link use (Choose device, the rail); D9: turned on
+    // without J-Link Software, the setup wizard opens at its step.
+    connect(m_jlinkUse, &JLinkUseController::enabledChanged, this, [this] {
+        for (int i = 0; i < m_tabs->count(); ++i) {
+            m_tabs->at(i)->onJLinkUseChanged();
+        }
+    });
+    connect(m_jlinkUse, &JLinkUseController::softwareNeeded, this,
+            &AppViewModel::openSetupAtJLinkStep);
+}
+
+void AppViewModel::openSetupAtJLinkStep() {
+    // SetupWizard::startStepFor: dependency.jlink_not_found starts at the J-Link Software step.
+    if (!m_launcher->open(QStringLiteral("first-run-setup"),
+                          ErrorInfo(makeError(ErrorCode::DependencyJLinkNotFound)))) {
+        qCInfo(lcGui) << "JLinkUse: the setup wizard could not be opened";
     }
 }
 
@@ -1356,10 +1424,18 @@ QString AppViewModel::bleOtherProgram(const QString& deviceId) const {
 void AppViewModel::saveState() { saveGeometry(); }
 
 void AppViewModel::attachWindow(QWindow* window) {
+    disconnect(m_windowActiveConnection); // a window attached before
     m_window = window;
     if (window == nullptr) {
         return;
     }
+    // Plan 0078 (D18, R5): the auto-detect watcher looks for J-Link Software again whenever the
+    // window becomes active.
+    m_windowActiveConnection = connect(window, &QWindow::activeChanged, this, [this] {
+        if (!m_window.isNull() && m_window->isActive()) {
+            windowActivated(); // signal
+        }
+    });
     const QByteArray stored =
         QByteArray::fromBase64(m_settings->value(geometryKey).toString().toLatin1());
     const QJsonObject object = QJsonDocument::fromJson(stored).object();
@@ -1795,6 +1871,7 @@ void AppViewModel::openChainedWizard(const QString& wizardId, DeviceTabViewModel
 
 void AppViewModel::retranslate() {
     m_uiMode->retranslate();
+    m_jlinkUse->retranslate();
     m_stickers->retranslate();
     m_update->retranslate();
     m_pageList->retranslate();

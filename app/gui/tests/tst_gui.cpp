@@ -37,6 +37,7 @@
 #include "mcp/mcp_controller.h"
 #include "pages/builtin_pages.h"
 #include "remote_test_support.h"
+#include "startup_check.h"
 #include "support/fake_jlink_scenario.h"
 #include "support/test_page_view_model.h"
 #include "support/test_wizard.h"
@@ -63,6 +64,7 @@
 #include <QFile>
 #include <QHostAddress>
 #include <QIODevice>
+#include <QJSEngine>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QLatin1Char>
@@ -168,8 +170,13 @@ class QmlTestSupport : public QObject {
 
 public:
     QmlTestSupport(hwio::gui::AppViewModel* app, QString directory,
-                   std::shared_ptr<hwio::hw::pcsc::FakePcscApi> nfc = {})
-        : m_app(app), m_dir(std::move(directory)), m_nfc(std::move(nfc)) {}
+                   std::shared_ptr<hwio::hw::pcsc::FakePcscApi> nfc = {},
+                   std::shared_ptr<bool> jlinkSoftware = std::make_shared<bool>(true))
+        : m_app(app), m_dir(std::move(directory)), m_nfc(std::move(nfc)),
+          m_jlinkSoftware(std::move(jlinkSoftware)) {
+        QObject::connect(&m_app->probeScanner(), &hwio::gui::ProbeScanner::scanned, this,
+                         [this] { ++m_probeScans; });
+    }
     // Review 0009 (TSan): from initTestCase(), after Qt Test has installed its message handler.
     Q_INVOKABLE static void routeWorkerThreadMessages() { installThreadAwareMessageHandler(); }
     [[nodiscard]] static int perfSeconds() {
@@ -711,6 +718,50 @@ public:
         m_app->uiMode()->reload();
         return true;
     }
+    // Plan 0078: as on the first start (ui/useJLink not stored, J-Link on), and the answer of
+    // the quick lookup of J-Link Software (JLinkUseController::softwarePresent).
+    Q_INVOKABLE [[nodiscard]] bool resetJLinkUse() const {
+        if (!m_app->settingsStore()->removeGroup(QStringLiteral("ui/useJLink")) ||
+            !m_app->settingsStore()->removeGroup(QStringLiteral("ui/offerJLink"))) {
+            return false;
+        }
+        m_app->jlinkUse()->reload();
+        return true;
+    }
+    Q_INVOKABLE void setJLinkSoftwarePresent(bool present) const { *m_jlinkSoftware = present; }
+    // The watcher found J-Link Software (`usb` false) or a SEGGER USB device, as a new start.
+    Q_INVOKABLE void reportJLinkDetected(bool usb) const {
+        m_app->jlinkUse()->resetRun();
+        m_app->jlinkUse()->reportDetected(
+            usb ? hwio::gui::JLinkUseController::DetectionSource::UsbDevice
+                : hwio::gui::JLinkUseController::DetectionSource::Software);
+    }
+    // The start-up check as at a start (StartupCheck::run); the decision (0 None, 1 Welcome,
+    // 2 JLinkNeeded) once made, -1 while it runs.
+    Q_INVOKABLE void runStartupCheck() {
+        m_startupCheck = std::make_unique<hwio::gui::StartupCheck>(*m_app, nullptr);
+        m_startupCheck->run();
+    }
+    Q_INVOKABLE [[nodiscard]] int startupDecision() const {
+        return m_startupCheck && m_startupCheck->decision()
+                   ? static_cast<int>(*m_startupCheck->decision())
+                   : -1;
+    }
+    // Probe scans delivered by the scanner (plan 0078: none while J-Link is off).
+    Q_INVOKABLE [[nodiscard]] int probeScanCount() const { return m_probeScans; }
+    // A Choose device tab of an application without Bluetooth and NFC (D16), J-Link use from the
+    // application; owned here (one at a time).
+    Q_INVOKABLE [[nodiscard]] QObject* radiolessTab() {
+        hwio::gui::TabContext context;
+        context.settings = m_app->settingsStore();
+        context.jlinkEnabled = [app = m_app] { return app->jlinkUse()->enabled(); };
+        m_radiolessTab =
+            std::make_unique<hwio::gui::DeviceTabViewModel>(std::move(context), nullptr);
+        QObject::connect(m_app->jlinkUse(), &hwio::gui::JLinkUseController::enabledChanged,
+                         m_radiolessTab.get(), &hwio::gui::DeviceTabViewModel::onJLinkUseChanged);
+        QJSEngine::setObjectOwnership(m_radiolessTab.get(), QJSEngine::CppOwnership);
+        return m_radiolessTab.get();
+    }
     Q_INVOKABLE [[nodiscard]] QString setting(const QString& key) const {
         return m_app->settingsStore()->value(key).toString();
     }
@@ -1181,7 +1232,11 @@ private:
 
     hwio::gui::AppViewModel* m_app;
     QString m_dir;
-    std::shared_ptr<hwio::hw::pcsc::FakePcscApi> m_nfc;                   // plan 0042
+    std::shared_ptr<hwio::hw::pcsc::FakePcscApi> m_nfc;      // plan 0042
+    std::shared_ptr<bool> m_jlinkSoftware;                   // plan 0078: the quick lookup's answer
+    std::unique_ptr<hwio::gui::StartupCheck> m_startupCheck; // runStartupCheck()
+    std::unique_ptr<hwio::gui::DeviceTabViewModel> m_radiolessTab;        // radiolessTab()
+    int m_probeScans = 0;                                                 // probeScanCount()
     std::unique_ptr<hwio::remote::testing::FakeRelay> m_relay;            // plan 0044
     std::unique_ptr<hwio::remote::testing::RawParticipant> m_participant; // declared after it
     QStringList m_openedUrls;                                             // interceptConsoleUrls()
@@ -1321,7 +1376,10 @@ public slots:
                             return hwio::stickerdb::StickerDatabase::open(std::move(db));
                         };
                         return options;
-                    }},
+                    },
+                // Plan 0078: J-Link Software found / not found
+                // (testSupport.setJLinkSoftwarePresent).
+                .jlinkSoftwarePresent = [present = m_jlinkSoftware] { return *present; }},
             QCoreApplication::instance());
         m_languageManager.emplace(m_app->settingsStore());
         m_app->setLanguageManager(&*m_languageManager);
@@ -1335,7 +1393,13 @@ public slots:
                                               QStringLiteral("advanced"))) {
             qFatal("tst_gui: ui/mode could not be set");
         }
-        m_support.emplace(&*m_app, m_dir.path(), m_nfc);
+        // Plan 0078: J-Link is on (asked); tst_setup_wizard resets it for the question.
+        *m_jlinkSoftware = true;
+        if (!m_app->settingsStore()->setValue(QStringLiteral("ui/useJLink"),
+                                              QStringLiteral("on"))) {
+            qFatal("tst_gui: ui/useJLink could not be set");
+        }
+        m_support.emplace(&*m_app, m_dir.path(), m_nfc, m_jlinkSoftware);
     }
 
     void destroyApp() {
@@ -1382,6 +1446,8 @@ private:
     std::optional<hwio::gui::LanguageManager> m_languageManager;
     std::optional<QmlTestSupport> m_support;
     std::shared_ptr<hwio::hw::pcsc::FakePcscApi> m_nfc; // plan 0042
+    // Plan 0078: J-Link Software found by the quick lookup (QmlTestSupport changes it).
+    std::shared_ptr<bool> m_jlinkSoftware = std::make_shared<bool>(true);
 };
 
 QUICK_TEST_MAIN_WITH_SETUP(tst_gui, Setup)

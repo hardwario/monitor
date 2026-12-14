@@ -12,6 +12,7 @@
 #include "settings_store.h"
 #include "viewmodels/app_view_model.h"
 #include "viewmodels/error_info.h"
+#include "viewmodels/jlink_use_controller.h"
 #include "viewmodels/probe_firmware_view_model.h"
 #include "viewmodels/probe_picker_view_model.h"
 #include "viewmodels/ui_mode.h"
@@ -77,6 +78,8 @@ const QString checkAgainAction = QStringLiteral("check-again");
 const QString automaticAction = QStringLiteral("automatic-detection");
 const QString chooseAction = QStringLiteral("choose-path");
 const QString connectAction = QStringLiteral("connect-device");
+const QString chooseDeviceAction = QStringLiteral("choose-device"); // plan 0078 (D5)
+const QString noJLinkAction = QStringLiteral("no-jlink");           // plan 0078 (D10)
 const QString firmwarePrefix = QStringLiteral("update-firmware:");
 
 QString pathOf(const QUrl& file) {
@@ -179,6 +182,11 @@ std::vector<QString> SetupWizard::stepIds() const {
     std::vector<QString> ids;
     if (!m_fromError) {
         ids.push_back(welcomeStep);
+        if (!jlinkOn()) {
+            // Plan 0078 (D5): every other step serves J-Link use.
+            ids.push_back(doneStep);
+            return ids;
+        }
     }
     ids.push_back(jlinkStep);
     if (m_options.platform == Platform::Linux) {
@@ -203,6 +211,12 @@ void SetupWizard::start(const ErrorInfo& context, DeviceTabViewModel* /*tab*/) {
     const UiModeController* uiMode = m_app.uiMode();
     m_askMode = !m_fromError && uiMode != nullptr && !uiMode->chosen();
     m_selectedMode = static_cast<int>(uiMode != nullptr ? uiMode->mode() : UiMode::Advanced);
+    // Plan 0078 (D3, D4, D12): the J-Link question on Welcome, prefilled with the setting (Yes
+    // while it is not asked).
+    const JLinkUseController* jlink = m_app.jlinkUse();
+    m_askJLink = !m_fromError && m_options.mode == Mode::Normal && m_options.jlinkQuestion &&
+                 jlink != nullptr;
+    m_jlinkSelected = jlink == nullptr || jlink->enabled();
     m_steps = stepIds();
     m_index = 0;
     if (m_fromError) {
@@ -301,7 +315,13 @@ WizardStep SetupWizard::stepFor(const QString& id) const {
         step.kind = StepKind::Done;
         step.embedded = setupStepControl;
         step.heading = tr("Setup finished");
-        if (!m_fromError && m_app.launcher()->canOpen(connectWizardId)) {
+        if (!m_fromError && !jlinkOn()) {
+            // Plan 0078 (D5): the Connect wizard is J-Link only (ADR-0249): Choose device on
+            // Bluetooth instead.
+            step.body = tr("J-Link is turned off. Turn it on in Settings › General when you get "
+                           "one.");
+            step.actions = QVariantList{actionOf(chooseDeviceAction, tr("Connect a device"))};
+        } else if (!m_fromError && m_app.launcher()->canOpen(connectWizardId)) {
             step.actions = QVariantList{actionOf(connectAction, tr("Connect a device"))};
         }
     }
@@ -314,10 +334,15 @@ void SetupWizard::fillWelcome(WizardStep& step) const {
     step.illustration = QStringLiteral("setup-welcome");
     step.heading = m_options.mode == Mode::JLinkNeeded ? tr("J-Link Software is needed")
                                                        : tr("Welcome to HARDWARIO Monitor");
-    step.body = tr("This assistant checks that your computer is ready to work with CHESTER "
-                   "over a J-Link probe. It takes about two minutes.");
+    // Plan 0078 (R4): not "over a J-Link probe" - Welcome asks whether a J-Link is used.
+    step.body = tr("This assistant checks that your computer is ready to work with CHESTER. It "
+                   "takes about two minutes.");
     step.primaryText = tr("Next");
     step.actions = QVariantList{actionOf(skipAction, tr("Skip setup"))};
+    if (m_options.mode == Mode::JLinkNeeded) {
+        // Plan 0078 (D10): turns J-Link off and closes the wizard.
+        step.actions.append(actionOf(noJLinkAction, tr("I don't use a J-Link")));
+    }
 }
 
 QString SetupWizard::installerHint() const {
@@ -479,9 +504,20 @@ void SetupWizard::back() {
 
 void SetupWizard::action(const QString& actionId) {
     if (actionId == skipAction) {
-        applyMode(); // plan 0056 (D-4)
+        applyMode();  // plan 0056 (D-4)
+        applyJLink(); // plan 0078 (D4)
         complete();
         emit finished(false);
+    } else if (actionId == noJLinkAction) {
+        // Plan 0078 (D10): J-Link off, the wizard closes (no check at later starts).
+        if (JLinkUseController* jlink = m_app.jlinkUse(); jlink != nullptr) {
+            if (const Status stored = jlink->store(false); !stored) {
+                qCWarning(lcGui) << "Setup: ui/useJLink not saved"; // and writeFailed
+            }
+        }
+        emit finished(false);
+    } else if (actionId == chooseDeviceAction) {
+        chooseDeviceOnBluetooth();
     } else if (actionId == continueAction || actionId == nextAction) {
         goTo(m_index + 1);
     } else if (actionId == checkAgainAction) {
@@ -521,7 +557,8 @@ void SetupWizard::goTo(int index) {
         return;
     }
     if (stepId() == welcomeStep) {
-        applyMode(); // plan 0056 (D-4): leaving Welcome stores the selected mode
+        applyMode();  // plan 0056 (D-4): leaving Welcome stores the selected mode
+        applyJLink(); // plan 0078 (D4): and the J-Link answer
     }
     record();
     m_index = index;
@@ -826,8 +863,60 @@ void SetupWizard::applyMode() {
 
 void SetupWizard::aboutToClose() {
     if (stepId() == welcomeStep) {
-        applyMode(); // plan 0056 (D-4): ×, Esc, Cancel on Welcome
+        applyMode();  // plan 0056 (D-4): ×, Esc, Cancel on Welcome
+        applyJLink(); // plan 0078 (D4)
     }
+}
+
+bool SetupWizard::jlinkChoice() const { return m_askJLink && stepId() == welcomeStep; }
+
+bool SetupWizard::jlinkOn() const {
+    if (m_askJLink) {
+        return m_jlinkSelected;
+    }
+    const JLinkUseController* jlink = m_app.jlinkUse();
+    return jlink == nullptr || jlink->enabled();
+}
+
+void SetupWizard::selectJLink(bool use) {
+    if (!m_askJLink || use == m_jlinkSelected || stepId() != welcomeStep) {
+        return;
+    }
+    m_jlinkSelected = use;
+    m_steps = stepIds(); // D5: Welcome · Done while No; Welcome stays the current step
+    m_index = 0;
+    emit changed();
+}
+
+void SetupWizard::applyJLink() {
+    JLinkUseController* jlink = m_app.jlinkUse();
+    if (jlink == nullptr || m_fromError) {
+        return;
+    }
+    if (m_askJLink) {
+        if (!jlink->asked() || jlink->enabled() != m_jlinkSelected) {
+            if (const Status stored = jlink->store(m_jlinkSelected); !stored) {
+                qCWarning(lcGui) << "Setup: ui/useJLink not saved"; // and writeFailed
+            }
+        }
+    } else if (!jlink->asked() && m_options.mode == Mode::Normal) {
+        // J-Link Software was found at the start (D2): "on" when Welcome is left.
+        if (const Status stored = jlink->store(true); !stored) {
+            qCWarning(lcGui) << "Setup: ui/useJLink not saved";
+        }
+    }
+}
+
+void SetupWizard::chooseDeviceOnBluetooth() {
+    // Plan 0078 (D5): this one closes first, then the current device tab (or a new one) shows
+    // Choose device on Bluetooth (AppViewModel outlives this wizard).
+    QPointer<AppViewModel> app(&m_app);
+    emit finished(true);
+    QTimer::singleShot(0, &m_app, [app] {
+        if (!app.isNull()) {
+            app->showChooseDevice();
+        }
+    });
 }
 
 QVariantList SetupWizard::languages() const {

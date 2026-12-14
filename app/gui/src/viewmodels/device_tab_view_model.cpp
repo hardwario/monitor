@@ -140,11 +140,61 @@ DeviceTabViewModel::DeviceTabViewModel(TabContext context, QObject* parent)
             &ConnectionViewModel::stateChanged);
     createWizard();
     createPageViewModels();
+    // Plan 0078: jlinkAvailable follows the transport and the device choice.
+    connect(this, &DeviceTabViewModel::transportChanged, this,
+            &DeviceTabViewModel::jlinkAvailableChanged);
+    connect(this, &DeviceTabViewModel::configurationChanged, this,
+            &DeviceTabViewModel::jlinkAvailableChanged);
 }
 
-// ADR-0081: a new tab opens in the last transport (plan 0042: also NFC).
+bool DeviceTabViewModel::jlinkEnabled() const {
+    return !m_context.jlinkEnabled || m_context.jlinkEnabled();
+}
+
+QString DeviceTabViewModel::defaultLocalTransport() const {
+    if (jlinkEnabled()) {
+        return jlinkTransport();
+    }
+    if (m_context.ble != nullptr) {
+        return bleTransport();
+    }
+    if (m_context.nfc != nullptr) {
+        return nfcTransport();
+    }
+    return jlinkTransport(); // D16: Choose device shows the empty state with [Turn on J-Link]
+}
+
+bool DeviceTabViewModel::jlinkAvailable() const {
+    // D17: a J-Link tab keeps its J-Link items while J-Link use is off (R1: also the choosing tab
+    // of "Update firmware over J-Link…").
+    return jlinkEnabled() || (m_transport == jlinkTransport() && (!m_choosing || m_jlinkKept));
+}
+
+void DeviceTabViewModel::onJLinkUseChanged() {
+    if (!jlinkEnabled() && m_choosing && m_transport == jlinkTransport() && !m_jlinkKept) {
+        showDefaultLocalTransport();
+    }
+    jlinkAvailableChanged(); // signal (the J-Link view, the rail)
+    ensureAvailablePage();
+}
+
+void DeviceTabViewModel::showDefaultLocalTransport() {
+    if (!m_choosing) {
+        return;
+    }
+    m_jlinkKept = false;
+    const QString transport = defaultLocalTransport();
+    if (transport != m_transport) {
+        m_transport = transport; // not stored as ui/lastTransport
+        transportChanged();      // signal
+    }
+    jlinkAvailableChanged(); // signal
+}
+
+// ADR-0081: a new tab opens in the last transport (plan 0042: also NFC; plan 0078: not J-Link
+// while J-Link use is off).
 void DeviceTabViewModel::restoreLastTransport() {
-    m_transport = jlinkTransport();
+    m_transport = defaultLocalTransport();
     if (m_context.settings == nullptr || !m_context.settings->isRegistered(lastTransportKey)) {
         return;
     }
@@ -319,10 +369,12 @@ bool DeviceTabViewModel::chooseJLinkDevice(const QString& profileId) {
     if (!m_choosing || profile == nullptr || profile->targets.empty()) {
         return false;
     }
+    m_jlinkKept = true; // plan 0078 (R1): kept while J-Link use is off
     if (m_transport != jlinkTransport()) {
         m_transport = jlinkTransport(); // not stored as ui/lastTransport
         transportChanged();             // signal
     }
+    jlinkAvailableChanged(); // signal
     m_picker->setProfileId(profileId);
     return true;
 }
@@ -396,6 +448,9 @@ bool DeviceTabViewModel::pageAvailable(const QString& pageId) const {
         return m_pageIds.contains(pageId);
     }
     const PageDescriptor* page = m_context.pages->find(pageId);
+    if (page != nullptr && page->needsJLink && !jlinkAvailable() && !isRemote()) {
+        return false; // plan 0078 (D11, D15, D17): hidden while J-Link use is off
+    }
     return page != nullptr && !page->global && PageRegistry::availableFor(*page, m_transport);
 }
 
@@ -475,7 +530,8 @@ void DeviceTabViewModel::setTransport(const QString& transport) {
         (transport != jlinkTransport() && transport != bleTransport() &&
          transport != nfcTransport()) ||
         (transport == bleTransport() && m_context.ble == nullptr) ||
-        (transport == nfcTransport() && m_context.nfc == nullptr)) {
+        (transport == nfcTransport() && m_context.nfc == nullptr) ||
+        (transport == jlinkTransport() && !jlinkEnabled())) { // plan 0078 (ADR-0507)
         return;
     }
     m_transport = transport;
@@ -1221,6 +1277,10 @@ void DeviceTabViewModel::chooseAnotherProbe() {
         }
     }
     chooseAnotherProbeForWizard();
+    if (m_choosing && !jlinkEnabled()) {
+        // Plan 0078 (D17): a J-Link tab keeps J-Link only until it chooses another device.
+        showDefaultLocalTransport();
+    }
 }
 
 void DeviceTabViewModel::chooseAnotherProbeForWizard() {
@@ -1234,8 +1294,14 @@ void DeviceTabViewModel::chooseAnotherProbeForWizard() {
     m_connection->setOpenError(std::nullopt);
     m_pairing = false;
     m_choosing = true;
-    if (isRemote()) { // plan 0044: back to the picker of a local device
-        m_transport = jlinkTransport();
+    if (m_transport == jlinkTransport() && !jlinkEnabled()) {
+        // Plan 0078 (D13, D17): a J-Link wizard (connect, flash) chooses another probe on this
+        // tab: the J-Link view is kept while J-Link use is off (chooseAnotherProbe() then moves
+        // a tab the user leaves to defaultLocalTransport()).
+        m_jlinkKept = true;
+    }
+    if (isRemote()) {                          // plan 0044: back to the picker of a local device
+        m_transport = defaultLocalTransport(); // plan 0078
         m_remoteCode.clear();
         transportChanged(); // signal
     }

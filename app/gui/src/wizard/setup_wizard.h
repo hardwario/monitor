@@ -5,8 +5,11 @@
 //
 // Steps (global wizard, no tab):
 //   welcome  Info + control "setup-step": language combo (ADR-0254), the user mode cards while the
-//            mode is not chosen (plan 0056, ADR-0392), "Don't show at start" in the
-//            "J-Link Software is needed" variant (ADR-0071); [Skip setup]
+//            mode is not chosen (plan 0056, ADR-0392), "Will you use a J-Link?" (plan 0078,
+//            ADR-0506: Options::jlinkQuestion - always from Help › Setup wizard…, at the start only
+//            when not asked and J-Link Software was not found), "Don't show at start" and
+//            [I don't use a J-Link] in the "J-Link Software is needed" variant (ADR-0071, D10);
+//            [Skip setup]
 //   jlink    Checks `jlink-software`; download link, "It is installed elsewhere…" (file dialog,
 //            validated by the check with the chosen path before it is saved to jlink/libraryPath),
 //            [Use automatic detection], [Continue anyway]
@@ -20,8 +23,12 @@
 //            action per probe with outdated firmware (ADR-0291)
 //   done     Done + control "setup-step": the summary; [Connect a device] (connect-device, when
 //            registered and not started from an error)
+// Plan 0078 (D5): while J-Link is off (the answer on Welcome, else JLinkUseController) the steps
+// are Welcome · Done; Done says how to turn J-Link on and its [Connect a device] opens Choose
+// device on Bluetooth instead of the (J-Link only) Connect wizard.
 // Started from an error, the wizard begins at the step for its code (startStepFor) and has no
-// Welcome step. Done and Skip setup write setup/completedVersion (not with read-only settings).
+// Welcome step; its steps are kept even while J-Link is off (D13). Done and Skip setup write
+// setup/completedVersion (not with read-only settings).
 //
 // The checks run on the application's DiagWorker; a newer request replaces the step's pending one
 // (results of older generations are dropped). Each request has its own EnvironmentFacts, written
@@ -94,6 +101,11 @@ class SetupWizard : public Wizard {
     Q_PROPERTY(bool modeChoice READ modeChoice NOTIFY changed)
     Q_PROPERTY(QVariantList modes READ modes NOTIFY changed)
     Q_PROPERTY(int selectedMode READ selectedMode NOTIFY changed)
+    // Plan 0078 (ADR-0506, D3, D4, D12): Welcome asks "Will you use a J-Link?" (jlinkChoice); the
+    // answer (jlinkSelected; Yes preselected, the current setting from Help › Setup wizard…) is
+    // stored (JLinkUseController::store) when Welcome is left in any way, as the mode.
+    Q_PROPERTY(bool jlinkChoice READ jlinkChoice NOTIFY changed)
+    Q_PROPERTY(bool jlinkSelected READ jlinkSelected NOTIFY changed)
 
 public:
     enum class Platform : std::uint8_t { Linux, MacOS, Windows };
@@ -107,6 +119,9 @@ public:
         // The environment of the checks; empty = AppViewModel::diagEnvironment() (tests: their own
         // USB sysfs tree, process source, ...).
         std::function<diag::EnvironmentContext()> environment;
+        // Plan 0078: Welcome asks "Will you use a J-Link?" (Mode::Normal only; StartupCheck: only
+        // when ui/useJLink is missing and J-Link Software was not found).
+        bool jlinkQuestion = true;
     };
 
     // The vendor download pages (one table, plan 0008 § Risks).
@@ -160,7 +175,12 @@ public:
     [[nodiscard]] static QVariantList modes();
     [[nodiscard]] int selectedMode() const noexcept { return m_selectedMode; }
     Q_INVOKABLE void selectMode(int mode);
-    // ×, Esc, Cancel on Welcome store the selected mode (D-4).
+    [[nodiscard]] bool jlinkChoice() const;
+    [[nodiscard]] bool jlinkSelected() const noexcept { return m_jlinkSelected; }
+    Q_INVOKABLE void selectJLink(bool use);
+    // J-Link is used: the answer on Welcome while it is asked, else the setting.
+    [[nodiscard]] bool jlinkOn() const;
+    // ×, Esc, Cancel on Welcome store the selected mode (D-4) and the J-Link answer (plan 0078).
     void aboutToClose() override;
     // "It is installed elsewhere…": the J-Link library (step jlink) or nrfutil (step nrfutil). The
     // path is checked first; only a passing check saves it.
@@ -169,6 +189,7 @@ public:
     [[nodiscard]] bool running() const { return m_generation != 0; }
     // Tests.
     [[nodiscard]] ProbePickerViewModel* picker() const { return m_picker; }
+    [[nodiscard]] std::vector<QString> steps() const { return m_steps; }
     [[nodiscard]] bool startedFromError() const noexcept { return m_fromError; }
 
 private:
@@ -204,7 +225,10 @@ private:
     void fillSummary();
     void connectDevice();
     void applyMode(); // plan 0056: the selected mode, when Welcome asks it
-
+    // Plan 0078: Welcome is left - the J-Link answer (or "on" when J-Link Software was found and
+    // nothing is stored yet).
+    void applyJLink();
+    void chooseDeviceOnBluetooth(); // plan 0078 (D5): Done's [Connect a device] while off
     AppViewModel& m_app;
     SettingsStore& m_settings;
     Options m_options;
@@ -216,6 +240,8 @@ private:
     bool m_fromError = false;
     bool m_askMode = false;         // plan 0056: the mode was not chosen at the start (snapshot)
     int m_selectedMode = 0;         // UiMode value
+    bool m_askJLink = false;        // plan 0078: Welcome asks "Will you use a J-Link?" (snapshot)
+    bool m_jlinkSelected = true;    // the answer on Welcome
     std::uint64_t m_requester = 0;  // DiagWorker::newRequester (ADR-0394)
     std::uint64_t m_generation = 0; // the running request (0 = none)
     std::shared_ptr<diag::EnvironmentFacts> m_pendingFacts;

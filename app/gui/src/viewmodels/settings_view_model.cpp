@@ -14,6 +14,7 @@
 #include "viewmodels/app_view_model.h"
 #include "viewmodels/connection_view_model.h"
 #include "viewmodels/dependency_status.h"
+#include "viewmodels/jlink_use_controller.h"
 #include "viewmodels/licenses_model.h"
 #include "viewmodels/page_registry.h"
 #include "viewmodels/ui_mode.h"
@@ -99,6 +100,19 @@ SettingsViewModel::SettingsViewModel(AppViewModel& app, FirmwareServices& servic
             writeErrorChanged(); // signal
         }
     });
+    // Plan 0078: J-Link use changes the visible sections and the switch.
+    if (JLinkUseController* jlink = m_app.jlinkUse(); jlink != nullptr) {
+        connect(jlink, &JLinkUseController::enabledChanged, this, [this] {
+            useJLinkChanged(); // signal
+            sectionsChanged(); // signal
+        });
+        connect(jlink, &JLinkUseController::writeFailed, this, [this](const QString& message) {
+            if (message != m_writeError) {
+                m_writeError = message;
+                writeErrorChanged(); // signal
+            }
+        });
+    }
     // ADR-0361: leaving Settings (another tab, or Settings closed) hides the revealed section.
     connect(&m_app, &AppViewModel::globalPageChanged, this, [this] {
         if (m_app.globalPage() != pageId) {
@@ -119,16 +133,18 @@ bool SettingsViewModel::readOnly() const { return m_app.settingsStore()->readOnl
 QVariantList SettingsViewModel::sections() const {
     QVariantList list;
     for (const SettingsSectionDescriptor& section : m_app.pageRegistry().settingsSections()) {
-        const bool shown = m_mode.shows(section.minimumMode);
+        const bool shownByJLink = shownByJLinkUse(section);
+        const bool shown = m_mode.shows(section.minimumMode) && shownByJLink;
         if (!shown && section.id != m_revealedSection) {
-            continue; // hidden by the mode (plan 0045)
+            continue; // hidden by the mode (plan 0045) or by J-Link use off (plan 0078)
         }
         list.append(
             QVariantMap{{QStringLiteral("sectionId"), section.id},
                         {QStringLiteral("title"), PageRegistry::title(section)},
                         {QStringLiteral("qml"), section.qml},
                         {QStringLiteral("minimumMode"), static_cast<int>(section.minimumMode)},
-                        {QStringLiteral("revealed"), !shown}});
+                        {QStringLiteral("revealed"), !shown},
+                        {QStringLiteral("revealedForJLink"), !shownByJLink}});
     }
     return list;
 }
@@ -157,10 +173,39 @@ void SettingsViewModel::selectMode(int mode) {
     }
 }
 
+bool SettingsViewModel::shownByJLinkUse(const SettingsSectionDescriptor& section) const {
+    const JLinkUseController* jlink = m_app.jlinkUse();
+    return !section.needsJLink || jlink == nullptr || jlink->enabled();
+}
+
+bool SettingsViewModel::useJLink() const {
+    const JLinkUseController* jlink = m_app.jlinkUse();
+    return jlink == nullptr || jlink->enabled();
+}
+
+void SettingsViewModel::setUseJLink(bool on) {
+    JLinkUseController* jlink = m_app.jlinkUse();
+    if (jlink == nullptr || on == jlink->enabled()) {
+        return;
+    }
+    if (!m_writeError.isEmpty()) {
+        m_writeError.clear(); // a failed write sets it again (writeFailed)
+        writeErrorChanged();  // signal
+    }
+    if (on) {
+        jlink->turnOn(); // D9
+    } else {
+        jlink->setEnabled(false);
+    }
+}
+
 void SettingsViewModel::openAt(const QString& sectionId, const QString& rowId) {
     const SettingsSectionDescriptor* section = m_app.pageRegistry().findSettingsSection(sectionId);
+    // ADR-0361; plan 0078 (D13): also a section hidden by J-Link use off.
     const QString revealed =
-        section != nullptr && !m_mode.shows(section->minimumMode) ? sectionId : QString();
+        section != nullptr && (!m_mode.shows(section->minimumMode) || !shownByJLinkUse(*section))
+            ? sectionId
+            : QString();
     if (revealed == m_revealedSection && rowId == m_revealedRow) {
         return;
     }

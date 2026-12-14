@@ -142,11 +142,22 @@ protected:
                            },
                        .crashDirectory = {},
                        .nfcApiFactory = noNfcReaders,
-                       .stickerDatabase = {}});
+                       .stickerDatabase = {},
+                       // Plan 0078: the real quick lookup ($HWIO_JLINK_LIBRARY, the fake library)
+                       // unless a test chose found / not found (setJLinkSoftwarePresent).
+                       .jlinkSoftwarePresent = m_jlinkSoftware ? std::function<bool()>([this] {
+                           return m_jlinkSoftware.value_or(false);
+                       })
+                                                               : std::function<bool()>()});
     }
+
+    // Plan 0078: the answer of the quick lookup of J-Link Software for the next makeApp() (live:
+    // later changes count too).
+    void setJLinkSoftwarePresent(bool present) { m_jlinkSoftware = present; }
 
 private:
     QTemporaryDir m_dir;
+    std::optional<bool> m_jlinkSoftware;
 };
 
 } // namespace hwio::gui::test

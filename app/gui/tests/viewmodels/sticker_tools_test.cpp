@@ -163,7 +163,8 @@ protected:
                     [this]() -> hwio::Result<std::shared_ptr<hwio::hw::pcsc::IPcscApi>> {
                     return std::shared_ptr<hwio::hw::pcsc::IPcscApi>(m_api);
                 },
-                .stickerDatabase = stickerDatabase()});
+                .stickerDatabase = stickerDatabase(),
+                .jlinkSoftwarePresent = {}});
             // Never the user's <AppData>/templates.
             EXPECT_TRUE(m_app->settingsStore()->setValue(QStringLiteral("sticker/templatesDir"),
                                                          templatesDir()));

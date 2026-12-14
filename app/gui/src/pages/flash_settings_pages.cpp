@@ -92,7 +92,8 @@ void registerFlashAndSettingsPages(AppViewModel& app) {
             // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
             return new FlashViewModel(tab, *services, *mode);
         },
-        .transports = {}});
+        .transports = {},
+        .needsJLink = true}); // plan 0078 (D11)
     pages.add(PageDescriptor{.id = SettingsViewModel::pageId,
                              .titleSourceText = QT_TRANSLATE_NOOP("Pages", "Settings"),
                              .icon = QStringLiteral("settings"),
@@ -119,13 +120,15 @@ void registerFlashAndSettingsPages(AppViewModel& app) {
                                   .qml = qmlUrl("settings/JLinkSection.qml"),
                                   .order = 30,
                                   // Plan 0045: every J-Link row is Advanced or Expert.
-                                  .minimumMode = UiMode::Advanced});
+                                  .minimumMode = UiMode::Advanced,
+                                  .needsJLink = true}); // plan 0078 (D11)
     pages.addSettingsSection(
         SettingsSectionDescriptor{.id = QStringLiteral("nrfutil"),
                                   .titleSourceText = QT_TRANSLATE_NOOP("Pages", "nRF Util"),
                                   .qml = qmlUrl("settings/NrfUtilSection.qml"),
                                   .order = 40,
-                                  .minimumMode = UiMode::Advanced});
+                                  .minimumMode = UiMode::Advanced,
+                                  .needsJLink = true}); // plan 0078 (D11)
     // Plan 0033 (ADR-0236), renamed by plan 0045 (ADR-0362): Expert (the support server), the
     // last before About, shown in Expert mode only.
     pages.addSettingsSection(

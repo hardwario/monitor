@@ -167,6 +167,9 @@ struct TabContext {
     // Plan 0058 (C4, ADR-0410): opens a new tab on Connect via J-Link with `profileId` preselected
     // and its connection guide (the Connect wizard); may be empty.
     std::function<void(const QString& profileId)> openJLinkTab;
+    // Plan 0078 (ADR-0507): J-Link use (JLinkUseController::enabled); empty = on. The tab is told
+    // about a change by onJLinkUseChanged().
+    std::function<bool()> jlinkEnabled;
 };
 
 class DeviceTabViewModel : public QObject {
@@ -188,6 +191,11 @@ class DeviceTabViewModel : public QObject {
     Q_PROPERTY(hwio::gui::NfcPickerViewModel* nfcPicker READ nfcPicker CONSTANT)
     Q_PROPERTY(hwio::gui::StickerTabViewModel* sticker READ sticker CONSTANT)
     Q_PROPERTY(bool nfcAvailable READ nfcAvailable CONSTANT)
+    // Plan 0078 (ADR-0507, D11, D17): the J-Link view, the [J-Link] button of Choose device and
+    // the J-Link pages (Flash) are shown - J-Link use is on, or this tab is a J-Link tab that keeps
+    // them while it is off (opened before the switch-off, by MCP `connect`, or by "Update firmware
+    // over J-Link…", R1) until it chooses another device.
+    Q_PROPERTY(bool jlinkAvailable READ jlinkAvailable NOTIFY jlinkAvailableChanged)
     Q_PROPERTY(hwio::gui::ConnectionViewModel* connection READ connection CONSTANT)
     Q_PROPERTY(QObjectList pageViewModels READ pageViewModels CONSTANT) // in PageRegistry order
     Q_PROPERTY(QString currentPage READ currentPage WRITE setCurrentPage NOTIFY currentPageChanged)
@@ -239,8 +247,21 @@ public:
     [[nodiscard]] bool nfcAvailable() const noexcept { return m_context.nfc != nullptr; }
     [[nodiscard]] bool isNfc() const { return m_transport == nfcTransport(); }
     [[nodiscard]] static QString nfcTransport() { return QStringLiteral("nfc"); }
-    // Only while choosing; remembered as ui/lastTransport (ADR-0081).
+    // Only while choosing; remembered as ui/lastTransport (ADR-0081). Plan 0078: "jlink" is
+    // refused while J-Link use is off.
     void setTransport(const QString& transport);
+    // Plan 0078 (ADR-0507): J-Link use is on (TabContext::jlinkEnabled; empty = on).
+    [[nodiscard]] bool jlinkEnabled() const;
+    // The transport of a new tab (before ui/lastTransport) and of a tab that leaves a remote
+    // session or a J-Link device while J-Link is off: J-Link when on, else Bluetooth, else NFC,
+    // else J-Link (Choose device then shows the D16 empty state).
+    [[nodiscard]] QString defaultLocalTransport() const;
+    [[nodiscard]] bool jlinkAvailable() const;
+    // J-Link use changed: a tab choosing on the J-Link view (not kept, D17) moves to
+    // defaultLocalTransport(); the J-Link pages follow.
+    void onJLinkUseChanged();
+    // Plan 0078 (D5): while choosing, Choose device in defaultLocalTransport() (not remembered).
+    void showDefaultLocalTransport();
     [[nodiscard]] static QString jlinkTransport() { return QStringLiteral("jlink"); }
     [[nodiscard]] static QString bleTransport() { return QStringLiteral("ble"); }
     // Plan 0044.
@@ -443,6 +464,7 @@ public:
 signals:
     void stateChanged();
     void transportChanged();
+    void jlinkAvailableChanged(); // plan 0078
     void titleChanged();
     void currentPageChanged();
     void busyChanged();
@@ -526,6 +548,9 @@ private:
     QString m_bleName; // its advertised name ("" when unknown)
     bool m_pairing = false;
     bool m_choosing = true;
+    // Plan 0078 (R1, D17): chose the J-Link view itself (chooseJLinkDevice) - kept while J-Link use
+    // is off until the user chooses another device.
+    bool m_jlinkKept = false;
     QString m_currentPage;
     // Plan 0043 (merge 2026-12-02): the readers held by the tab's tools; `owner` is only compared
     // (identity, never dereferenced). At most one entry per tool (two tools).
