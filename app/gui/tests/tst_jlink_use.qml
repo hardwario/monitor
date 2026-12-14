@@ -342,34 +342,120 @@ TestCase {
         compare(testSupport.setting("ui/useJLink"), "on");
     }
 
-    // The Welcome step with both blocks (mode cards and the J-Link question) fits at 960 x 600:
-    // the footer inside the window, the [No] answer visible above it once scrolled to.
+    // The descendants of `parent` whose object name starts with `prefix`.
+    function findPrefixed(parent, prefix) {
+        let result = [];
+        const children = parent && parent.children ? parent.children : [];
+        for (let i = 0; i < children.length; ++i) {
+            if (children[i].objectName.startsWith(prefix))
+                result.push(children[i]);
+            result = result.concat(findPrefixed(children[i], prefix));
+        }
+        return result;
+    }
+
+    // The rectangle of `item` in window coordinates.
+    function windowRect(item) {
+        const p = item.mapToItem(window.contentItem, 0, 0);
+        return { x: p.x, y: p.y, w: item.width, h: item.height, name: item.objectName };
+    }
+
+    // Plan 0078 § Risks: the first start with J-Link Software not found shows Welcome with both
+    // blocks (the mode cards and "Will you use a J-Link?"); at the minimum window size (960 x 600,
+    // Main.qml) in every language: the footer buttons ([Skip setup], [Next], [Cancel]) inside the
+    // window, not narrower than their text, not overlapping each other nor overlapped by the
+    // content; every part of both blocks reachable by scrolling (inside the content viewport once
+    // scrolled to); the scroll hints (ADR-0384) while the content overflows; the answers not
+    // clipped. The geometry checks are those of tst_layout.qml and tst_setup_wizard.qml.
     function test_welcomeLayout_data() {
-        return [{ tag: "en" }, { tag: "de" }, { tag: "pl" }, { tag: "cs" }, { tag: "sk" }];
+        return [{ tag: "en" }, { tag: "cs" }, { tag: "de" }, { tag: "pl" }, { tag: "sk" }];
     }
 
     function test_welcomeLayout(data) {
         AppViewModel.setLanguage(data.tag);
+        compare(AppViewModel.language, data.tag);
         window.width = 960;
         window.height = 600;
+        compare(window.width, window.minimumWidth);
+        compare(window.height, window.minimumHeight);
+        // The first start (ui/mode and ui/useJLink not stored), J-Link Software not found.
+        verify(testSupport.resetJLinkUse());
         verify(testSupport.resetUiMode());
-        verify(AppViewModel.launcher.start("first-run-setup", -1));
+        testSupport.setJLinkSoftwarePresent(false);
+        testSupport.runStartupCheck();
+        tryVerify(() => testSupport.startupDecision() === 1); // Welcome
         tryVerify(() => setupView() !== null);
         const view = setupView();
         tryVerify(() => findChild(view, "setupModeCards").visible && findChild(view, "setupJLinkChoice").visible);
         waitForRendering(window.contentItem);
-        for (const name of ["wizardPrimary", "wizardCancel"]) {
-            const button = findChild(view, name);
-            const r = button.mapToItem(window.contentItem, 0, 0);
-            verify(r.y + button.height <= window.height + 0.5 && r.x + button.width <= window.width + 0.5, name);
+        if (data.tag !== "en")
+            verify(findChild(view, "wizardHeading").text !== "Welcome to HARDWARIO Monitor", "translated");
+
+        // The footer: every button inside the window, as wide as its text, no two overlapping.
+        const buttons = ["wizardBack", "wizardAction", "wizardPrimary", "wizardCancel"]
+                        .reduce((all, name) => all.concat(findAll(view, name).filter(effectivelyVisible)), []);
+        compare(buttons.length, 3, buttons.map(b => b.objectName).join());
+        const footer = findChild(view, "wizardFooter");
+        verify(footer.implicitWidth <= footer.width + 1, `footer ${footer.implicitWidth} > ${footer.width}`);
+        for (const button of buttons) {
+            const r = windowRect(button);
+            verify(r.x >= -0.5 && r.x + r.w <= window.width + 0.5, `${r.name} "${button.text}" is clipped: x=${r.x} w=${r.w}`);
+            verify(r.y >= -0.5 && r.y + r.h <= window.height + 0.5, `${r.name} "${button.text}" is clipped: y=${r.y} h=${r.h}`);
+            verify(button.width >= button.implicitWidth - 0.5, `${r.name} "${button.text}" is narrower than its text`);
         }
-        const footer = findChild(view, "wizardPrimary").mapToItem(window.contentItem, 0, 0);
+        for (let i = 0; i < buttons.length; ++i) {
+            for (let j = i + 1; j < buttons.length; ++j) {
+                const a = windowRect(buttons[i]);
+                const b = windowRect(buttons[j]);
+                verify(!(a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5),
+                       `${a.name} overlaps ${b.name}`);
+            }
+        }
+        // The content viewport ends above the footer (the content never covers a button).
+        const viewport = windowRect(findChild(view, "wizardContent"));
+        verify(viewport.h > 0);
+        for (const button of buttons)
+            verify(viewport.y + viewport.h <= windowRect(button).y + 0.5, `the content overlaps ${button.objectName}`);
+
+        // The answers are not clipped (a RadioButton's text does not wrap by itself).
         for (const name of ["jlinkChoice_yes", "jlinkChoice_no"]) {
             const choice = findChild(view, name);
-            view.ensureVisible(choice); // animated (ADR-0384)
-            const c = () => choice.mapToItem(window.contentItem, 0, 0);
-            verify(c().x >= 0 && c().x + choice.width <= window.width + 0.5, `${name} is inside the window`);
-            tryVerify(() => c().y >= 0 && c().y + choice.height <= footer.y + 0.5, 2000, `${name} is visible above the footer`);
+            verify(choice.implicitWidth <= choice.width + 0.5, `${name} "${choice.text}" is clipped: ${choice.implicitWidth} > ${choice.width}`);
+        }
+
+        // ADR-0384: while the content overflows, the scroll bar and (at the top) the fade.
+        const flick = view.flickable;
+        if (view.overflows) {
+            verify(findChild(view, "wizardScrollBar").visible);
+            compare(flick.contentY, 0);
+            verify(findChild(view, "wizardFade").visible);
+        }
+
+        // Every part of both blocks is reachable: once scrolled to, inside the viewport.
+        const cards = findChild(view, "setupModeCards");
+        const choiceBlock = findChild(view, "setupJLinkChoice");
+        const parts = [findChild(view, "setupLanguage"), findChild(cards, "modeChoiceQuestion")]
+                      .concat(findPrefixed(cards, "modeCard_"))
+                      .concat([findChild(cards, "modeChoiceHint"), choiceBlock.children[0],
+                               findChild(view, "jlinkChoice_yes"), findChild(view, "jlinkChoice_no"),
+                               choiceBlock.children[choiceBlock.children.length - 1]]);
+        const modeCards = parts.filter(item => item.objectName.startsWith("modeCard_"));
+        verify(modeCards.length >= 2, modeCards.length);
+        for (const item of parts) {
+            verify(item !== null);
+            view.ensureVisible(item); // animated (ADR-0384)
+            const r = () => windowRect(item);
+            verify(r().x >= viewport.x - 0.5 && r().x + r().w <= viewport.x + viewport.w + 0.5,
+                   `${item.objectName || item.text} is clipped horizontally`);
+            tryVerify(() => r().y >= viewport.y - 0.5 && r().y + r().h <= viewport.y + viewport.h + 0.5, 2000,
+                      `${item.objectName || item.text} is inside the viewport (y=${r().y} h=${r().h}, viewport ${viewport.y}..${viewport.y + viewport.h})`);
+        }
+        // Scrolled to the end: the J-Link block's bottom is inside the viewport, the fade is gone.
+        if (view.overflows) {
+            flick.contentY = flick.contentHeight - flick.height;
+            const block = windowRect(choiceBlock);
+            verify(block.y + block.h <= viewport.y + viewport.h + 0.5, "the J-Link block ends inside the viewport");
+            verify(!findChild(view, "wizardFade").visible);
         }
         closeSetup();
         verify(AppViewModel.uiMode.chosen);
