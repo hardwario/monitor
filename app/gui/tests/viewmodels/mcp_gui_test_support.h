@@ -243,7 +243,8 @@ protected:
                            .bluetooth = m_bluetooth,
                            .bleApiFactory = hwio::ble::createBleApi,
                            .stickerDatabase = {},
-                           .jlinkSoftwarePresent = {}});
+                           .jlinkSoftwarePresent = {},
+                           .jlinkDetection = {}});
         }
         return *m_app;
     }

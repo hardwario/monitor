@@ -79,7 +79,8 @@ protected:
             .registerExtensions = &hwio::gui::registerBuiltInPages,
             .crashDirectory = {},
             .stickerDatabase = {},
-            .jlinkSoftwarePresent = {}});
+            .jlinkSoftwarePresent = {},
+            .jlinkDetection = {}});
         m_tab = m_app->currentTabViewModel();
         ASSERT_TRUE(m_tab->configure(QStringLiteral("chester"), QStringLiteral("app"), m_serial));
     }

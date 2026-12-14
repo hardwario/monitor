@@ -22,8 +22,11 @@
 // the "J-Link Software is needed" variant it waits while any wizard is open (a tab's or the global
 // one, AppViewModel::anyWizardOpen) and decides once more (with the keys as they are then). The
 // setup wizard runs in AppViewModel::globalWizard(). Nothing is blocked meanwhile.
+// Plan 0078 (D18, ADR-0508): run() also starts the J-Link auto-detect watcher (JLinkWatcher), which
+// uses this requester for its `jlink-presence` checks while J-Link use is off.
 //
-// Ownership: created by main() with the AppViewModel as Qt parent. GUI thread only.
+// Ownership: created by main() with the AppViewModel as Qt parent; owns its JLinkWatcher (Qt
+// child). GUI thread only.
 
 #include <QMetaObject>
 #include <QObject>
@@ -40,6 +43,7 @@ struct CheckResult;
 namespace hwio::gui {
 
 class AppViewModel;
+class JLinkWatcher;
 
 class StartupCheck : public QObject {
     Q_OBJECT
@@ -57,6 +61,8 @@ public:
     void run();
     // The decision once made (tests); nullopt while the check runs or before run().
     [[nodiscard]] std::optional<Decision> decision() const noexcept { return m_decision; }
+    // Plan 0078: the J-Link auto-detect watcher (tests).
+    [[nodiscard]] JLinkWatcher* watcher() const noexcept { return m_watcher; }
 
 signals:
     void decided();
@@ -70,6 +76,7 @@ private:
 
     AppViewModel& m_app;
     std::uint64_t m_requester; // DiagWorker::newRequester (ADR-0394)
+    JLinkWatcher* m_watcher;   // child (plan 0078), shares m_requester
     std::uint64_t m_generation = 0;
     bool m_jlinkOk = true;
     bool m_askJLink = false; // plan 0078: ui/useJLink missing and J-Link Software not found

@@ -159,6 +159,8 @@ qt_add_qml_module(hwio_gui
         src/gui_log.h
         src/install_paths.cpp
         src/install_paths.h
+        src/jlink_watcher.cpp
+        src/jlink_watcher.h
         src/language_manager.cpp
         src/language_manager.h
         src/mcp/activity_model.cpp

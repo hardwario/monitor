@@ -229,7 +229,8 @@ int run(int& argc, char** argv) {
                                    : hwio::gui::StickerDatabaseService::HostOptions([retention] {
                                          return hwio::stickerdb::appDatabaseOptions(retention);
                                      }),
-            .jlinkSoftwarePresent = {}},
+            .jlinkSoftwarePresent = {},
+            .jlinkDetection = {}},
         &app);
     if (!selfTest) {
         // Plan 0068 D4 (ADR-0469): the batch result sound (silent in the self-test and in a

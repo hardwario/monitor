@@ -17,6 +17,7 @@
 // the registries and the scanner go away. GUI thread only.
 
 #include "hwio/core/settings.h"
+#include "hwio/core/usb_hotplug_monitor.h"
 #include "hwio/device/nfc_backend.h"
 #include "hwio/device/session_registry.h"
 #include "hwio/hw/ble/ble_api.h"
@@ -106,6 +107,14 @@ struct AppOptions {
     // Plan 0078 (ADR-0506, D1, D2): the quick lookup of J-Link Software (file system only, no
     // library load). Empty: jlink::locateLibrary(locatorOptions()); tests inject their own.
     std::function<bool()> jlinkSoftwarePresent;
+    // Plan 0078 (D18, ADR-0508, ADR-0514): the J-Link auto-detect watcher's seams. Empty: the
+    // platform hot-plug monitor (diag::platformUsbHotplugMonitor) and diagEnvironment() for the
+    // `jlink-presence` check; tests inject a fake monitor and their own lookup / USB scanner.
+    struct JLinkDetection {
+        std::function<std::unique_ptr<diag::IUsbHotplugMonitor>()> monitor;
+        std::function<diag::EnvironmentContext()> environment;
+    };
+    JLinkDetection jlinkDetection;
 };
 
 class AppViewModel : public QObject {
@@ -258,6 +267,11 @@ public:
     [[nodiscard]] DiagWorker& diagWorker() { return *m_diagWorker; }
     // The environment of the checks (settings, overrides; GUI thread).
     [[nodiscard]] diag::EnvironmentContext diagEnvironment() const;
+    // Plan 0078 (D18): the context of the watcher's `jlink-presence` check
+    // (AppOptions::jlinkDetection, else diagEnvironment()) and a new, unstarted USB hot-plug
+    // monitor (else the platform one; null: none). The caller owns the monitor.
+    [[nodiscard]] diag::EnvironmentContext jlinkPresenceEnvironment() const;
+    [[nodiscard]] std::unique_ptr<diag::IUsbHotplugMonitor> makeUsbHotplugMonitor() const;
     // The console command histories, shared by the tabs per (profile, target) (plan 0005).
     [[nodiscard]] HistoryStore& historyStore() { return *m_history; }
     // Environment, the jlink/libraryPath setting and the search paths of this OS.

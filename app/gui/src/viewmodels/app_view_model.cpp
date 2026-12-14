@@ -9,6 +9,7 @@
 #include "hwio/core/log.h"
 #include "hwio/core/result.h"
 #include "hwio/core/settings.h"
+#include "hwio/core/usb_hotplug_monitor.h"
 #include "hwio/core/version.h"
 #include "hwio/device/device_session.h"
 #include "hwio/device/session_events.h"
@@ -375,7 +376,8 @@ AppViewModel* AppViewModel::create(QQmlEngine* qmlEngine, QJSEngine* /*jsEngine*
                    .registerExtensions = {},
                    .crashDirectory = {},
                    .stickerDatabase = {},
-                   .jlinkSoftwarePresent = {}},
+                   .jlinkSoftwarePresent = {},
+                   .jlinkDetection = {}},
         qmlEngine);
 }
 
@@ -1653,6 +1655,16 @@ void AppViewModel::onScan(const ProbeScan& scan) {
         m_jlinkLibraryVersion = version;
         jlinkLibraryChanged(); // signal
     }
+}
+
+diag::EnvironmentContext AppViewModel::jlinkPresenceEnvironment() const {
+    return m_options.jlinkDetection.environment ? m_options.jlinkDetection.environment()
+                                                : diagEnvironment();
+}
+
+std::unique_ptr<diag::IUsbHotplugMonitor> AppViewModel::makeUsbHotplugMonitor() const {
+    return m_options.jlinkDetection.monitor ? m_options.jlinkDetection.monitor()
+                                            : diag::platformUsbHotplugMonitor();
 }
 
 diag::EnvironmentContext AppViewModel::diagEnvironment() const {

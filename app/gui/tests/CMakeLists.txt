@@ -92,6 +92,7 @@ add_executable(hwio_gui_tests
     viewmodels/install_paths_test.cpp
     viewmodels/jlink_use_controller_test.cpp
     viewmodels/jlink_use_gui_test.cpp
+    viewmodels/jlink_watcher_test.cpp
     viewmodels/main.cpp
     viewmodels/mcp_controller_test.cpp
     viewmodels/mcp_gui_test_support.h

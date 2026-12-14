@@ -4,6 +4,7 @@
 #include "hwio/core/error.h"
 #include "hwio/core/result.h"
 #include "hwio/diag/check.h"
+#include "jlink_watcher.h"
 #include "settings_store.h"
 #include "viewmodels/app_view_model.h"
 #include "viewmodels/error_info.h"
@@ -43,7 +44,10 @@ StartupCheck::Decision StartupCheck::decide(bool completed, bool jlinkEnabled, b
 }
 
 StartupCheck::StartupCheck(AppViewModel& app, QObject* parent)
-    : QObject(parent), m_app(app), m_requester(app.diagWorker().newRequester()) {
+    : QObject(parent), m_app(app), m_requester(app.diagWorker().newRequester()),
+      // Qt parent ownership: a child of this check.
+      m_watcher(
+          new JLinkWatcher(app, m_requester, this)) { // NOLINT(cppcoreguidelines-owning-memory)
     connect(&m_app.diagWorker(), &DiagWorker::checksFinished, this, &StartupCheck::onFinished);
     // Review 0009 F7: a wizard's checks may replace this pending request; then it runs again, so
     // decided() always comes.
@@ -56,6 +60,8 @@ StartupCheck::StartupCheck(AppViewModel& app, QObject* parent)
 }
 
 void StartupCheck::run() {
+    // Plan 0078 (D18): the auto-detect watcher follows J-Link use from now on (idle while on).
+    m_watcher->begin();
     if (!m_app.wizardRegistry().has(WizardId::FirstRunSetup) || m_app.settingsStore()->readOnly()) {
         m_decision = Decision::None;
         emit decided();

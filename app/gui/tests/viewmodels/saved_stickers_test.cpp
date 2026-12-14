@@ -176,7 +176,8 @@ protected:
                 .nfc = false,
                 .nfcApiFactory = {},
                 .stickerDatabase = stickerDatabase(),
-                .jlinkSoftwarePresent = {}});
+                .jlinkSoftwarePresent = {},
+                .jlinkDetection = {}});
         }
         return *m_app;
     }

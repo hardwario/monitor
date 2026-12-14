@@ -8,6 +8,7 @@
 #include "fake/fake_keychain.h"
 #include "fake/fake_st25dv.h"
 #include "fake_relay.h"
+#include "fake_usb_hotplug_monitor.h"
 #include "fake_usb_probe_scanner.h"
 #include "fonts.h"
 #include "hex_builder.h"
@@ -16,9 +17,11 @@
 #include "hwio/core/error.h"
 #include "hwio/core/result.h"
 #include "hwio/core/settings.h"
+#include "hwio/core/usb_hotplug_monitor.h"
 #include "hwio/device/command_tree.h"
 #include "hwio/device/console_line.h"
 #include "hwio/device/session_registry.h"
+#include "hwio/diag/environment.h"
 #include "hwio/firmware/firmware_image.h"
 #include "hwio/hw/pcsc/fake_pcsc_api.h"
 #include "hwio/hw/pcsc/pcsc_api.h"
@@ -1379,7 +1382,22 @@ public slots:
                     },
                 // Plan 0078: J-Link Software found / not found
                 // (testSupport.setJLinkSoftwarePresent).
-                .jlinkSoftwarePresent = [present = m_jlinkSoftware] { return *present; }},
+                .jlinkSoftwarePresent = [present = m_jlinkSoftware] { return *present; },
+                // Plan 0078 (D18): the auto-detect watcher never sees this machine: a fake
+                // hot-plug monitor, and a `jlink-presence` check that finds nothing (a set but
+                // missing library override, a USB scanner without devices).
+                .jlinkDetection = {.monitor =
+                                       []() -> std::unique_ptr<hwio::diag::IUsbHotplugMonitor> {
+                                       return std::make_unique<hwio::test::FakeUsbHotplugMonitor>();
+                                   },
+                                   .environment =
+                                       [missing = root / "no-jlink" / "libjlinkarm.so"] {
+                                           hwio::diag::EnvironmentContext context;
+                                           context.jlink.environment = missing;
+                                           context.usbScanner =
+                                               std::make_shared<hwio::test::FakeUsbProbeScanner>();
+                                           return context;
+                                       }}},
             QCoreApplication::instance());
         m_languageManager.emplace(m_app->settingsStore());
         m_app->setLanguageManager(&*m_languageManager);

@@ -81,7 +81,8 @@ protected:
                 },
             .crashDirectory = {},
             .stickerDatabase = {},
-            .jlinkSoftwarePresent = {}});
+            .jlinkSoftwarePresent = {},
+            .jlinkDetection = {}});
     }
 
     // Plan 0052: the current tab's wizard.
