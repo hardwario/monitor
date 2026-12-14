@@ -274,7 +274,8 @@ Two parts, both backend (headless, no QtGui): the check in `libs/diag`, the moni
      scan, ADR-0370); the symbolic link `VID_1366` matches. The callback runs on a system thread: it only sets an
      atomic flag and posts a queued call (no Qt object is touched from the callback; nothing throws), and
      `CM_Unregister_Notification` in the RAII owner's destructor.
-   - **macOS:** IOKit `IOServiceAddMatchingNotification` (`kIOFirstMatchNotification`, matching `idVendor = 0x1366`)
+   - **macOS:** IOKit `IOServiceAddMatchingNotification` (`kIOFirstMatchNotification`, matching the class `IOUSBHostDevice`; the handler reads `idVendor` and reports only
+     0x1366 — implementation 2026-12-14: Apple's USB matching rules do not accept `idVendor` alone)
      on an `IONotificationPort` with a private dispatch queue (`IONotificationPortSetDispatchQueue`), so no run loop
      is needed on a Qt worker thread; the handler drains the iterator and posts a queued call. New link dependencies:
      the IOKit and CoreFoundation frameworks (system frameworks, no vendor SDK). This also gives macOS plug detection,
@@ -354,7 +355,7 @@ glossary: "turn on J-Link support". Docs: `docs/<lang>/getting-started.md` (the 
       `StartupCheck`, its requester; owns the `IUsbHotplugMonitor`), tests in `jlink_watcher_test.cpp`.
 - [x] 8b. `IUsbHotplugMonitor` with Linux (netlink uevent), Windows (`CM_Register_Notification`) and macOS (IOKit,
       dispatch queue) implementations and a fake; RAII start / stop; unit tests of the event parsing (Linux uevent
-      text, Windows symbolic link, macOS matching dictionary) and of coalescing (D18). Windows and macOS
+      text, Windows symbolic link, macOS matching parameters and vendor check) and of coalescing (D18). Windows and macOS
       shims are not compiled on Linux: CI (macOS, Windows) builds them; the macOS part needs the manual check.
 - [x] 9. `update_translations`, cs / de / pl / sk, glossary; docs en / cs / de / pl / sk; release notes.
 - [ ] 10. Verification below; plan status Done.
