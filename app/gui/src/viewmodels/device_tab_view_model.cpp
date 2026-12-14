@@ -1277,9 +1277,12 @@ void DeviceTabViewModel::chooseAnotherProbe() {
             return;
         }
     }
+    // Plan 0078 (D17): a J-Link tab keeps J-Link only until it chooses another device; a
+    // Bluetooth or NFC tab stays on its transport (a remote tab is moved by
+    // chooseAnotherProbeForWizard()).
+    const bool wasJLink = m_transport == jlinkTransport();
     chooseAnotherProbeForWizard();
-    if (m_choosing && !jlinkEnabled()) {
-        // Plan 0078 (D17): a J-Link tab keeps J-Link only until it chooses another device.
+    if (wasJLink && m_choosing && !jlinkEnabled()) {
         showDefaultLocalTransport();
     }
 }

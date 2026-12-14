@@ -32,12 +32,16 @@ inline constexpr std::size_t maxSymbolicLinkChars = 1024;
 // its hardware ID part names VID_1366 (ASCII case-insensitive). Never throws, never allocates.
 [[nodiscard]] bool isSeggerDeviceInterfaceLink(std::wstring_view symbolicLink) noexcept;
 
-// macOS: the IOKit matching dictionary of the first-match notification
-// (IOServiceMatching(className) with vendorKey = vendorId).
+// True for the SEGGER USB vendor ID (seggerUsbVendorIdNumeric, 0x1366).
+[[nodiscard]] bool isSeggerVendor(std::uint32_t vendorId) noexcept;
+
+// macOS: the first-match notification matches the class only (IOServiceMatching(className)): a
+// vendor ID in the matching dictionary of a device class may never match (Apple's USB matching
+// rules), so the handler reads each matched device's vendorKey property (a CFNumber) and reports
+// an arrival only when isSeggerVendor() holds for it.
 struct IoKitUsbMatching {
     std::string_view className; // IOUSBHostDevice (macOS 10.11+; the deployment target is 13.3)
     std::string_view vendorKey; // kUSBVendorID
-    std::uint16_t vendorId = 0;
 };
 
 [[nodiscard]] IoKitUsbMatching seggerIoKitMatching() noexcept;

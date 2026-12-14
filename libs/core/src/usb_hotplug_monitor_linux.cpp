@@ -119,9 +119,12 @@ private:
                     continue;
                 }
                 if (error != EAGAIN && error != EWOULDBLOCK) {
-                    qCDebug(log::lcCore).noquote()
-                        << "USB hot-plug socket:" << QString::fromStdString(errnoText(error));
+                    stopReading(errnoText(error));
                 }
+                return;
+            }
+            if (received == 0) {
+                stopReading("end of stream"); // a netlink socket never ends: the socket is gone
                 return;
             }
             if ((static_cast<unsigned>(header.msg_flags) & MSG_TRUNC) != 0U) {
@@ -138,6 +141,15 @@ private:
                 reportArrival();
             }
         }
+    }
+
+    // A fatal socket error or the end of the stream: the socket stays readable, so the notifier
+    // is disabled (no busy loop) and the reason logged once. Detection then relies on the start /
+    // activation check until the monitor is restarted.
+    void stopReading(const std::string& reason) {
+        m_notifier->setEnabled(false);
+        qCDebug(log::lcCore).noquote()
+            << "USB hot-plug socket stopped:" << QString::fromStdString(reason);
     }
 
     UeventSocketOpener m_opener;

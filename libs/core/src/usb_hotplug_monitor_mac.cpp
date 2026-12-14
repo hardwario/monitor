@@ -1,13 +1,16 @@
-// The macOS USB hot-plug monitor: an IOKit first-match notification for IOUSBHostDevice with
-// idVendor 0x1366 on an IONotificationPort served by a private serial dispatch queue, so no run
-// loop is needed on the owner thread (plan/features/0078 step 8b, ADR-0508, ADR-0514). macOS only;
-// links the IOKit and CoreFoundation system frameworks.
+// The macOS USB hot-plug monitor: an IOKit first-match notification for IOUSBHostDevice on an
+// IONotificationPort served by a private serial dispatch queue, so no run loop is needed on the
+// owner thread (plan/features/0078 step 8b, ADR-0508, ADR-0514). macOS only; links the IOKit and
+// CoreFoundation system frameworks.
 //
-// The handler runs on the private queue: it drains the iterator (which re-arms the notification)
-// and calls reportArrival() (an atomic flag and a queued call; no Qt object is touched, nothing
-// throws). stopListening() destroys the port and the iterator on the queue itself
-// (dispatch_sync_f), so no handler runs after it returns. Devices present at start() are drained
-// without a notification (a probe plugged in before the start is not "arrived", ADR-0508).
+// The matching dictionary names the class only (a vendor ID in it may never match a device
+// class, Apple's USB matching rules); the handler runs on the private queue, drains the iterator
+// (which re-arms the notification), reads the idVendor property of each matched device and calls
+// reportArrival() (an atomic flag and a queued call; no Qt object is touched, nothing throws)
+// when one of them is a SEGGER device. stopListening() destroys the port and the iterator on the
+// queue itself (dispatch_sync_f), so no handler runs after it returns. Devices present at start()
+// are drained without a notification (a probe plugged in before the start is not "arrived",
+// ADR-0508).
 
 #include "hwio/core/error.h"
 #include "hwio/core/log.h"
@@ -25,6 +28,7 @@
 #include <format>
 #include <mach/mach.h>
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace hwio::diag {
@@ -34,15 +38,34 @@ namespace {
 // IO_OBJECT_NULL without its C-style cast (-Wold-style-cast).
 constexpr io_object_t noObject = 0;
 
-// Releases every object of `iterator`; true when there was at least one. This also re-arms the
-// notification.
-bool drain(io_iterator_t iterator) noexcept {
-    bool any = false;
+// Releases every object of `iterator` without looking at it (the devices present at start()).
+// This also arms the notification.
+void drain(io_iterator_t iterator) noexcept {
     while (const io_object_t object = IOIteratorNext(iterator)) {
         IOObjectRelease(object);
-        any = true;
     }
-    return any;
+}
+
+// The USB vendor ID of a matched device (its `key` property, a CFNumber); nullopt when it has
+// none. Queue thread.
+std::optional<std::uint32_t> vendorOf(io_service_t service, CFStringRef key) noexcept {
+    // Create rule: the property is released below.
+    const CFTypeRef property =
+        IORegistryEntryCreateCFProperty(service, key, kCFAllocatorDefault, 0);
+    if (property == nullptr) {
+        return std::nullopt;
+    }
+    std::optional<std::uint32_t> vendor;
+    if (CFGetTypeID(property) == CFNumberGetTypeID()) {
+        std::int32_t value = 0;
+        if (CFNumberGetValue(static_cast<CFNumberRef>(property), kCFNumberSInt32Type, &value) !=
+                0 &&
+            value >= 0) {
+            vendor = static_cast<std::uint32_t>(value);
+        }
+    }
+    CFRelease(property);
+    return vendor;
 }
 
 class IoKitUsbHotplugMonitor final : public IUsbHotplugMonitor {
@@ -62,25 +85,14 @@ protected:
         if (matching == nullptr) {
             return failure("IOServiceMatching", KERN_FAILURE);
         }
-        const std::int32_t vendor = parameters.vendorId;
-        CFNumberRef vendorNumber =
-            CFNumberCreate(kCFAllocatorDefault, kCFNumberSInt32Type, &vendor);
+        // Read by the handler on the queue; released by release() after the queue is drained.
         const std::string vendorKey(parameters.vendorKey);
-        CFStringRef key = CFStringCreateWithCString(kCFAllocatorDefault, vendorKey.c_str(),
-                                                    kCFStringEncodingASCII);
-        if (vendorNumber == nullptr || key == nullptr) {
-            if (vendorNumber != nullptr) {
-                CFRelease(vendorNumber);
-            }
-            if (key != nullptr) {
-                CFRelease(key);
-            }
+        m_vendorKey = CFStringCreateWithCString(kCFAllocatorDefault, vendorKey.c_str(),
+                                                kCFStringEncodingASCII);
+        if (m_vendorKey == nullptr) {
             CFRelease(matching);
-            return failure("CFNumberCreate", KERN_RESOURCE_SHORTAGE);
+            return failure("CFStringCreateWithCString", KERN_RESOURCE_SHORTAGE);
         }
-        CFDictionarySetValue(matching, key, vendorNumber);
-        CFRelease(key);
-        CFRelease(vendorNumber);
 
         m_queue = dispatch_queue_create("com.hardwario.monitor.usb-hotplug", DISPATCH_QUEUE_SERIAL);
         m_port = IONotificationPortCreate(kIOMainPortDefault);
@@ -110,12 +122,21 @@ protected:
 private:
     static void onMatched(void* context, io_iterator_t iterator) noexcept {
         auto* const self = static_cast<IoKitUsbHotplugMonitor*>(context);
-        if (drain(iterator)) {
+        // Every object is taken from the iterator (this re-arms the notification) and released.
+        bool segger = false;
+        while (const io_object_t service = IOIteratorNext(iterator)) {
+            if (!segger) {
+                const std::optional<std::uint32_t> vendor = vendorOf(service, self->m_vendorKey);
+                segger = vendor && isSeggerVendor(*vendor);
+            }
+            IOObjectRelease(service);
+        }
+        if (segger) {
             self->reportArrival();
         }
     }
 
-    static Status failure(const char* call, kern_return_t result) {
+    [[nodiscard]] static Status failure(const char* call, kern_return_t result) {
         qCDebug(log::lcCore) << "USB hot-plug notifications are not available:" << call << result;
         return std::unexpected(
             makeError(ErrorCode::IoReadFailed, std::format("{}: kern_return_t {}", call, result)));
@@ -144,11 +165,16 @@ private:
             IONotificationPortDestroy(m_port);
             m_port = nullptr;
         }
+        if (m_vendorKey != nullptr) { // no handler runs any more
+            CFRelease(m_vendorKey);
+            m_vendorKey = nullptr;
+        }
     }
 
     dispatch_queue_t m_queue = nullptr;
     IONotificationPortRef m_port = nullptr;
     io_iterator_t m_iterator = noObject; // the queue only, once armed
+    CFStringRef m_vendorKey = nullptr;   // owned (Create rule); read-only while the queue runs
 };
 
 } // namespace

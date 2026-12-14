@@ -198,6 +198,20 @@ TEST_F(JLinkUseGuiTest, AWizardChoosingAnotherProbeKeepsTheJLinkView) {
     EXPECT_FALSE(tab().jlinkAvailable());
 }
 
+// D17: only a J-Link tab moves to the default transport when it chooses another device; an NFC
+// (STICKER) tab's [Choose another device] stays on NFC while J-Link is off.
+TEST_F(JLinkUseGuiTest, AnNfcTabChoosingAnotherDeviceStaysOnNfc) {
+    start(false);
+    ASSERT_EQ(tab().defaultLocalTransport(), QStringLiteral("ble"));
+    tab().setTransport(DeviceTabViewModel::nfcTransport());
+    ASSERT_EQ(tab().transport(), DeviceTabViewModel::nfcTransport());
+    tab().chooseAnotherDevice();
+    EXPECT_TRUE(tab().choosing());
+    EXPECT_EQ(tab().transport(), DeviceTabViewModel::nfcTransport());
+    tab().discardAndChooseAnotherDevice();
+    EXPECT_EQ(tab().transport(), DeviceTabViewModel::nfcTransport());
+}
+
 // D11, D20: the J-Link and nRF Util sections are hidden while off, in every mode; an error or a
 // guide reveals one for this visit (D13, ADR-0361) with its reason.
 TEST_F(JLinkUseGuiTest, SettingsSectionsFollowJLinkUse) {

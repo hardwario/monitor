@@ -1,11 +1,12 @@
 // The USB hot-plug monitor (plan 0078 step 8b, ADR-0508, ADR-0514): the platform-independent
-// matching of Linux uevents, Windows symbolic links and the macOS matching dictionary (every
+// matching of Linux uevents, Windows symbolic links and the macOS vendor check (every
 // platform), the coalescing core with the fake monitor (0 / 1 / 100 arrivals, stop while
 // arrivals come in from another thread: run under TSan), and on Linux the netlink monitor's read
 // path over a socketpair and its socket-open failure.
 
 #include "fake_usb_hotplug_monitor.h"
 #include "hwio/core/error.h"
+#include "hwio/core/log.h"
 #include "hwio/core/result.h"
 #include "hwio/core/usb_hotplug_monitor.h"
 #include "usb_hotplug_match.h"
@@ -13,7 +14,12 @@
 #include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QEventLoop>
+#include <QLoggingCategory>
+#include <QMessageLogContext>
 #include <QObject>
+#include <QString>
+#include <QStringLiteral>
+#include <QtLogging>
 #include <QtSystemDetection>
 
 #include <gtest/gtest.h>
@@ -119,12 +125,15 @@ TEST(UsbHotplugMatch, WindowsSymbolicLink) {
     EXPECT_FALSE(isSeggerDeviceInterfaceLink(longLink));
 }
 
-TEST(UsbHotplugMatch, MacOsMatchingDictionary) {
+TEST(UsbHotplugMatch, MacOsMatchesTheClassAndChecksTheVendorInTheHandler) {
     const auto matching = hwio::diag::seggerIoKitMatching();
     EXPECT_EQ(matching.className, "IOUSBHostDevice");
     EXPECT_EQ(matching.vendorKey, "idVendor");
-    EXPECT_EQ(matching.vendorId, 0x1366);
-    EXPECT_EQ(matching.vendorId, hwio::diag::seggerUsbVendorIdNumeric);
+    EXPECT_TRUE(hwio::diag::isSeggerVendor(0x1366));
+    EXPECT_TRUE(hwio::diag::isSeggerVendor(hwio::diag::seggerUsbVendorIdNumeric));
+    EXPECT_FALSE(hwio::diag::isSeggerVendor(0));
+    EXPECT_FALSE(hwio::diag::isSeggerVendor(0x1d6b));
+    EXPECT_FALSE(hwio::diag::isSeggerVendor(0x11366));
 }
 
 // Processes events until `done` or `timeout`.
@@ -323,9 +332,10 @@ struct SocketPair {
     hwio::diag::UniqueFd peer;
 };
 
-SocketPair socketPair() {
+// SOCK_SEQPACKET (datagrams that end): the monitor reads an end of stream once the peer closes.
+SocketPair socketPair(int type = SOCK_DGRAM) {
     std::array<int, 2> fds{-1, -1};
-    EXPECT_EQ(::socketpair(AF_UNIX, SOCK_DGRAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0, fds.data()), 0);
+    EXPECT_EQ(::socketpair(AF_UNIX, type | SOCK_NONBLOCK | SOCK_CLOEXEC, 0, fds.data()), 0);
     SocketPair pair;
     *pair.monitorEnd = hwio::diag::UniqueFd(fds[0]);
     pair.peer = hwio::diag::UniqueFd(fds[1]);
@@ -395,6 +405,53 @@ TEST(UsbHotplugNetlink, StoppedMonitorClosesItsSocket) {
     EXPECT_LT(::send(pair.peer.get(), message.data(), message.size(), MSG_NOSIGNAL), 0);
     settle();
     EXPECT_EQ(arrivals.count(), 0);
+}
+
+// Counts the debug messages of a stopped hot-plug socket while alive.
+class StoppedSocketLog {
+public:
+    StoppedSocketLog() : m_previous(qInstallMessageHandler(&StoppedSocketLog::handle)) {
+        stopped.store(0);
+    }
+    StoppedSocketLog(const StoppedSocketLog&) = delete;
+    StoppedSocketLog& operator=(const StoppedSocketLog&) = delete;
+    StoppedSocketLog(StoppedSocketLog&&) = delete;
+    StoppedSocketLog& operator=(StoppedSocketLog&&) = delete;
+    ~StoppedSocketLog() { qInstallMessageHandler(m_previous); }
+    [[nodiscard]] static int count() { return stopped.load(); }
+
+private:
+    static void handle(QtMsgType /*type*/, const QMessageLogContext& /*context*/,
+                       const QString& message) {
+        if (message.contains(QStringLiteral("USB hot-plug socket stopped"))) {
+            ++stopped;
+        }
+    }
+
+    static inline std::atomic<int> stopped{0};
+    QtMessageHandler m_previous = nullptr;
+};
+
+// The peer closed (an end of stream; a fatal error is handled alike): the notifier is disabled
+// and the reason logged once instead of the event loop spinning on a readable socket.
+TEST(UsbHotplugNetlink, AnEndedSocketStopsReadingInsteadOfSpinning) {
+    if (!hwio::log::lcCore().isDebugEnabled()) {
+        GTEST_SKIP() << "hwio.core debug messages are disabled (QT_LOGGING_RULES)";
+    }
+    const StoppedSocketLog log;
+    SocketPair pair = socketPair(SOCK_SEQPACKET);
+    const auto monitor = monitorOn(pair);
+    const Arrivals arrivals(*monitor);
+    ASSERT_TRUE(monitor->start());
+    send(pair.peer, jlinkAdd);
+    pair.peer.reset();
+    ASSERT_TRUE(processUntil([&] { return StoppedSocketLog::count() >= 1; }));
+    for (int i = 0; i < 20; ++i) {
+        settle();
+    }
+    EXPECT_EQ(StoppedSocketLog::count(), 1); // no further activation
+    EXPECT_EQ(arrivals.count(), 1);          // the message before the end was read
+    monitor->stop();
 }
 
 TEST(UsbHotplugNetlink, ASocketThatCannotBeOpenedFailsTheStart) {

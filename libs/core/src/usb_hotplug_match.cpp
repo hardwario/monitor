@@ -9,7 +9,6 @@
 #include <charconv>
 #include <cstddef>
 #include <cstdint>
-#include <memory>
 #include <optional>
 #include <span>
 #include <string_view>
@@ -25,8 +24,9 @@ std::optional<std::uint32_t> parseHex(std::string_view text) noexcept {
         return std::nullopt;
     }
     std::uint32_t value = 0;
-    const char* const first = std::to_address(text.begin());
-    const char* const last = std::to_address(text.end());
+    const char* const first = text.data();
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic): from_chars' end, in bounds
+    const char* const last = text.data() + text.size();
     const auto [ptr, error] = std::from_chars(first, last, value, 16);
     if (error != std::errc{} || ptr != last) {
         return std::nullopt;
@@ -34,8 +34,9 @@ std::optional<std::uint32_t> parseHex(std::string_view text) noexcept {
     return value;
 }
 
-bool isSeggerVendor(std::string_view hex) noexcept {
-    return parseHex(hex) == seggerUsbVendorIdNumeric;
+bool isSeggerVendorHex(std::string_view hex) noexcept {
+    const std::optional<std::uint32_t> vendor = parseHex(hex);
+    return vendor && isSeggerVendor(*vendor);
 }
 
 wchar_t asciiLower(wchar_t c) noexcept {
@@ -77,9 +78,9 @@ bool isSeggerUsbAddUevent(std::span<const char> message) noexcept {
         } else if (key == "DEVTYPE") {
             device = value == "usb_device";
         } else if (key == "PRODUCT") {
-            segger = segger || isSeggerVendor(value.substr(0, value.find('/')));
+            segger = segger || isSeggerVendorHex(value.substr(0, value.find('/')));
         } else if (key == "ID_VENDOR_ID") {
-            segger = segger || isSeggerVendor(value);
+            segger = segger || isSeggerVendorHex(value);
         }
     }
     return add && usb && device && segger;
@@ -102,10 +103,12 @@ bool isSeggerDeviceInterfaceLink(std::wstring_view symbolicLink) noexcept {
     return false;
 }
 
+bool isSeggerVendor(std::uint32_t vendorId) noexcept {
+    return vendorId == seggerUsbVendorIdNumeric;
+}
+
 IoKitUsbMatching seggerIoKitMatching() noexcept {
-    return {.className = "IOUSBHostDevice",
-            .vendorKey = "idVendor",
-            .vendorId = seggerUsbVendorIdNumeric};
+    return {.className = "IOUSBHostDevice", .vendorKey = "idVendor"};
 }
 
 } // namespace hwio::diag
