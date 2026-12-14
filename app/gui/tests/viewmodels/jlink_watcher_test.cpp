@@ -326,7 +326,7 @@ TEST_F(JLinkWatcherTest, NoLibraryLoadWhileOff) {
                          jlinkChecks += result.id == "jlink-software" ? 1 : 0;
                      });
     const std::filesystem::path instances = root() / "instances";
-    const bool instancesBefore = std::filesystem::exists(instances);
+    ASSERT_FALSE(std::filesystem::exists(instances)); // nothing loaded the library yet
     JLinkWatcher& watcher = runStartup();
     ASSERT_TRUE(settle(watcher));
     EXPECT_TRUE(jlink().offer()); // found by the lookup
@@ -339,9 +339,7 @@ TEST_F(JLinkWatcherTest, NoLibraryLoadWhileOff) {
     spin(std::chrono::milliseconds(700)); // > 3 scan intervals
     EXPECT_EQ(scans, 0);
     EXPECT_EQ(jlinkChecks, 0);
-    EXPECT_EQ(std::filesystem::exists(instances), instancesBefore); // the library was never copied
-
-    // Positive control: turned on with the J-Link view shown, the scanner loads the library.
+    EXPECT_FALSE(std::filesystem::exists(instances)); // the library was never copied
     jlink().setEnabled(true);
     tab.setTransport(QStringLiteral("jlink"));
     tab.picker()->setActive(true);

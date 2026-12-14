@@ -52,6 +52,8 @@ namespace hwio::gui::test {
 struct JLinkDetectionFakes {
     bool softwareFound = false; // the check's lookup: the fake library (found) or a missing path
     std::filesystem::path missingLibrary;
+    std::filesystem::path instanceRoot; // the test's library copies and probe locks
+    std::filesystem::path lockDirectory;
     std::shared_ptr<hwio::test::FakeUsbProbeScanner> usbScanner =
         std::make_shared<hwio::test::FakeUsbProbeScanner>();
     std::optional<Error> monitorStartError; // the next monitor's start() fails with it
@@ -183,6 +185,9 @@ protected:
                             fakes->softwareFound ? std::filesystem::path(HWIO_FAKE_JLINK_LIBRARY)
                                                  : fakes->missingLibrary;
                         context.usbScanner = fakes->usbScanner;
+                        // A load (never expected) would land in the test's tree.
+                        context.instanceRoot = fakes->instanceRoot;
+                        context.lockDirectory = fakes->lockDirectory;
                         return context;
                     }}});
     }
@@ -200,6 +205,8 @@ private:
     std::shared_ptr<JLinkDetectionFakes> m_detection = [this] {
         auto fakes = std::make_shared<JLinkDetectionFakes>();
         fakes->missingLibrary = root() / "no-jlink" / "libjlinkarm.so";
+        fakes->instanceRoot = root() / "instances";
+        fakes->lockDirectory = root() / "locks";
         return fakes;
     }();
 };

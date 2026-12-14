@@ -1391,9 +1391,12 @@ public slots:
                                        return std::make_unique<hwio::test::FakeUsbHotplugMonitor>();
                                    },
                                    .environment =
-                                       [missing = root / "no-jlink" / "libjlinkarm.so"] {
+                                       [root] {
                                            hwio::diag::EnvironmentContext context;
-                                           context.jlink.environment = missing;
+                                           context.jlink.environment =
+                                               root / "no-jlink" / "libjlinkarm.so";
+                                           context.instanceRoot = root / "instances";
+                                           context.lockDirectory = root / "locks";
                                            context.usbScanner =
                                                std::make_shared<hwio::test::FakeUsbProbeScanner>();
                                            return context;

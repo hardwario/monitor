@@ -150,6 +150,11 @@ TEST_F(JLinkUseGuiTest, UpdateOverJLinkKeepsTheJLinkView) {
     EXPECT_FALSE(tab().jlinkAvailable());
     tab().setTransport(QStringLiteral("jlink"));
     EXPECT_EQ(tab().transport(), QStringLiteral("ble"));
+    // The kept view ended with the switch: on, J-Link view, off -> back to Bluetooth.
+    jlink().setEnabled(true);
+    tab().setTransport(QStringLiteral("jlink"));
+    jlink().setEnabled(false);
+    EXPECT_EQ(tab().transport(), QStringLiteral("ble"));
 }
 
 // D17, D14: a J-Link tab (opened by the probe picker before the switch-off, or by MCP `connect`)

@@ -535,6 +535,7 @@ void DeviceTabViewModel::setTransport(const QString& transport) {
         return;
     }
     m_transport = transport;
+    m_jlinkKept = false; // plan 0078 (R1, D17): the user chose a view; a kept J-Link view ends
     if (m_context.settings != nullptr && !m_context.settings->readOnly() &&
         m_context.settings->isRegistered(lastTransportKey)) {
         if (const Status stored = m_context.settings->setValue(lastTransportKey, transport);
