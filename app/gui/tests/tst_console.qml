@@ -69,7 +69,7 @@ TestCase {
                 const b = rect(items[j]);
                 const overlap = a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5
                               && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
-                verify(!overlap, `${a.name} overlaps ${b.name}`);
+                verify(!overlap, `${a.name} overlaps ${b.name}: x=${a.x} w=${a.w}, x=${b.x} w=${b.w}`);
             }
         }
     }
@@ -797,6 +797,15 @@ TestCase {
         checkLogSearchBar();
     }
 
+    // The find and the filter scan the lines in slices on later event-loop turns (FindFilterEngine):
+    // the match count and "Showing X of Y" change after the scan. A frame rendered before the scan
+    // ends lays the row out with the old texts; a label whose width follows its implicit width then
+    // grows past its neighbour until the next polish. Measure only after the scan and a new frame.
+    function settleLog() {
+        tryVerify(() => !vm().log.searching);
+        waitForRendering(window.contentItem);
+    }
+
     // The visible items of the log search bar's row and of its field box.
     function logBarItems(bar, names) {
         return names.map(name => findAll(bar, name)[0]).filter(item => item && effectivelyVisible(item));
@@ -841,18 +850,19 @@ TestCase {
         const bar = one("logSearchBar");
         const height = bar.height;
         compare(height, Theme.toolbarHeight);
+        settleLog();
         verify(effectivelyVisible(findAll(bar, "clearFilterIcon")[0]));
         checkLogSearchBarRow(bar, height);
         mouseClick(findAll(bar, "levelDebug")[0]);
-        waitForRendering(window.contentItem);
+        settleLog();
         checkLogSearchBarRow(bar, height);
         mouseClick(findAll(bar, "filterModeButton")[0]);
-        waitForRendering(window.contentItem);
+        settleLog();
         verify(effectivelyVisible(findAll(bar, "filterCount")[0]));
         checkLogSearchBarRow(bar, height);
         mouseClick(findAll(bar, "levelDebug")[0]);
         vm().log.filterText = "";
-        waitForRendering(window.contentItem);
+        settleLog();
         verify(!effectivelyVisible(findAll(bar, "clearFilterIcon")[0])); // the default filter: no ✕
         checkLogSearchBarRow(bar, height);
         mouseClick(findAll(bar, "searchModeButton")[0]);
@@ -860,7 +870,7 @@ TestCase {
         // The widest row: Search mode with a match count, ↑ ↓ ×, and an active filter (✕).
         vm().log.filterText = "ctr";
         vm().log.findText = "upl";
-        waitForRendering(window.contentItem);
+        settleLog();
         verify(effectivelyVisible(findAll(bar, "clearSearch")[0]));
         verify(effectivelyVisible(findAll(bar, "matchCount")[0]));
         checkLogSearchBarRow(bar, height);
