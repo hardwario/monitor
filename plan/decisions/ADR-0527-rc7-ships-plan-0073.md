@@ -19,12 +19,13 @@ shipped with its hardware checks H1–H5. rc.7 was never tagged: by 2026-12-17 t
 
 ## Decision
 
-2.0.0-rc.7 contains plans 0069 and 0073, including J1 (Freelo 34543362, debug power-down on close) once the
-PPK2 measurement H0 has been made and plan 0073 S1 is implemented. `packaging/release-notes/v2.0.0-rc.8.md` is
+2.0.0-rc.7 contains plans 0069 and 0073 as they are on 2026-12-17, without J1 (Freelo 34543362, debug power-down
+on close): the PPK2 measurement H0 and plan 0073 S1 are not done, and the release is not held for them (user,
+2026-12-17: "can we publish it without testing it?"). J1 stays listed under "Not in this release" and goes to rc.8. `packaging/release-notes/v2.0.0-rc.8.md` is
 merged into `v2.0.0-rc.7.md` and removed. The next release candidate after rc.7 is rc.8.
 
 ## Consequences
 
-- Testers get one release instead of two; the hardware checks of both plans (0069 H1–H5, 0073 H0–H5) are done on
-  rc.7.
+- Testers get one release instead of two; the hardware checks of both plans (0069 H1–H5, 0073 H1–H5) are done on
+  rc.7 after it is published, as the notes' "Not yet checked on hardware" list says. H0 and J1 move to rc.8.
 - Texts that said "since 2.0.0-rc.8" (docs/en/cli.md) say rc.7.
