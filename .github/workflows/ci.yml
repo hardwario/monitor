@@ -243,7 +243,8 @@ jobs:
   macos:
     name: macos-${{ matrix.preset }}
     runs-on: macos-15
-    timeout-minutes: 60
+    # 90 like Linux and Windows: macos-asan took 55 min on PR #30 and timed out at 60 in the v2.0.0-rc.7 release run.
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
