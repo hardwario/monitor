@@ -10,18 +10,23 @@ add_executable(hwio_device_tests
     completion_test.cpp
     console_file_sink_test.cpp
     console_log_test.cpp
+    fake_console_session.h
+    device_info_file_test.cpp
     device_session_test.cpp
     fake_library_test.cpp
     firmware_identity_test.cpp
     line_assembler_test.cpp
     lock_holder.h
+    lrw_update_test.cpp
     lte_update_test.cpp
     main.cpp
     diagnose_session_test.cpp
+    nrf_profile_test.cpp
     operation_session_test.cpp
     pib_test.cpp
     probe_lock_test.cpp
     profile_test.cpp
+    stm32_profile_test.cpp
     scripted_api.h
     session_test_support.h
     target_session_test.cpp
@@ -38,7 +43,7 @@ target_include_directories(hwio_device_tests PRIVATE
     "${PROJECT_SOURCE_DIR}/libs/hw/jlink/tests"
     "${PROJECT_SOURCE_DIR}/libs/hw/ble/tests"
     "${PROJECT_SOURCE_DIR}/libs/firmware/tests")
-target_link_libraries(hwio_device_tests PRIVATE hwio::device GTest::gmock)
+target_link_libraries(hwio_device_tests PRIVATE hwio::device hwio::core_test_support GTest::gmock)
 target_compile_definitions(hwio_device_tests PRIVATE
     "HWIO_FAKE_JLINK_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink>\""
     "HWIO_FAKE_JLINK_BASIC_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink_basic>\""

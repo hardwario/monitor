@@ -140,6 +140,19 @@ TEST(MakeError, ProbeIoFailedCode) {
     EXPECT_EQ(error.wizard, hwio::WizardId::Troubleshooting);
 }
 
+// Plan 0047 (ADR-0441): Windows sees a J-Link, but its driver is missing; Probe category.
+TEST(MakeError, ProbeDriverMissingCode) {
+    EXPECT_EQ(hwio::idOf(ErrorCode::ProbeDriverMissing), "probe.driver_missing");
+    EXPECT_EQ(hwio::categoryOf(ErrorCode::ProbeDriverMissing), ErrorCategory::Probe);
+    EXPECT_EQ(hwio::errorCodeFromId("probe.driver_missing"), ErrorCode::ProbeDriverMissing);
+    const hwio::Error error = hwio::makeError(ErrorCode::ProbeDriverMissing);
+    EXPECT_EQ(error.message, "Windows sees a J-Link, but the SEGGER USB driver is not working.");
+    EXPECT_EQ(error.suggestion,
+              "Run the J-Link Software installer again with “Install USB Driver "
+              "for J-Link” checked, then unplug the J-Link and plug it in again.");
+    EXPECT_EQ(error.wizard, hwio::WizardId::ConnectDevice);
+}
+
 // Review R44: a closed stdout ends with `cancelled` and its own message; the cause, suggestion
 // and the detail of the call site stay.
 // M4 codes (plan/features/0007-m4-wizard-framework-diagnostics.md): ids, categories, wizards.
@@ -204,7 +217,7 @@ TEST(ErrorTable, BleCodes) {
              Row{.code = ErrorCode::BlePermissionDenied,
                  .id = "ble.permission_denied",
                  .category = ErrorCategory::Dependency,
-                 .wizard = WizardId::FirstRunSetup},
+                 .wizard = std::nullopt}, // ADR-0250: no wizard until plan 0032
              Row{.code = ErrorCode::BleStackUnavailable,
                  .id = "ble.stack_unavailable",
                  .category = ErrorCategory::Dependency,
@@ -216,7 +229,7 @@ TEST(ErrorTable, BleCodes) {
              Row{.code = ErrorCode::BleConnectFailed,
                  .id = "ble.connect_failed",
                  .category = ErrorCategory::Target,
-                 .wizard = ble},
+                 .wizard = WizardId::Troubleshooting}, // ADR-0484
              Row{.code = ErrorCode::BleServiceNotFound,
                  .id = "ble.service_not_found",
                  .category = ErrorCategory::Target,
@@ -248,7 +261,7 @@ TEST(ErrorTable, BleCodes) {
              Row{.code = ErrorCode::BleNoPairingAgent,
                  .id = "ble.no_pairing_agent",
                  .category = ErrorCategory::Dependency,
-                 .wizard = ble},
+                 .wizard = WizardId::Troubleshooting}, // ADR-0484
              Row{.code = ErrorCode::BleInUseByOtherProcess,
                  .id = "ble.in_use_by_other_process",
                  .category = ErrorCategory::Probe,
@@ -386,6 +399,22 @@ TEST(MakeError, OutputClosedIsCancelledWithItsOwnMessage) {
     EXPECT_EQ(error.cause, cancelled.cause);
     EXPECT_EQ(error.suggestion, cancelled.suggestion);
     EXPECT_EQ(error.detail, "the standard output was closed");
+}
+
+// Plan 0057 (ADR-0395, ADR-0397): the generic Nordic chip errors are target errors (exit code 6).
+TEST(MakeError, GenericNordicChipErrors) {
+    EXPECT_EQ(hwio::idOf(ErrorCode::TargetUnknownPart), "target.unknown_part");
+    EXPECT_EQ(hwio::categoryOf(ErrorCode::TargetUnknownPart), ErrorCategory::Target);
+    EXPECT_EQ(hwio::idOf(ErrorCode::TargetFamilyNotSupported), "target.family_not_supported");
+    EXPECT_EQ(hwio::categoryOf(ErrorCode::TargetFamilyNotSupported), ErrorCategory::Target);
+    EXPECT_EQ(hwio::errorCodeFromId("target.unknown_part"), ErrorCode::TargetUnknownPart);
+    const hwio::Error unknown = hwio::makeError(ErrorCode::TargetUnknownPart);
+    EXPECT_EQ(unknown.cause, "The chip is newer than this version of HARDWARIO Monitor.");
+    EXPECT_EQ(unknown.suggestion,
+              "Update HARDWARIO Monitor, or report the part number to HARDWARIO.");
+    const hwio::Error family = hwio::makeError(ErrorCode::TargetFamilyNotSupported);
+    EXPECT_EQ(family.message, "HARDWARIO Monitor cannot program this chip family yet.");
+    EXPECT_EQ(family.suggestion, "Use nRF Util for these chips.");
 }
 
 // Plan 0051 (ADR-0383): target.low_voltage and the guided suggestion of the LTE update.

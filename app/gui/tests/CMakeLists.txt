@@ -11,13 +11,27 @@ set(HWIO_GUI_TEST_SUPPORT
     support/test_wizard.cpp
     support/test_wizard.h)
 
+# Plan 0074 P2: test-only illustration slots under the app's asset prefix (merged with the module's
+# resources): "test-png" (<slot>.png, <slot>-dark.png and <slot>.svg; the PNG wins) and "test-svg"
+# (SVG only); "test-png-2x" is 960 x 540, the size of the real pictures. Tiny solid images, not
+# pictures; the PNGs are Git LFS like every *.png.
+set(HWIO_GUI_TEST_ILLUSTRATIONS
+    assets/wizard/test-png.png
+    assets/wizard/test-png-dark.png
+    assets/wizard/test-png-2x.png
+    assets/wizard/test-png.svg
+    assets/wizard/test-svg.svg)
+
 qt_add_executable(tst_gui tst_gui.cpp ${HWIO_GUI_TEST_SUPPORT})
 hwio_apply_target_defaults(tst_gui)
+qt_add_resources(tst_gui "hwio_gui_test_illustrations"
+    PREFIX "/qt/qml/HardwarioMonitor"
+    FILES ${HWIO_GUI_TEST_ILLUSTRATIONS})
 target_include_directories(tst_gui PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     # hex_builder.h, zip_builder.h (plan 0006 test files)
     "${PROJECT_SOURCE_DIR}/libs/firmware/tests")
-target_link_libraries(tst_gui PRIVATE hwio_gui hwio_guiplugin hwio::miniz Qt6::QuickTest Qt6::QuickControls2
+target_link_libraries(tst_gui PRIVATE hwio_gui hwio::core_test_support hwio_guiplugin hwio::miniz Qt6::QuickTest Qt6::QuickControls2
     hwio_remote_fake_relay) # plan 0044: the fake relay of tst_remote
 target_compile_definitions(tst_gui PRIVATE
     "QUICK_TEST_SOURCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\""
@@ -68,7 +82,9 @@ foreach(_test IN LISTS _hwio_gui_qml_tests)
         LABELS "qml"
         # No desktop input-method plugin (IBus over D-Bus) in tests: it starts uninstrumented Qt
         # threads that TSan reports. Older Qt reads QT_IM_MODULE, newer Qt QT_IM_MODULES.
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_IM_MODULE=none;QT_IM_MODULES=none;TSAN_OPTIONS=suppressions=${PROJECT_SOURCE_DIR}/tools/sanitizers/tsan-qml.supp:halt_on_error=1:second_deadlock_stack=1${_hwio_gui_test_ble}")
+        # QT_FORCE_STDERR_LOGGING: on Windows Qt Test's plain logger otherwise writes only to the
+        # debugger output (OutputDebugString), so a failing test showed no Qt Test log in ctest.
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;QT_IM_MODULE=none;QT_IM_MODULES=none;TSAN_OPTIONS=suppressions=${PROJECT_SOURCE_DIR}/tools/sanitizers/tsan-qml.supp:halt_on_error=1:second_deadlock_stack=1${_hwio_gui_test_ble}")
 endforeach()
 
 add_executable(hwio_gui_tests
@@ -88,6 +104,7 @@ add_executable(hwio_gui_tests
     viewmodels/mcp_gui_test_support.h
     viewmodels/mcp_models_test.cpp
     viewmodels/mcp_provider_test.cpp
+    viewmodels/mcp_remote_test.cpp
     viewmodels/page_registry_test.cpp
     viewmodels/probe_firmware_view_model_test.cpp
     viewmodels/probe_picker_test.cpp
@@ -99,8 +116,16 @@ add_executable(hwio_gui_tests
     viewmodels/ui_mode_controller_test.cpp
     viewmodels/update_service_test.cpp
     viewmodels/wizard_test.cpp
+    wizard/connect_wizard_test.cpp
+    wizard/flash_wizard_test.cpp
+    wizard/setup_wizard_test.cpp
+    wizard/troubleshooting_wizard_test.cpp
+    wizard/wizard_coverage_test.cpp
     ${HWIO_GUI_TEST_SUPPORT})
 hwio_apply_target_defaults(hwio_gui_tests)
+qt_add_resources(hwio_gui_tests "hwio_gui_test_illustrations"
+    PREFIX "/qt/qml/HardwarioMonitor"
+    FILES ${HWIO_GUI_TEST_ILLUSTRATIONS})
 target_include_directories(hwio_gui_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${CMAKE_CURRENT_SOURCE_DIR}/viewmodels"
@@ -108,8 +133,11 @@ target_include_directories(hwio_gui_tests PRIVATE
     # mcp_test_support.h (plan 0014 tests: RecordingReplyChannel)
     "${PROJECT_SOURCE_DIR}/libs/mcp/tests"
     # hex_builder.h, zip_builder.h, http_fixture.h (plan 0006 tests)
-    "${PROJECT_SOURCE_DIR}/libs/firmware/tests")
-target_link_libraries(hwio_gui_tests PRIVATE hwio_gui hwio::miniz Qt6::Test GTest::gmock)
+    "${PROJECT_SOURCE_DIR}/libs/firmware/tests"
+    # fake_console.h (plan 0062: the in-process customer's Monitor of mcp_remote_test)
+    "${PROJECT_SOURCE_DIR}/libs/remote/tests")
+target_link_libraries(hwio_gui_tests PRIVATE hwio_gui hwio::core_test_support hwio::miniz Qt6::Test
+    GTest::gmock hwio_remote_fake_relay) # plan 0062: the fake relay of mcp_remote_test
 target_compile_definitions(hwio_gui_tests PRIVATE
     "HWIO_FAKE_JLINK_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink>\""
     "HWIO_FAKE_JLINK_INCOMPLETE_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink_incomplete>\""
@@ -120,11 +148,12 @@ target_compile_definitions(hwio_gui_tests PRIVATE ${HWIO_TEST_OVERRIDES_DEFINE})
 set_target_properties(hwio_gui_tests PROPERTIES AUTOMOC ON)
 add_dependencies(hwio_gui_tests hwio_fake_jlink hwio_fake_jlink_incomplete hwio_fake_nrfutil)
 # Under ThreadSanitizer the tests that download through QNetworkAccessManager (the catalog, the
-# update check of plan 0016) are left out, as in
+# update check of plan 0016, the designated LoRaWAN firmware of plan 0040) are left out, as in
 # libs/firmware/tests (Qt's HTTP thread is uninstrumented; plan/features/0003, review R11).
+# The three download tests of plan 0040 B4 were added to the list with the user's approval (2026-11-23).
 set(_hwio_gui_test_filter "")
 if("thread" IN_LIST HWIO_SANITIZERS)
-    set(_hwio_gui_test_filter TEST_FILTER "-FlashTest.CatalogDownloadAndErrors:FlashTest.DesignatedLteFirmware:FlashTest.RemoteLteUpdateQuestionsGoToSupport:FlashTest.CatalogInfoOfAnId:FlashTest.ACatalogDownloadWaitsForTheLookup:FlashTest.RecentCatalogEntriesShowTheirNames:UpdateTest.AutomaticCheckShowsTheBannerAndStoresTheResult:UpdateTest.NoAutomaticCheckBeforeTheIntervalOrInDevelopmentBuilds:UpdateTest.DownloadOpensTheReleasePage:UpdateTest.SkippedVersionIsNotAnnouncedAgainButManualChecksIgnoreIt:UpdateTest.LaterHidesTheBanner:UpdateTest.UpToDate:UpdateTest.FailuresAreShownOnlyForManualChecks")
+    set(_hwio_gui_test_filter TEST_FILTER "-FlashTest.CatalogDownloadAndErrors:FlashTest.DesignatedLteFirmware:LrwFlashTest.FlashingTheDesignatedFirmwareRunsTheGuidedWizard:LrwFlashTest.SwitchingTheCardKeepsThePreparedFirmware:LrwFlashTest.ARunningDownloadSurvivesACardSwitch:LrwFlashTest.ACacheHitIsNotShownAsADownload:FlashTest.RemoteLteUpdateQuestionsGoToSupport:FlashTest.CatalogInfoOfAnId:FlashTest.ACatalogDownloadWaitsForTheLookup:FlashTest.RecentCatalogEntriesShowTheirNames:UpdateTest.AutomaticCheckShowsTheBannerAndStoresTheResult:UpdateTest.NoAutomaticCheckBeforeTheIntervalOrInDevelopmentBuilds:UpdateTest.DownloadOpensTheReleasePage:UpdateTest.SkippedVersionIsNotAnnouncedAgainButManualChecksIgnoreIt:UpdateTest.LaterHidesTheBanner:UpdateTest.UpToDate:UpdateTest.FailuresAreShownOnlyForManualChecks")
 endif()
 gtest_discover_tests(hwio_gui_tests
     DISCOVERY_TIMEOUT 60
@@ -146,7 +175,7 @@ hwio_apply_target_defaults(hwio_gui_hil_tests)
 target_include_directories(hwio_gui_hil_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${CMAKE_CURRENT_SOURCE_DIR}/viewmodels")
-target_link_libraries(hwio_gui_hil_tests PRIVATE hwio_gui Qt6::Test GTest::gmock)
+target_link_libraries(hwio_gui_hil_tests PRIVATE hwio_gui hwio::core_test_support Qt6::Test GTest::gmock)
 target_compile_definitions(hwio_gui_hil_tests PRIVATE
     "HWIO_FAKE_JLINK_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink>\"")
 set_target_properties(hwio_gui_hil_tests PROPERTIES AUTOMOC ON)

@@ -274,8 +274,9 @@ TestCase {
         verify(find("tabStack").visible);
     }
 
-    // 0021 (ADR-0172): the rail item opens Settings as a tab (gear, no state dot, no rail, no
-    // device bar); clicking it again switches to it; × closes it; it is not a device tab.
+    // 0021 (ADR-0172): the rail item opens Settings as a tab (gear, no state dot, no device bar);
+    // clicking it again switches to it; × closes it; it is not a device tab. Plan 0073 S1
+    // (ADR-0487): the rail stays, Settings selected.
     function test_settingsTab() {
         verify(!find("settingsTab"));
         const railSettings = findAll(find("navRail"), "railItem").filter(item => item.text === "Settings" && item.visible)[0];
@@ -286,7 +287,8 @@ TestCase {
         const tab = find("settingsTab");
         verify(tab.selected);
         compare(findChild(tab, "tabTitle").text, "Settings");
-        verify(!find("navRail").visible);
+        verify(find("navRail").visible);
+        verify(railSettings.selected);
         verify(!find("tabStack").visible);
         tryVerify(() => find("settingsPage") !== null);
         compare(AppViewModel.tabs.count, 1); // not a device tab
@@ -316,11 +318,12 @@ TestCase {
         click(find("railHelp"));
         const menu = findChild(window, "helpMenu");
         tryVerify(() => menu.opened);
-        // Only registered wizards are offered (the test wizard is "connect-device").
+        // Only registered wizards are offered (the test wizard is "connect-device", plus the flash
+        // wizard of plan 0010 and troubleshooting of plan 0009).
         verify(findChild(menu, "helpConnect").visible);
-        verify(!findChild(menu, "helpSetup").visible);
-        verify(!findChild(menu, "helpTroubleshoot").visible);
-        verify(!findChild(menu, "helpFlash").visible);
+        verify(findChild(menu, "helpSetup").visible); // plan 0008
+        verify(findChild(menu, "helpTroubleshoot").visible); // plan 0009
+        verify(findChild(menu, "helpFlash").visible); // plan 0010: the flash wizard is registered
         verify(findChild(menu, "helpReport").visible);
         verify(findChild(menu, "helpDocumentation").visible);
         findChild(menu, "helpShortcuts").triggered();

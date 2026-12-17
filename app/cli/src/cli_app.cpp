@@ -14,6 +14,7 @@
 #include "mcp_command.h"
 #include "remote_commands.h"
 #include "selftest.h"
+#include "stm32_commands.h"
 #include "update_commands.h"
 
 #include <QJsonObject>
@@ -90,6 +91,7 @@ CliApp::CliApp()
     registerSelftestCommands(app, m_slot);
     registerJLinkCommands(app, m_slot, m_options);
     registerChesterCommands(app, m_slot, m_options);
+    registerStm32Commands(app, m_slot, m_options); // plan 0039
     registerBleCommands(app, m_slot, m_options);
     registerConsoleCommands(app, m_slot);
     registerDiagCommands(app, m_slot, m_options);
@@ -105,9 +107,9 @@ Result<ParseOutcome> CliApp::parse(const std::vector<std::string>& args) {
     try {
         m_app->parse(reversed);
     } catch (const CLI::CallForHelp&) {
-        return ParseOutcome::ShowHelp;
+        return helpOrExtras();
     } catch (const CLI::CallForAllHelp&) {
-        return ParseOutcome::ShowHelp;
+        return helpOrExtras();
     } catch (const CLI::ParseError& error) {
         return std::unexpected(usageError(error.what()));
     }
@@ -116,6 +118,17 @@ Result<ParseOutcome> CliApp::parse(const std::vector<std::string>& args) {
         return ParseOutcome::ShowHelp;
     }
     return ParseOutcome::Run;
+}
+
+// ADR-0423: CLI11 handles --help before it rejects arguments nobody took, so `hwio rtt --help`
+// would print the help and exit 0 as if `rtt` existed. Arguments left over are the same usage
+// error (exit 2, CLI11's text) as without --help.
+Result<ParseOutcome> CliApp::helpOrExtras() const {
+    const std::vector<std::string> extras = m_app->remaining(true);
+    if (extras.empty()) {
+        return ParseOutcome::ShowHelp;
+    }
+    return std::unexpected(usageError(CLI::ExtrasError(extras).what()));
 }
 
 std::string CliApp::helpText() const { return m_app->help(); }
@@ -129,7 +142,7 @@ Result<CommandResult> CliApp::run(const Context& context) const {
         data.insert(QStringLiteral("gitHash"), toQString(info.gitHash));
         data.insert(QStringLiteral("qt"), toQString(info.qtRuntime));
         data.insert(QStringLiteral("compiler"), toQString(info.compiler));
-        data.insert(QStringLiteral("package"), toQString(info.packageKind));
+        data.insert(QStringLiteral("package"), toQString(hwio::packageKind())); // plan 0065: "zip"
         return CommandResult{.data = data, .humanText = std::format("hwio {}", info.version)};
     }
     if (!m_slot.command) {

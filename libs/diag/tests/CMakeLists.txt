@@ -10,7 +10,7 @@ add_executable(hwio_diag_tests
     report_test.cpp
     usb_access_test.cpp)
 hwio_apply_target_defaults(hwio_diag_tests)
-target_link_libraries(hwio_diag_tests PRIVATE hwio::diag hwio::miniz GTest::gmock)
+target_link_libraries(hwio_diag_tests PRIVATE hwio::diag hwio::core_test_support hwio::miniz GTest::gmock)
 target_compile_definitions(hwio_diag_tests PRIVATE
     "HWIO_FAKE_JLINK_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink>\""
     "HWIO_FAKE_NRFUTIL=\"$<TARGET_FILE:hwio_fake_nrfutil>\""

@@ -66,10 +66,12 @@ constexpr std::uint32_t probeSerial = 801000001;
 class Diagnose : public ::testing::Test {
 protected:
     Diagnose()
-        : m_registry(std::make_unique<SessionRegistry>(
-              hwio::device::RegistryOptions{.instanceRoot = root() / "instances",
-                                            .lockDirectory = root() / "locks",
-                                            .consoleDirectory = root() / "console"})) {}
+        : m_registry(std::make_unique<SessionRegistry>(hwio::device::RegistryOptions{
+              .instanceRoot = root() / "instances",
+              .lockDirectory = root() / "locks",
+              .consoleDirectory = root() / "console",
+              // nullptr: the worker scans hooks().usbSysfsRoot (a temporary tree)
+              .usbScanner = nullptr})) {}
 
     [[nodiscard]] fs::path root() const { return {m_dir.path().toStdString()}; }
 
@@ -296,6 +298,62 @@ TEST_F(Diagnose, AllGoodOnAProbeOnlySession) {
     EXPECT_FALSE(target().get([](ScriptedTarget& t) { return t.rttStarted; }));
     EXPECT_TRUE(events().reached(ConnectionState::ProbeOpen));
     EXPECT_EQ(events().count(ConnectionState::Connected), 0);
+}
+
+// ADR-0296 (plan 0010): a stop point ends Diagnose after that step; later steps are neither run
+// nor reported (the flash wizard's cable check never searches RTT).
+TEST_F(Diagnose, ALastStepNeverRunsTheLaterSteps) {
+    auto session = open(options(false), ConnectionState::ProbeOpen);
+    ASSERT_TRUE(session);
+    const auto id = session->diagnose("app", "identify");
+    const OperationResult* result = finish(id);
+    ASSERT_NE(result, nullptr);
+    ASSERT_TRUE(result->status);
+    EXPECT_EQ(statuses(*result),
+              (std::vector<std::string>{"probe:ok", "power:ok", "connect:ok", "identify:ok"}));
+    ASSERT_EQ(steps().size(), 4U);
+    EXPECT_EQ(steps().back().second.id, "identify");
+    EXPECT_EQ(target().get([](ScriptedTarget& t) { return t.rttStarts; }), 0); // no RTT search
+    expectNoWrites();
+    EXPECT_TRUE(events().reached(ConnectionState::ProbeOpen));
+
+    // "probe": the target is not touched at all.
+    const int connects = target().get([](ScriptedTarget& t) { return t.connectsStarted; });
+    const int hwStatus = target().get([](ScriptedTarget& t) { return t.hwStatusCalls; });
+    const OperationResult* probeOnly = finish(session->diagnose("app", "probe"));
+    ASSERT_NE(probeOnly, nullptr);
+    EXPECT_EQ(statuses(*probeOnly), std::vector<std::string>{"probe:ok"});
+    EXPECT_EQ(target().get([](ScriptedTarget& t) { return t.connectsStarted; }), connects);
+    EXPECT_EQ(target().get([](ScriptedTarget& t) { return t.hwStatusCalls; }), hwStatus);
+
+    // "rtt": the buffer names are not compared.
+    const OperationResult* rtt = finish(session->diagnose("app", "rtt"));
+    ASSERT_NE(rtt, nullptr);
+    EXPECT_EQ(statuses(*rtt), (std::vector<std::string>{"probe:ok", "power:ok", "connect:ok",
+                                                        "identify:ok", "rtt:ok"}));
+    EXPECT_EQ(target().get([](ScriptedTarget& t) { return t.rttStarts; }), 1);
+}
+
+TEST_F(Diagnose, ALastStepAfterAFailureReportsOnlyUpToIt) {
+    target().set([](ScriptedTarget& t) { t.app.protectedChip = true; });
+    auto session = open(options(false), ConnectionState::ProbeOpen);
+    ASSERT_TRUE(session);
+    const OperationResult* result = finish(session->diagnose("app", "identify"));
+    ASSERT_NE(result, nullptr);
+    ASSERT_EQ(result->checks.size(), 4U);
+    EXPECT_EQ(result->checks.back().id, "identify");
+    EXPECT_EQ(codeOf(result->checks.back()), ErrorCode::TargetProtected);
+    EXPECT_EQ(target().get([](ScriptedTarget& t) { return t.rttStarts; }), 0);
+}
+
+TEST_F(Diagnose, AnUnknownOrPowerLastStepIsRefused) {
+    auto session = open(options(false), ConnectionState::ProbeOpen);
+    ASSERT_TRUE(session);
+    for (const std::string_view last : {"power", "nope"}) {
+        const auto id = session->diagnose("app", last);
+        ASSERT_FALSE(id) << last;
+        EXPECT_EQ(id.error().code, ErrorCode::UsageInvalidArgument);
+    }
 }
 
 TEST_F(Diagnose, NoPowerSkipsTheRest) {
@@ -576,12 +634,16 @@ TEST_F(Diagnose, NotFoundWithoutUsbAccessIsUsbAccessDenied) {
 }
 
 TEST_F(Diagnose, NotFoundWithUsbAccessStaysNotFound) {
+    fs::create_directories(root() / "sys/bus/usb/devices"); // readable, no SEGGER device
     target().set([](ScriptedTarget& t) { t.probes.clear(); });
     auto session = open(options(false), ConnectionState::Stopped);
     ASSERT_TRUE(session);
     const auto& event = events().connections.back();
     ASSERT_TRUE(event.error);
     EXPECT_EQ(event.error.value_or(hwio::Error{}).code, ErrorCode::ProbeNotFound);
+    // Plan 0047: refined by the scan of the temporary sysfs tree (no SEGGER device).
+    EXPECT_NE(event.error.value_or(hwio::Error{}).suggestion.find("cable that carries data"),
+              std::string::npos);
 }
 
 TEST_F(Diagnose, OpenFailureWithUsbAccessStaysOpenFailed) {

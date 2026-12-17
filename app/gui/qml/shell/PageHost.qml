@@ -179,7 +179,8 @@ Item {
             compact: Window.window !== null && Window.window.height < 700
             secondaryActionText: host.tab.connection.secondaryActionText
             customActionText: host.tab.connection.customActionText
-            note: host.tab.connection.pairingHelp
+            // ADR-0227 pairing help or the ADR-0484 connect help (never both).
+            note: host.tab.connection.pairingHelp !== "" ? host.tab.connection.pairingHelp : host.tab.connection.connectHelp
             onSecondaryActionTriggered: host.tab.connection.triggerSecondaryAction()
             onCustomActionTriggered: host.tab.connection.triggerCustomAction()
             onActionTriggered: action => action === ErrorAction.OpenSettings ? AppViewModel.openSettings(host.tab.connection.error.settingsSection)

@@ -71,6 +71,7 @@ public:
                 (override));
     MOCK_METHOD(Status, eraseAll, (), (override));
     MOCK_METHOD(Status, recover, (std::stop_token), (override));
+    MOCK_METHOD(Status, programRdpLevel0, (std::stop_token), (override));
     MOCK_METHOD((hwio::Result<std::vector<std::byte>>), readMemory,
                 (std::uint32_t, std::size_t, hwio::jlink::AccessWidth), (override));
     MOCK_METHOD(Status, reset, (ResetMode), (override));
@@ -124,8 +125,9 @@ protected:
         ON_CALL(m_programmer, recover(_)).WillByDefault(Return(Status{}));
     }
 
-    WorkflowContext context(std::string_view targetId = "app") {
-        const auto* profile = ProfileRegistry::find("chester");
+    WorkflowContext context(std::string_view targetId = "app",
+                            std::string_view profileId = "chester") {
+        const auto* profile = ProfileRegistry::find(profileId);
         const auto* target = hwio::device::findTarget(*profile, targetId);
         return WorkflowContext{
             .profile = profile,
@@ -141,6 +143,8 @@ protected:
                 },
             .connectedDevice = std::string(target->jlinkDevice),
             .cpuHalted = false,
+            .foundChip = std::nullopt,
+            .part = nullptr,
             .download = std::nullopt};
     }
 
@@ -733,6 +737,112 @@ TEST_F(Workflow, RegistersAndZonesComeFromTheProgrammer) {
     EXPECT_TRUE(hwio::device::detail::runMemoryZones(ctx)->empty());
 }
 
+// Plan 0049 (ADR-0372): regs --halt on a running core: IsHalted -> Halt -> read -> Go.
+TEST_F(Workflow, ReadRegistersHaltsARunningCoreAndLetsItRunAgain) {
+    {
+        InSequence order;
+        EXPECT_CALL(programmer(), identify()).WillOnce(Return(chip(0x52840)));
+        EXPECT_CALL(programmer(), isHalted()).WillOnce(Return(false));
+        EXPECT_CALL(programmer(), halt()).WillOnce(Return(Status{}));
+        EXPECT_CALL(programmer(), readRegisters())
+            .WillOnce(Return(std::vector<hwio::jlink::RegisterValue>{{.name = "PC", .value = 7}}));
+        EXPECT_CALL(programmer(), go()).WillOnce(Return(Status{}));
+    }
+    auto ctx = context();
+    const auto registers = hwio::device::detail::runReadRegisters(ctx, true);
+    ASSERT_TRUE(registers) << registers.error().detail;
+    ASSERT_EQ(registers->size(), 1U);
+    EXPECT_EQ((*registers)[0].value, 7U);
+    EXPECT_FALSE(ctx.cpuHalted); // the worker decides about RTT (ADR-0157)
+    EXPECT_NE(std::ranges::find(log(), "Halting the CPU to read the registers"), log().end());
+    EXPECT_NE(std::ranges::find(log(), "Letting the CPU run again"), log().end());
+}
+
+// An already halted core stays halted: no Halt, no Go.
+TEST_F(Workflow, ReadRegistersLeavesAHaltedCoreHalted) {
+    EXPECT_CALL(programmer(), isHalted()).WillOnce(Return(true));
+    EXPECT_CALL(programmer(), halt()).Times(0);
+    EXPECT_CALL(programmer(), go()).Times(0);
+    EXPECT_CALL(programmer(), readRegisters())
+        .WillOnce(Return(std::vector<hwio::jlink::RegisterValue>{{.name = "R0", .value = 1}}));
+    auto ctx = context();
+    EXPECT_EQ(hwio::device::detail::runReadRegisters(ctx, true)->size(), 1U);
+}
+
+// Without the option nothing is halted or resumed (and IsHalted is left to the read).
+TEST_F(Workflow, ReadRegistersWithoutTheOptionNeverHalts) {
+    EXPECT_CALL(programmer(), isHalted()).Times(0);
+    EXPECT_CALL(programmer(), halt()).Times(0);
+    EXPECT_CALL(programmer(), go()).Times(0);
+    EXPECT_CALL(programmer(), readRegisters())
+        .WillOnce(Return(std::unexpected(hwio::makeError(ErrorCode::TargetNotHalted))));
+    auto ctx = context();
+    EXPECT_EQ(hwio::device::detail::runReadRegisters(ctx, false).error().code,
+              ErrorCode::TargetNotHalted);
+}
+
+// A failed read still lets the CPU run again; the read error is the result (also when go fails:
+// the first error wins).
+TEST_F(Workflow, ReadRegistersFailureStillLetsTheCpuRun) {
+    const auto readFailed = [] {
+        return hwio::Result<std::vector<hwio::jlink::RegisterValue>>(std::unexpected(
+            hwio::makeError(ErrorCode::TargetConnectFailed, "JLINKARM_ReadRegs returned -1")));
+    };
+    {
+        InSequence order;
+        EXPECT_CALL(programmer(), isHalted()).WillOnce(Return(false));
+        EXPECT_CALL(programmer(), halt()).WillOnce(Return(Status{}));
+        EXPECT_CALL(programmer(), readRegisters()).WillOnce(Return(readFailed()));
+        EXPECT_CALL(programmer(), go()).WillOnce(Return(Status{}));
+        EXPECT_CALL(programmer(), isHalted()).WillOnce(Return(false));
+        EXPECT_CALL(programmer(), halt()).WillOnce(Return(Status{}));
+        EXPECT_CALL(programmer(), readRegisters()).WillOnce(Return(readFailed()));
+        EXPECT_CALL(programmer(), go())
+            .WillOnce(Return(std::unexpected(
+                hwio::makeError(ErrorCode::TargetConnectFailed, "JLINKARM_Go failed"))));
+    }
+    auto ctx = context();
+    const auto first = hwio::device::detail::runReadRegisters(ctx, true);
+    ASSERT_FALSE(first);
+    EXPECT_EQ(first.error().detail, "JLINKARM_ReadRegs returned -1");
+    const auto second = hwio::device::detail::runReadRegisters(ctx, true);
+    ASSERT_FALSE(second);
+    EXPECT_EQ(second.error().detail, "JLINKARM_ReadRegs returned -1");
+}
+
+// A successful read whose go fails reports the go error (the CPU may remain halted).
+TEST_F(Workflow, ReadRegistersReportsAFailedGo) {
+    EXPECT_CALL(programmer(), isHalted()).WillOnce(Return(false));
+    EXPECT_CALL(programmer(), halt()).WillOnce(Return(Status{}));
+    EXPECT_CALL(programmer(), readRegisters())
+        .WillOnce(Return(std::vector<hwio::jlink::RegisterValue>{{.name = "R0", .value = 1}}));
+    EXPECT_CALL(programmer(), go())
+        .WillOnce(Return(std::unexpected(
+            hwio::makeError(ErrorCode::TargetConnectFailed, "JLINKARM_Go failed"))));
+    auto ctx = context();
+    const auto registers = hwio::device::detail::runReadRegisters(ctx, true);
+    ASSERT_FALSE(registers);
+    EXPECT_EQ(registers.error().detail, "JLINKARM_Go failed");
+    EXPECT_NE(std::ranges::find(log(), "Go failed: the CPU may remain halted"), log().end());
+}
+
+// A failed IsHalted or Halt reads nothing and resumes nothing.
+TEST_F(Workflow, ReadRegistersStopsWhenTheHaltFails) {
+    EXPECT_CALL(programmer(), isHalted())
+        .WillOnce(Return(std::unexpected(
+            hwio::makeError(ErrorCode::DependencyJLinkFunctionMissing, "JLINKARM_IsHalted"))))
+        .WillOnce(Return(false));
+    EXPECT_CALL(programmer(), halt())
+        .WillOnce(Return(
+            std::unexpected(hwio::makeError(ErrorCode::TargetConnectFailed, "JLINKARM_Halt"))));
+    EXPECT_CALL(programmer(), readRegisters()).Times(0);
+    EXPECT_CALL(programmer(), go()).Times(0);
+    auto ctx = context();
+    EXPECT_EQ(hwio::device::detail::runReadRegisters(ctx, true).error().code,
+              ErrorCode::DependencyJLinkFunctionMissing);
+    EXPECT_EQ(hwio::device::detail::runReadRegisters(ctx, true).error().detail, "JLINKARM_Halt");
+}
+
 TEST_F(Workflow, WriteFlashIsAFlashThatRunsAfterwards) {
     {
         InSequence order;
@@ -777,6 +887,374 @@ TEST(OperationReporterTest, PlannedPhasesOfTheTargetOperations) {
     EXPECT_EQ(hwio::device::operationKindId(OperationKind::TargetStatus), "targetStatus");
     EXPECT_EQ(hwio::device::operationKindId(OperationKind::WriteFlash), "writeFlash");
     EXPECT_EQ(hwio::device::operationKindId(OperationKind::MemoryZones), "memoryZones");
+}
+
+// ---- plan 0039: STM32 targets (ADR-0275, ADR-0276, ADR-0353) ------------------------------------
+
+ChipInfo stm32Chip(std::uint16_t devId, std::uint16_t kib, int rdp = 0,
+                   std::uint32_t word = 0xFF5500AA) {
+    ChipInfo info;
+    info.family = "STM32L0";
+    info.devId = devId;
+    info.revId = 0x1038;
+    info.flashSizeKib = kib;
+    info.rdpLevel = rdp;
+    info.protectedChip = rdp >= 1;
+    info.optionWord = word;
+    return info;
+}
+
+class Stm32Workflow : public Workflow {
+protected:
+    Stm32Workflow() {
+        ON_CALL(programmer(), identify()).WillByDefault(Return(stm32Chip(0x417, 64)));
+        ON_CALL(programmer(), programRdpLevel0(_)).WillByDefault(Return(Status{}));
+    }
+    WorkflowContext s1() { return context("stm32l0-cat3-64k", "stm32"); }
+};
+
+TEST_F(Stm32Workflow, FlashSequence) {
+    {
+        InSequence order;
+        EXPECT_CALL(programmer(), identify());
+        EXPECT_CALL(programmer(), reset(ResetMode::Halt));
+        EXPECT_CALL(programmer(), program(_, _, _));
+        EXPECT_CALL(programmer(), verify(_, _, _));
+        EXPECT_CALL(programmer(), reset(ResetMode::Go));
+    }
+    EXPECT_CALL(programmer(), eraseAll()).Times(0);
+    auto ctx = s1();
+    const auto result = hwio::device::detail::runFlash(ctx, image({{0x08000000, 1024}}), {});
+    ASSERT_TRUE(result) << result.error().detail;
+    EXPECT_EQ(result->name, "STM32L0 cat. 3, 64 KiB");
+}
+
+TEST_F(Stm32Workflow, FlashWithEraseAllErasesAfterTheHalt) {
+    {
+        InSequence order;
+        EXPECT_CALL(programmer(), identify());
+        EXPECT_CALL(programmer(), reset(ResetMode::Halt));
+        EXPECT_CALL(programmer(), eraseAll());
+        EXPECT_CALL(programmer(), program(_, _, _));
+        EXPECT_CALL(programmer(), verify(_, _, _));
+        EXPECT_CALL(programmer(), reset(ResetMode::Go));
+    }
+    auto ctx = s1();
+    ASSERT_TRUE(hwio::device::detail::runFlash(
+        ctx, image({{0x08000000, 16}}),
+        FlashOptions{.halt = false, .allowUicr = false, .eraseAll = true}));
+}
+
+TEST_F(Stm32Workflow, WrongChipStopsBeforeAnyWrite) {
+    EXPECT_CALL(programmer(), identify()).WillOnce(Return(stm32Chip(0x447, 192)));
+    EXPECT_CALL(programmer(), reset(_)).Times(0);
+    EXPECT_CALL(programmer(), program(_, _, _)).Times(0);
+    auto ctx = s1();
+    const auto result = hwio::device::detail::runFlash(ctx, image({{0x08000000, 16}}), {});
+    ASSERT_FALSE(result);
+    EXPECT_EQ(result.error().code, ErrorCode::TargetWrongChip);
+    EXPECT_EQ(result.error().message,
+              "The connected chip is STM32L0 cat. 5, 192 KiB (ID 0x447), not the selected "
+              "STM32L0 cat. 3, 64 KiB.");
+    EXPECT_EQ(result.error().suggestion,
+              "Check that the cable is on the right connector, or choose STM32L0 cat. 5, 192 KiB "
+              "(stm32l0-cat5-192k) as the chip.");
+    EXPECT_NE(result.error().detail.find("found stm32l0-cat5-192k"), std::string::npos);
+    ASSERT_TRUE(ctx.foundChip.has_value());
+    const auto* found = hwio::device::detail::curatedPartOf(ctx.foundChip.value_or(ChipInfo{}));
+    ASSERT_NE(found, nullptr);
+    EXPECT_EQ(found->id, "stm32l0-cat5-192k");
+}
+
+// Plan 0069 F3 (ADR-0473): a cat. 3 64 KiB die is stm32l0-cat3-64k or CHESTER-Z; the error names
+// both and the CHESTER-Z entry flashes it.
+TEST_F(Stm32Workflow, WrongChipNamesEveryPartWithTheSameDevIdAndSize) {
+    EXPECT_CALL(programmer(), identify()).WillOnce(Return(stm32Chip(0x417, 64)));
+    EXPECT_CALL(programmer(), program(_, _, _)).Times(0);
+    auto ctx = context("stm32l0-cat5-192k", "stm32");
+    const auto result = hwio::device::detail::runFlash(ctx, image({{0x08000000, 16}}), {});
+    ASSERT_FALSE(result);
+    EXPECT_EQ(result.error().code, ErrorCode::TargetWrongChip);
+    EXPECT_EQ(result.error().message,
+              "The connected chip is STM32L0 cat. 3, 64 KiB / CHESTER-Z (ID 0x417), not the "
+              "selected STM32L0 cat. 5, 192 KiB.");
+    EXPECT_EQ(result.error().suggestion,
+              "Check that the cable is on the right connector, or choose STM32L0 cat. 3, 64 KiB / "
+              "CHESTER-Z (stm32l0-cat3-64k / chester-z) as the chip.");
+    EXPECT_NE(result.error().detail.find("found stm32l0-cat3-64k / chester-z"), std::string::npos);
+}
+
+TEST_F(Stm32Workflow, ChesterZFlashesItsChip) {
+    auto ctx = context("chester-z", "stm32");
+    const auto result = hwio::device::detail::runFlash(ctx, image({{0x08000000, 1024}}), {});
+    ASSERT_TRUE(result) << result.error().detail;
+    EXPECT_EQ(result->name, "CHESTER-Z");
+}
+
+TEST(Stm32TargetOfChip, SharedDevIdPrefersTheSelectedTargetElseNone) {
+    const auto* profile = hwio::device::ProfileRegistry::find("stm32");
+    ASSERT_NE(profile, nullptr);
+    const auto* chesterZ = hwio::device::findTarget(*profile, "chester-z");
+    const auto* cat3 = hwio::device::findTarget(*profile, "stm32l0-cat3-64k");
+    const auto* cat5 = hwio::device::findTarget(*profile, "stm32l0-cat5-192k");
+    ASSERT_NE(chesterZ, nullptr);
+    ASSERT_NE(cat3, nullptr);
+    ASSERT_NE(cat5, nullptr);
+    const ChipInfo die = stm32Chip(0x417, 64);
+    EXPECT_EQ(hwio::device::detail::targetOfChip(*profile, die), nullptr);
+    EXPECT_EQ(hwio::device::detail::targetOfChip(*profile, die, chesterZ), chesterZ);
+    EXPECT_EQ(hwio::device::detail::targetOfChip(*profile, die, cat3), cat3);
+    EXPECT_EQ(hwio::device::detail::targetOfChip(*profile, die, cat5), nullptr);
+    EXPECT_EQ(hwio::device::detail::targetOfChip(*profile, stm32Chip(0x447, 192), chesterZ), cat5);
+}
+
+TEST_F(Stm32Workflow, UnknownChip) {
+    EXPECT_CALL(programmer(), identify()).WillOnce(Return(stm32Chip(0x123, 0)));
+    auto ctx = s1();
+    const auto result = hwio::device::detail::runErase(ctx, hwio::device::EraseScope::All);
+    ASSERT_FALSE(result);
+    EXPECT_EQ(result.error().code, ErrorCode::TargetWrongChip);
+    EXPECT_EQ(result.error().message,
+              "The connected chip is an unknown chip (ID 0x123), not the selected STM32L0 cat. 3, "
+              "64 KiB.");
+    EXPECT_EQ(result.error().suggestion, "Check that the cable is on the right connector.");
+}
+
+// Phase 0 P0.3: F_SIZE not readable while running -> read again after the halt.
+TEST_F(Stm32Workflow, SizeIsCheckedAgainAfterTheHalt) {
+    EXPECT_CALL(programmer(), identify())
+        .WillOnce(Return(stm32Chip(0x417, 0)))
+        .WillOnce(Return(stm32Chip(0x417, 32)));
+    EXPECT_CALL(programmer(), program(_, _, _)).Times(0);
+    auto ctx = s1();
+    const auto result = hwio::device::detail::runFlash(ctx, image({{0x08000000, 16}}), {});
+    ASSERT_FALSE(result);
+    EXPECT_EQ(result.error().code, ErrorCode::TargetWrongChip);
+    const auto* found = hwio::device::detail::curatedPartOf(ctx.foundChip.value_or(ChipInfo{}));
+    ASSERT_NE(found, nullptr);
+    EXPECT_EQ(found->id, "stm32l0-cat3-32k");
+}
+
+TEST_F(Stm32Workflow, ProtectedChipNamesTheUnlockCommand) {
+    EXPECT_CALL(programmer(), identify()).WillOnce(Return(stm32Chip(0x417, 64, 1, 0xFF4400BB)));
+    EXPECT_CALL(programmer(), program(_, _, _)).Times(0);
+    EXPECT_CALL(programmer(), eraseAll()).Times(0);
+    auto ctx = s1();
+    const auto result = hwio::device::detail::runFlash(ctx, image({{0x08000000, 16}}), {});
+    ASSERT_FALSE(result);
+    EXPECT_EQ(result.error().code, ErrorCode::TargetProtected);
+    EXPECT_EQ(result.error().message,
+              "The chip is read-out protected (RDP level 1). Unlocking erases the whole chip, "
+              "including its data EEPROM.");
+    EXPECT_EQ(result.error().suggestion,
+              "Unlock the chip (this erases it): `hwio stm32 unlock --chip stm32l0-cat3-64k`.");
+}
+
+TEST_F(Stm32Workflow, Level2IsPermanentEvenForUnlock) {
+    EXPECT_CALL(programmer(), identify()).WillRepeatedly(Return(stm32Chip(0x417, 64, 2, 0x3300CC)));
+    EXPECT_CALL(programmer(), programRdpLevel0(_)).Times(0);
+    auto ctx = s1();
+    const auto flashed = hwio::device::detail::runFlash(ctx, image({{0x08000000, 16}}), {});
+    ASSERT_FALSE(flashed);
+    EXPECT_EQ(flashed.error().code, ErrorCode::TargetPermanentlyProtected);
+    const auto unlocked = hwio::device::detail::runUnlock(ctx, [] { return Status{}; });
+    ASSERT_FALSE(unlocked);
+    EXPECT_EQ(unlocked.error().code, ErrorCode::TargetPermanentlyProtected);
+}
+
+TEST_F(Stm32Workflow, EraseIsTheMassEraseEvenForCodeScope) {
+    EXPECT_CALL(programmer(), eraseCode(_, _, _)).Times(0);
+    EXPECT_CALL(programmer(), eraseAll());
+    auto ctx = s1();
+    ASSERT_TRUE(hwio::device::detail::runErase(ctx, hwio::device::EraseScope::Code));
+}
+
+TEST_F(Stm32Workflow, RecoverIsNotForStm32) {
+    EXPECT_CALL(programmer(), recover(_)).Times(0);
+    auto ctx = s1();
+    const auto result = hwio::device::detail::runRecover(ctx, {});
+    ASSERT_FALSE(result);
+    EXPECT_EQ(result.error().code, ErrorCode::UsageInvalidArgument);
+}
+
+TEST_F(Stm32Workflow, UnlockReconnectsAndChecksLevel0) {
+    int reconnects = 0;
+    {
+        InSequence order;
+        EXPECT_CALL(programmer(), identify()).WillOnce(Return(stm32Chip(0x417, 64, 1, 0xFF4400BB)));
+        EXPECT_CALL(programmer(), programRdpLevel0(_));
+        EXPECT_CALL(programmer(), identify()).WillOnce(Return(stm32Chip(0x417, 64, 0)));
+    }
+    auto ctx = s1();
+    const auto result = hwio::device::detail::runUnlock(ctx, [&] {
+        ++reconnects;
+        return Status{};
+    });
+    ASSERT_TRUE(result) << result.error().detail;
+    EXPECT_EQ(result->rdpLevel, 0);
+    EXPECT_EQ(result->name, "STM32L0 cat. 3, 64 KiB");
+    EXPECT_EQ(reconnects, 1);
+}
+
+// ADR-0353 (Phase 0: the regression left 0x015500AA).
+TEST_F(Stm32Workflow, UnlockRewritesANonCanonicalWordOnce) {
+    {
+        InSequence order;
+        EXPECT_CALL(programmer(), identify()).WillOnce(Return(stm32Chip(0x417, 64, 1, 0xFF4400BB)));
+        EXPECT_CALL(programmer(), programRdpLevel0(_));
+        EXPECT_CALL(programmer(), identify()).WillOnce(Return(stm32Chip(0x417, 0, 0, 0x015500AA)));
+        EXPECT_CALL(programmer(), programRdpLevel0(_));
+        EXPECT_CALL(programmer(), identify()).WillOnce(Return(stm32Chip(0x417, 64, 0)));
+    }
+    auto ctx = s1();
+    const auto result = hwio::device::detail::runUnlock(ctx, [] { return Status{}; });
+    ASSERT_TRUE(result) << result.error().detail;
+    EXPECT_EQ(result->optionWord, 0xFF5500AAU);
+}
+
+TEST_F(Stm32Workflow, UnlockOfAnUnprotectedChipDoesNothing) {
+    EXPECT_CALL(programmer(), programRdpLevel0(_)).Times(0);
+    auto ctx = s1();
+    ASSERT_TRUE(hwio::device::detail::runUnlock(ctx, [] { return Status{}; }));
+}
+
+TEST_F(Stm32Workflow, UnlockFailsWhenTheChipStaysProtected) {
+    EXPECT_CALL(programmer(), identify())
+        .WillOnce(Return(stm32Chip(0x417, 64, 1, 0xFF4400BB)))
+        .WillOnce(Return(stm32Chip(0x417, 64, 1, 0xFF4400BB)));
+    auto ctx = s1();
+    const auto result = hwio::device::detail::runUnlock(ctx, [] { return Status{}; });
+    ASSERT_FALSE(result);
+    EXPECT_EQ(result.error().code, ErrorCode::TargetUnlockFailed);
+}
+
+TEST_F(Stm32Workflow, UnlockFailsWhenTheChipDoesNotComeBack) {
+    EXPECT_CALL(programmer(), identify()).WillOnce(Return(stm32Chip(0x417, 64, 1, 0xFF4400BB)));
+    auto ctx = s1();
+    const auto result = hwio::device::detail::runUnlock(
+        ctx, [] { return Status{std::unexpected(hwio::makeError(ErrorCode::Timeout, "60 s"))}; });
+    ASSERT_FALSE(result);
+    EXPECT_EQ(result.error().code, ErrorCode::TargetUnlockFailed);
+}
+
+TEST(OperationKinds, UnlockPhasesAndId) {
+    EXPECT_EQ(hwio::device::operationKindId(OperationKind::Unlock), "unlock");
+    const auto same = hwio::device::plannedPhases(OperationKind::Unlock, false);
+    ASSERT_EQ(same.size(), 2U);
+    EXPECT_EQ(same[1], ProgramPhase::Unlocking);
+    EXPECT_EQ(hwio::device::plannedPhases(OperationKind::Unlock, true).front(),
+              ProgramPhase::SwitchingTarget);
+}
+
+// ---- plan 0057: generic Nordic chips (family targets, the identified part) ---------------------
+
+ChipInfo nordicChip(std::uint32_t part, std::string_view family) {
+    return ChipInfo{
+        .part = part, .variant = 0x41414230, .protectedChip = false, .name = {}, .family = family};
+}
+
+// D3: a part of the target's own family that the profile does not list.
+TEST_F(Workflow, UnknownPartOfTheRightFamily) {
+    EXPECT_CALL(programmer(), identify()).WillOnce(Return(nordicChip(0x52832, "nRF52")));
+    EXPECT_CALL(programmer(), program(_, _, _)).Times(0);
+    auto ctx = context("nrf52", "nrf");
+    const auto result = hwio::device::detail::runFlash(ctx, image({{0x0, 16}}), {});
+    ASSERT_FALSE(result);
+    EXPECT_EQ(result.error().code, ErrorCode::TargetUnknownPart);
+    EXPECT_EQ(result.error().message, "The chip reports part 0x52832, which this version of "
+                                      "HARDWARIO Monitor does not know.");
+    EXPECT_EQ(result.error().cause, "The chip is newer than this version of HARDWARIO Monitor.");
+    EXPECT_EQ(result.error().suggestion,
+              "Update HARDWARIO Monitor, or report the part number to HARDWARIO.");
+    EXPECT_EQ(result.error().detail, "nRF52 FICR part 0x52832 variant 0x41414230");
+    EXPECT_EQ(ctx.part, nullptr);
+}
+
+// Another family stays target.wrong_family; the family display name is the target's.
+TEST_F(Workflow, WrongFamilyOnANordicFamilyTarget) {
+    EXPECT_CALL(programmer(), identify()).WillOnce(Return(nordicChip(0x9120, "nRF91")));
+    auto ctx = context("nrf52", "nrf");
+    const auto result = hwio::device::detail::runFlash(ctx, image({{0x0, 16}}), {});
+    ASSERT_FALSE(result);
+    EXPECT_EQ(result.error().code, ErrorCode::TargetWrongFamily);
+    EXPECT_EQ(result.error().message, "Expected the nRF52 MCU (nRF52840) but found nRF9151.");
+}
+
+// The exact part's J-Link name, and its flash for the erase (a 1 MiB fill would run past a
+// 512 KiB chip).
+TEST_F(Workflow, FamilyTargetUsesTheIdentifiedPart) {
+    ON_CALL(programmer(), identify()).WillByDefault(Return(nordicChip(0x52833, "nRF52")));
+    EXPECT_CALL(programmer(),
+                eraseCode(hwio::firmware::AddressRange{.start = 0, .end = 0x80000}, _, _));
+    auto ctx = context("nrf52", "nrf");
+    const auto erased = hwio::device::detail::runErase(ctx, EraseScope::Code);
+    ASSERT_TRUE(erased) << erased.error().detail;
+    EXPECT_EQ(erased->name, "nRF52833");
+    ASSERT_NE(ctx.part, nullptr);
+    EXPECT_EQ(ctx.part->part, 0x52833U);
+    EXPECT_EQ(connectedAs(), (std::vector<std::string>{"nRF52833_xxAA"}));
+    EXPECT_EQ(ctx.connectedDevice, "nRF52833_xxAA");
+}
+
+// The image is checked against the family's flash first, then against the found part's.
+TEST_F(Workflow, ImageLargerThanThePartsFlash) {
+    ON_CALL(programmer(), identify()).WillByDefault(Return(nordicChip(0x52833, "nRF52")));
+    EXPECT_CALL(programmer(), program(_, _, _)).Times(0);
+    EXPECT_CALL(programmer(), reset(_)).Times(0);
+    auto ctx = context("nrf52", "nrf");
+    const auto result =
+        hwio::device::detail::runFlash(ctx, image({{0x0, 16}, {0x95FF0, 16}}), FlashOptions{});
+    ASSERT_FALSE(result);
+    EXPECT_EQ(result.error().code, ErrorCode::FirmwareOutOfRange);
+    EXPECT_EQ(result.error().message, "The image needs 600 KiB but the nRF52833 has 512 KiB of "
+                                      "flash.");
+    EXPECT_EQ(result.error().suggestion, "Check that the firmware is built for the nRF52833.");
+    EXPECT_EQ(result.error().detail,
+              "image code ends at 0x00096000; nRF52833 flash 0x00000000-0x00080000");
+    // A whole MiB is named in MiB.
+    const auto mib = hwio::device::detail::checkImageFitsPart(
+        *ctx.target, hwio::device::findPart(*ctx.target, 0x52833), image({{0xFFFF0, 16}}));
+    ASSERT_FALSE(mib);
+    EXPECT_EQ(mib.error().message, "The image needs 1 MiB but the nRF52833 has 512 KiB of flash.");
+    // UICR records do not count; an image inside the part's flash fits.
+    EXPECT_TRUE(hwio::device::detail::checkImageFitsPart(
+        *ctx.target, hwio::device::findPart(*ctx.target, 0x52833),
+        image({{0x7FFF0, 16}, {0x10001000, 4}})));
+    // The nRF52840 (the target's own flash) is checked by planImage() alone.
+    EXPECT_TRUE(hwio::device::detail::checkImageFitsPart(
+        *ctx.target, hwio::device::findPart(*ctx.target, 0x52840), image({{0xFFFF0, 16}})));
+}
+
+TEST_F(Workflow, FlashOnASmallerPartWithinItsFlash) {
+    ON_CALL(programmer(), identify()).WillByDefault(Return(nordicChip(0x52810, "nRF52")));
+    EXPECT_CALL(programmer(), program(_, _, _));
+    auto ctx = context("nrf52", "nrf");
+    const auto result = hwio::device::detail::runFlash(ctx, image({{0x2FFF0, 16}}), FlashOptions{});
+    ASSERT_TRUE(result) << result.error().detail;
+    EXPECT_EQ(result->name, "nRF52810");
+}
+
+// A memory write is checked again with the found part's RAM (nRF52833: 128 KiB).
+TEST_F(Workflow, MemoryWriteUsesThePartsRam) {
+    ON_CALL(programmer(), identify()).WillByDefault(Return(nordicChip(0x52833, "nRF52")));
+    EXPECT_CALL(programmer(), writeMemory(_, _, _)).Times(0);
+    auto ctx = context("nrf52", "nrf");
+    const std::vector<std::byte> data(4);
+    const Status written = hwio::device::detail::runWriteMemory(ctx, 0x20030000, data,
+                                                                hwio::jlink::AccessWidth::Bits32);
+    ASSERT_FALSE(written);
+    EXPECT_EQ(written.error().code, ErrorCode::TargetAddressOutOfRange);
+}
+
+// CHESTER is unchanged: the erase covers the target's flash, the part has no memory of its own.
+TEST_F(Workflow, ChesterEraseKeepsTheTargetsFlash) {
+    EXPECT_CALL(programmer(),
+                eraseCode(hwio::firmware::AddressRange{.start = 0, .end = 0x100000}, _, _));
+    auto ctx = context();
+    ASSERT_TRUE(hwio::device::detail::runErase(ctx, EraseScope::Code));
+    ASSERT_NE(ctx.part, nullptr);
+    EXPECT_EQ(ctx.part->part, 0x52840U);
+    EXPECT_TRUE(connectedAs().empty());
 }
 
 } // namespace

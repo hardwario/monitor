@@ -3,9 +3,9 @@
 
 #include "hwio/device/profile.h"
 #include "hwio/firmware/designated_firmware.h"
-#include "hwio/firmware/firmware_image.h"
-#include "hwio/hw/jlink/programmer.h"
+#include "nordic_families.h"
 #include "profiles.h"
+#include "stm32_parts.h"
 
 #include <QtTranslation>
 
@@ -20,69 +20,43 @@ namespace {
 // FICR INFO.PART values and J-Link device names. The nRF9151 reports 0x9120 (py-hardwario maps
 // the nrfjprog name NRF9120_xxAA to the J-Link name NRF9151_XXCA).
 constexpr std::array appParts{
-    ChipPart{.part = 0x52840, .displayName = "nRF52840", .jlinkDevice = "NRF52840_xxAA"},
+    ChipPart{.part = 0x52840,
+             .displayName = "nRF52840",
+             .jlinkDevice = "NRF52840_xxAA",
+             .stm32 = std::nullopt,
+             .id = "",
+             .hintSourceText = "",
+             .designatedFirmware = std::nullopt,
+             .flash = std::nullopt,
+             .ram = std::nullopt,
+             .uicrDebugOpen = std::nullopt},
 };
 constexpr std::array ltePartsList{
-    ChipPart{.part = 0x9120, .displayName = "nRF9151", .jlinkDevice = "NRF9151_XXCA"},
-    ChipPart{.part = 0x9160, .displayName = "nRF9160", .jlinkDevice = "NRF9160_xxAA"},
+    ChipPart{.part = 0x9120,
+             .displayName = "nRF9151",
+             .jlinkDevice = "NRF9151_XXCA",
+             .stm32 = std::nullopt,
+             .id = "",
+             .hintSourceText = "",
+             .designatedFirmware = std::nullopt,
+             .flash = std::nullopt,
+             .ram = std::nullopt,
+             .uicrDebugOpen = std::nullopt},
+    ChipPart{.part = 0x9160,
+             .displayName = "nRF9160",
+             .jlinkDevice = "NRF9160_xxAA",
+             .stm32 = std::nullopt,
+             .id = "",
+             .hintSourceText = "",
+             .designatedFirmware = std::nullopt,
+             .flash = std::nullopt,
+             .ram = std::nullopt,
+             .uicrDebugOpen = std::nullopt},
 };
 
-// FICR / CTRL-AP (nRF52840 and nRF91 product specifications; AP indexes and CTRL-AP IDR values to
-// confirm in Phase 0). The masked IDRs are equal (a Nordic CTRL-AP); the AP index (1 / 4) is the
-// family discriminator (review R15).
-constexpr jlink::ChipFamily nrf52{.name = "nRF52",
-                                  .ficrPart = 0x10000100,
-                                  .ficrVariant = 0x10000104,
-                                  .ctrlApIndex = 1,
-                                  .ctrlApIdr = 0x02880000};
-constexpr jlink::ChipFamily nrf91{.name = "nRF91",
-                                  .ficrPart = 0x00FF0140,
-                                  .ficrVariant = 0x00FF0144,
-                                  .ctrlApIndex = 4,
-                                  .ctrlApIdr = 0x12880000};
-
-// M6 (plan/features/0013, ADR-0099): RAM and peripheral ranges for memory writes (reads are
-// unrestricted, ADR-0160), half-open. Confirmed by the user (plan 0013, decisions during
-// implementation); from the Nordic product specifications: nRF52840 and nRF9160 / nRF9151 have 256
-// KiB of RAM at 0x20000000; the APB / AHB peripherals lie in 0x40000000-0x5FFFFFFF (on nRF91 incl.
-// the secure 0x5xxxxxxx and non-secure 0x4xxxxxxx aliases); the Cortex-M Private Peripheral Bus is
-// 0xE0000000-0xE00FFFFF. (Not re-fetched from the specifications offline; to recheck on hardware in
-// E3.)
-constexpr std::array nrfPeripherals{
-    firmware::AddressRange{.start = 0x40000000, .end = 0x60000000},
-    firmware::AddressRange{.start = 0xE0000000, .end = 0xE0100000},
-};
-
-// ADR-0160: memory writes never touch the flash controller (NVMC): its ERASEALL, ERASEUICR and
-// ERASEPAGE tasks (and CONFIG, which enables erase-by-write) would wipe flash, UICR and the PIB.
-// Sources: the "Instantiation" tables of the Nordic product specifications (nRF52840 PS, memory
-// chapter: NVMC = peripheral ID 30 at 0x4001E000; nRF9160 PS, memory chapter: NVMC = ID 57,
-// secure 0x50039000 with the non-secure alias 0x40039000; nRF9151 assumed identical) and their
-// "Peripheral interface" chapter: every peripheral ID owns one 4 KiB slot (0x40000000 + ID *
-// 0x1000; on nRF91 also 0x50000000 + ID * 0x1000), so the whole slot is denied. Written offline
-// from memory of those documents: TO BE CONFIRMED against the current PS versions (and on hardware
-// in E3).
-// ADR-0164: on both targets also the Cortex-M FPB [0xE0002000, 0xE0003000) (Flash Patch remap) and
-// the System Control Space [0xE000E000, 0xE000F000) (SCB->VTOR, NVIC STIR / ISPR, the debug
-// registers DHCSR / DCRSR / DCRDR): through them a write could make the CPU run code of the
-// client's choice (ARMv7-M / ARMv8-M Architecture Reference Manual, system address map). RAM
-// stays writable, so memory-write can still run code (documented in the tool and CLI help).
-constexpr firmware::AddressRange fpbRange{.start = 0xE0002000, .end = 0xE0003000};
-constexpr firmware::AddressRange scsRange{.start = 0xE000E000, .end = 0xE000F000};
-constexpr std::array appWriteDenied{
-    firmware::AddressRange{.start = 0x4001E000, .end = 0x4001F000}, // NVMC
-    fpbRange,
-    scsRange,
-};
-constexpr std::array lteWriteDenied{
-    firmware::AddressRange{.start = 0x40039000, .end = 0x4003A000}, // NVMC (non-secure alias)
-    firmware::AddressRange{.start = 0x50039000, .end = 0x5003A000}, // NVMC (secure)
-    fpbRange,
-    scsRange,
-};
-
-// Connection guides (ADR-0077). Neutral wording until HARDWARIO provides the connector names, the
-// cable type and the pin-1 marking (open question 22, before 0009 is Done).
+// Connection guides (ADR-0077). ADR-0501: the cable is the 10-pin 1.27 mm flat cable of the J-Link
+// 9-pin Cortex-M adapter; its red wire is pin 1, marked on the board by a white dot next to each
+// CHESTER programming connector (APP, LTE, LRW), so every cable step says where the red wire goes.
 constexpr std::array appGuide{
     ConnectionGuideStep{
         .id = "cable",
@@ -90,7 +64,8 @@ constexpr std::array appGuide{
         .titleSourceText = QT_TRANSLATE_NOOP("hwio::device", "Cable"),
         .bodySourceText = QT_TRANSLATE_NOOP(
             "hwio::device",
-            "Connect the J-Link flat cable to the programming connector of the application MCU."),
+            "Connect the J-Link flat cable to the programming connector of the application MCU. "
+            "The red wire goes on the side of the white dot."),
     },
 };
 constexpr std::array lteGuide{
@@ -100,7 +75,22 @@ constexpr std::array lteGuide{
         .titleSourceText = QT_TRANSLATE_NOOP("hwio::device", "Cable"),
         .bodySourceText = QT_TRANSLATE_NOOP(
             "hwio::device",
-            "Connect the J-Link flat cable to the programming connector of the LTE MCU."),
+            "Connect the J-Link flat cable to the programming connector of the LTE MCU. "
+            "The red wire goes on the side of the white dot."),
+    },
+};
+
+// Plan 0040 (ADR-0352): the LoRaWAN module (Murata Type ABZ) has its own SWD connector; it answers
+// only while the application MCU is held (reset + halt).
+constexpr std::array lrwGuide{
+    ConnectionGuideStep{
+        .id = "cable",
+        .illustrationSlot = "chester-lrw-cable",
+        .titleSourceText = QT_TRANSLATE_NOOP("hwio::device", "Cable"),
+        .bodySourceText = QT_TRANSLATE_NOOP(
+            "hwio::device",
+            "Connect the J-Link to the programming connector of the LoRaWAN module. "
+            "The red wire goes on the side of the white dot."),
     },
 };
 
@@ -131,6 +121,22 @@ constexpr firmware::DesignatedFirmware lteFirmware{
     .sha256 =
         firmware::sha256FromHex("95d301a11738bcd9a9df4726159361d64fd8f681c3546f479d46b49f4bf0fe49"),
     .kind = firmware::FirmwareKind::LteBundle,
+    .cacheTag = "lte",
+};
+
+// ADR-0278: the prepared firmware of the LoRaWAN module - hardwario/lora-modem v1.4.1, the CHESTER
+// build (BSD-3-Clause; downloaded, not distributed). SHA-256 measured 2026-11-06 (310 263 B, Intel
+// HEX, flash records 0x08000000-0x0801AEC8). The GitHub asset URL redirects to
+// *.githubusercontent.com (ADR-0281 D2). Cached as lrw-<sha256>.hex.
+constexpr firmware::DesignatedFirmware loraModemFirmware{
+    .name = "lora-modem for CHESTER",
+    .version = "1.4.1",
+    .url = "https://github.com/hardwario/lora-modem/releases/download/v1.4.1/"
+           "lora-modem-1.4.1.chester.hex",
+    .sha256 =
+        firmware::sha256FromHex("e9215b222b68092c33d9a31330bdec6ebea1afaf1cd1844f74cd8745c46ff2e6"),
+    .kind = firmware::FirmwareKind::AppHex,
+    .cacheTag = "lrw",
 };
 
 // ADR-0167: the documentation list of application firmware, English first (the fallback).
@@ -156,6 +162,17 @@ constexpr std::array<std::string_view, 6> appSensitiveCommands{
 // `info claim-token`, `info ble-passkey`).
 constexpr std::array<std::string_view, 2> appSensitiveOutput{"claim token", "ble passkey"};
 
+// Plan 0063 (ADR-0440, D1): the commands of the device information file, in this order.
+constexpr std::array<std::string_view, 2> infoFileCommands{"info show", "config show"};
+
+// Plan 0073 C3 (ADR-0486, O1: confirmed against the device's `help` before the release, H2): what
+// users type to restart the device.
+constexpr std::array commandAliases{
+    CommandAlias{.typed = "reboot", .use = "kernel reboot cold"},
+    CommandAlias{.typed = "restart", .use = "kernel reboot cold"},
+    CommandAlias{.typed = "reset", .use = "kernel reboot cold"},
+};
+
 constexpr std::array chesterTargets{
     // Application MCU: the RTT console of `hwio chester app console` / `command`.
     TargetProfile{.id = "app",
@@ -168,7 +185,7 @@ constexpr std::array chesterTargets{
                   .defaultLatencyMs = 50,
                   .minTargetMillivolts = 1000,
                   .parts = appParts,
-                  .chipFamily = nrf52,
+                  .chipFamily = nrf52Family,
                   .flash = {.start = 0x00000000, .end = 0x00100000},
                   .uicr = {.start = 0x10001000, .end = 0x10002000},
                   .pibOffset = 0x80,
@@ -177,15 +194,26 @@ constexpr std::array chesterTargets{
                   .defaultErase = EraseScope::Code,
                   .connectionGuide = appGuide,
                   .ram = {.start = 0x20000000, .end = 0x20040000},
-                  .peripherals = nrfPeripherals,
-                  .writeDenied = appWriteDenied,
+                  .peripherals = nordicPeripherals,
+                  .writeDenied = nrf52WriteDenied,
                   // The RTT shell prompt is not confirmed on hardware yet (open question 25):
                   // empty = send_command uses the silence rule (ADR-0104).
                   .shellPrompt = "",
                   .designatedFirmware = std::nullopt,
                   .sensitiveCommandPrefixes = appSensitiveCommands,
                   .sensitiveOutputKeys = appSensitiveOutput,
-                  .resetReason = std::nullopt},
+                  .resetReason = std::nullopt,
+                  .vendor = ChipVendor::Nordic,
+                  .stm32 = std::nullopt,
+                  .dataEeprom = std::nullopt,
+                  .modemFirmware = false,
+                  .supported = true,
+                  // ADR-0424: buffers 0 / 1 only after "Terminal" has been missing for 5 s
+                  // (a stale control block of the previous firmware; the bootloader's block,
+                  // replaced within about one retry, is still skipped by name).
+                  .rttTerminalIndexFallback = 0,
+                  .rttLoggerIndexFallback = 1,
+                  .rttLateIndexFallback = true},
     // LTE modem MCU (nRF9151 or nRF9160). Programming only; no RTT console. Connected with the
     // first part's J-Link name, then with the exact part's name (to confirm in Phase 0). The PIB
     // lies in the UICR OTP area, which a UICR erase does not touch.
@@ -199,7 +227,7 @@ constexpr std::array chesterTargets{
                   .defaultLatencyMs = 50,
                   .minTargetMillivolts = 1000,
                   .parts = ltePartsList,
-                  .chipFamily = nrf91,
+                  .chipFamily = nrf91Family,
                   .flash = {.start = 0x00000000, .end = 0x00100000},
                   .uicr = {.start = 0x00FF8000, .end = 0x00FF9000},
                   .pibOffset = 0x108,
@@ -208,15 +236,26 @@ constexpr std::array chesterTargets{
                   .defaultErase = EraseScope::All,
                   .connectionGuide = lteGuide,
                   .ram = {.start = 0x20000000, .end = 0x20040000},
-                  .peripherals = nrfPeripherals,
-                  .writeDenied = lteWriteDenied,
+                  .peripherals = nordicPeripherals,
+                  .writeDenied = nrf91WriteDenied,
                   .shellPrompt = "", // no RTT console
                   .designatedFirmware = lteFirmware,
                   .sensitiveCommandPrefixes = {},
                   .sensitiveOutputKeys = {},
                   // nRF9160 / nRF9151 POWER.RESETREAS (secure alias), bit 0 RESETPIN. HIL H5: the
                   // CHESTER application firmware pin-resets the LTE MCU when it does not answer.
-                  .resetReason = ResetReasonRegister{.address = 0x50005400, .pinMask = 0x1}},
+                  .resetReason = ResetReasonRegister{.address = 0x50005400, .pinMask = 0x1},
+                  .vendor = ChipVendor::Nordic,
+                  .stm32 = std::nullopt,
+                  .dataEeprom = std::nullopt,
+                  .modemFirmware = true, // the LTE modem firmware (nRF Util, ADR-0016)
+                  .supported = true,
+                  .rttTerminalIndexFallback = std::nullopt,
+                  .rttLoggerIndexFallback = std::nullopt},
+    // LoRaWAN module (plan 0040, ADR-0274, ADR-0352): Murata Type ABZ = STM32L072CZ, the shared
+    // curated part. Programming only; no RTT console (the console target stays `app`, ADR-0233).
+    stm32Target(stm32PartIndex("stm32l0-cat5-192k"), "lrw",
+                QT_TRANSLATE_NOOP("hwio::device", "LoRaWAN module"), lrwGuide, loraModemFirmware),
 };
 
 // Plan 0028 (ADR-0200): console file names are parsed back by splitting at '-' (the retention's
@@ -245,7 +284,10 @@ constinit const DeviceProfile chester{
                 "hwio::device",
                 "The passkey is 123456 unless it was changed when the device was configured."),
             .pairingGuide = blePairingGuide,
+            .defaultPasskey = "123456",
         },
-    .firmwareDocsUrl = firmwareDocs};
+    .firmwareDocsUrl = firmwareDocs,
+    .infoFileCommands = infoFileCommands,
+    .commandAliases = commandAliases};
 
 } // namespace hwio::device::profiles

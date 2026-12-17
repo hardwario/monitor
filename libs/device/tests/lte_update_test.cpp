@@ -4,6 +4,7 @@
 // ApplicationBackup and every path of LteUpdateProcedure (happy, wrong connector, cancel before
 // and after the erase, no copy, failures and retries of each flash).
 
+#include "fake_usb_probe_scanner.h"
 #include "hwio/core/error.h"
 #include "hwio/device/application_backup.h"
 #include "hwio/device/device_session.h"
@@ -99,10 +100,11 @@ protected:
     }
 
     void resetRegistry() {
-        m_registry = std::make_unique<SessionRegistry>(
-            hwio::device::RegistryOptions{.instanceRoot = root() / "instances",
-                                          .lockDirectory = root() / "locks",
-                                          .consoleDirectory = root() / "console"});
+        m_registry = std::make_unique<SessionRegistry>(hwio::device::RegistryOptions{
+            .instanceRoot = root() / "instances",
+            .lockDirectory = root() / "locks",
+            .consoleDirectory = root() / "console",
+            .usbScanner = std::make_shared<hwio::test::FakeUsbProbeScanner>()});
     }
 
     [[nodiscard]] fs::path root() const { return {m_dir.path().toStdString()}; }
@@ -271,13 +273,19 @@ TEST_F(LteUpdate, AHeldSessionDoesNotReconnectUntilReleased) {
 TEST(ApplicationBackupTest, RangeIsTheProfilesCodeFlashWithinTheBound) {
     const auto* profile = hwio::device::ProfileRegistry::find("chester");
     ASSERT_NE(profile, nullptr);
-    const auto range = ApplicationBackup::rangeOf(*hwio::device::findTarget(*profile, "app"));
+    const auto* app = hwio::device::findTarget(*profile, "app");
+    const auto range = ApplicationBackup::rangeOf(*app, nullptr);
     ASSERT_TRUE(range);
     EXPECT_EQ(range->start, 0U);
     EXPECT_EQ(range->size(), 1024U * 1024U);
-    hwio::device::TargetProfile big = *hwio::device::findTarget(*profile, "app");
+    // The identified part without its own flash: the target's range (CHESTER unchanged).
+    const auto part = ApplicationBackup::rangeOf(*app, hwio::device::findPart(*app, 0x52840));
+    ASSERT_TRUE(part);
+    EXPECT_EQ(*part, *range);
+    hwio::device::TargetProfile big = *app;
     big.flash = hwio::firmware::AddressRange{.start = 0, .end = 8ULL * 1024 * 1024};
-    EXPECT_EQ(ApplicationBackup::rangeOf(big).error().code, ErrorCode::UsageInvalidArgument);
+    EXPECT_EQ(ApplicationBackup::rangeOf(big, nullptr).error().code,
+              ErrorCode::UsageInvalidArgument);
 }
 
 TEST(ApplicationBackupTest, TrailingErasedPagesAreTrimmed) {

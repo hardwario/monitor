@@ -1,7 +1,9 @@
 // The wizard view with the test wizard (plan/features/0007, C2-C5; plan 0052, ADR-0386): every step
 // kind in light and dark, keyboard (Enter, Esc, focus on the heading), busy cancel confirmation, the
 // rail entry and the tab badge, two tabs with wizards, the global wizard, the 960 x 600 window in
-// Czech (geometry, compact step list), the illustration slots and the report.
+// Czech (geometry, compact step list), the illustration slots and the report. Plan 0035 (A3,
+// ADR-0252): the Embedded `probe-picker` step with the test wizard (light/dark, in-use rows,
+// keyboard-only selection).
 import QtQuick
 import QtQuick.Controls
 import QtTest
@@ -182,7 +184,7 @@ TestCase {
         mouseClick(findChild(confirm, "dialogReject"));
         tryVerify(() => !confirm.visible);
         verify(view() !== null);
-        wizard().cancel(true);
+        AppViewModel.currentTabViewModel.wizard.cancel(true);
         verify(wizard().closing);
         verify(view() !== null); // until the operation has ended
         test.finishOperation();
@@ -246,9 +248,11 @@ TestCase {
     }
 
     // Plan 0052: a global wizard (setup) is a view over the page area of the current tab.
+    // Plan 0056 (B8): the global test wizard is registered by tst_gui before the real setup wizard.
     function test_globalWizardView() {
-        testSupport.registerGlobalTestWizard();
         verify(AppViewModel.launcher.start("first-run-setup"));
+        compare(AppViewModel.globalWizard.title, "Test wizard");
+        verify(testSupport.globalWizard() !== null);
         const global = () => find("globalWizardView");
         tryVerify(() => global() !== null);
         compare(findAll(global(), "wizardTitle")[0].text, "Test wizard");
@@ -306,16 +310,100 @@ TestCase {
     }
 
     function test_illustrationSlotsResolve() {
-        for (const slot of ["jlink-usb", "chester-app-cable", "chester-lte-cable", "chester-power", "placeholder"]) {
+        for (const slot of ["jlink-usb", "chester-app-cable", "chester-lte-cable", "chester-lrw-cable", "chester-power", "placeholder"]) {
             const item = createTemporaryObject(illustrationComponent, testCase, { slot: slot });
-            // Plan 0051 (ADR-0380): the cable slots have a dark variant.
-            verify(String(item.source).endsWith("/" + slot + ".svg") || String(item.source).endsWith("/" + slot + "-dark.svg"),
+            // Plan 0051 (ADR-0380): the cable slots have a dark variant; plan 0074 P2: a PNG picture
+            // (CHESTER-M slots) wins over the SVG drawing.
+            verify(/\/[a-z0-9-]+\.(svg|png)$/.test(String(item.source))
+                   && (String(item.source).endsWith("/" + slot + ".svg") || String(item.source).endsWith("/" + slot + "-dark.svg")
+                       || String(item.source).endsWith("/" + slot + ".png") || String(item.source).endsWith("/" + slot + "-dark.png")),
                    slot + ": " + item.source);
             const image = findChild(item, "illustrationImage");
             tryCompare(image, "status", Image.Ready);
         }
         const unknown = createTemporaryObject(illustrationComponent, testCase, { slot: "nope" });
         verify(String(unknown.source).endsWith("/placeholder.svg"));
+    }
+
+    // Plan 0074 P2 (ADR-0498): a slot's PNG wins over its SVG (light and dark), a slot without a
+    // PNG keeps its SVG; the PNG is painted at 16:9 inside the image item, so the labels' fractions
+    // of the painted picture still hold. "test-png" / "test-svg" are test-only resources.
+    function test_illustrationPngPreferred() {
+        const theme = AppViewModel.theme;
+        for (const dark of [false, true]) {
+            AppViewModel.theme = dark ? "dark" : "light";
+            compare(Theme.dark, dark);
+            const item = createTemporaryObject(illustrationComponent, testCase, { slot: "test-png", width: 400, height: 400 });
+            verify(String(item.source).endsWith(dark ? "/test-png-dark.png" : "/test-png.png"), item.source);
+            const image = findChild(item, "illustrationImage");
+            tryCompare(image, "status", Image.Ready);
+            // A PNG is decoded at its own size (no 480 x 270 sourceSize).
+            compare(image.sourceSize, Qt.size(32, 18));
+            fuzzyCompare(image.paintedWidth / image.paintedHeight, 16 / 9, 0.01);
+            compare(image.paintedWidth, image.width);
+            const svg = createTemporaryObject(illustrationComponent, testCase, { slot: "test-svg" });
+            verify(String(svg.source).endsWith("/test-svg.svg"), svg.source);
+            tryCompare(findChild(svg, "illustrationImage"), "status", Image.Ready);
+            compare(findChild(svg, "illustrationImage").sourceSize, Qt.size(480, 270));
+        }
+        AppViewModel.theme = theme;
+    }
+
+    // Plan 0074 P2: a 960 x 540 picture keeps its full resolution (sharp at a device pixel ratio
+    // of 2; a 480 x 270 sourceSize used to decode it at half size); it is painted at 16:9 into the
+    // item and the drawing scale the labels use stays paintedWidth / 480.
+    function test_illustrationPngFullResolution() {
+        const item = createTemporaryObject(illustrationComponent, testCase, { slot: "test-png-2x", width: 496, height: 286 });
+        const image = findChild(item, "illustrationImage");
+        tryCompare(image, "status", Image.Ready);
+        compare(image.sourceSize, Qt.size(960, 540));
+        compare(image.implicitWidth, 960);
+        compare(image.paintedWidth, image.width);
+        fuzzyCompare(image.paintedWidth / image.paintedHeight, 16 / 9, 0.01);
+        compare(image.drawingScale, image.paintedWidth / 480);
+    }
+
+    // Plan 0073 F2 (ADR-0489): the cable drawings carry translatable labels over the image, inside
+    // the painted drawing also when the illustration is narrower; the step's connector is
+    // highlighted; other slots have none.
+    function test_illustrationLabels() {
+        const expected = {
+            // ADR-0501 (plan 0074 P1): close-up pictures; only the step's header, no neighbours.
+            "chester-app-cable": ["CHESTER", "APP", "Red wire", "Connect here"],
+            "chester-lte-cable": ["CHESTER", "LTE", "Red wire", "Connect here"],
+            "chester-lrw-cable": ["CHESTER", "LRW", "Red wire", "Connect here"]
+        };
+        const highlighted = { "chester-app-cable": "app", "chester-lte-cable": "lte", "chester-lrw-cable": "lrw" };
+        for (const slot in expected) {
+            for (const width of [480, 320]) {
+                const item = createTemporaryObject(illustrationComponent, testCase, { slot: slot, width: width, height: width * 270 / 480 });
+                const image = findChild(item, "illustrationImage");
+                tryCompare(image, "status", Image.Ready);
+                compare(item.labels.length, expected[slot].length, slot);
+                for (const label of item.labels) {
+                    const box = findChild(item, "illustrationLabel_" + label.id);
+                    verify(box !== null, slot + ": " + label.id + " not found");
+                    compare(box.visible, image.visible, slot + ": " + label.id + " shown with the image");
+                    verify(box.width > 0 && box.height > 0, slot + ": " + label.id + " empty");
+                    verify(expected[slot].indexOf(box.modelData.text) >= 0, slot + ": " + box.modelData.text);
+                    const centre = box.mapToItem(image, box.width / 2, box.height / 2);
+                    const left = (image.width - image.paintedWidth) / 2;
+                    const top = (image.height - image.paintedHeight) / 2;
+                    verify(centre.x >= left && centre.x <= left + image.paintedWidth, slot + ": " + label.id + " x " + centre.x);
+                    verify(centre.y >= top && centre.y <= top + image.paintedHeight, slot + ": " + label.id + " y " + centre.y);
+                    if (label.id === highlighted[slot] || label.id === "connect-here")
+                        verify(label.highlight, slot + ": " + label.id);
+                    else
+                        verify(!label.highlight, slot + ": " + label.id);
+                }
+                const name = findChild(item, "illustrationLabel_" + highlighted[slot]);
+                compare(findChild(name, "illustrationLabelText").color, Theme.accent);
+            }
+        }
+        for (const slot of ["jlink-usb", "chester-power", "placeholder", "nope", ""]) {
+            const item = createTemporaryObject(illustrationComponent, testCase, { slot: slot });
+            compare(item.labels.length, 0, slot);
+        }
     }
 
     // Plan 0052 (ADR-0387): the report is a view of the page area; Close returns to the page.
@@ -369,6 +457,98 @@ TestCase {
         AppViewModel.closeView();
         tryVerify(() => find(names[data.tag]) === null);
         AppViewModel.setLanguage("en");
+    }
+
+    // ---- plan 0035: the probe-picker step -----------------------------------------------------
+
+    function openProbePickerStep() {
+        openWizard();
+        const wizard = testSupport.openWizard();
+        wizard.useProbePicker();
+        wizard.goTo(4);
+        tryVerify(() => findChild(view(), "probePickerStep") !== null);
+        return wizard;
+    }
+
+    function probeRows() {
+        const list = findChild(view(), "probeList");
+        const rows = [];
+        if (!list)
+            return rows;
+        const visit = item => {
+            for (let i = 0; i < item.children.length; ++i) {
+                const child = item.children[i];
+                if (child.objectName === "probeRow")
+                    rows.push(child);
+                else
+                    visit(child);
+            }
+        };
+        visit(list);
+        return rows;
+    }
+
+    function test_probePickerStep_data() {
+        return [{ tag: "light", theme: "light" }, { tag: "dark", theme: "dark" }];
+    }
+
+    function test_probePickerStep(data) {
+        AppViewModel.theme = data.theme;
+        // Tab 2 uses 801000002: "In use (tab 2)", disabled, no tab switch.
+        AppViewModel.newTab();
+        verify(testSupport.configureTab(1, "app", 801000002, "Test Probe"));
+        AppViewModel.currentTab = 0;
+        const wizard = openProbePickerStep();
+        const step = findChild(view(), "probePickerStep");
+        verify(step.vm !== null);
+        tryVerify(() => probeRows().length === 2, 5000);
+        // No Connect, no J-Link Software error panel in the step.
+        compare(findChild(step, "connectButton"), null);
+        compare(findChild(step, "libraryError"), null);
+        verify(!findChild(step, "probeListEmpty").visible);
+        // The only free probe is preselected; [Flash] (the step's default button) is enabled.
+        tryCompare(wizard, "selectedSerial", "801000001");
+        verify(part("wizardPrimary").enabled);
+        const rows = probeRows();
+        const used = rows.find(row => row.serial === "801000002");
+        verify(used !== undefined);
+        verify(!used.enabled);
+        compare(findChild(used, "probeInUse").text, "In use (tab 2)");
+        mouseClick(used);
+        compare(AppViewModel.currentTab, 0);
+        compare(wizard.selectedSerial, "801000001");
+        // The check rows of the wizard below the list.
+        verify(findChild(step, "probePickerChecks").visible);
+        AppViewModel.currentTabViewModel.wizard.cancel(true);
+        tryVerify(() => !AppViewModel.currentTabViewModel.wizard.open);
+        AppViewModel.theme = "system";
+    }
+
+    function test_probePickerKeyboardSelection() {
+        const wizard = openProbePickerStep();
+        tryVerify(() => probeRows().length === 2, 5000);
+        compare(wizard.selectedSerial, ""); // two free probes: nothing preselected
+        verify(!part("wizardPrimary").enabled);
+        tryVerify(() => part("wizardHeading").activeFocus);
+        let focused = null;
+        for (let i = 0; i < 12 && focused === null; ++i) {
+            keyClick(Qt.Key_Tab);
+            focused = probeRows().find(row => row.activeFocus) || null;
+        }
+        verify(focused !== null, "a probe row is reachable with Tab");
+        keyClick(Qt.Key_Space);
+        compare(wizard.selectedSerial, focused.serial);
+        verify(part("wizardPrimary").enabled);
+    }
+
+    function test_probePickerReleasesTheScanner() {
+        const wizard = openProbePickerStep();
+        const picker = findChild(view(), "probePickerStep").vm;
+        verify(picker.active);
+        wizard.goTo(3); // another step: the scanner is released
+        verify(!picker.active);
+        wizard.goTo(4);
+        verify(picker.active);
     }
 
     name: "Wizard"

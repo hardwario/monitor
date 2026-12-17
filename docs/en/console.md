@@ -26,17 +26,30 @@ A view follows new lines as they come. Scroll up and it stays where you are; a *
 back, as does <kbd>End</kbd> or **Follow**. **Pause** (<kbd>Ctrl</kbd>+<kbd>P</kbd>) freezes the view while lines
 keep arriving; **Resume** shows them. Each pane keeps the last 100 000 lines.
 
-## Toolbar
+## Device actions
+
+The actions for the device are in the device bar at the top of the tab, next to the connection state and
+**Disconnect**, so they are at hand on every page of the tab:
 
 | Button | Does |
 |---|---|
-| **Reset** | Resets the device, or with **Reset and halt** resets it and keeps the CPU halted |
+| **Share with support…** | Shares this console with HARDWARIO Support ([Remote support](remote-support.md)) |
+| **Reset** | Resets the device, or with **Reset and halt** resets it and keeps the CPU halted (J-Link only; disabled while a flash or another operation runs) |
 | **Reconnect** | Attaches to the console again (<kbd>F4</kbd>) |
+
+In a narrow window (below 1100 pixels) **Reset** and **Reconnect** show only their icons; the tooltip names them.
+
+## Toolbar
+
+The toolbar above the panes has the actions for the panes:
+
+| Button | Does |
+|---|---|
 | **Batch…** | Runs a [batch file](#batch-files) (<kbd>Ctrl</kbd>+<kbd>B</kbd>); ⓘ next to it opens the documentation |
 | **Clear** | Clears the **Shell**, the **Log** or **Both** (<kbd>Ctrl</kbd>+<kbd>K</kbd> clears the focused pane) |
 | **Save view…** | Saves the focused pane to a text file (<kbd>Ctrl</kbd>+<kbd>S</kbd>) |
 | **Follow**, **Pause** | See above |
-| **More** | **Open log file**, **Open log folder** (the [console files](#console-files)) and the layout options |
+| **More** | **Save device information…** ([below](#save-device-information)), **Open log file**, **Open log folder** (the [console files](#console-files)) and the layout options |
 
 ## Sending commands
 
@@ -51,6 +64,11 @@ operation such as a flash that is running).
   <kbd>↑</kbd>/<kbd>↓</kbd> choose, <kbd>Tab</kbd> or <kbd>→</kbd> accepts, <kbd>Esc</kbd> closes the list.
 - Grey text after the cursor completes the line; <kbd>→</kbd> or <kbd>End</kbd> accepts it.
 - <kbd>Tab</kbd> completes the command. It never leaves the input; use <kbd>Shift</kbd>+<kbd>Tab</kbd> to move on.
+
+When the device answers a command that it does not know but that is a common name of one of its commands, the
+console adds a hint, for example after `reboot`: **— “reboot” is not a command of this device. Use “kernel reboot
+cold” or the Reset button. —** (over Bluetooth without the Reset button). On CHESTER this covers `reboot`, `restart`
+and `reset`. Other unknown commands get only the device's own answer.
 
 The device's commands are read with `help` when the console connects. Turn this off in **Settings → Console → Read
 the command list from the device on connect (sends “help”)**, and the suggestions with **Suggest commands while
@@ -88,7 +106,40 @@ are copied at once.
 
 **Save view…** (<kbd>Ctrl</kbd>+<kbd>S</kbd>) saves the focused pane as it is shown, with timestamps if they are
 on. The name is prefilled, for example `chester-app-clime-v3.2.0-20261103-101500-log.txt`, and the folder is the one
-you used last (Documents the first time).
+you used last (Documents the first time). Secrets are written as `<redacted>`, as in the
+[console files](#console-files) (for example `claim token: <redacted>`); the screen and **Copy** still show them. On
+Linux and macOS only your user can read the saved file.
+
+<a id="save-device-information"></a>
+## Save device information
+
+**More → Save device information…** writes what the device reports about itself into one text file named by its
+serial number, for example `2159018267_2026-11-25_141502.txt`. It works in a J-Link or Bluetooth tab while the
+device is connected; it is not offered in a remote support tab.
+
+1. The app asks the device `info show` and `config show`. These commands do not appear in the console. A line under
+   the toolbar shows **Reading device information… (1 of 2)** with **Cancel**.
+2. When both are read, the line offers **Include secrets** (off) and **Save…**; **Discard** throws the result away.
+3. **Save…** opens the save dialog with the name prefilled, in the folder you used last (the first time
+   Documents/HARDWARIO Monitor).
+4. **Device information saved to …** with **Show in folder** confirms it.
+
+The file is plain text: a header with the device name, serial number, firmware, date and the HARDWARIO Monitor
+version, then for each command a line `### info show` and the device's answer as it printed it. The output of
+`config show` stays a list of commands, so you can copy lines from it into a console or a [batch file](#batch-files).
+
+- **Secrets** (the claim token, the BLE passkey, LoRaWAN keys, LTE passwords) are written as `<redacted>`, as in the
+  [console files](#console-files). With **Include secrets** they are written as the device prints them: such a file
+  is as sensitive as the device's keys, so keep it safe. On Linux and macOS only your user can read the file either
+  way.
+- A command the device does not answer within 10 seconds is written as `(no answer)`, and the confirmation names
+  it. An answer longer than 2000 lines or 256 KiB is cut with a marker line.
+- A device that reports no serial number gets the name `unknown-<J-Link serial number or Bluetooth address>_…`.
+- If the device disconnects while it is read, nothing is written: *The device disconnected while its information was
+  read.*
+
+The command line does the same with `hwio chester app info save` and `hwio ble info save` (see
+[Command line](cli.md)).
 
 <a id="batch-files"></a>
 ## Batch files
@@ -139,6 +190,7 @@ The same console in a terminal:
 ```sh
 hwio chester app console                   # interactive: F4 reconnects, Ctrl+C on an empty line or Ctrl+D quits
 hwio chester app command "info show"       # one command, print the answer
+hwio chester app info save                 # the device information file (also: hwio ble info save -a ID)
 echo "app config show" | hwio chester app console
 ```
 

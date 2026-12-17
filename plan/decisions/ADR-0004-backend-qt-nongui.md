@@ -1,6 +1,6 @@
 # ADR-0004 — Backend may use non-GUI Qt modules only
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by ADR-0472: `libs/hw/ble` may use QtDBus on Linux)
 - **Date:** 2026-10-09
 - **Decided by:** Matej Strnad (bootstrap planning session)
 

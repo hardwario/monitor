@@ -88,6 +88,7 @@ Get the [latest release][releases]:
 | System | File |
 |---|---|
 | Windows 10 22H2+ / 11, 64-bit | `hwio-monitor-<version>-windows-x64.msi` |
+| Windows 10 22H2+ / 11, 64-bit, without installing | `hwio-monitor-<version>-windows-x64-portable.zip` |
 | macOS 13.3+, Apple silicon and Intel | `hwio-monitor-<version>-macos-universal.dmg` |
 | Ubuntu 24.04+, Debian 13+ | `hardwario-monitor_<version>_amd64.deb` |
 | Ubuntu 22.04+ and other Linux with glibc 2.35+, x86-64 | `hwio-monitor-<version>-x86_64.AppImage` |
@@ -103,6 +104,10 @@ firmware also **Nordic nRF Util**. Neither is included.
 Run the MSI. It installs into `C:\Program Files\HARDWARIO\Monitor` and puts `hwio` on the `PATH` (feature **Add hwio
 to PATH**). The installer is signed by HARDWARIO a.s.; while a new release is still unknown to SmartScreen, choose
 **More info → Run anyway**.
+
+Without administrator rights, extract the portable ZIP anywhere and start `hwio-monitor.exe`; it has no Start-menu
+entry and does not put `hwio` on the `PATH`. SEGGER J-Link Software is still installed separately
+([Installing](docs/en/install.md#windows-without-installing-portable-zip)).
 
 </details>
 

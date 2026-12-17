@@ -1,6 +1,7 @@
 // DeviceSession operations (plan/features/0003, C4; ADR-0057, ADR-0062) with the in-process
 // scripted J-Link and an in-process modem updater. Run under ASan/UBSan and TSan by the presets.
 
+#include "fake_usb_probe_scanner.h"
 #include "hwio/core/error.h"
 #include "hwio/core/result.h"
 #include "hwio/device/device_session.h"
@@ -132,10 +133,11 @@ FirmwareImage appImage(std::size_t size = 2048, std::uint8_t value = 0x5A) {
 class Operations : public ::testing::Test {
 protected:
     Operations()
-        : m_registry(std::make_unique<SessionRegistry>(
-              hwio::device::RegistryOptions{.instanceRoot = root() / "instances",
-                                            .lockDirectory = root() / "locks",
-                                            .consoleDirectory = root() / "console"})) {}
+        : m_registry(std::make_unique<SessionRegistry>(hwio::device::RegistryOptions{
+              .instanceRoot = root() / "instances",
+              .lockDirectory = root() / "locks",
+              .consoleDirectory = root() / "console",
+              .usbScanner = std::make_shared<hwio::test::FakeUsbProbeScanner>()})) {}
 
     [[nodiscard]] fs::path root() const { return {m_dir.path().toStdString()}; }
 

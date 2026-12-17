@@ -9,6 +9,7 @@
 #include "hwio/hw/jlink/jlink_probe.h"
 #include "hwio/hw/jlink/library_locator.h"
 #include "hwio/hw/jlink/types.h"
+#include "no_probe.h"
 
 #include <cstdint>
 #include <expected>
@@ -42,10 +43,15 @@ struct OpenProbe {
 };
 
 // The first listed probe that no session of this process uses and that is not locked; its lock.
+// Plan 0047 (ADR-0441): with no probe listed, probe.not_found is refined by one USB scan.
 Result<ProbeLock> lockFirstFree(const SessionRegistry& registry, jlink::JLinkProbe& probe) {
     auto probes = probe.list();
     if (!probes) {
         return std::unexpected(std::move(probes).error());
+    }
+    if (probes->empty()) {
+        return std::unexpected(
+            refineNoProbeError(registry.options(), makeError(ErrorCode::ProbeNotFound)));
     }
     std::optional<Error> lockError;
     for (const jlink::ProbeInfo& candidate : *probes) {
@@ -91,7 +97,18 @@ Result<OpenProbe> openExclusive(const RegistryOptions& options, const SessionReg
     open.lock = std::move(*lock);
     auto info = open.probe->open(chosen);
     if (!info) {
-        return std::unexpected(std::move(info).error());
+        // Plan 0047 Amendment 1: the order of the session worker (detail::explainProbeError()) — a
+        // network J-Link's error unchanged (R2), then usb.access_denied (R1), then, open by serial
+        // number with no probe listed at all, the USB scan (the list is read again only on this
+        // failure path).
+        jlink::JLinkProbe& probe = *open.probe;
+        return std::unexpected(detail::explainProbeError(
+            std::move(info).error(), probe.openRejectedNetworkProbe(),
+            [&probe] {
+                const auto probes = probe.list();
+                return probes && probes->empty();
+            },
+            detail::usbRoots(options.usbSysfsRoot, options.usbDevRoot), options.usbScanner));
     }
     open.info = std::move(*info);
     return open;
@@ -140,11 +157,13 @@ Result<FirmwareUpdate> update(const RegistryOptions& options, const SessionRegis
     if (!open) {
         return std::unexpected(std::move(open).error());
     }
-    auto before = open->probe->updateFirmware();
-    if (!before) {
-        return std::unexpected(std::move(before).error());
+    auto result = open->probe->updateFirmware();
+    if (!result) {
+        return std::unexpected(std::move(result).error());
     }
-    return FirmwareUpdate{.serialNumber = open->info.serialNumber, .before = *before};
+    return FirmwareUpdate{.serialNumber = open->info.serialNumber,
+                          .before = result->before,
+                          .verified = result->verified};
 }
 
 } // namespace

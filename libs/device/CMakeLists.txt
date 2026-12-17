@@ -7,6 +7,7 @@
 hwio_add_backend_library(hwio_device
     include/hwio/device/application_backup.h
     include/hwio/device/ble_lock.h
+    include/hwio/device/lrw_update_procedure.h
     include/hwio/device/lte_update_procedure.h
     include/hwio/device/ble_session.h
     include/hwio/device/command_capture.h
@@ -19,8 +20,10 @@ hwio_add_backend_library(hwio_device
     include/hwio/device/console_file_sink.h
     include/hwio/device/console_line.h
     include/hwio/device/console_log.h
+    include/hwio/device/console_redaction.h
     include/hwio/device/console_session.h
     include/hwio/device/device_info.h
+    include/hwio/device/device_info_file.h
     include/hwio/device/device_session.h
     include/hwio/device/device_info_watcher.h
     include/hwio/device/firmware_identity.h
@@ -36,6 +39,7 @@ hwio_add_backend_library(hwio_device
     include/hwio/device/shell_query.h
     src/application_backup.cpp
     src/ble_lock.cpp
+    src/lrw_update_procedure.cpp
     src/lte_update_procedure.cpp
     src/ble_session.cpp
     src/ble_session_internal.h
@@ -49,8 +53,10 @@ hwio_add_backend_library(hwio_device
     src/console_file_sink.cpp
     src/console_line.cpp
     src/console_log.cpp
+    src/console_redaction.cpp
     src/console_session.cpp
     src/device_info.cpp
+    src/device_info_file.cpp
     src/device_session.cpp
     src/device_info_watcher.cpp
     src/firmware_identity.cpp
@@ -63,12 +69,18 @@ hwio_add_backend_library(hwio_device
     src/pib.cpp
     src/lock_file.cpp
     src/lock_file.h
+    src/no_probe.cpp
+    src/no_probe.h
     src/probe_lock.cpp
     src/probe_tools.cpp
     src/profile.cpp
     src/profiles/chester.cpp
+    src/profiles/nordic_families.h
+    src/profiles/nrf.cpp
+    src/profiles/stm32.cpp
+    src/profiles/generic.cpp
     src/profiles/profiles.h
-    src/owner_only.h
+    src/profiles/stm32_parts.h
     src/session_internal.h
     src/session_registry.cpp
     src/session_worker.cpp
@@ -91,6 +103,8 @@ qt_add_resources(hwio_device "hwio_device_resources"
 hwio_skip_linting(${_hwio_device_resource_targets})
 # DeviceSession is a QObject (signals).
 set_target_properties(hwio_device PROPERTIES AUTOMOC ON)
+# Plan 0047: $HWIO_TEST_USB_SYSFS_ROOT (src/no_probe.cpp) only in builds with HWIO_TEST_OVERRIDES.
+target_compile_definitions(hwio_device PRIVATE ${HWIO_TEST_OVERRIDES_DEFINE})
 if(WIN32)
     target_compile_definitions(hwio_device PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
     # GetModuleFileNameExW (ProbeLock::owner mirrors QLockFile's process-name rule, review R41).

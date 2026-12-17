@@ -10,12 +10,14 @@
 #include "hwio/device/device_session.h"
 #include "hwio/device/profile.h"
 #include "hwio/device/session_events.h"
+#include "hwio/hw/ble/types.h"
 #include "hwio/hw/jlink/types.h"
 #include "settings_store.h"
 #include "viewmodels/device_tab_view_model.h"
 #include "viewmodels/error_info.h"
 #include "viewmodels/probe_firmware_view_model.h"
 #include "viewmodels/probe_picker_view_model.h"
+#include "viewmodels/remote_join_view_model.h"
 
 #include <QChar>
 #include <QLocale>
@@ -31,11 +33,13 @@
 #include <QtContainerFwd>
 #include <QtCore/qnamespace.h>
 #include <QtCore/qsystemdetection.h>
+#include <QtCore/qtmetamacros.h>
 #include <QtTranslation>
 #include <QtTypes>
 
 #include <cmath>
 #include <cstdint>
+#include <functional>
 #include <limits>
 #include <optional>
 #include <string>
@@ -195,6 +199,92 @@ bool ConnectionViewModel::canOpenPrivacySettings() {
 
 void ConnectionViewModel::pairDevice() { m_tab->pairDevice(); }
 
+// ---- plan 0069 F1b: the passkey dialog (ADR-0471) ----
+
+QString ConnectionViewModel::passkeyPrompt() const {
+    if (!m_passkey) {
+        return {};
+    }
+    //: %1 the device's name, %2 the product (CHESTER), %3 its Bluetooth address.
+    return tr("Enter the passkey of %1 (%2 %3).")
+        .arg(deviceName(), toQString(m_tab->profile().displayName), m_bleId);
+}
+
+void ConnectionViewModel::requestPasskey(std::uint64_t request, PasskeyAnswer answer) {
+    if (auto previous = std::exchange(m_passkey, std::nullopt); previous && previous->answer) {
+        previous->answer(std::nullopt); // replaced by a newer request
+    }
+    m_passkey = PendingPasskey{.request = request, .answer = std::move(answer)};
+    m_passkeyError.clear();
+    qCInfo(lcGui) << "Passkey requested for" << m_bleId;
+    const device::DeviceProfile& profile = m_tab->profile();
+    emit passkeyChanged();
+    emit stateChanged();
+    emit passkeyRequested(deviceName(),
+                          profile.ble ? toQString(profile.ble->defaultPasskey) : QString());
+}
+
+void ConnectionViewModel::closePasskey(std::optional<std::uint64_t> request) {
+    if (!m_passkey || (request && m_passkey->request != *request)) {
+        return;
+    }
+    m_passkey.reset();
+    m_passkeyError.clear();
+    emit passkeyChanged();
+    emit stateChanged();
+    emit passkeyClosed();
+}
+
+void ConnectionViewModel::submitPasskey(const QString& passkey) {
+    if (!m_passkey) {
+        return;
+    }
+    const std::optional<std::uint32_t> value = ble::parsePasskey(passkey.toStdString());
+    if (!value) {
+        m_passkeyError = tr("The passkey is 1 to 6 digits (0–999999).");
+        emit passkeyChanged();
+        return;
+    }
+    PendingPasskey pending = std::move(*m_passkey);
+    m_passkey.reset();
+    m_passkeyError.clear();
+    qCInfo(lcGui) << "Passkey entered (passkey=<redacted>)"; // ADR-0186
+    emit passkeyChanged();
+    emit stateChanged();
+    emit passkeyClosed();
+    if (pending.answer) {
+        pending.answer(value);
+    }
+}
+
+QString ConnectionViewModel::connectHelp() const {
+    if (!isBle() || !m_error ||
+        (m_error->code != ErrorCode::BleConnectFailed &&
+         m_error->code != ErrorCode::BleNoPairingAgent)) {
+        return {};
+    }
+    // Plan 0073 B1 (ADR-0484).
+    return tr("Is the device in range and switched on? Is it connected to a phone or another "
+              "computer? If it was paired with this computer before, remove it in the system "
+              "Bluetooth settings and connect again.");
+}
+
+void ConnectionViewModel::cancelPasskey() {
+    if (!m_passkey) {
+        return;
+    }
+    PendingPasskey pending = std::move(*m_passkey);
+    m_passkey.reset();
+    m_passkeyError.clear();
+    qCInfo(lcGui) << "Passkey dialog cancelled";
+    emit passkeyChanged();
+    emit stateChanged();
+    emit passkeyClosed();
+    if (pending.answer) {
+        pending.answer(std::nullopt);
+    }
+}
+
 QString ConnectionViewModel::customActionText() const {
     return pairingError() && canPair() ? tr("Pair") : QString();
 }
@@ -253,7 +343,7 @@ QString ConnectionViewModel::stateKind() const {
     if (m_tab->isBusy()) {
         return QStringLiteral("busy");
     }
-    if (m_pairing) {
+    if (m_pairing || m_passkey) {
         return QStringLiteral("connecting");
     }
     if (!m_connection) {
@@ -278,6 +368,9 @@ QString ConnectionViewModel::stateKind() const {
 QString ConnectionViewModel::stateText() const {
     if (m_tab->isBusy()) {
         return m_tab->busyText();
+    }
+    if (m_passkey) {
+        return tr("Pairing…"); // plan 0069: the app's own passkey dialog is open
     }
     if (m_pairing) {
         return tr("Pairing — confirm the passkey in the system dialog…");
@@ -313,6 +406,14 @@ QString ConnectionViewModel::stateText() const {
 }
 
 QString ConnectionViewModel::action() const {
+    if (m_tab->isRemote()) {
+        // ADR-0429: from the join state; a joined session whose customer device is disconnected
+        // is still a session to leave.
+        const RemoteJoinViewModel* join = m_tab->remoteJoin();
+        return join != nullptr && join->state() == QStringLiteral("ended")
+                   ? QStringLiteral("join")
+                   : QStringLiteral("leave");
+    }
     if (m_pairing) {
         return QStringLiteral("connect"); // disabled (actionEnabled) until the result
     }
@@ -327,7 +428,18 @@ QString ConnectionViewModel::action() const {
 }
 
 bool ConnectionViewModel::actionEnabled() const {
+    if (m_tab->isRemote()) {
+        return !m_tab->isBusy() && actionBlockedReason().isEmpty(); // ADR-0429
+    }
     return !m_tab->isBusy() && !m_pairing && (m_serial || isBle());
+}
+
+QString ConnectionViewModel::actionBlockedReason() const {
+    const RemoteJoinViewModel* join = m_tab->remoteJoin();
+    if (m_tab->isRemote() && join != nullptr && join->operationPending()) {
+        return tr("Wait until the running operation ends.");
+    }
+    return {};
 }
 
 double ConnectionViewModel::targetVolts() const {
@@ -364,6 +476,7 @@ void ConnectionViewModel::updateLteFirmware() {
 
 bool ConnectionViewModel::canChooseAnotherProbe() const {
     return m_error && (m_error->code == ErrorCode::ProbeNotFound ||
+                       m_error->code == ErrorCode::ProbeDriverMissing ||
                        (isBle() && m_error->code == ErrorCode::BleDeviceNotFound));
 }
 
@@ -471,6 +584,18 @@ void ConnectionViewModel::disconnectDevice() { m_tab->disconnectDevice(); }
 void ConnectionViewModel::reconnect() { m_tab->reconnect(); }
 
 void ConnectionViewModel::toggleConnection() {
+    if (m_tab->isRemote()) {
+        // ADR-0429: also the shortcut (device.toggle) waits for a running remote operation.
+        if (!actionEnabled()) {
+            return;
+        }
+        if (action() == QStringLiteral("join")) {
+            connectDevice();
+        } else {
+            disconnectDevice();
+        }
+        return;
+    }
     if (action() == QStringLiteral("connect")) {
         connectDevice();
     } else {
@@ -831,6 +956,9 @@ LocalizedText ConnectionViewModel::shortCauseText(const Error& error) {
     case ErrorCode::ProbeNotFound:
         return localizedText(
             context, QT_TRANSLATE_NOOP("hwio::gui::ConnectionViewModel", "J-Link not found"));
+    case ErrorCode::ProbeDriverMissing:
+        return localizedText(context, QT_TRANSLATE_NOOP("hwio::gui::ConnectionViewModel",
+                                                        "J-Link USB driver missing"));
     case ErrorCode::ProbeInUseByOtherProcess:
         return localizedText(context, QT_TRANSLATE_NOOP("hwio::gui::ConnectionViewModel",
                                                         "J-Link used by another program"));

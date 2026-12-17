@@ -4,7 +4,9 @@
 // Amended by 0021: LTE firmware offers the designated HARDWARIO LTE firmware (default; downloaded
 // and verified when its row is shown, ADR-0165) or "Use your own file…"; a valid catalog ID shows
 // the firmware's name, version and upload date (ADR-0166); "Find firmware IDs ↗" opens the
-// documentation in the UI language (ADR-0167).
+// documentation in the UI language (ADR-0167). Plan 0040: the LoRaWAN module card offers its
+// designated lora-modem firmware the same way and shows the cabling note (`cableNote`). Plan 0073:
+// the chosen firmware is one card (F8, ADR-0493); the backups follow F7 (ADR-0490).
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -16,9 +18,12 @@ FlashCard {
     id: card
 
     required property FirmwareSourceViewModel source
+    // A note above the sources (the LoRaWAN module's cabling, plan 0040); "" = none.
+    property string cableNote: ""
     property errorInfo noError // default-constructed: invalid (no error)
     readonly property bool designatedShown: card.source !== null
-                                            && card.source.kind === FirmwareSourceViewModel.LteFirmware
+                                            && (card.source.kind === FirmwareSourceViewModel.LteFirmware
+                                                || card.source.kind === FirmwareSourceViewModel.LrwFirmware)
                                             && card.source.designatedAvailable
     readonly property bool designatedActive: card.designatedShown
                                              && card.source.lteSource === FirmwareSourceViewModel.Designated
@@ -36,6 +41,30 @@ FlashCard {
     title: qsTr("Firmware")
     onWantsDesignatedChanged: if (card.wantsDesignated) card.source.prepareDesignated()
     Component.onCompleted: if (card.wantsDesignated) card.source.prepareDesignated()
+
+    // Plan 0040: the cabling note of the LoRaWAN module.
+    RowLayout {
+        objectName: "cableNote"
+        Layout.fillWidth: true
+        visible: card.cableNote !== ""
+        spacing: Theme.spacingS
+
+        Icon {
+            Layout.alignment: Qt.AlignTop
+            symbol: "info"
+            color: Theme.textMuted
+            size: 18
+        }
+
+        Label {
+            objectName: "cableNoteText"
+            textFormat: Text.PlainText
+            Layout.fillWidth: true
+            text: card.cableNote
+            color: Theme.text
+            wrapMode: Text.Wrap
+        }
+    }
 
     // 0021 (ADR-0165): the designated LTE firmware or an own file.
     ColumnLayout {
@@ -61,7 +90,11 @@ FlashCard {
 
             Label {
                 Layout.fillWidth: true
-                text: qsTr("LTE application and modem firmware")
+                objectName: "designatedDescription"
+                textFormat: Text.PlainText
+                text: card.source && card.source.kind === FirmwareSourceViewModel.LrwFirmware
+                      ? qsTr("Open LoRaWAN modem firmware by HARDWARIO for the Murata module")
+                      : qsTr("LTE application and modem firmware")
                 color: Theme.textMuted
                 wrapMode: Text.Wrap
             }
@@ -222,11 +255,12 @@ FlashCard {
             }
         }
 
-        // 0021 (ADR-0166): what the catalog says about the ID.
+        // 0021 (ADR-0166): what the catalog says about the ID; plan 0073 F8 (ADR-0493): only until
+        // the ID's download is the chosen firmware (its card below shows the name).
         RowLayout {
             objectName: "catalogInfo"
             Layout.fillWidth: true
-            visible: card.source ? card.source.catalogInfo.lookupState !== "none" : false
+            visible: card.source ? card.source.catalogInfoVisible : false
             spacing: Theme.spacingS
 
             BusyIndicator {
@@ -301,33 +335,119 @@ FlashCard {
         }
     }
 
-    // Summary of the loaded file.
-    RowLayout {
+    // Plan 0073 F8 (ADR-0493): one card for the chosen firmware - title, status badge, the detail
+    // line and (from Advanced) the address range.
+    Rectangle {
         objectName: "sourceSummary"
         Layout.fillWidth: true
         visible: card.source ? card.ownFile && card.source.sourceState === FirmwareSourceViewModel.Ready : false
+        implicitHeight: summaryColumn.implicitHeight + 2 * Theme.spacingS
+        radius: Theme.radiusM
+        color: Theme.surface
+        border.color: Theme.border
+
+        ColumnLayout {
+            id: summaryColumn
+
+            anchors.fill: parent
+            anchors.margins: Theme.spacingS
+            spacing: Theme.spacingXs
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Theme.spacingS
+
+                Icon {
+                    symbol: "success"
+                    color: Theme.success
+                }
+
+                Label {
+                    textFormat: Text.PlainText
+                    objectName: "summaryTitle"
+                    Layout.fillWidth: true
+                    text: card.source ? card.source.sourceName : ""
+                    font: Theme.fontUiStrong
+                    color: Theme.text
+                    wrapMode: Text.WrapAnywhere
+                }
+
+                Label {
+                    textFormat: Text.PlainText
+                    objectName: "summaryStatus"
+                    visible: text !== ""
+                    text: card.source ? card.source.sourceStatus : ""
+                    font: Theme.fontUiSmall
+                    color: Theme.success
+                }
+
+                HToolButton {
+                    objectName: "clearSource"
+                    iconName: "close"
+                    text: qsTr("Remove the file")
+                    display: AbstractButton.IconOnly
+                    onClicked: card.source.clear()
+                }
+            }
+
+            Label {
+                textFormat: Text.PlainText
+                objectName: "summaryDetail"
+                Layout.fillWidth: true
+                Layout.leftMargin: Theme.iconSize + Theme.spacingS
+                visible: text !== ""
+                text: card.source ? card.source.sourceDetail : ""
+                font: Theme.fontUiSmall
+                color: Theme.textMuted
+                wrapMode: Text.Wrap
+            }
+
+            Label {
+                textFormat: Text.PlainText
+                objectName: "summaryRange"
+                Layout.fillWidth: true
+                Layout.leftMargin: Theme.iconSize + Theme.spacingS
+                visible: text !== ""
+                text: card.source ? card.source.addressRange : ""
+                font: Theme.fontMonoSmall
+                color: Theme.textMuted
+                wrapMode: Text.WrapAnywhere
+            }
+        }
+    }
+
+    // Plan 0039 (ADR-0280 D5): the start address of a .bin file (default: the chip's flash start).
+    RowLayout {
+        objectName: "binAddressRow"
+        Layout.fillWidth: true
+        visible: card.source ? card.source.binAddressVisible : false
         spacing: Theme.spacingS
 
-        Icon {
-            symbol: "success"
-            color: Theme.success
+        Label {
+            text: qsTr("Start address")
+            color: Theme.text
+        }
+
+        TextField {
+            id: binAddressField
+
+            objectName: "binAddressField"
+            Layout.preferredWidth: 160
+            text: card.source ? card.source.binAddress : ""
+            font: Theme.fontMono
+            Accessible.name: qsTr("Start address of the .bin file")
+            onTextEdited: card.source.binAddress = binAddressField.text
         }
 
         Label {
+            objectName: "binAddressError"
             textFormat: Text.PlainText
-            objectName: "summaryText"
             Layout.fillWidth: true
-            text: card.source ? card.source.sourceSummary : ""
-            color: Theme.text
-            wrapMode: Text.WrapAnywhere
-        }
-
-        HToolButton {
-            objectName: "clearSource"
-            iconName: "close"
-            text: qsTr("Remove the file")
-            display: AbstractButton.IconOnly
-            onClicked: card.source.clear()
+            visible: card.source ? card.source.binAddressError !== "" : false
+            text: card.source ? card.source.binAddressError : ""
+            font: Theme.fontUiSmall
+            color: Theme.error
+            wrapMode: Text.Wrap
         }
     }
 
@@ -364,6 +484,7 @@ FlashCard {
 
             HButton {
                 objectName: "switchKind"
+                visible: card.source ? card.source.suggestedKind >= 0 : false
                 text: qsTr("Switch")
                 onClicked: card.source.acceptSuggestedKind()
             }
@@ -405,53 +526,134 @@ FlashCard {
     }
 
     // Plan 0051 (ADR-0381): the application copies of the guided LTE update (newest first), loaded
-    // like a file; the menu lists all of them; Open backups folder.
+    // like a file; Open backups folder. Plan 0073 F7 (ADR-0490): hidden in Basic; the button is
+    // the newest copy of this device (the menu lists this device's copies and "All backups" for
+    // the other devices' copies), or "Backups of other devices" (opens their menu) while the
+    // device has none or its serial is unknown. The menus fit their entries (at most 480 px).
     RowLayout {
+        id: backupRow
+
+        readonly property var ownBackups: card.source ? card.source.backups.slice(0, card.source.ownBackupCount) : []
+        readonly property var otherBackups: card.source ? card.source.backups.slice(card.source.ownBackupCount) : []
+
         objectName: "backupRow"
         Layout.fillWidth: true
-        visible: card.source ? card.ownFile && card.source.kind === FirmwareSourceViewModel.AppFirmware
-                               && card.source.backups.length > 0 : false
+        visible: card.source ? card.ownFile && card.source.backupsVisible : false
         spacing: Theme.spacingS
         onVisibleChanged: if (visible && card.source) card.source.refreshBackups()
         Component.onCompleted: if (card.source) card.source.refreshBackups()
 
+        // The width of a backup menu: its widest entry, between 200 and 480 px.
+        function menuWidth(entries) {
+            let widest = 0;
+            for (let i = 0; i < entries.length; ++i)
+                widest = Math.max(widest, backupMetrics.advanceWidth(entries[i].text));
+            return Math.min(480, Math.max(200, Math.ceil(widest) + 2 * Theme.spacingL + Theme.spacingS));
+        }
+
+        FontMetrics {
+            id: backupMetrics
+
+            font: Theme.fontUi
+        }
+
         HButton {
+            id: backupLatest
+
             objectName: "backupLatest"
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             kind: "ghost"
             iconName: "history"
-            text: card.source && card.source.backups.length > 0 ? card.source.backups[0].text : ""
-            onClicked: card.source.loadBackup(0)
+            text: card.source ? card.source.backupButtonText : ""
+            toolTipText: qsTr("Copies of the application saved before an LTE update erased it. Flash one to go back.")
+            onClicked: card.source.ownBackupCount > 0 ? card.source.loadBackup(0)
+                                                      : otherMenu.popup(backupLatest, 0, backupLatest.height)
         }
 
         HToolButton {
+            id: backupMenuButton
+
             objectName: "backupMenuButton"
-            visible: card.source ? card.source.backups.length > 1 : false
+            visible: card.source ? card.source.ownBackupCount > 0 && card.source.backups.length > 1 : false
             iconName: "expand"
             text: qsTr("All application copies")
             display: AbstractButton.IconOnly
-            onClicked: backupMenu.popup()
+            onClicked: backupMenu.popup(backupMenuButton, 0, backupMenuButton.height)
+        }
 
-            Menu {
-                id: backupMenu
+        // This device's copies, then "All backups".
+        Menu {
+            id: backupMenu
 
-                objectName: "backupMenu"
+            objectName: "backupMenu"
+            implicitWidth: backupRow.menuWidth(backupRow.ownBackups)
 
-                Instantiator {
-                    model: card.source ? card.source.backups : []
+            Instantiator {
+                model: backupRow.ownBackups
 
-                    delegate: MenuItem {
-                        required property int index
-                        required property var modelData
+                delegate: MenuItem {
+                    id: ownItem
 
-                        text: modelData.text
-                        onTriggered: card.source.loadBackup(index)
+                    required property int index
+                    required property var modelData
+
+                    objectName: "backupItem" + ownItem.index
+                    text: ownItem.modelData.text
+                    font: Theme.fontUi
+                    onTriggered: card.source.loadBackup(ownItem.index)
+
+                    HToolTip {
+                        visible: ownItem.hovered && ownItem.implicitWidth > ownItem.width
+                        text: ownItem.modelData.text
+                        delay: 600
                     }
-
-                    onObjectAdded: (index, object) => backupMenu.insertItem(index, object)
-                    onObjectRemoved: (index, object) => backupMenu.removeItem(object)
                 }
+
+                onObjectAdded: (index, object) => backupMenu.insertItem(index, object)
+                onObjectRemoved: (index, object) => backupMenu.removeItem(object)
+            }
+
+            MenuItem {
+                objectName: "allBackupsItem"
+                visible: backupRow.otherBackups.length > 0
+                height: visible ? implicitHeight : 0
+                text: qsTr("All backups")
+                font: Theme.fontUiStrong
+                onTriggered: otherMenu.popup(backupMenuButton, 0, backupMenuButton.height)
+            }
+        }
+
+        // The other devices' copies (all copies while the serial is unknown).
+        Menu {
+            id: otherMenu
+
+            objectName: "otherBackupMenu"
+            implicitWidth: backupRow.menuWidth(backupRow.otherBackups)
+
+            Instantiator {
+                model: backupRow.otherBackups
+
+                delegate: MenuItem {
+                    id: otherItem
+
+                    required property int index
+                    required property var modelData
+
+                    objectName: "otherBackupItem" + otherItem.index
+                    text: otherItem.modelData.text
+                    font: Theme.fontUi
+                    onTriggered: card.source.loadBackup(card.source.ownBackupCount + otherItem.index)
+
+                    HToolTip {
+                        visible: otherItem.hovered && otherItem.implicitWidth > otherItem.width
+                        text: otherItem.modelData.text
+                        delay: 600
+                    }
+                }
+
+                onObjectAdded: (index, object) => otherMenu.insertItem(index, object)
+                onObjectRemoved: (index, object) => otherMenu.removeItem(object)
             }
         }
 

@@ -1,4 +1,4 @@
-# Packaging (plan/features/0015, plan/features/0031, ADR-0115 … ADR-0126, ADR-0177, ADR-0224)
+# Packaging (plan/features/0015, plan/features/0031, plan/features/0065, ADR-0115 … ADR-0126, ADR-0177, ADR-0224, ADR-0444, ADR-0446)
 
 How HARDWARIO Monitor v2 is installed, packaged and signed. The release procedure is in
 [RELEASE.md](RELEASE.md).
@@ -9,6 +9,7 @@ How HARDWARIO Monitor v2 is installed, packaged and signed. The release procedur
 | `hardwario-monitor_<v>_amd64.deb` | Ubuntu 24.04+ / Debian 13+ | same build tree, CPack DEB | no (SHA256SUMS + provenance) |
 | `hwio-monitor-<v>-macos-universal.dmg` | macOS 13.3+ (arm64 + x86_64) | `macos-package` preset, `packaging/macos/sign-and-notarize.sh` | Developer ID, notarized, stapled |
 | `hwio-monitor-<v>-windows-x64.msi` | Windows 10 22H2+ x64 | `windows-package` preset, installed tree, `packaging/windows/build-msi.ps1` (CPack WIX, WiX ≥ 4) | Azure Artifact Signing (executables and MSI) |
+| `hwio-monitor-<v>-windows-x64-portable.zip` | Windows 10 22H2+ x64, without installing | the same installed tree, `packaging/windows/build-zip.ps1` (`cmake -E tar --format=zip`) | the same signed executables as in the MSI; the ZIP itself: SHA256SUMS + provenance |
 
 `<v>` is the version from the git tag (`cmake/HWioVersion.cmake`; build metadata `+` is written as `.` in file
 names). No package contains SEGGER J-Link Software, its USB driver or nRF Util (ADR-0006, ADR-0016).
@@ -26,19 +27,24 @@ packaging/linux/              Containerfile, build-packages.sh, build-appimage.s
                               smoke-clean.sh, desktop file, AppStream metainfo, udev rule, deb/, appimage/AppRun
 packaging/macos/              entitlements.plist, sign-and-notarize.sh, dmg/background.png
 packaging/windows/            version.rc.in (icon + VERSIONINFO), wix/ (CPack config, template, features), build-msi.ps1,
-                              sign.ps1
+                              sign.ps1, build-zip.ps1 and check-zip.ps1 (portable ZIP), portable/README.txt
 ```
 
 `HWIO_PACKAGE_KIND` (`dev` | `appimage` | `deb` | `macos-bundle` | `msi`) is compiled into the binaries
 (`hwio --version --json` → `"package"`, Settings › About, the diagnostic report). Normal builds are `dev`; the
-`*-package` presets set the kind (Release, no tests, debug info for the symbol archives).
+`*-package` presets set the kind (Release, no tests, debug info for the symbol archives). What a copy reports is
+`hwio::packageKind()`: the compiled kind, except on Windows when an empty file `portable` is next to the
+executable, then `zip` (the portable ZIP, ADR-0446). No build is configured as `zip`; the MSI and the ZIP contain
+the same executables.
 
 ## Installed tree and self-test
 
 `cmake --install <build> --prefix <dir>` gives a self-contained tree on every OS (Qt shared and replaceable,
 ADR-0119). The CTest `Packaging.InstalledTreeSelfTest` (all presets with tests) installs into
 `<build>/installed-tree`, then runs `hwio --version --json` and `hwio-monitor --self-test` (hidden option: loads
-the main QML and exits 0) with `QT_QPA_PLATFORM=offscreen` and the Qt search paths cleared.
+the main QML and exits 0) with `QT_QPA_PLATFORM=offscreen` and the Qt search paths cleared. On Windows presets
+`Packaging.PortableTreeSelfTest` then copies that tree to `<build>/portable tree`, adds the marker file `portable`
+and expects `"package":"zip"` and a passing `--self-test` there.
 
 ## Linux (ADR-0118, ADR-0121)
 
@@ -104,6 +110,8 @@ cmake --install build/windows-package --prefix "$PWD/build/windows-install"     
 packaging/windows/sign.ps1 -DryRun -Files build/windows-install/hwio-monitor.exe,build/windows-install/hwio.exe
 packaging/windows/build-msi.ps1 -BuildDir build/windows-package -Tree build/windows-install -OutDir build/packages
 wix msi validate build/packages/hwio-monitor-<v>-windows-x64.msi
+packaging/windows/build-zip.ps1 -Tree build/windows-install -Version <v> -OutDir build/packages
+packaging/windows/check-zip.ps1 -Zip build/packages/hwio-monitor-<v>-windows-x64-portable.zip -Tree build/windows-install
 ```
 
 `build-msi.ps1` runs CPack WIX with the build tree's `CPackConfig.cmake` but packages the installed tree as it is
@@ -120,19 +128,36 @@ the installed tree, builds the MSI from it, signs the MSI, extracts it (`msiexec
 executables and the MSI have a valid HARDWARIO a.s. signature with a timestamp. Qt DLLs and the MSVC runtime keep
 their vendors' signatures.
 
+**Portable ZIP (plan 0065, ADR-0444, ADR-0446).** `build-zip.ps1` copies the installed tree into one top folder
+`hwio-monitor-<v>-windows-x64/`, adds the empty marker file `portable` (the copy then reports the package kind
+`zip`: About shows the full path of `hwio.exe` and no "on the PATH", licences in `licenses/`) and `README.txt`
+(`portable/README.txt`, CRLF), and packs it with `cmake -E tar --format=zip`; no compiler or install script runs.
+`check-zip.ps1` extracts the ZIP and checks the top folder, that its files are the tree's plus the marker and
+`README.txt`, and that `hwio-monitor.exe` and `hwio.exe` have the same SHA-256 as in the tree. The portable copy has
+no Start-menu entry, shortcut, uninstall entry or `PATH` change and writes nothing into the registry; its data is in
+the same per-user folders as the installed app's (ADR-0445), and one GUI runs per user across copies (ADR-0447).
+In the release, `sign-windows` builds the ZIP from the signed tree right after the MSI ("Portable ZIP from the
+signed tree"), runs `check-zip.ps1` against that tree after the signature verification step ("The portable ZIP
+holds the signed executables"), and uploads the ZIP next to the MSI in the artifact `release-windows`; the ZIP
+itself carries no signature (SHA256SUMS and the provenance attestation cover it).
+
 ## CI (ADR-0125)
 
 - `ci.yml` (pull requests, `main`): `package-linux`, `package-macos`, `package-windows` build unsigned packages
-  after the normal jobs, run the checks above and upload them as artifacts for 7 days.
+  after the normal jobs, run the checks above and upload them as artifacts for 7 days. `package-windows` also builds
+  the portable ZIP from the MSI's installed tree, runs `check-zip.ps1`, extracts it into a path with a space and a
+  diacritic and runs `hwio.exe --version --json` (`"package":"zip"`) and `hwio-monitor.exe --self-test` there, and
+  checks that the MSI's tree still reports `msi`.
 - `release.yml` (tags `v2.*.*`): gate (version = tag, `packaging/release-notes/<tag>.md` present, 0 unfinished
   translations in every language, `HWIO_TEST_OVERRIDES=OFF`,
   the whole `ci.yml` through `workflow_call`); build jobs `linux`, `macos`, `windows` (unsigned bundle and
-  installed tree as `unsigned-*` artifacts, symbol archives); sign jobs `sign-macos`, `sign-windows`; `publish`
-  (every package present, `SHA256SUMS`, build provenance attestations, **draft** release with the notes file). See
+  installed tree as `unsigned-*` artifacts, symbol archives); sign jobs `sign-macos`, `sign-windows` (`sign-windows`
+  also builds and checks the portable ZIP from the signed tree, plan 0065); `publish` (every package present, the
+  portable ZIP included, `SHA256SUMS`, build provenance attestations, **draft** release with the notes file). See
   [RELEASE.md](RELEASE.md).
 - Only the sign jobs run in the environment `signing` and see its secrets or an OIDC token. They run this
-  repository's packaging scripts and the packaging tools (create-dmg, CPack, WiX), never a compiler or a
-  dependency's build code (ADR-0224).
+  repository's packaging scripts and the packaging tools (create-dmg, CPack, WiX, `cmake -E tar`), never a compiler
+  or a dependency's build code (ADR-0224, ADR-0444).
 
 ## Signing (environment `signing`, ADR-0120, ADR-0224)
 

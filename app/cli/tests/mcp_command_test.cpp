@@ -2,6 +2,7 @@
 // the StdinLineSource adapter (run under TSan too) and CliDeviceProvider's id rules.
 
 #include "cli_device_provider.h"
+#include "fake_usb_probe_scanner.h"
 #include "flag_consent_broker.h"
 #include "hwio/core/error.h"
 #include "hwio/core/result.h"
@@ -64,7 +65,8 @@ TEST(McpAllowList, ParsesItemsAndAll) {
 }
 
 TEST(McpAllowList, UnknownItemIsAUsageError) {
-    for (const char* list : {"flash,format", "connect", "FLASH", "memory_write"}) {
+    for (const char* list : {"flash,format", "connect", "FLASH", "memory_write", "remote-device",
+                             "all,remote-device"}) {
         const auto parsed = parseAllowList(list);
         ASSERT_FALSE(parsed) << list;
         EXPECT_EQ(parsed.error().code, hwio::ErrorCode::UsageInvalidArgument);
@@ -125,6 +127,22 @@ TEST(FlagConsentBroker, DecidesFromTheFlags) {
     FlagConsentBroker all(hwio::cli::allDestructiveCategories());
     EXPECT_TRUE(decide(all, ConsentCategories(ConsentCategory::Flash) | ConsentCategory::Erase |
                                 ConsentCategory::MemoryWrite | ConsentCategory::Uicr));
+    EXPECT_FALSE(hwio::cli::allDestructiveCategories().testFlag(ConsentCategory::RemoteDevice));
+
+    // Plan 0062 (ADR-0436): a customer's device is never allowed by a flag, not even when the
+    // broker was given the category.
+    FlagConsentBroker remote(ConsentCategories(ConsentCategory::RemoteDevice) |
+                             ConsentCategory::Flash);
+    const auto device = decide(remote, ConsentCategory::RemoteDevice, "read_log");
+    ASSERT_FALSE(device);
+    EXPECT_EQ(device.error().code, hwio::ErrorCode::McpToolNotAllowed);
+    std::optional<hwio::mcp::ConsentDecision> flash;
+    hwio::mcp::ConsentRequest request;
+    request.tool = "flash";
+    request.categories = ConsentCategory::Flash;
+    request.remoteDevice = true;
+    (void)remote.request(std::move(request), [&flash](auto answer) { flash = std::move(answer); });
+    EXPECT_FALSE(flash.value_or(hwio::mcp::ConsentGrant::Flag).has_value());
 }
 
 // Delivers `parts` one per read call, then the end of input.
@@ -265,7 +283,9 @@ TEST(CliDeviceProvider, RefreshNeedsAnOffloader) {
         hwio::cli::CliProviderOptions{},
         hwio::device::RegistryOptions{.instanceRoot = root / "instances",
                                       .lockDirectory = root / "locks",
-                                      .consoleDirectory = root / "console"});
+                                      .consoleDirectory = root / "console",
+                                      .usbScanner =
+                                          std::make_shared<hwio::test::FakeUsbProbeScanner>()});
     EXPECT_TRUE(provider.list().empty());
     EXPECT_EQ(located, 0); // list() does not even locate the library
     std::optional<hwio::Status> outcome;
@@ -297,7 +317,9 @@ TEST(CliDeviceProvider, RefreshIsOffloaded) {
         hwio::cli::CliProviderOptions{},
         hwio::device::RegistryOptions{.instanceRoot = root / "instances",
                                       .lockDirectory = root / "locks",
-                                      .consoleDirectory = root / "console"});
+                                      .consoleDirectory = root / "console",
+                                      .usbScanner =
+                                          std::make_shared<hwio::test::FakeUsbProbeScanner>()});
     hwio::mcp::Offloader offloader(4, 16);
     provider.setOffloader(&offloader);
     int changed = 0;
@@ -342,9 +364,11 @@ public:
                                                       .source = hwio::jlink::LibrarySource::Option};
               },
               hwio::cli::CliProviderOptions{},
-              hwio::device::RegistryOptions{.instanceRoot = m_root / "instances",
-                                            .lockDirectory = m_root / "locks",
-                                            .consoleDirectory = m_root / "console"}) {
+              hwio::device::RegistryOptions{
+                  .instanceRoot = m_root / "instances",
+                  .lockDirectory = m_root / "locks",
+                  .consoleDirectory = m_root / "console",
+                  .usbScanner = std::make_shared<hwio::test::FakeUsbProbeScanner>()}) {
         QFile scenario(dir.filePath(QStringLiteral("scenario.json")));
         if (scenario.open(QIODevice::WriteOnly)) {
             scenario.write(R"({"probes": [{"serialNumber": 801000001, "product": "Test Probe"}]})");

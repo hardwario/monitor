@@ -5,6 +5,7 @@
 #include "hwio/core/localized_text.h"
 #include "hwio/core/log.h"
 #include "hwio/core/result.h"
+#include "hwio/core/usb_probe_scanner.h"
 #include "hwio/hw/jlink/clock.h"
 #include "hwio/hw/jlink/jlink_api.h"
 #include "hwio/hw/jlink/types.h"
@@ -58,6 +59,37 @@ constexpr std::array<std::string_view, 4> afterOpenCommands{
 constexpr std::array<std::string_view, 3> updateOpenCommands{
     "SetBatchMode = 1", "HideDeviceSelection = 1", "DisableInfoWinFlashDL"};
 
+// probe.not_found when open() finds no probe to use: `serialNumber` is not in `probes` (or no
+// probe is listed); `network`: `serialNumber` is a network J-Link (JLinkProbe::isNetworkProbe).
+Error notListedError(std::optional<std::uint32_t> serialNumber, bool network,
+                     const std::vector<ProbeInfo>& probes) {
+    std::string detail = std::format("{} probe(s) listed", probes.size());
+    if (serialNumber && !network) {
+        // Plan 0060 B3 (D10): the J-Links connected over USB instead; with none listed the error
+        // stays as below and libs/device refines it (plan 0047, ADR-0441).
+        std::vector<std::uint32_t> connected;
+        for (const ProbeInfo& probe : probes) {
+            if (probe.connection == Connection::Usb) {
+                connected.push_back(probe.serialNumber);
+            }
+        }
+        if (!connected.empty()) {
+            return diag::serialNotConnectedError(*serialNumber, connected, std::move(detail));
+        }
+    }
+    Error error = makeError(ErrorCode::ProbeNotFound, std::move(detail));
+    if (serialNumber) {
+        setText(
+            error, ErrorText::Message, "hwio::jlink",
+            network
+                ? QT_TRANSLATE_NOOP("hwio::jlink", "The J-Link %1 is a network J-Link; network "
+                                                   "J-Links are not supported for sessions yet.")
+                : QT_TRANSLATE_NOOP("hwio::jlink", "No J-Link probe with serial number %1 found."),
+            {*serialNumber});
+    }
+    return error;
+}
+
 } // namespace
 
 JLinkProbe::JLinkProbe(IJLinkApi& api, Clock& clock, ProbeTiming timing)
@@ -83,6 +115,7 @@ Result<std::vector<ProbeInfo>> JLinkProbe::list() {
 
 Result<ProbeInfo> JLinkProbe::open(std::optional<std::uint32_t> serialNumber, OpenMode mode) {
     close();
+    m_networkRejected = false;
     auto probes = list();
     if (!probes) {
         return std::unexpected(std::move(probes).error());
@@ -97,19 +130,9 @@ Result<ProbeInfo> JLinkProbe::open(std::optional<std::uint32_t> serialNumber, Op
         chosen = probes->front();
     }
     if (!chosen) {
-        Error error =
-            makeError(ErrorCode::ProbeNotFound, std::format("{} probe(s) listed", probes->size()));
-        if (serialNumber) {
-            setText(error, ErrorText::Message, "hwio::jlink",
-                    isNetworkProbe(*serialNumber)
-                        ? QT_TRANSLATE_NOOP("hwio::jlink",
-                                            "The J-Link %1 is a network J-Link; network "
-                                            "J-Links are not supported for sessions yet.")
-                        : QT_TRANSLATE_NOOP("hwio::jlink",
-                                            "No J-Link probe with serial number %1 found."),
-                    {*serialNumber});
-        }
-        return std::unexpected(std::move(error));
+        const bool network = serialNumber && isNetworkProbe(*serialNumber);
+        m_networkRejected = network;
+        return std::unexpected(notListedError(serialNumber, network, *probes));
     }
 
     const int selected = m_api.selectBySerialNumber(chosen->serialNumber);
@@ -316,12 +339,12 @@ FirmwareStatus JLinkProbe::firmwareStatus() {
     return *status;
 }
 
-Result<FirmwareStatus> JLinkProbe::updateFirmware() {
+Result<FirmwareUpdateResult> JLinkProbe::updateFirmware() {
     // "before" is read after a Normal open (automatic update disabled before and after Open), so
     // "up to date" never comes from an Open that may have updated the probe itself (review R24).
     const FirmwareStatus before = firmwareStatus();
     if (before == FirmwareStatus::Current) {
-        return before;
+        return FirmwareUpdateResult{.before = before};
     }
     const std::uint32_t serial = m_info.serialNumber;
     close();
@@ -353,8 +376,11 @@ Result<FirmwareStatus> JLinkProbe::updateFirmware() {
     }
     if (before == FirmwareStatus::Unknown) {
         // ADR-0261: the status cannot be compared, so neither can the result; the vendor call's
-        // return value decides (0 = the library had nothing to write: nothing was done).
-        return checksum == 0 ? FirmwareStatus::Current : FirmwareStatus::Unknown;
+        // return value decides (0 = the library had nothing to write: nothing was done). Plan
+        // 0060 B4 (ADR-0428): not verified, so that callers can say so.
+        return FirmwareUpdateResult{.before = checksum == 0 ? FirmwareStatus::Current
+                                                            : FirmwareStatus::Unknown,
+                                    .verified = false};
     }
     const FirmwareStatus after = firmwareStatus();
     if (after != FirmwareStatus::Current) {
@@ -364,7 +390,7 @@ Result<FirmwareStatus> JLinkProbe::updateFirmware() {
                                       serial, firmwareStatusId(before), firmwareStatusId(after),
                                       m_info.firmware))));
     }
-    return before;
+    return FirmwareUpdateResult{.before = before};
 }
 
 bool JLinkProbe::isNetworkProbe(std::uint32_t serialNumber) {

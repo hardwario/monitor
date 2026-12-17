@@ -4,12 +4,16 @@
 // locks, the J-Link library copies and console files; the fake J-Link library with a scenario; an
 // AppViewModel factory.
 
+#include "fake_usb_probe_scanner.h"
 #include "hwio/core/settings.h"
 #include "hwio/device/session_registry.h"
 #include "pages/builtin_pages.h"
 #include "support/fake_jlink_scenario.h"
 #include "support/test_page_view_model.h"
 #include "viewmodels/app_view_model.h"
+#include "viewmodels/device_tab_list_model.h"
+#include "viewmodels/device_tab_view_model.h"
+#include "wizard/wizard_view_model.h"
 
 #include <QCoreApplication>
 #include <QEvent>
@@ -48,6 +52,22 @@ inline void spin(std::chrono::milliseconds duration) {
     (void)waitFor([] { return false; }, duration);
 }
 
+// Plan 0052 / 0056: the wizard host of tab `index` (-1 = the current tab). The global wizards
+// (setup) run in AppViewModel::globalWizard().
+inline WizardViewModel& tabWizard(AppViewModel& app, int index = -1) {
+    DeviceTabViewModel* tab = index < 0 ? app.currentTabViewModel() : app.tabs()->at(index);
+    return *tab->wizard();
+}
+
+// Plan 0056: cancels every open wizard (the tabs' and the global one) and waits until they closed.
+inline void closeAllWizards(AppViewModel& app) {
+    for (int i = 0; i < app.tabs()->count(); ++i) {
+        app.tabs()->at(i)->wizard()->cancel(true);
+    }
+    app.globalWizard()->cancel(true);
+    (void)waitFor([&app] { return !app.anyWizardOpen(); });
+}
+
 class GuiTest : public ::testing::Test {
 protected:
     void SetUp() override { ASSERT_TRUE(useFakeJLink(m_dir.path(), twoProbesScenario)); }
@@ -72,7 +92,9 @@ protected:
     [[nodiscard]] device::RegistryOptions registryOptions() const {
         return device::RegistryOptions{.instanceRoot = root() / "instances",
                                        .lockDirectory = root() / "locks",
-                                       .consoleDirectory = root() / "console"};
+                                       .consoleDirectory = root() / "console",
+                                       .usbScanner =
+                                           std::make_shared<hwio::test::FakeUsbProbeScanner>()};
     }
 
     // An AppViewModel with the built-in pages and the contract test page.

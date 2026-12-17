@@ -1,5 +1,6 @@
 // The console page (plan/features/0005-m3-console.md; ADR-0045, ADR-0046, ADR-0056, ADR-0061):
-// toolbar, banners, the console's own ErrorPanel, and the Shell | Log split (resizable, stacked
+// toolbar (shell and log actions; Share, Reset and Reconnect are in the device bar, plan 0073,
+// ADR-0485), banners, the console's own ErrorPanel, and the Shell | Log split (resizable, stacked
 // below 1000 px or by choice, panes swappable). The shell pane has the command input and a
 // Search-only bar (Ctrl+F in the shell); the log pane has the Search | Filter bar. The page gets
 // `tab` and `vm` from PageHost (page-extension contract, ADR-0059). All behaviour lives in the
@@ -22,7 +23,11 @@ Item {
     property bool shellSearchVisible: false
     readonly property bool active: page.visible && page.vm !== null && page.tab === AppViewModel.currentTabViewModel
                                    && AppViewModel.globalPage === ""
-    readonly property bool compact: AppViewModel.railCompact
+    // Plan 0073 C2 (ADR-0485): icons only when the toolbar's labels do not fit its own width
+    // (toolbarFullWidth: the width of the labelled toolbar, which does not change with `compact`).
+    property real toolbarFullWidth: 0
+    property real toolbarWidth: 0
+    readonly property bool compact: page.toolbarWidth > 0 && page.toolbarWidth < page.toolbarFullWidth
 
     function announce(text: string) {
         Accessible.announce(text);
@@ -169,6 +174,32 @@ Item {
                 onAccepted: page.vm.saveView(saveDialog.channel, saveDialog.selectedFile)
             }
 
+            // Plan 0063 (ADR-0440, D5): the device information file, name and folder from the view
+            // model; "Include secrets" was chosen on the DeviceInfoBar.
+            FileDialog {
+                id: deviceInfoDialog
+
+                property bool withSecrets: false
+
+                function prepareFor(secrets: bool) {
+                    deviceInfoDialog.withSecrets = secrets;
+                    deviceInfoDialog.currentFolder = page.vm.deviceInfoFolder();
+                    deviceInfoDialog.selectedFile = page.vm.deviceInfoFolder() + "/" + page.vm.deviceInfoFileName();
+                }
+
+                function openFor(secrets: bool) {
+                    deviceInfoDialog.prepareFor(secrets);
+                    deviceInfoDialog.open();
+                }
+
+                objectName: "deviceInfoDialog"
+                title: qsTr("Save device information")
+                fileMode: FileDialog.SaveFile
+                defaultSuffix: "txt"
+                nameFilters: [qsTr("Text files (*.txt)"), qsTr("All files (*)")]
+                onAccepted: page.vm.writeDeviceInfo(deviceInfoDialog.selectedFile, deviceInfoDialog.withSecrets)
+            }
+
             FileDialog {
                 id: batchDialog
 
@@ -229,57 +260,15 @@ Item {
                         spacing: Theme.spacingXs
                         Accessible.role: Accessible.ToolBar
                         Accessible.name: qsTr("Console actions")
-
-                        HToolButton {
-                            id: resetButton
-
-                            objectName: "resetButton"
-                            iconName: "reset"
-                            text: qsTr("Reset")
-                            compact: page.compact
-                            // Plan 0012: not over Bluetooth (no Reset capability).
-                            visible: page.vm.hasReset
-                            enabled: page.vm.canReset
-                            Accessible.description: qsTr("Opens the reset menu")
-                            onClicked: resetMenu.popup(resetButton, 0, resetButton.height)
-
-                            Menu {
-                                id: resetMenu
-
-                                MenuItem {
-                                    objectName: "resetGo"
-                                    text: qsTr("Reset")
-                                    onTriggered: page.vm.reset(false)
-                                }
-
-                                MenuItem {
-                                    objectName: "resetHalt"
-                                    text: qsTr("Reset and halt")
-                                    onTriggered: page.vm.reset(true)
-                                }
-                            }
+                        // The labelled width is measured only while labelled (no binding loop
+                        // through `compact`); a longer language switches back once, measures, and
+                        // settles.
+                        Component.onCompleted: {
+                            page.toolbarFullWidth = toolbar.implicitWidth;
+                            page.toolbarWidth = toolbar.width;
                         }
-
-                        // Plan 0044: share this console with HARDWARIO Support (not in a remote tab).
-                        HToolButton {
-                            objectName: "shareButton"
-                            iconName: "share"
-                            text: page.tab.remoteShare.sharing ? qsTr("Sharing…") : qsTr("Share with support…")
-                            compact: page.compact
-                            visible: page.tab.transport !== "remote"
-                            enabled: page.tab.remoteShare.available && !page.tab.remoteShare.sharing
-                            onClicked: AppViewModel.openView("share") // plan 0052: a view of the page area
-                        }
-
-                        HToolButton {
-                            objectName: "reconnectButton"
-                            iconName: "reconnect"
-                            text: qsTr("Reconnect")
-                            shortcutId: "device.reconnect"
-                            compact: page.compact
-                            enabled: page.vm.canReconnect
-                            onClicked: page.vm.reconnect()
-                        }
+                        onImplicitWidthChanged: if (!page.compact) page.toolbarFullWidth = toolbar.implicitWidth
+                        onWidthChanged: page.toolbarWidth = toolbar.width
 
                         HToolButton {
                             objectName: "batchButton"
@@ -414,6 +403,15 @@ Item {
                                 id: moreMenu
 
                                 MenuItem {
+                                    objectName: "saveDeviceInfoItem"
+                                    text: qsTr("Save device information…")
+                                    enabled: page.vm.canSaveDeviceInfo
+                                    onTriggered: page.vm.saveDeviceInfo()
+                                }
+
+                                MenuSeparator {}
+
+                                MenuItem {
                                     text: qsTr("Open log file")
                                     onTriggered: page.vm.openLogFile()
                                 }
@@ -463,6 +461,12 @@ Item {
                     viewModel: page.vm
                 }
 
+                DeviceInfoBar {
+                    Layout.fillWidth: true
+                    viewModel: page.vm
+                    onSaveRequested: withSecrets => deviceInfoDialog.openFor(withSecrets)
+                }
+
                 ErrorPanel {
                     objectName: "consoleError"
                     Layout.fillWidth: true
@@ -488,10 +492,20 @@ Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
 
+                    // Plan 0039 (ADR-0280 D8): a chip without a console (STM32).
+                    EmptyState {
+                        objectName: "noConsoleState"
+                        anchors.centerIn: parent
+                        visible: !page.vm.hasConsole
+                        iconName: "console"
+                        headline: qsTr("No console")
+                        text: qsTr("This chip has no console in HARDWARIO Monitor. Use the Flash page to flash, erase, unlock or reset it.")
+                    }
+
                     EmptyState {
                         objectName: "notConnectedState"
                         anchors.centerIn: parent
-                        visible: page.vm.showConnectState
+                        visible: page.vm.showConnectState && page.vm.hasConsole
                         iconName: "console"
                         headline: qsTr("Not connected")
                         text: qsTr("Connect to see the device console.")
@@ -514,7 +528,7 @@ Item {
 
                         objectName: "consoleSplit"
                         anchors.fill: parent
-                        visible: !page.vm.showConnectState
+                        visible: !page.vm.showConnectState && page.vm.hasConsole
                         onSingleChanged: if (split.single) page.focusedChannel = 0
                         Component.onCompleted: if (split.single) page.focusedChannel = 0
 

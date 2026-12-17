@@ -1,0 +1,26 @@
+{
+    "labels": [
+        {
+            "id": "board",
+            "x": 0.3559,
+            "y": 0.1935
+        },
+        {
+            "id": "lte",
+            "x": 0.5547,
+            "y": 0.2424,
+            "highlight": true
+        },
+        {
+            "id": "connect-here",
+            "x": 0.4429,
+            "y": 0.5361,
+            "highlight": true
+        },
+        {
+            "id": "red-wire",
+            "x": 0.7321,
+            "y": 0.2006
+        }
+    ]
+}

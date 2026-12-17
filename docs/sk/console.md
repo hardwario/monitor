@@ -27,17 +27,30 @@ Zobrazenie sleduje nové riadky, ako prichádzajú. Ak sa posuniete nahor, zosta
 zmrazí zobrazenie, zatiaľ čo riadky ďalej prichádzajú; **Resume** ich zobrazí. Každý panel uchováva posledných
 100 000 riadkov.
 
-## Panel nástrojov
+## Akcie zariadenia
+
+Akcie pre zariadenie sú v lište zariadenia v hornej časti karty, vedľa stavu pripojenia a tlačidla **Disconnect**, takže
+sú po ruke na každej stránke karty:
 
 | Tlačidlo | Funkcia |
 |---|---|
-| **Reset** | Resetuje zariadenie, alebo pri **Reset and halt** ho resetuje a ponechá CPU zastavený |
+| **Share with support…** | Zdieľa túto konzolu s podporou HARDWARIO ([vzdialená podpora](remote-support.md)) |
+| **Reset** | Resetuje zariadenie, alebo pri **Reset and halt** ho resetuje a ponechá CPU zastavený (len J-Link; vypnuté, kým prebieha nahrávanie firmvéru alebo iná operácia) |
 | **Reconnect** | Znova sa pripojí ku konzole (<kbd>F4</kbd>) |
+
+V úzkom okne (pod 1100 pixelov) zobrazujú **Reset** a **Reconnect** len svoje ikony; názov uvádza popis tlačidla.
+
+## Panel nástrojov
+
+Panel nástrojov nad panelmi obsahuje akcie pre panely:
+
+| Tlačidlo | Funkcia |
+|---|---|
 | **Batch…** | Spustí [dávkový súbor](#dávkové-súbory) (<kbd>Ctrl</kbd>+<kbd>B</kbd>); ⓘ vedľa neho otvorí dokumentáciu |
 | **Clear** | Vymaže **Shell**, **Log** alebo **Both** (oba; <kbd>Ctrl</kbd>+<kbd>K</kbd> vymaže panel s fokusom) |
 | **Save view…** | Uloží panel s fokusom do textového súboru (<kbd>Ctrl</kbd>+<kbd>S</kbd>) |
 | **Follow**, **Pause** | Pozrite vyššie |
-| **More** | **Open log file**, **Open log folder** ([súbory konzoly](#súbory-konzoly)) a možnosti rozloženia |
+| **More** | **Save device information…** ([nižšie](#save-device-information)), **Open log file**, **Open log folder** ([súbory konzoly](#súbory-konzoly)) a možnosti rozloženia |
 
 ## Odosielanie príkazov
 
@@ -52,6 +65,11 @@ alebo prebiehajúca operácia, napríklad nahrávanie firmvéru).
   <kbd>↑</kbd>/<kbd>↓</kbd> vyberajú, <kbd>Tab</kbd> alebo <kbd>→</kbd> potvrdí, <kbd>Esc</kbd> zoznam zatvorí.
 - Sivý text za kurzorom dopĺňa riadok; <kbd>→</kbd> alebo <kbd>End</kbd> ho potvrdí.
 - <kbd>Tab</kbd> doplní príkaz. Nikdy neopustí vstupné pole; na presun ďalej použite <kbd>Shift</kbd>+<kbd>Tab</kbd>.
+
+Keď zariadenie odpovie na príkaz, ktorý nepozná, ale ktorý je bežným názvom jedného z jeho príkazov, konzola pridá
+nápovedu, napríklad po `reboot`: **— “reboot” is not a command of this device. Use “kernel reboot cold” or the Reset
+button. —** (cez Bluetooth bez tlačidla Reset). Na zariadení CHESTER to platí pre `reboot`, `restart` a `reset`. Pri
+ostatných neznámych príkazoch sa zobrazí len vlastná odpoveď zariadenia.
 
 Príkazy zariadenia sa načítajú príkazom `help`, keď sa konzola pripojí. Vypnete to v **Settings → Console → Read
 the command list from the device on connect (sends “help”)** a návrhy pomocou **Suggest commands while typing**.
@@ -88,7 +106,38 @@ vyberie všetko. <kbd>Ctrl</kbd>+<kbd>C</kbd> alebo ponuka po kliknutí pravým 
 
 **Save view…** (<kbd>Ctrl</kbd>+<kbd>S</kbd>) uloží panel s fokusom tak, ako je zobrazený, s časovými značkami, ak sú
 zapnuté. Názov je predvyplnený, napríklad `chester-app-clime-v3.2.0-20261103-101500-log.txt`, a priečinok je ten,
-ktorý ste použili naposledy (pri prvom použití Dokumenty).
+ktorý ste použili naposledy (pri prvom použití Dokumenty). Tajné údaje sa zapíšu ako `<redacted>`, rovnako ako
+v [súboroch konzoly](#súbory-konzoly) (napríklad `claim token: <redacted>`); na obrazovke a pri **kopírovaní** zostanú
+viditeľné. V Linuxe a macOS môže uložený súbor čítať len váš používateľ.
+
+<a id="save-device-information"></a>
+## Uloženie informácií o zariadení
+
+**More → Save device information…** (uložiť informácie o zariadení) zapíše, čo zariadenie o sebe hlási, do jedného
+textového súboru pomenovaného podľa jeho sériového čísla, napríklad `2159018267_2026-11-25_141502.txt`. Funguje na
+karte J-Link alebo Bluetooth, keď je zariadenie pripojené; na karte vzdialenej podpory sa neponúka.
+
+1. Aplikácia sa opýta zariadenia príkazmi `info show` a `config show`. Tieto príkazy sa v konzole nezobrazia. Riadok
+   pod panelom nástrojov ukazuje **Reading device information… (1 of 2)** s tlačidlom **Cancel**.
+2. Po načítaní riadok ponúkne **Include secrets** (vrátane tajných údajov, vypnuté) a **Save…**; **Discard**
+   výsledok zahodí.
+3. **Save…** otvorí dialóg s predvyplneným názvom v priečinku, ktorý ste použili naposledy (prvýkrát
+   Dokumenty/HARDWARIO Monitor).
+4. Uloženie potvrdí **Device information saved to …** s tlačidlom **Show in folder**.
+
+Súbor je čistý text: hlavička s názvom zariadenia, sériovým číslom, firmvérom, dátumom a verziou HARDWARIO Monitor,
+potom pre každý príkaz riadok `### info show` a odpoveď zariadenia tak, ako ju vypísalo. Výstup `config show` zostáva
+zoznamom príkazov, takže z neho môžete riadky kopírovať do konzoly alebo do [dávkového súboru](#dávkové-súbory).
+
+- **Tajné údaje** (claim token, prístupový kľúč BLE, kľúče LoRaWAN, heslá LTE) sa zapíšu ako `<redacted>`, rovnako ako
+  v [súboroch konzoly](#súbory-konzoly). S voľbou **Include secrets** sa zapíšu tak, ako ich zariadenie vypíše: taký
+  súbor je rovnako citlivý ako kľúče zariadenia, preto ho dobre chráňte. V Linuxe a macOS môže súbor v oboch
+  prípadoch čítať len váš používateľ.
+- Príkaz, na ktorý zariadenie do 10 sekúnd neodpovie, sa zapíše ako `(no answer)` a potvrdenie ho uvedie. Odpoveď
+  dlhšia ako 2000 riadkov alebo 256 KiB sa skráti a označí riadkom s poznámkou.
+- Zariadenie, ktoré nehlási sériové číslo, dostane názov `unknown-<sériové číslo J-Linku alebo Bluetooth adresa>_…`.
+- Keď sa zariadenie počas načítania odpojí, nič sa nezapíše: *The device disconnected while its information was
+  read.*
 
 <a id="batch-files"></a>
 ## Dávkové súbory
@@ -141,6 +190,7 @@ Tá istá konzola v termináli:
 ```sh
 hwio chester app console                   # interactive: F4 reconnects, Ctrl+C on an empty line or Ctrl+D quits
 hwio chester app command "info show"       # one command, print the answer
+hwio chester app info save                 # the device information file (also: hwio ble info save -a ID)
 echo "app config show" | hwio chester app console
 ```
 

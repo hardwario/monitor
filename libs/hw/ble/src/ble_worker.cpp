@@ -139,6 +139,9 @@ void BleWorker::handle(BleCommand command) {
                            it->second->stop(std::move(item.error));
                        }
                    },
+                   [this](const ProvidePasskey& item) {
+                       m_api->providePasskey(item.device, item.request, item.passkey);
+                   },
                    [this](const QueryAdapter& item) {
                        if (item.reply && !item.reply->push(m_api->adapter())) {
                            qCDebug(log::lcBle) << "Adapter state not delivered (no waiter)";
@@ -429,6 +432,52 @@ void BleWorker::onPairingFinished(BleDeviceId device, Status status) {
     });
     for (const PairingRequest& request : finished) {
         deliverPairing(request, status, false);
+    }
+}
+
+// Plan 0069 F1b: a passkey request goes to the links of the device and to the subscribers that
+// pair it; one nobody receives is cancelled at once (BlueZ must not wait 60 s for nobody).
+void BleWorker::onPasskeyRequested(BleDeviceId device, std::uint64_t request) {
+    bool delivered = false;
+    for (auto& [client, link] : m_links) {
+        if (sameDeviceId(link->device(), device)) {
+            link->onPasskeyRequested(request);
+            delivered = true;
+        }
+    }
+    std::vector<const Subscription*> notified; // one event per subscriber
+    for (const PairingRequest& pairing : m_pairings) {
+        if (!pairing.subscriber || !sameDeviceId(pairing.device, device) ||
+            std::ranges::find(notified, pairing.subscriber.get()) != notified.end()) {
+            continue;
+        }
+        notified.push_back(pairing.subscriber.get());
+        if (pairing.subscriber->push(PasskeyRequest{.device = device, .request = request})) {
+            delivered = true;
+        }
+    }
+    if (!delivered) {
+        qCInfo(log::lcBle) << "Passkey request of" << toQString(device)
+                           << "cancelled: nobody pairs it";
+        m_api->providePasskey(device, request, std::nullopt);
+    }
+}
+
+void BleWorker::onPasskeyCancelled(BleDeviceId device, std::uint64_t request) {
+    for (auto& [client, link] : m_links) {
+        if (sameDeviceId(link->device(), device)) {
+            link->onPasskeyCancelled(request);
+        }
+    }
+    std::vector<const Subscription*> notified;
+    for (const PairingRequest& pairing : m_pairings) {
+        if (!pairing.subscriber || !sameDeviceId(pairing.device, device) ||
+            std::ranges::find(notified, pairing.subscriber.get()) != notified.end()) {
+            continue;
+        }
+        notified.push_back(pairing.subscriber.get());
+        static_cast<void>(
+            pairing.subscriber->push(PasskeyCancelled{.device = device, .request = request}));
     }
 }
 

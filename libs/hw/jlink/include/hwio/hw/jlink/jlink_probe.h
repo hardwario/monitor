@@ -34,6 +34,15 @@ enum class OpenMode : std::uint8_t {
     FirmwareUpdate, // used inside updateFirmware(): DisableAutoUpdateFW is not sent (review R11)
 };
 
+// JLinkProbe::updateFirmware(): the status before the update (Current: nothing was done) and
+// whether the result was verified. Plan 0060 B4 (ADR-0428): `verified` is false when the status
+// before was Unknown, so neither it nor the result could be compared (ADR-0261); `before` is then
+// Current when the library had nothing to write, Unknown when it wrote.
+struct FirmwareUpdateResult {
+    FirmwareStatus before = FirmwareStatus::Current;
+    bool verified = true;
+};
+
 struct ProbeTiming {
     int connectAttempts = 3;
     std::chrono::milliseconds connectRetryDelay{500};
@@ -51,11 +60,17 @@ public:
     // Opens the probe with `serialNumber`, or the first listed probe when nullopt, suppresses every
     // SEGGER dialog and disables the automatic firmware update (before and after Open; never
     // updates the firmware). Errors: probe.not_found, probe.open_failed.
+    // A serial number that is not listed while other USB J-Links are is probe.not_found naming the
+    // connected serial numbers (plan 0060 B3, diag::serialNotConnectedError()).
     // A serial number of a network J-Link is probe.not_found ("not supported for sessions yet");
     // that check lists the network J-Links only on the first failed open of a serial number
     // (review R22).
     [[nodiscard]] Result<ProbeInfo> open(std::optional<std::uint32_t> serialNumber,
                                          OpenMode mode = OpenMode::Normal);
+    // Plan 0047 Amendment 1 (R2): true when the last open() failed because its serial number is a
+    // network J-Link (the probe.not_found "not supported for sessions yet"); false after any other
+    // open(). libs/device never refines that error (no USB scan, no usb.access_denied).
+    [[nodiscard]] bool openRejectedNetworkProbe() const noexcept { return m_networkRejected; }
     // Closes the probe (no-op when not open).
     void close();
     // Closes the open probe and opens it again (same serial number and OpenMode, SWD again when it
@@ -105,8 +120,8 @@ public:
     // (Current: nothing was done). Errors: probe.firmware_update_failed (still not Current, or the
     // probe did not come back after the update), those of open(). ADR-0261: with Unknown before,
     // the status after is not compared; the vendor call's return value decides (0: nothing was
-    // done, returned as Current).
-    [[nodiscard]] Result<FirmwareStatus> updateFirmware();
+    // done, returned as Current) and the result is not verified (plan 0060 B4, ADR-0428).
+    [[nodiscard]] Result<FirmwareUpdateResult> updateFirmware();
 
     // Resets the target; `halt` = false lets the CPU run again. Errors: target.connect_failed.
     [[nodiscard]] Status reset(bool halt);
@@ -134,6 +149,7 @@ private:
     std::optional<int> m_speed; // kHz; nullopt = automatic (ADR-0090)
     // The result of the network-J-Link check of a serial number (isNetworkProbe, review R22).
     std::optional<std::pair<std::uint32_t, bool>> m_networkCheck;
+    bool m_networkRejected = false; // openRejectedNetworkProbe()
 };
 
 } // namespace hwio::jlink

@@ -216,7 +216,7 @@ QJsonObject appInfoJson(std::string_view uiLanguage) {
     app.insert(QStringLiteral("gitHash"), toQString(info.gitHash));
     app.insert(QStringLiteral("qt"), toQString(info.qtRuntime));
     app.insert(QStringLiteral("compiler"), toQString(info.compiler));
-    app.insert(QStringLiteral("package"), toQString(info.packageKind));
+    app.insert(QStringLiteral("package"), toQString(hwio::packageKind())); // plan 0065: "zip"
     app.insert(QStringLiteral("os"), QSysInfo::prettyProductName());
     app.insert(QStringLiteral("kernel"),
                QSysInfo::kernelType() + QLatin1Char(' ') + QSysInfo::kernelVersion());

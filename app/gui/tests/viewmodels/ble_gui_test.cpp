@@ -2,9 +2,10 @@
 // the BlePickerViewModel (profile filter, Show all, name filter, selection by id, stale and removed
 // rows, in-use badges, adapter errors), the Bluetooth tab (connect, console over ConsoleSession,
 // markers, log pane, Reset, Flash disabled), pairing from the ErrorPanel (ADR-0227), the per-device
-// options and the tab restore with `transport` (ADR-0083).
+// options and new tabs in the last transport (ADR-0083).
 
 #include "gui_test_support.h"
+#include "hwio/core/error.h"
 #include "hwio/device/console_line.h"
 #include "hwio/device/console_log.h"
 #include "hwio/device/session_events.h"
@@ -15,19 +16,20 @@
 #include "viewmodels/console_view_model.h"
 #include "viewmodels/device_tab_list_model.h"
 #include "viewmodels/device_tab_view_model.h"
+#include "wizard/troubleshooting_topics.h"
+#include "wizard/wizard_launcher.h"
 #include "workers/ble_service.h"
 
 #include <QByteArray>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
+#include <QFile>
+#include <QIODevice>
 #include <QModelIndex>
 #include <QObject>
-#include <QSettings>
 #include <QSignalSpy>
 #include <QString>
 #include <QStringList>
 #include <QStringLiteral>
+#include <QTemporaryDir>
 #include <QVariant>
 #include <QtContainerFwd>
 #include <QtEnvironmentVariables>
@@ -43,6 +45,7 @@
 
 namespace {
 
+using hwio::ErrorCode;
 using hwio::device::Channel;
 using hwio::device::ConnectionState;
 using hwio::device::Direction;
@@ -86,17 +89,6 @@ protected:
         return *m_app;
     }
     DeviceTabViewModel& tab() { return *app().currentTabViewModel(); }
-
-    void writeRaw(const QString& key, const QVariant& value) const {
-        QSettings raw(QString::fromStdU16String(settingsFile().u16string()), QSettings::IniFormat);
-        raw.setValue(QStringLiteral("meta/schemaVersion"), 1);
-        raw.setValue(key, value);
-    }
-    [[nodiscard]] QString readRaw(const QString& key) const {
-        const QSettings raw(QString::fromStdU16String(settingsFile().u16string()),
-                            QSettings::IniFormat);
-        return raw.value(key).toString();
-    }
 
     static QString nameAt(const BlePickerViewModel& picker, int row) {
         return picker.data(picker.index(row), BlePickerViewModel::NameRole).toString();
@@ -448,6 +440,143 @@ TEST_F(BleGuiTest, PairFromTheErrorPanelThenConnects) {
 #endif
 }
 
+// Plan 0069 F1a: a link lost while an unbonded device pairs is a pairing error with [Pair] and the
+// pairing help, not "the signal is weak". macOS: isPaired() is unknown, the drop stays
+// ble.connect_failed with the connect help.
+TEST_F(BleGuiTest, PairingDropShowsPair) {
+    useBleScenario("pairing_drop.json");
+    BlePickerViewModel& picker = scannedPicker(1);
+    picker.choose(0);
+    picker.connectSelected();
+    hwio::gui::ConnectionViewModel& connection = *tab().connection();
+#ifdef Q_OS_MACOS
+    ASSERT_TRUE(waitFor([&] { return connection.error().valid(); }, 10s));
+    EXPECT_EQ(connection.error().code(), QStringLiteral("ble.connect_failed"));
+    EXPECT_FALSE(connection.connectHelp().isEmpty());
+#else
+    ASSERT_TRUE(waitFor([&] { return connection.pairingError(); }, 10s));
+    EXPECT_EQ(connection.error().code(), QStringLiteral("ble.pairing_failed"));
+    EXPECT_FALSE(connection.pairingHelp().isEmpty());
+    EXPECT_EQ(connection.customActionText(), QStringLiteral("Pair"));
+#endif
+}
+
+// Plan 0073 B1 (ADR-0484): the computer still has a bond the device lost (a reflash); the link
+// drops while waiting for pairing. That is ble.pairing_failed with the stale-bond cause and
+// [Pair] (macOS: isPaired() is unknown, the drop stays ble.connect_failed with the connect help).
+TEST_F(BleGuiTest, StaleBondShowsPair) {
+    useBleScenario("stale_bond.json");
+    BlePickerViewModel& picker = scannedPicker(1);
+    picker.choose(0);
+    picker.connectSelected();
+    hwio::gui::ConnectionViewModel& connection = *tab().connection();
+    ASSERT_TRUE(waitFor([&] { return connection.error().valid(); }, 10s));
+#ifdef Q_OS_MACOS
+    EXPECT_EQ(connection.error().code(), QStringLiteral("ble.connect_failed"));
+    EXPECT_FALSE(connection.connectHelp().isEmpty());
+#else
+    EXPECT_EQ(connection.error().code(), QStringLiteral("ble.pairing_failed"));
+    EXPECT_TRUE(connection.pairingError());
+    EXPECT_EQ(connection.error().cause(),
+              QStringLiteral("This computer still has an old pairing with the device, but the "
+                             "device no longer accepts it (for example after a firmware update)."));
+    EXPECT_FALSE(connection.pairingHelp().isEmpty());
+    EXPECT_TRUE(connection.connectHelp().isEmpty());
+    EXPECT_EQ(connection.customActionText(), QStringLiteral("Pair"));
+#endif
+}
+
+// Plan 0073 B1 (ADR-0484): ble.connect_failed and ble.no_pairing_agent show the connect help
+// note (not the pairing help) and "Help me fix this" opens the Troubleshooting wizard at its
+// Bluetooth topic.
+TEST_F(BleGuiTest, ConnectFailedShowsHelp) {
+    const QString help = QStringLiteral(
+        "Is the device in range and switched on? Is it connected to a phone or another computer? "
+        "If it was paired with this computer before, remove it in the system Bluetooth settings "
+        "and connect again.");
+    // A bonded device whose connect fails because no pairing agent runs (not retried).
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    QFile file(dir.filePath(QStringLiteral("connect_no_agent.json")));
+    ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+    file.write(R"({"devices": [{"id": "F1:22:33:44:55:66", "name": "CHESTER-ABC123", "rssi": -58,
+                  "paired": true, "connectError": "ble.no_pairing_agent"}]})");
+    file.close();
+    qputenv("HWIO_FAKE_BLE_SCENARIO", file.fileName().toUtf8());
+    BlePickerViewModel& picker = scannedPicker(1);
+    picker.choose(0);
+    picker.connectSelected();
+    hwio::gui::ConnectionViewModel& connection = *tab().connection();
+    ASSERT_TRUE(waitFor([&] { return connection.error().valid(); }, 10s));
+    EXPECT_EQ(connection.error().code(), QStringLiteral("ble.no_pairing_agent"));
+    EXPECT_EQ(connection.connectHelp(), help);
+    EXPECT_TRUE(connection.pairingHelp().isEmpty());
+    EXPECT_EQ(connection.error().wizard(), QStringLiteral("troubleshooting"));
+    EXPECT_TRUE(app().launcher()->canOpen(connection.error().wizard()));
+
+    // ble.connect_failed (the generic failure, after the retries of up to 30 s; set directly).
+    connection.setOpenError(hwio::makeError(ErrorCode::BleConnectFailed, "test"));
+    EXPECT_EQ(connection.error().code(), QStringLiteral("ble.connect_failed"));
+    EXPECT_EQ(connection.connectHelp(), help);
+    EXPECT_TRUE(connection.pairingHelp().isEmpty());
+    EXPECT_TRUE(connection.customActionText().isEmpty()); // Reconnect stays the primary action
+    EXPECT_EQ(connection.error().wizard(), QStringLiteral("troubleshooting"));
+    EXPECT_TRUE(app().launcher()->canOpen(connection.error().wizard()));
+    for (const ErrorCode code : {ErrorCode::BleConnectFailed, ErrorCode::BleNoPairingAgent}) {
+        const hwio::gui::Topic* topic = hwio::gui::topicFor(code);
+        ASSERT_NE(topic, nullptr);
+        EXPECT_EQ(topic->id, "bluetooth");
+    }
+    // Other errors have no connect help.
+    connection.setOpenError(hwio::makeError(ErrorCode::BleDeviceNotFound, "test"));
+    EXPECT_TRUE(connection.connectHelp().isEmpty());
+}
+
+// Plan 0069 F1b (ADR-0471): the app's own passkey dialog on the first connect; an invalid value
+// keeps it open, the right one connects.
+TEST_F(BleGuiTest, PasskeyDialogPairsAndConnects) {
+    useBleScenario("passkey.json");
+    BlePickerViewModel& picker = scannedPicker(1);
+    hwio::gui::ConnectionViewModel& connection = *tab().connection();
+    QSignalSpy requested(&connection, &hwio::gui::ConnectionViewModel::passkeyRequested);
+    picker.choose(0);
+    picker.connectSelected();
+    ASSERT_TRUE(waitFor([&] { return connection.passkeyOpen(); }));
+    ASSERT_EQ(requested.count(), 1);
+    EXPECT_EQ(requested.first().at(0).toString(), QStringLiteral("CHESTER-ABC123"));
+    EXPECT_EQ(requested.first().at(1).toString(), QStringLiteral("123456"));
+    EXPECT_EQ(connection.passkeyPrompt(),
+              QStringLiteral("Enter the passkey of CHESTER-ABC123 (CHESTER F1:22:33:44:55:66)."));
+    EXPECT_EQ(connection.stateText(), QStringLiteral("Pairing…"));
+    connection.submitPasskey(QStringLiteral("12x"));
+    EXPECT_TRUE(connection.passkeyOpen());
+    EXPECT_FALSE(connection.passkeyError().isEmpty());
+    connection.submitPasskey(QStringLiteral("123456"));
+    EXPECT_FALSE(connection.passkeyOpen());
+    EXPECT_TRUE(waitFor([&] { return tab().state() == DeviceTabViewModel::Connected; }));
+}
+
+// Plan 0069 F1b: Cancel fails the pairing ("Pairing was cancelled.") and offers [Pair].
+TEST_F(BleGuiTest, PasskeyDialogCancelIsPairingFailed) {
+    useBleScenario("passkey.json");
+    BlePickerViewModel& picker = scannedPicker(1);
+    hwio::gui::ConnectionViewModel& connection = *tab().connection();
+    picker.choose(0);
+    picker.connectSelected();
+    ASSERT_TRUE(waitFor([&] { return connection.passkeyOpen(); }));
+    connection.cancelPasskey();
+    ASSERT_TRUE(waitFor([&] { return connection.pairingError(); }));
+    EXPECT_EQ(connection.error().code(), QStringLiteral("ble.pairing_failed"));
+#ifndef Q_OS_MACOS
+    EXPECT_EQ(connection.customActionText(), QStringLiteral("Pair"));
+    // [Pair] asks again through the same dialog and then connects.
+    connection.triggerCustomAction();
+    ASSERT_TRUE(waitFor([&] { return connection.passkeyOpen(); }));
+    connection.submitPasskey(QStringLiteral("123456"));
+    EXPECT_TRUE(waitFor([&] { return tab().state() == DeviceTabViewModel::Connected; }));
+#endif
+}
+
 TEST_F(BleGuiTest, PairingPromptStateText) {
     useBleScenario("pairing_prompt.json");
     BlePickerViewModel& picker = scannedPicker(1);
@@ -477,41 +606,6 @@ TEST_F(BleGuiTest, OptionsAreRememberedPerDevice) {
     EXPECT_TRUE(tab().connection()->autoReconnect());
     EXPECT_FALSE(tab().connection()->logToFile());
     EXPECT_EQ(tab().title(), QStringLiteral("CHESTER · F1:22:33:44:55:66")); // no name: the id
-}
-
-TEST_F(BleGuiTest, TabsAreRestoredWithTheirTransport) {
-    const QJsonArray tabs{
-        QJsonObject{{QStringLiteral("profile"), QStringLiteral("chester")},
-                    {QStringLiteral("target"), QStringLiteral("app")},
-                    {QStringLiteral("sn"), 801000001}}, // written before plan 0012
-        QJsonObject{{QStringLiteral("transport"), QStringLiteral("ble")},
-                    {QStringLiteral("profile"), QStringLiteral("chester")},
-                    {QStringLiteral("id"), QStringLiteral("F1:22:33:44:55:66")},
-                    {QStringLiteral("name"), QStringLiteral("CHESTER-ABC123")}}};
-    const QJsonObject root{{QStringLiteral("current"), 1}, {QStringLiteral("tabs"), tabs}};
-    writeRaw(QStringLiteral("ui/tabs"),
-             QString::fromUtf8(QJsonDocument(root).toJson(QJsonDocument::Compact)));
-    AppViewModel& restored = app();
-    ASSERT_EQ(restored.tabs()->count(), 2);
-    EXPECT_FALSE(restored.tabs()->at(0)->isBle());
-    DeviceTabViewModel* bleTab = restored.tabs()->at(1);
-    EXPECT_TRUE(bleTab->isBle());
-    EXPECT_EQ(bleTab->state(), DeviceTabViewModel::Disconnected); // ADR-0083: not connected
-    EXPECT_EQ(bleTab->title(), QStringLiteral("CHESTER · CHESTER-ABC123"));
-    EXPECT_EQ(restored.currentTab(), 1);
-
-    restored.saveState();
-    const QJsonArray saved = QJsonDocument::fromJson(readRaw(QStringLiteral("ui/tabs")).toUtf8())
-                                 .object()
-                                 .value(QStringLiteral("tabs"))
-                                 .toArray();
-    ASSERT_EQ(saved.size(), 2);
-    EXPECT_EQ(saved.at(0).toObject().value(QStringLiteral("transport")).toString(),
-              QStringLiteral("jlink"));
-    EXPECT_EQ(saved.at(1).toObject().value(QStringLiteral("transport")).toString(),
-              QStringLiteral("ble"));
-    EXPECT_EQ(saved.at(1).toObject().value(QStringLiteral("id")).toString(),
-              QStringLiteral("F1:22:33:44:55:66"));
 }
 
 TEST_F(BleGuiTest, NewTabsOpenInTheLastTransport) {

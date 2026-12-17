@@ -90,6 +90,14 @@ Error usage(const QString& message, std::string detail) {
     return error;
 }
 
+// ADR-0423: a given input path that does not exist is io.file_not_found (exit 3), not a usage
+// error; the message stays English (CLI, ADR-0027).
+Error fileNotFound(const QString& message, std::string detail) {
+    Error error = makeError(ErrorCode::IoFileNotFound, std::move(detail));
+    setUntranslatedText(error, ErrorText::Message, message.toStdString());
+    return error;
+}
+
 std::string kib(std::uint64_t bytes) { return std::format("{} KiB", (bytes + 1023) / 1024); }
 
 QJsonObject resultJson(std::string_view targetId, const OperationResult& result) {
@@ -132,18 +140,6 @@ QJsonObject imageJson(const firmware::FirmwareImage& image, std::string_view sou
     json.insert(QStringLiteral("bytes"), static_cast<double>(image.totalBytes()));
     json.insert(QStringLiteral("sha256"), toQString(image.sha256()));
     return json;
-}
-
-// The catalog of the CHESTER profile with the ADR-0037 limits (plan 0021: + the page lookup).
-std::unique_ptr<firmware::FirmwareCatalog> chesterCatalog(firmware::FirmwareCache* cache) {
-    return std::make_unique<firmware::FirmwareCatalog>(
-        firmware::CatalogOptions{.baseUrl =
-                                     firmware::catalogBaseUrl(chesterProfile().firmwareCatalogUrl),
-                                 .transferTimeout = std::chrono::seconds(60),
-                                 .maxBodyBytes = 32ULL * 1024 * 1024,
-                                 .lookupTimeout = std::chrono::seconds(15),
-                                 .maxPageBytes = 1024ULL * 1024},
-        cache);
 }
 
 // "hio-chester-push-fm v4.0.1 (uploaded 2026-09-07 12:13:53)"
@@ -310,9 +306,13 @@ Result<AppFlashOptions> resolveBackup(const Context& context, const GlobalOption
             copy = directory / copy; // a file name of the backups folder
         }
         if (!fs::is_regular_file(copy, ec)) {
-            return std::unexpected(usage(QStringLiteral("The application copy %1 does not exist.")
-                                             .arg(toQString(toUtf8(copy))),
-                                         "app flash --backup"));
+            const QString message = QStringLiteral("The application copy %1 does not exist.")
+                                        .arg(toQString(toUtf8(copy)));
+            // ADR-0423: a missing file is io (exit 3); a path that is there but not a file stays
+            // a usage error.
+            return std::unexpected(fs::exists(copy, ec)
+                                       ? usage(message, "app flash --backup")
+                                       : fileNotFound(message, "app flash --backup"));
         }
         // The serial of the file name ("<serial>-yyyyMMdd-HHmmss.hex").
         for (const auto& entry : device::ApplicationBackup::list(copy.parent_path())) {
@@ -725,8 +725,8 @@ Result<LteJob> prepareLte(const Context& context, const GlobalOptions& globals, 
         }
         std::error_code ec;
         if (!fs::exists(path, ec)) {
-            return std::unexpected(
-                usage(QStringLiteral("The file %1 does not exist.").arg(toQString(file)), file));
+            return std::unexpected(fileNotFound(
+                QStringLiteral("The file %1 does not exist.").arg(toQString(file)), file));
         }
         auto classified = firmware::classifyLteInput(path);
         if (!classified) {
@@ -842,15 +842,6 @@ Result<CommandResult> lteFlash(const Context& context, const GlobalOptions& glob
 // in a terminal (LteUpdateProcedure): copy and erase the application on the APP connector, update
 // the LTE MCU on the LTE connector, write the application back on the APP connector. Each
 // connector step waits until the J-Link reaches that MCU.
-bool interactiveTerminal() {
-#ifdef HWIO_TEST_OVERRIDES
-    // Test builds only (like HWIO_CATALOG_URL): the end-to-end test drives it through pipes.
-    if (qEnvironmentVariableIsSet("HWIO_TEST_INTERACTIVE")) {
-        return true;
-    }
-#endif
-    return stdinIsTerminal() && stderrIsTerminal();
-}
 
 // The command's result for the procedure's end.
 Result<CommandResult> guidedResult(const device::LteUpdateProcedure& procedure, bool noCopyEnd) {
@@ -943,6 +934,28 @@ Result<CommandResult> lteGuided(const Context& context, const GlobalOptions& glo
 
 } // namespace
 
+// The catalog of the CHESTER profile with the ADR-0037 limits (plan 0021: + the page lookup).
+std::unique_ptr<firmware::FirmwareCatalog> chesterCatalog(firmware::FirmwareCache* cache) {
+    return std::make_unique<firmware::FirmwareCatalog>(
+        firmware::CatalogOptions{.baseUrl =
+                                     firmware::catalogBaseUrl(chesterProfile().firmwareCatalogUrl),
+                                 .transferTimeout = std::chrono::seconds(60),
+                                 .maxBodyBytes = 32ULL * 1024 * 1024,
+                                 .lookupTimeout = std::chrono::seconds(15),
+                                 .maxPageBytes = 1024ULL * 1024},
+        cache);
+}
+
+bool interactiveTerminal() {
+#ifdef HWIO_TEST_OVERRIDES
+    // Test builds only (like HWIO_CATALOG_URL): the end-to-end test drives it through pipes.
+    if (qEnvironmentVariableIsSet("HWIO_TEST_INTERACTIVE")) {
+        return true;
+    }
+#endif
+    return stdinIsTerminal() && stderrIsTerminal();
+}
+
 Result<device::LteUpdateProcedure::Source>
 designatedLteSource(const Context& context, const GlobalOptions& globals, ProgressUi& ui,
                     const std::function<void(std::uint64_t, std::uint64_t)>& download) {
@@ -974,7 +987,7 @@ Result<FlashInput> resolveFlashInput(const std::string& argument, const fs::path
         if (firmware::FirmwareId::looksLikeId(argument)) {
             return FlashCatalogId{.id = argument};
         }
-        return std::unexpected(usage(
+        return std::unexpected(fileNotFound(
             QStringLiteral("The path %1 does not exist (and it is not a 32-digit firmware ID).")
                 .arg(toQString(argument)),
             argument));

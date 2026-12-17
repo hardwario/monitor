@@ -75,15 +75,8 @@ const TargetProfile* LteUpdateProcedure::appTarget() const {
 }
 
 const TargetProfile* LteUpdateProcedure::lteTarget() const {
-    if (m_session.isNull()) {
-        return nullptr;
-    }
-    for (const TargetProfile& target : m_session->profile().targets) {
-        if (target.id != m_session->consoleTargetId()) {
-            return &target;
-        }
-    }
-    return nullptr;
+    // ADR-0352: the LTE target by its id (CHESTER also has the LoRaWAN module `lrw`).
+    return m_session.isNull() ? nullptr : findTarget(m_session->profile(), "lte");
 }
 
 std::string_view LteUpdateProcedure::appTargetId() const noexcept {
@@ -162,7 +155,7 @@ Status LteUpdateProcedure::start(Source source) {
     }
     if (m_session.isNull() || appTarget() == nullptr || lteTarget() == nullptr) {
         return std::unexpected(
-            makeError(ErrorCode::UsageInvalidArgument, "the device profile has no second target"));
+            makeError(ErrorCode::UsageInvalidArgument, "the device profile has no LTE target"));
     }
     const bool empty = (source.kind == Source::Kind::Image && !source.image) ||
                        (source.kind == Source::Kind::Bundle && !source.bundle) ||
@@ -411,6 +404,9 @@ void LteUpdateProcedure::onConnectorResult(const OperationResult& result) {
         // A protected MCU answers only through its CTRL-AP: still the right connector (the backup
         // step then reports target.protected).
         if (result.familyMatch->foundTargetId == wanted) {
+            if (app) {
+                m_appPart = result.chip ? result.chip->part : 0;
+            }
             afterConnector();
             return;
         }
@@ -458,7 +454,7 @@ void LteUpdateProcedure::afterConnector() {
 
 void LteUpdateProcedure::startBackup() {
     const TargetProfile* target = appTarget();
-    auto range = ApplicationBackup::rangeOf(*target);
+    auto range = ApplicationBackup::rangeOf(*target, findPart(*target, m_appPart));
     if (!range) {
         m_error = std::move(range).error();
         setStep(Step::BackupFailed);

@@ -8,7 +8,8 @@ add_executable(hwio_hw_ble_tests
     legacy_regression_test.cpp
     main.cpp
     mock_ble_api.h
-    nus_link_test.cpp)
+    nus_link_test.cpp
+    passkey_test.cpp)
 if(HWIO_TEST_OVERRIDES)
     target_sources(hwio_hw_ble_tests PRIVATE fake_ble_test.cpp)
 endif()
@@ -17,6 +18,9 @@ target_include_directories(hwio_hw_ble_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${CMAKE_CURRENT_SOURCE_DIR}/../src")
 target_link_libraries(hwio_hw_ble_tests PRIVATE hwio::hw_ble GTest::gmock)
+if(LINUX)
+    target_link_libraries(hwio_hw_ble_tests PRIVATE Qt6::DBus) # bluez_agent.h (ADR-0472)
+endif()
 target_compile_definitions(hwio_hw_ble_tests PRIVATE
     ${HWIO_TEST_OVERRIDES_DEFINE}
     "HWIO_BLE_SCENARIOS_DIR=\"${PROJECT_SOURCE_DIR}/tests/ble_scenarios\"")

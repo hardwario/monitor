@@ -69,9 +69,12 @@ protected:
         }
         m_app = std::make_unique<AppViewModel>(hwio::gui::AppOptions{
             .settings = std::move(settings),
-            .registry = hwio::device::RegistryOptions{.instanceRoot = root / "instances",
-                                                      .lockDirectory = root / "locks",
-                                                      .consoleDirectory = root / "console"},
+            .registry =
+                hwio::device::RegistryOptions{.instanceRoot = root / "instances",
+                                              .lockDirectory = root / "locks",
+                                              .consoleDirectory = root / "console",
+                                              .usbScanner =
+                                                  nullptr} /* real hardware: the platform scan */,
             .scanInterval = std::chrono::milliseconds(2000),
             .registerExtensions = &hwio::gui::registerBuiltInPages,
             .crashDirectory = {}});

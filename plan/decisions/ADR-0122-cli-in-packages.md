@@ -1,6 +1,6 @@
 # ADR-0122 — The hio CLI ships with the GUI in every package and is on PATH
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by ADR-0444 (the Windows portable ZIP does not put `hwio` on the PATH)
 - **Date:** 2026-10-19
 - **Decided by:** Matej Strnad (M7 planning session)
 

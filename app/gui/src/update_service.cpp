@@ -57,7 +57,7 @@ UpdateService::UpdateService(SettingsStore& settings, QNetworkAccessManager& net
         m_options.url = update::releasesUrl();
     }
     if (m_options.packageKind.isEmpty()) {
-        m_options.packageKind = toQString(buildInfo().packageKind);
+        m_options.packageKind = toQString(hwio::packageKind()); // plan 0065: "zip" is not "dev"
     }
     m_startTimer.setSingleShot(true);
     m_startTimer.setInterval(m_options.startDelay);

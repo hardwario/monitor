@@ -8,12 +8,14 @@ add_executable(hwio_mcp_tools_tests
     console_tools_test.cpp
     discovery_tools_test.cpp
     main.cpp
+    remote_tools_test.cpp
     resources_test.cpp
     tools_test_support.h)
 # The fake J-Link and the fake BLE backend exist only with HWIO_TEST_OVERRIDES (ADR-0127).
 if(HWIO_TEST_OVERRIDES)
     target_sources(hwio_mcp_tools_tests PRIVATE
         jlink_tools_test.cpp
+        stm32_tools_test.cpp
         owner_thread_test.cpp
         session_provider.h)
     target_include_directories(hwio_mcp_tools_tests PRIVATE
@@ -29,7 +31,7 @@ hwio_apply_target_defaults(hwio_mcp_tools_tests)
 target_include_directories(hwio_mcp_tools_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${PROJECT_SOURCE_DIR}/libs/mcp/tests")
-target_link_libraries(hwio_mcp_tools_tests PRIVATE hwio::mcp_tools GTest::gmock Qt6::Network)
+target_link_libraries(hwio_mcp_tools_tests PRIVATE hwio::mcp_tools hwio::core_test_support GTest::gmock Qt6::Network)
 target_compile_definitions(hwio_mcp_tools_tests PRIVATE
     "HWIO_MCP_TOOLS_GOLDEN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/golden\"")
 

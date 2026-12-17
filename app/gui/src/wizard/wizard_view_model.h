@@ -16,6 +16,8 @@
 #include "wizard/check_list_model.h"
 #include "wizard/wizard.h"
 
+#include <QByteArray>
+#include <QHash>
 #include <QObject>
 #include <QPointer>
 #include <QString>
@@ -25,7 +27,9 @@
 #include <QVariantMap>
 #include <QtQmlIntegration>
 
+#include <expected>
 #include <functional>
+#include <vector>
 
 namespace hwio::gui {
 
@@ -110,14 +114,50 @@ public:
     // Plan 0051 (ADR-0381): the third button of the Cancel confirmation; the wizard stays open.
     Q_INVOKABLE void cancelAlternative();
     Q_INVOKABLE void copyText(const QString& text); // CommandBlock [Copy]
+    // ADR-0290: sets the current step's WizardStep::embeddedOptions on `item` (the loaded Embedded
+    // control; WizardView calls it when the control is loaded and on every change). A key that
+    // is not a property of `item`, or "vm" (set by the dialog), is ignored with a warning. A key
+    // set by an earlier step and missing now gets the value the control had before it was first
+    // set (remembered per control object). Null `item` or no wizard: nothing happens.
+    Q_INVOKABLE void applyEmbeddedOptions(QObject* item);
 
-    // ADR-0076: the image of an illustration slot: <slot>-dark.svg in the dark theme when it
-    // exists, else <slot>.svg, else the placeholder (also for an empty slot id).
+    // ADR-0076: the image of an illustration slot: the dark variant in the dark theme when it
+    // exists, else the light one, else the placeholder (also for an empty slot id). Plan 0074 P2
+    // (ADR-0498): each variant is <name>.png when it exists, else <name>.svg.
     Q_INVOKABLE [[nodiscard]] static QUrl illustrationUrl(const QString& slot, bool dark);
     // The slots of plan 0007's table (shared by 0008-0010; 0008 adds setup-welcome).
     [[nodiscard]] static QStringList illustrationSlots();
-    // True when the slot has its own image (not the placeholder fallback).
+    // True when the slot has its own image, PNG or SVG (not the placeholder fallback).
     [[nodiscard]] static bool hasIllustration(const QString& slot);
+
+    // ADR-0489: translatable labels over a drawing (board name, header names, pin 1, "Connect
+    // here"), from app/gui/assets/wizard/<slot>.labels.json, shared by the light and the dark
+    // variant. The images themselves stay without text (ADR-0076).
+    struct IllustrationLabel {
+        QString id;             // one of illustrationLabelIds()
+        double x = 0.0;         // the label's centre, fraction of the drawing's width (0..1)
+        double y = 0.0;         // the label's centre, fraction of the drawing's height (0..1)
+        bool highlight = false; // marks the connector of the step (accent colour)
+    };
+    // Bounds of a labels file: at most this many labels and bytes (a longer file is rejected).
+    static constexpr qsizetype maxIllustrationLabels = 16;
+    static constexpr qsizetype maxIllustrationLabelsFileSize = qsizetype{16} * 1024;
+    // Parses a labels file: {"labels": [{"id", "x", "y", "highlight"?}, ...]}. Rejects (with an
+    // English reason for the log) bad JSON, an unknown id, a position outside 0..1 and a file over
+    // the bounds above.
+    [[nodiscard]] static std::expected<std::vector<IllustrationLabel>, QString>
+    parseIllustrationLabels(const QByteArray& json);
+    // The ids a labels file may use.
+    [[nodiscard]] static QStringList illustrationLabelIds();
+    // The translated text of a label id ("" for an unknown id).
+    [[nodiscard]] static QString illustrationLabelText(const QString& id);
+    // The slots that have a labels file, parsed once at first use (a file that does not parse is
+    // logged and has no labels).
+    [[nodiscard]] static const QHash<QString, std::vector<IllustrationLabel>>&
+    illustrationLabelSets();
+    // The labels of a slot for Illustration.qml: [{id, text, x, y, highlight}], text translated
+    // now; [] for a slot without labels (also the placeholder and an unknown slot).
+    Q_INVOKABLE [[nodiscard]] static QVariantList illustrationLabels(const QString& slot);
 
 signals:
     void openChanged();
@@ -126,6 +166,8 @@ signals:
     // The open wizard should be shown (another wizard was asked for in this instance).
     void raiseRequested();
     void handOff(const QString& action, hwio::gui::DeviceTabViewModel* tab);
+    // ADR-0297: Wizard::handOffError with the wizard's tab.
+    void handOffError(const hwio::gui::ErrorInfo& error, hwio::gui::DeviceTabViewModel* tab);
 
 private:
     void close(bool completed);
@@ -137,6 +179,12 @@ private:
     QPointer<DeviceTabViewModel> m_tab;
     bool m_tabBound = false;
     bool m_closing = false;
+    bool m_tabClosing = false; // close() because the tab closes: no aboutToClose()
+    // ADR-0290: the control the options were last applied to and the values its optioned
+    // properties had before (restored when a step leaves a key out). Bounded by the keys of
+    // embeddedOptions.
+    QPointer<QObject> m_optionsItem;
+    QVariantMap m_optionsDefaults;
 };
 
 } // namespace hwio::gui

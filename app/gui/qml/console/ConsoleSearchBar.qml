@@ -2,7 +2,8 @@
 // with a Search | Filter switch, the field with Aa / .* toggles, "3 / 128" ↑ ↓ × (Search), and the
 // level chips D I W E H. One row that never wraps (ADR-0379): "Showing X of Y lines" (Filter) or
 // "Filter: text" (Search) is a suffix inside the field, an active filter a small ✕ right of the
-// level chips. The shell variant (`shellVariant`) has Search only.
+// level chips. When the row does not fit (ADR-0495, measured from the implicit widths) Aa / .* move
+// into a ⋯ menu and the counts elide. The shell variant (`shellVariant`) has Search only.
 // Both modes keep their own query in the model (findText / filterText).
 // Keys in the field: Enter / Shift+Enter next / previous match; Esc clears the search and gives the
 // focus back to the view (`escaped`), where a second Esc clears the filter.
@@ -21,6 +22,30 @@ Rectangle {
     property string mode: "search" // "search" | "filter"
     readonly property bool searchMode: bar.shellVariant || bar.mode === "search"
     readonly property string error: bar.searchMode ? bar.model.findError : bar.model.filterError
+    readonly property bool caseOn: bar.searchMode ? bar.model.findCase : bar.model.filterCase
+    readonly property bool regexOn: bar.searchMode ? bar.model.findRegex : bar.model.filterRegex
+
+    // ADR-0495: the width left for the field box by the parts of the row that never shrink, and
+    // the width the field box needs with Aa / .* and the counts in full. Both come from implicit
+    // widths (not the window width or the language), so `compact` does not feed back into them.
+    readonly property real fieldSpace: layout.width
+        - (segmentBox.visible ? segmentBox.implicitWidth + layout.spacing : 0)
+        - (searchButtons.visible ? searchButtons.implicitWidth + layout.spacing : 0)
+        - (levelChips.visible ? levelChips.implicitWidth + layout.spacing : 0)
+        - (clearFilterIcon.visible ? clearFilterIcon.implicitWidth + layout.spacing : 0)
+    readonly property real fieldMargins: fieldRow.anchors.leftMargin + fieldRow.anchors.rightMargin
+    readonly property real fullFieldWidth: bar.fieldMargins + field.Layout.minimumWidth
+        + caseToggle.implicitWidth + regexToggle.implicitWidth + 2 * fieldRow.spacing
+        + (matchCount.visible ? matchCount.implicitWidth + fieldRow.spacing : 0)
+        + (searchError.visible ? Math.min(searchError.implicitWidth, bar.fieldSpace * 0.6) + fieldRow.spacing : 0)
+        + (filterCount.visible ? Math.min(filterCount.implicitWidth, bar.fieldSpace * 0.6) + fieldRow.spacing : 0)
+    // The field box in the compact form: the field, ⋯ and the counts elided to nothing.
+    readonly property real compactFieldWidth: bar.fieldMargins + field.Layout.minimumWidth
+        + optionsButton.implicitWidth + fieldRow.spacing
+        + (matchCount.visible ? fieldRow.spacing : 0)
+        + (searchError.visible ? fieldRow.spacing : 0)
+        + (filterCount.visible ? fieldRow.spacing : 0)
+    readonly property bool compact: bar.fieldSpace < Math.max(120, bar.fullFieldWidth)
 
     signal escaped
 
@@ -175,6 +200,8 @@ Rectangle {
         spacing: Theme.spacingS
 
         Rectangle {
+            id: segmentBox
+
             visible: !bar.shellVariant
             implicitWidth: segments.implicitWidth + 4
             implicitHeight: Theme.controlHeight
@@ -207,8 +234,10 @@ Rectangle {
         Rectangle {
             id: fieldBox
 
+            objectName: "searchFieldBox"
             Layout.fillWidth: true
-            Layout.minimumWidth: 120
+            // ADR-0495: 120 px in the full form; the compact form fits the field and ⋯ only.
+            Layout.minimumWidth: bar.compact ? bar.compactFieldWidth : 120
             implicitWidth: 300
             implicitHeight: Theme.controlHeight
             radius: Theme.radiusS
@@ -217,6 +246,8 @@ Rectangle {
             border.color: bar.error !== "" ? Theme.error : field.activeFocus ? Theme.accent : Theme.border
 
             RowLayout {
+                id: fieldRow
+
                 anchors.fill: parent
                 anchors.leftMargin: Theme.spacingS
                 anchors.rightMargin: 3
@@ -279,9 +310,17 @@ Rectangle {
                     }
                 }
 
-                // ADR-0379: "3 / 128" is a muted suffix inside the field, too.
+                // ADR-0379: "3 / 128" is a muted suffix inside the field, too; ADR-0495: it elides
+                // when the bar is narrow (the full text as tooltip and accessible name).
                 Label {
+                    id: matchCount
+
                     objectName: "matchCount"
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    Layout.maximumWidth: matchCount.implicitWidth
+                    elide: Text.ElideRight
+                    Accessible.name: matchCount.text
                     textFormat: Text.PlainText
                     visible: bar.searchMode && bar.model.findText !== "" && bar.error === ""
                     text: bar.model.currentMatch > 0
@@ -289,6 +328,15 @@ Rectangle {
                           : qsTr("%Ln matches", "", bar.model.matchCount)
                     font: Theme.fontUiSmall
                     color: Theme.textMuted
+
+                    HoverHandler {
+                        id: matchHover
+                    }
+                    HToolTip {
+                        visible: matchHover.hovered && matchCount.truncated
+                        text: matchCount.text
+                        delay: 600
+                    }
                 }
 
                 // ADR-0379: an invalid regular expression as a suffix inside the field (elided,
@@ -297,7 +345,9 @@ Rectangle {
                     id: searchError
 
                     objectName: "searchError"
-                    Layout.maximumWidth: Math.max(0, fieldBox.width * 0.6)
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    Layout.maximumWidth: Math.min(searchError.implicitWidth, Math.max(0, fieldBox.width * 0.6))
                     visible: bar.error !== ""
                     text: qsTr("Invalid regular expression: %1").arg(bar.error)
                     textFormat: Text.PlainText
@@ -322,7 +372,11 @@ Rectangle {
                     id: filterCount
 
                     objectName: "filterCount"
-                    Layout.maximumWidth: Math.max(0, fieldBox.width * 0.6)
+                    // ADR-0495: shrinks and elides when the bar is narrow.
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    Layout.maximumWidth: Math.min(filterCount.implicitWidth, Math.max(0, fieldBox.width * 0.6))
+                    Accessible.name: filterCount.text
                     visible: bar.error === "" && !bar.shellVariant
                              && (bar.searchMode ? bar.model.filterText !== "" : bar.model.filterActive)
                     text: bar.searchMode
@@ -344,10 +398,13 @@ Rectangle {
                 }
 
                 Toggle {
+                    id: caseToggle
+
                     objectName: "caseToggle"
+                    visible: !bar.compact
                     text: "Aa"
                     description: qsTr("Match case")
-                    checked: bar.searchMode ? bar.model.findCase : bar.model.filterCase
+                    checked: bar.caseOn
                     onToggled: {
                         if (bar.searchMode)
                             bar.model.findCase = checked;
@@ -357,10 +414,13 @@ Rectangle {
                 }
 
                 Toggle {
+                    id: regexToggle
+
                     objectName: "regexToggle"
+                    visible: !bar.compact
                     text: ".*"
                     description: qsTr("Regular expression")
-                    checked: bar.searchMode ? bar.model.findRegex : bar.model.filterRegex
+                    checked: bar.regexOn
                     onToggled: {
                         if (bar.searchMode)
                             bar.model.findRegex = checked;
@@ -368,11 +428,66 @@ Rectangle {
                             bar.model.filterRegex = checked;
                     }
                 }
+
+                // ADR-0495: the compact form has Aa / .* in a ⋯ menu; the button is accented while
+                // either option is on.
+                HToolButton {
+                    id: optionsButton
+
+                    objectName: "searchOptionsButton"
+                    visible: bar.compact
+                    implicitWidth: 26
+                    implicitHeight: 24
+                    padding: 2
+                    iconName: "more"
+                    iconColor: bar.caseOn || bar.regexOn ? Theme.accent : Theme.textMuted
+                    text: qsTr("Search options")
+                    description: [bar.caseOn ? qsTr("Match case") : "", bar.regexOn ? qsTr("Regular expression") : ""]
+                                     .filter(part => part !== "").join(", ")
+                    display: AbstractButton.IconOnly
+                    onClicked: optionsMenu.popup(optionsButton, 0, optionsButton.height)
+
+                    Menu {
+                        id: optionsMenu
+
+                        objectName: "searchOptionsMenu"
+
+                        MenuItem {
+                            objectName: "caseMenuItem"
+                            text: qsTr("Match case")
+                            checkable: true
+                            checked: bar.caseOn
+                            onTriggered: {
+                                if (bar.searchMode)
+                                    bar.model.findCase = checked;
+                                else
+                                    bar.model.filterCase = checked;
+                                checked = Qt.binding(() => bar.caseOn);
+                            }
+                        }
+
+                        MenuItem {
+                            objectName: "regexMenuItem"
+                            text: qsTr("Regular expression")
+                            checkable: true
+                            checked: bar.regexOn
+                            onTriggered: {
+                                if (bar.searchMode)
+                                    bar.model.findRegex = checked;
+                                else
+                                    bar.model.filterRegex = checked;
+                                checked = Qt.binding(() => bar.regexOn);
+                            }
+                        }
+                    }
+                }
             }
         }
 
         // Search: "3 / 128", ↑ ↓, ×
         Row {
+            id: searchButtons
+
             visible: bar.searchMode
             spacing: 2
 
@@ -410,6 +525,8 @@ Rectangle {
         }
 
         Row {
+            id: levelChips
+
             visible: !bar.shellVariant
             spacing: Theme.spacingXs
             Accessible.role: Accessible.Grouping
@@ -460,6 +577,8 @@ Rectangle {
         // ADR-0379: the active filter (changed from the default) is a small ✕ right of the level
         // chips; its space is not reserved.
         HToolButton {
+            id: clearFilterIcon
+
             objectName: "clearFilterIcon"
             visible: !bar.shellVariant && bar.model.filterActive
             iconName: "close"

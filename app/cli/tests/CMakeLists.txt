@@ -12,7 +12,9 @@ add_executable(hwio_cli_tests
     exit_codes_test.cpp
     flash_commands_test.cpp
     flash_e2e_test.cpp
+    stm32_e2e_test.cpp
     jlink_e2e_test.cpp
+    lrw_e2e_test.cpp
     main.cpp
     mcp_command_test.cpp
     mcp_e2e_test.cpp
@@ -29,7 +31,7 @@ if(HWIO_TEST_OVERRIDES)
     target_link_libraries(hwio_cli_tests PRIVATE hwio_remote_fake_relay)
 endif()
 hwio_apply_target_defaults(hwio_cli_tests)
-target_link_libraries(hwio_cli_tests PRIVATE hwio_cli_impl hwio::miniz Qt6::Network GTest::gmock)
+target_link_libraries(hwio_cli_tests PRIVATE hwio_cli_impl hwio::core_test_support hwio::miniz Qt6::Network GTest::gmock)
 # Test builders shared with libs/firmware (HEX text, zips, the local HTTP catalog fixture).
 target_include_directories(hwio_cli_tests PRIVATE "${PROJECT_SOURCE_DIR}/libs/firmware/tests")
 # The end-to-end tests run the real executable, the M1 ones with the fake J-Link library.
@@ -38,7 +40,8 @@ target_compile_definitions(hwio_cli_tests PRIVATE
     "HWIO_FAKE_JLINK_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink>\""
     "HWIO_FAKE_JLINK_BASIC_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink_basic>\""
     "HWIO_FAKE_NRFUTIL=\"$<TARGET_FILE:hwio_fake_nrfutil>\""
-    "HWIO_BLE_SCENARIOS_DIR=\"${PROJECT_SOURCE_DIR}/tests/ble_scenarios\"")
+    "HWIO_BLE_SCENARIOS_DIR=\"${PROJECT_SOURCE_DIR}/tests/ble_scenarios\""
+    "HWIO_FAKE_JLINK_SCENARIOS_DIR=\"${PROJECT_SOURCE_DIR}/tests/fake_jlink/scenarios\"")
 add_dependencies(hwio_cli_tests hwio hwio_fake_jlink hwio_fake_jlink_basic hwio_fake_nrfutil)
 target_compile_definitions(hwio_cli_tests PRIVATE ${HWIO_TEST_OVERRIDES_DEFINE})
 
@@ -46,7 +49,7 @@ target_compile_definitions(hwio_cli_tests PRIVATE ${HWIO_TEST_OVERRIDES_DEFINE})
 # is uninstrumented Qt code, see libs/firmware/tests/CMakeLists.txt).
 set(_hwio_cli_test_filter "")
 if("thread" IN_LIST HWIO_SANITIZERS)
-    set(_hwio_cli_test_filter TEST_FILTER "-FlashCli.FlashByCatalogId:FlashCli.CatalogNetworkDown:FlashCli.LteFlashDesignatedFirmware:FlashCli.CatalogInfoAndVerifiedIdFlash:RemoteCli.HostRunsTheGuidedLteUpdate:RemoteCli.HostLteUpdateSupport*:UpdateCli.*")
+    set(_hwio_cli_test_filter TEST_FILTER "-FlashCli.FlashByCatalogId:FlashCli.CatalogNetworkDown:FlashCli.LteFlashDesignatedFirmware:FlashCli.CatalogInfoAndVerifiedIdFlash:LrwCli.DirectFlashOfThePreparedFirmware:RemoteCli.HostRunsTheGuidedLteUpdate:RemoteCli.HostLteUpdateSupport*:UpdateCli.*")
 endif()
 gtest_discover_tests(hwio_cli_tests
     DISCOVERY_TIMEOUT 60

@@ -55,6 +55,25 @@ void logBuffers(const std::vector<RttBufferInfo>& buffers, const char* direction
     }
 }
 
+// ADR-0398: the buffer at `fallback` when no buffer has `name`; nullopt when neither (a fallback
+// buffer of size 0, or `excluded`, does not count).
+std::optional<int> findWithFallback(const std::vector<RttBufferInfo>& infos,
+                                    const std::string& name, std::optional<int> fallback,
+                                    std::optional<int> excluded = std::nullopt) {
+    if (const auto byName = findByName(infos, name)) {
+        return byName;
+    }
+    if (!fallback || *fallback < 0 || std::cmp_greater_equal(*fallback, infos.size()) ||
+        fallback == excluded || infos.at(static_cast<std::size_t>(*fallback)).size == 0) {
+        return std::nullopt;
+    }
+    qCInfo(log::lcJLink).noquote()
+        << QStringLiteral("RTT: buffer '%1' not found, using up/down buffer %2")
+               .arg(toQString(name))
+               .arg(*fallback);
+    return fallback;
+}
+
 Error bufferNotFound(const std::string& name, std::string detail) {
     Error error = makeError(ErrorCode::TargetRttBufferNotFound, std::move(detail));
     setText(error, ErrorText::Message, "hwio::jlink",
@@ -108,6 +127,7 @@ Result<RttLayout> RttChannel::attach(const RttNames& names, const std::stop_toke
     m_terminalName = names.terminal;
     AttachState state{.deadline = m_clock.now() + m_timing.attachDeadline,
                       .loggerDeadline = std::nullopt,
+                      .terminalMissingSince = std::nullopt,
                       .sawControlBlock = false};
     if (blockAddress) {
         qCInfo(log::lcJLink).noquote() << QStringLiteral("Starting RTT (control block at 0x%1)")
@@ -207,7 +227,7 @@ Result<std::optional<RttLayout>> RttChannel::resolveLayout(const RttNames& names
             return fail(ErrorCode::Cancelled);
         }
         const std::vector<RttBufferInfo>& up = *described;
-        const auto terminal = findByName(up, names.terminal);
+        const std::optional<int> terminal = findTerminal(names, up, state);
         if (!terminal) {
             qCInfo(log::lcJLink).noquote() << "RTT buffer" << toQString(names.terminal)
                                            << "not registered yet, retrying search";
@@ -226,7 +246,9 @@ Result<std::optional<RttLayout>> RttChannel::resolveLayout(const RttNames& names
         if (names.logger.empty()) {
             return layout;
         }
-        const auto logger = findByName(up, names.logger);
+        const auto logger = findWithFallback(
+            up, names.logger,
+            indexFallbackDue(names, state) ? names.loggerIndexFallback : std::nullopt, terminal);
         if (logger && up.at(static_cast<std::size_t>(*logger)).size > 0) {
             layout.loggerUp =
                 RttBuffer{.index = *logger, .size = up.at(static_cast<std::size_t>(*logger)).size};
@@ -249,6 +271,31 @@ Result<std::optional<RttLayout>> RttChannel::resolveLayout(const RttNames& names
         counts.up = m_api.rttBufferCount(RttDirection::Up);
     }
     return std::optional<RttLayout>{};
+}
+
+std::optional<int> RttChannel::findTerminal(const RttNames& names,
+                                            const std::vector<RttBufferInfo>& up,
+                                            AttachState& state) const {
+    if (const auto byName = findByName(up, names.terminal)) {
+        return byName;
+    }
+    if (!state.terminalMissingSince) {
+        state.terminalMissingSince = m_clock.now();
+    }
+    if (!indexFallbackDue(names, state)) {
+        return std::nullopt;
+    }
+    return findWithFallback(up, names.terminal, names.terminalIndexFallback);
+}
+
+bool RttChannel::indexFallbackDue(const RttNames& names, const AttachState& state) const {
+    if (!names.lateIndexFallback) {
+        return true; // ADR-0398: at once
+    }
+    // ADR-0424: only after the terminal name has been missing for indexFallbackAfter, so that a
+    // control block that the firmware replaces soon (the bootloader's, HIL H6) is not taken.
+    return state.terminalMissingSince &&
+           m_clock.now() - *state.terminalMissingSince >= m_timing.indexFallbackAfter;
 }
 
 Result<RttLayout> RttChannel::finishAttach(const RttNames& names, RttLayout layout,
@@ -287,10 +334,20 @@ Result<RttLayout> RttChannel::finishAttach(const RttNames& names, RttLayout layo
 
 Error RttChannel::deadlineError(const RttNames& names, bool sawControlBlock) {
     if (sawControlBlock) {
-        return bufferNotFound(
+        Error error = bufferNotFound(
             names.terminal,
             libraryDetail(std::format("terminal buffer \"{}\" not ready within {} ms",
                                       names.terminal, m_timing.attachDeadline.count())));
+        // Plan 0060 B1 (ADR-0424): the RTT data of the previous firmware can survive a reset.
+        setText(error, ErrorText::Cause, "hwio::jlink",
+                QT_TRANSLATE_NOOP("hwio::jlink",
+                                  "The device still has the RTT data of the previous firmware in "
+                                  "its memory, or the firmware has no CHESTER shell."));
+        setText(error, ErrorText::Suggestion, "hwio::jlink",
+                QT_TRANSLATE_NOOP("hwio::jlink",
+                                  "Switch the device off and on (disconnect the battery or the "
+                                  "power supply), then connect again."));
+        return error;
     }
     return makeError(
         ErrorCode::TargetRttNotFound,

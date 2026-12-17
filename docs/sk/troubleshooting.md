@@ -9,6 +9,11 @@ Táto stránka vám pomôže, keď niečo nefunguje. Začína najčastejšími p
 Každá chyba má krátku správu, pravdepodobnú príčinu a odporúčanie.
 
 - **Desktopová aplikácia (`hwio-monitor`):** panel chyby zobrazuje správu, **Probably:** (príčinu) a **What to do:** (odporúčanie) s tlačidlom pre ďalší krok, napríklad **Reconnect**, **Open Settings** alebo **Retry**. **Details** zobrazí kód chyby (napríklad `probe.not_found`) a technické podrobnosti; **Copy** ich skopíruje. **Learn more ↗** otvorí opis kódu chyby na tejto stránke.
+- **Pomôžte mi to vyriešiť** v paneli chyby otvorí sprievodcu pre danú chybu: sprievodcu pripojením, sprievodcu
+  nastavením, nahrávanie so sprievodcom alebo tému riešenia problémov pre danú chybu. **Pomocník** › **Riešiť problémy s
+  pripojením…** ponúkne časté problémy. Sprievodcovia sa otvoria v ploche stránky karty ([Sprievodcovia a ďalšie
+  zobrazenia](getting-started.md#guides-and-views)); na karte relácie podpory nie sú sprievodca pripojením, sprievodca
+  riešením problémov a nahrávanie so sprievodcom k dispozícii.
 - **CLI (`hwio`):** chyba sa vypíše na stderr:
 
   ```text
@@ -36,8 +41,19 @@ Každý kód chyby nižšie má kotvu rovnakú ako kód, takže naň môžete od
 - Skontrolujte kábel USB medzi J-Linkom a počítačom. Skúste iný port USB alebo iný kábel.
 - Spustite `hwio jlink list` a pozrite si sondy. Ak ste zadali sériové číslo (`-n <serial>`), skontrolujte ho.
 - V Linuxe skontrolujte [oprávnenia USB](#oprávnenia-usb-v-linuxe).
+- Ak je J-Link pripojený, ale v zozname nie je, zatvorte ostatné programy, ktoré J-Link používajú, odpojte ho, znova pripojte a skontrolujte ho programom SEGGER J-Link Commander. Chýbajúci ovládač vo Windows opisuje časť [Ovládač USB pre J-Link (Windows)](#j-link-usb-driver-windows). Ak počítač J-Link vôbec nevidí, použite kábel, ktorý prenáša dáta, a pripojte J-Link priamo k počítaču (nie cez rozbočovač).
 
 Kódy chýb: [`probe.not_found`](#probe.not_found), [`probe.open_failed`](#probe.open_failed), [`probe.io_failed`](#probe.io_failed).
+
+<a id="j-link-usb-driver-windows"></a>
+### Ovládač USB pre J-Link (Windows)
+
+Windows J-Link vidí, ale ovládač USB od firmy SEGGER chýba alebo nefunguje. `hwio doctor` zobrazí kontrolu **J-Link USB driver** ako **Driver missing**.
+
+- Spustite znova inštalátor J-Link Software so začiarknutou voľbou **Install USB Driver for J-Link**, potom J-Link odpojte a znova pripojte.
+- V Správcovi zariadení sa takýto J-Link zobrazí v časti **Radiče zbernice USB (Universal Serial Bus)** alebo **Iné zariadenia** s výstražným symbolom.
+
+Kódy chýb: [`probe.driver_missing`](#probe.driver_missing).
 
 ### J-Link Software sa nenašiel alebo je príliš starý
 
@@ -47,7 +63,7 @@ Kódy chýb: [`dependency.jlink_not_found`](#dependency.jlink_not_found), [`depe
 
 ### Oprávnenia USB v Linuxe
 
-V Linuxe potrebuje váš používateľský účet prístup k J-Linku cez USB. Balík `.deb` na to inštaluje pravidlo udev; pri iných inštaláciách ho nainštalujte sami podľa postupu v časti [Prístup k J-Linku cez USB](install.md#prístup-k-j-linku-cez-usb). Potom J-Link odpojte a znova pripojte a spustite `hwio doctor`. Niektoré texty chýb spomínajú sprievodcu nastavením; ten zatiaľ nie je k dispozícii, preto postupujte podľa stránky o inštalácii.
+V Linuxe potrebuje váš používateľský účet prístup k J-Linku cez USB. Balík `.deb` na to inštaluje pravidlo udev; pri iných inštaláciách ho nainštalujte sami podľa postupu v časti [Prístup k J-Linku cez USB](install.md#prístup-k-j-linku-cez-usb). Potom J-Link odpojte a znova pripojte a spustite `hwio doctor`. V desktopovej aplikácii použite **Pomocník** › **Sprievodca nastavením…**: skontroluje prístup cez USB a ukáže príkazy pre pravidlo.
 
 Kódy chýb: [`usb.access_denied`](#usb.access_denied), [`usb.world_accessible`](#usb.world_accessible).
 
@@ -80,9 +96,10 @@ Kódy chýb: [`target.rtt_not_found`](#target.rtt_not_found), [`target.rtt_buffe
 - Skontrolujte káble a napájanie a potom nahrajte firmvér znova.
 - Ak overenie opakovane zlyháva, nastavte nižšiu rýchlosť J-Linku.
 - Ak je MCU chránený proti spätnému čítaniu, obnovte ho. Obnovenie vymaže celý MCU vrátane UICR a bloku informácií o produkte (Product Information Block). Pozrite si [Obnovenie](flashing.md#obnovenie).
+- Pri čipe STM32: ak je čip chránený proti čítaniu (RDP úroveň 1), odomknite ho; odomknutie vymaže celý čip vrátane dátovej EEPROM. Skontrolujte, či ste zvolili správny čip. Pozrite si [Nahrávanie firmvéru do čipov STM32](flashing.md#stm32-chips).
 - Ak firmvér zapisuje aj UICR, povoľte to zámerne: **Allow writing UICR** na stránke **Flash** alebo `--allow-uicr` v CLI. Pozrite si [UICR a blok informácií o produkte](flashing.md#uicr-a-blok-informácií-o-produkte).
 
-Kódy chýb: [`target.protected`](#target.protected), [`target.program_failed`](#target.program_failed), [`firmware.verify_failed`](#firmware.verify_failed), [`firmware.uicr_in_image`](#firmware.uicr_in_image), [`firmware.out_of_range`](#firmware.out_of_range), [`target.recover_failed`](#target.recover_failed).
+Kódy chýb: [`target.protected`](#target.protected), [`target.program_failed`](#target.program_failed), [`firmware.verify_failed`](#firmware.verify_failed), [`firmware.uicr_in_image`](#firmware.uicr_in_image), [`firmware.out_of_range`](#firmware.out_of_range), [`target.recover_failed`](#target.recover_failed), [`target.wrong_chip`](#target.wrong_chip), [`target.permanently_protected`](#target.permanently_protected), [`target.unlock_failed`](#target.unlock_failed), [`firmware.bin_address_required`](#firmware.bin_address_required), [`target.unknown_part`](#target.unknown_part), [`target.family_not_supported`](#target.family_not_supported).
 
 <a id="the-j-link-is-on-the-lte-connector"></a>
 ### J-Link je na konektore LTE
@@ -108,7 +125,7 @@ Kódy chýb: [`target.reset_during_update`](#target.reset_during_update), [`targ
 
 HARDWARIO Monitor sa k serveru podpory `terminal.hardwario.com` pripája cez `wss` (HTTPS, port 443). Firewall alebo proxy, ktoré blokujú WebSockety, znemožnia zdieľanie aj pripojenie k relácii. Ak rovnaký kód relácie používa niekto iný (veľmi zriedkavé), zdieľanie sa z bezpečnostných dôvodov ukončí: spustite ho znova a dostanete nový kód. Ten, kto sa pripája a nie je do 2 minút povolený (alebo je odmietnutý), musí zákazníka požiadať, aby zdieľanie spustil znova. Pozrite si [Vzdialená podpora](remote-support.md).
 
-Kódy chýb: [`remote.relay_unreachable`](#remote.relay_unreachable), [`remote.code_invalid`](#remote.code_invalid), [`remote.code_collision`](#remote.code_collision), [`remote.join_not_allowed`](#remote.join_not_allowed), [`remote.host_ended`](#remote.host_ended), [`remote.operation_denied`](#remote.operation_denied), [`remote.operation_unsupported_peer`](#remote.operation_unsupported_peer), [`remote.firmware_not_in_catalog`](#remote.firmware_not_in_catalog), [`remote.protocol_error`](#remote.protocol_error), [`remote.application_not_restored`](#remote.application_not_restored).
+Kódy chýb: [`remote.relay_unreachable`](#remote.relay_unreachable), [`remote.code_invalid`](#remote.code_invalid), [`remote.code_collision`](#remote.code_collision), [`remote.join_not_allowed`](#remote.join_not_allowed), [`remote.host_ended`](#remote.host_ended), [`remote.operation_denied`](#remote.operation_denied), [`remote.operation_unsupported_peer`](#remote.operation_unsupported_peer), [`remote.firmware_not_in_catalog`](#remote.firmware_not_in_catalog), [`remote.protocol_error`](#remote.protocol_error), [`remote.application_not_restored`](#remote.application_not_restored), [`remote.target_unsupported`](#remote.target_unsupported), [`remote.command_refused`](#remote.command_refused), [`remote.command_not_delivered`](#remote.command_not_delivered), [`remote.waiting_for_customer`](#remote.waiting_for_customer).
 
 <a id="lte-modem-firmware-needs-nrf-util"></a>
 ### Firmvér LTE modemu potrebuje nRF Util
@@ -122,7 +139,9 @@ Kódy chýb: [`dependency.nrfutil_not_found`](#dependency.nrfutil_not_found), [`
 
 - Zapnite Bluetooth a otvorte zobrazenie Bluetooth v aplikácii alebo spustite `hwio ble scan`. Zobrazia sa len zariadenia, ktorých názov obsahuje `CHESTER`; **Show all devices** v aplikácii a `--all` zobrazia všetky zariadenia.
 - Priblížte zariadenie a odpojte ho od iných telefónov alebo počítačov.
-- Ak párovanie zlyhá, odstráňte zariadenie v systémových nastaveniach Bluetooth a spárujte ho znova. V Linuxe musí bežať párovací agent, ktorý sa spýta na prístupový kľúč (passkey). Pozrite si [Párovanie](bluetooth.md#párovanie).
+- Ak párovanie zlyhá, skontrolujte prístupový kľúč (passkey) a spárujte zariadenie znova; ak bolo zariadenie predtým spárované s iným počítačom, odstráňte ho tam alebo resetujte jeho spárovanie. V Linuxe si HARDWARIO Monitor prístupový kľúč pýta sám (okno v aplikácii, otázka v termináli alebo `--passkey N`). Pozrite si [Párovanie](bluetooth.md#párovanie).
+- Ak bol tento počítač so zariadením spárovaný už predtým (napríklad pred aktualizáciou firmvéru zariadenia), odstráňte zariadenie v systémových nastaveniach Bluetooth a pripojte sa znova; aplikácia ho spáruje nanovo.
+- Keď pripojenie zlyhá, panel chyby uvedie tieto kontroly a **Pomôžte mi to vyriešiť** otvorí túto tému v sprievodcovi riešením problémov.
 
 Kódy chýb: [`ble.adapter_off`](#ble.adapter_off), [`ble.device_not_found`](#ble.device_not_found), [`ble.connect_failed`](#ble.connect_failed), [`ble.not_paired`](#ble.not_paired), [`ble.pairing_failed`](#ble.pairing_failed), [`ble.no_pairing_agent`](#ble.no_pairing_agent).
 
@@ -262,7 +281,9 @@ V Linuxe musí bežať služba BlueZ. Chyba sa zobrazí aj pri neznámej chybe s
 - **Probably:** No pairing agent is running (on GNOME the agent may only be active in Settings → Bluetooth).
 - **What to do:** Pair the device from the system Bluetooth settings, or with bluetoothctl: `agent KeyboardOnly`, `default-agent`, `pair <id>`.
 
-Len Linux: párovanie bolo okamžite zrušené, pretože žiadny program nedokázal zobraziť dialóg na zadanie prístupového kľúča. Pozrite si [Párovanie](bluetooth.md#párovanie).
+Len Linux: párovanie bolo okamžite zrušené, pretože žiadny program nedokázal zobraziť dialóg na zadanie prístupového kľúča. HARDWARIO Monitor si prístupový kľúč bežne pýta sám; k tomu dôjde, len keď sa jeho vlastného párovacieho agenta nepodarilo zaregistrovať v BlueZ (chýba systémová D-Bus, napríklad v sandboxe). Pozrite si [Párovanie](bluetooth.md#párovanie).
+
+V desktopovej aplikácii zobrazí panel chyby rovnakú pomoc ako pri [`ble.connect_failed`](#ble.connect_failed) a **Pomôžte mi to vyriešiť** otvorí sprievodcu riešením problémov na téme **Bluetooth**. S `--json` je `wizard` chyby `troubleshooting`.
 
 <a id="dependency.jlink_function_missing"></a>
 #### `dependency.jlink_function_missing`
@@ -285,7 +306,17 @@ Niektoré príkazy pre cieľ (napríklad registre alebo 16-bitový prístup k pa
 - **Probably:** The USB cable is disconnected or the J-Link is not powered.
 - **What to do:** Check the USB cable between the J-Link and the computer.
 
-Zobrazí sa, keď nie je pripojený žiadny J-Link alebo keď zvolené sériové číslo (`-n <serial>`) nie je v zozname. Varianty: "No J-Link probe with serial number `<serial>` found." a pre J-Link pripojený cez sieť "The J-Link `<serial>` is a network J-Link; network J-Links are not supported for sessions yet." Použite J-Link pripojený cez USB.
+Zobrazí sa, keď nie je pripojený žiadny J-Link alebo keď zvolené sériové číslo (`-n <serial>`) nie je v zozname. Varianty: "No J-Link probe with serial number `<serial>` found." a pre J-Link pripojený cez sieť "The J-Link `<serial>` is a network J-Link; network J-Links are not supported for sessions yet." Použite J-Link pripojený cez USB. Keď sú pripojené iné J-Linky, správa je "No J-Link with serial number `<serial>` is connected.", príčina vypíše ich sériové čísla ("Connected J-Links: …", najviac osem) a odporúčanie je "Use one of these serial numbers, or connect the J-Link `<serial>`." Keď nie je vidieť vôbec žiadne zariadenie USB od firmy SEGGER, pridá sa rada "Use a cable that carries data and plug the J-Link directly into the computer." Keď je J-Link pripojený, ale J-Link Software ho nevypisuje, príčina je "The J-Link is connected, but the J-Link Software does not list it." a odporúčanie "Close other programs that use the J-Link, unplug it and plug it in again. If it stays, check it with SEGGER J-Link Commander."
+
+<a id="probe.driver_missing"></a>
+#### `probe.driver_missing`
+
+**Windows sees a J-Link, but the SEGGER USB driver is not working.**
+
+- **Probably:** The J-Link USB driver was not installed with the J-Link Software, or Windows reports a problem with it (%1).
+- **What to do:** Run the J-Link Software installer again with “Install USB Driver for J-Link” checked, then unplug the J-Link and plug it in again.
+
+Zobrazí sa vo Windows, keď je J-Link viditeľný na USB, ale jeho ovládač od firmy SEGGER chýba alebo hlási problém. `%1` je krátky dôvod, napríklad "no driver", "driver disabled" alebo "Windows problem code 28". Pozri [Ovládač USB pre J-Link (Windows)](#j-link-usb-driver-windows).
 
 <a id="probe.in_use_by_other_process"></a>
 #### `probe.in_use_by_other_process`
@@ -317,6 +348,8 @@ V Linuxe sú častou príčinou chýbajúce oprávnenia USB; pozrite si [Prístu
 
 Ide o varovanie; J-Link ďalej funguje. Hlási to aj `hwio doctor`. V HARDWARIO Monitore ponúka pruh nad konzolou **Odpojiť a aktualizovať…**: karta sa odpojí, stránka ukáže súčasný a nový firmvér a po **Aktualizovať** sa J-Link aktualizuje (asi 10–30 s; neodpájajte ho) a karta sa znova pripojí. **Teraz nie** skryje pruh pre tento J-Link do zatvorenia aplikácie. Keď je firmvér sondy novší ako knižnica, správa znie "The J-Link firmware is newer than the J-Link library." V takom prípade namiesto toho aktualizujte J-Link Software.
 
+Keď firmvér J-Linku nejde porovnať s firmvérom knižnice, `hwio doctor` ukáže "J-Link firmware: Could not be verified" a diagnostika v HARDWARIO Monitore **Nedá sa overiť**: preskočená kontrola, nie varovanie; J-Link ďalej funguje. `hwio jlink update-firmware` potom nechá rozhodnúť knižnicu J-Link; keď nemá čo zapísať, príkaz napíše, že verziu nebolo možné porovnať. Keď J-Link používa karta HARDWARIO Monitora, diagnostika ukáže stav, ktorý karta zistila pri pripojení, namiesto "Neskontrolované: J-Link sa používa".
+
 <a id="probe.firmware_update_failed"></a>
 #### `probe.firmware_update_failed`
 
@@ -345,7 +378,7 @@ Stáva sa, keď sa počas behu konzoly stratí spojenie s J-Linkom cez USB. Auto
 - **Probably:** The udev rule for SEGGER devices is missing.
 - **What to do:** Install the udev rule shown in the setup wizard, then reconnect the J-Link. The rule gives access only to the user logged in at this computer; users connected only over SSH need their own udev rule.
 
-Len Linux. Sprievodca nastavením spomenutý v texte zatiaľ nie je k dispozícii: nainštalujte pravidlo udev podľa postupu v časti [Prístup k J-Linku cez USB](install.md#prístup-k-j-linku-cez-usb) a potom to skontrolujte príkazom `hwio doctor`.
+Len Linux. V desktopovej aplikácii otvorí **Pomôžte mi to vyriešiť** alebo **Pomocník** › **Sprievodca nastavením…** sprievodcu nastavením v kroku Prístup cez USB s príkazmi; bez aplikácie nainštalujte pravidlo udev podľa postupu v časti [Prístup k J-Linku cez USB](install.md#prístup-k-j-linku-cez-usb) a potom to skontrolujte príkazom `hwio doctor`.
 
 <a id="probe.held_by_program"></a>
 #### `probe.held_by_program`
@@ -375,7 +408,7 @@ Zariadenia Bluetooth sa zamykajú rovnako ako J-Linky. Správa môže uvádzať 
 - **Probably:** A udev rule, usually /etc/udev/rules.d/99-jlink.rules from the SEGGER J-Link Software, makes the probe accessible to all accounts.
 - **What to do:** Remove that rule (or its MODE="0666"), install the rule shown in the setup wizard, then reconnect the J-Link. A J-Link Software update may install the rule again.
 
-Varovanie z `hwio doctor` v Linuxe. Sprievodca nastavením spomenutý v texte zatiaľ nie je k dispozícii: nainštalujte pravidlo podľa postupu v časti [Prístup k J-Linku cez USB](install.md#prístup-k-j-linku-cez-usb).
+Varovanie z `hwio doctor` v Linuxe. V desktopovej aplikácii ukáže **Pomocník** › **Sprievodca nastavením…** príkazy v kroku Prístup cez USB; bez aplikácie nainštalujte pravidlo podľa postupu v časti [Prístup k J-Linku cez USB](install.md#prístup-k-j-linku-cez-usb).
 
 <a id="category-target"></a>
 ### Cieľ (návratový kód 6)
@@ -419,6 +452,8 @@ Konzola nenašla riadiaci blok RTT včas. Príčinou môže byť aj veľmi nízk
 - **What to do:** Use firmware with the CHESTER shell.
 
 Správa uvádza vyrovnávaciu pamäť (buffer), napríklad "RTT buffer "`<name>`" not found." Keď chýba len buffer logu, ide o varovanie ("…; the device log is not shown.") a konzola naďalej funguje.
+
+Keď konzola nájde riadiaci blok RTT, ale včas v ňom nenájde buffer terminálu, príčina znie "Zariadenie má v pamäti ešte dáta RTT predchádzajúceho firmvéru alebo firmvér nemá shell CHESTER." a odporúčanie "Vypnite a znova zapnite zariadenie (odpojte batériu alebo napájanie), potom sa znova pripojte.": po nahraní iného firmvéru môžu dáta RTT predchádzajúceho firmvéru zostať v pamäti zariadenia, kým sa zariadenie nevypne. Pri aplikácii CHESTER konzola potom použije buffer 0 (up aj down) a buffer 1 pre log, keď "Terminal" chýba 5 sekúnd; záznam aplikácie to uvedie.
 
 <a id="target.rtt_write_timeout"></a>
 #### `target.rtt_write_timeout`
@@ -510,6 +545,8 @@ nRF Util nahlásil LOW_VOLTAGE pri programovaní firmvéru modemu ("Failed to co
 
 Obnovenie odstráni ochranu, ale úplne vymaže MCU vrátane bloku informácií o produkte (Product Information Block). Pozrite si [Obnovenie](flashing.md#obnovenie). Pre konkrétny MCU odporúčanie znie "Run `hwio <profile> <target> recover` (erases the MCU)."; v desktopovej aplikácii použite **Recover…** v časti **Maintenance** na stránke **Flash** (zobrazí sa v režime Expert, **Settings › General › Mode**, alebo raz, keď vás tam pošle sprievodca riešením problémov).
 
+Pri čipe STM32 (RDP úroveň 1) správa znie "The chip is read-out protected (RDP level 1). Unlocking erases the whole chip, including its data EEPROM." a odporúčanie "Unlock the chip (this erases it): `hwio stm32 unlock --chip <chip>`." V desktopovej aplikácii stlačte **Unlock…** v chybe alebo **Unlock (erase)…** v časti **Maintenance**. Firmvér v čipe sa stratí a vopred sa nedá zálohovať. Pozrite si [Nahrávanie firmvéru do čipov STM32](flashing.md#stm32-chips).
+
 <a id="target.program_failed"></a>
 #### `target.program_failed`
 
@@ -570,6 +607,8 @@ V aplikácii vás **Choose another device** vráti do zoznamu zariadení. V prí
 
 Variant príčiny je "The device refused to start the console: it may still be connected (to this or another computer) or the pairing was not completed." Potom počkajte niekoľko sekúnd alebo zariadenie odpojte v systémových nastaveniach Bluetooth. Pozrite si [Párovanie](bluetooth.md#párovanie).
 
+V desktopovej aplikácii panel chyby pridá: "Je zariadenie v dosahu a zapnuté? Nie je pripojené k telefónu alebo inému počítaču? Ak bolo s týmto počítačom už predtým spárované, odoberte ho v systémových nastaveniach Bluetooth a znova sa pripojte." **Pomôžte mi to vyriešiť** otvorí sprievodcu riešením problémov na téme **Bluetooth** ([Zariadenie Bluetooth sa nenašlo alebo párovanie zlyhá](#bluetooth-device-not-found-or-pairing-fails)). S `--json` je `wizard` chyby `troubleshooting`.
+
 <a id="ble.service_not_found"></a>
 #### `ble.service_not_found`
 
@@ -598,7 +637,9 @@ Stlačte **Pair** v aplikácii alebo spustite `hwio ble pair` (Linux a Windows);
 - **Probably:** A wrong passkey, a timeout or a stale bond on one side.
 - **What to do:** Remove the device in the system Bluetooth settings and pair again.
 
-V Linuxe môže byť príčinou aj to, že sa nezobrazil dialóg na zadanie prístupového kľúča, pretože nebeží žiadny párovací agent. Pozrite si [Párovanie](bluetooth.md#párovanie).
+Keď si HARDWARIO Monitor pýtal prístupový kľúč sám (Linux), príčina znie "Prístupový kľúč bol nesprávny alebo zariadenie párovanie odmietlo." a odporúčanie "Skontrolujte prístupový kľúč a skúste to znova tlačidlom Spárovať. Ak bolo zariadenie predtým spárované s iným počítačom, odstráňte ho tam alebo resetujte jeho spárovanie."; po **Cancel** (zrušiť) je príčina "Párovanie bolo zrušené.". Spojenie so zariadením, ktoré sa počas párovania preruší, sa hlási tiež tu, nie ako [`ble.connect_failed`](#ble.connect_failed), a neopakuje sa. Na príkazovom riadku bez terminálu alebo s `--json` je odporúčanie "Run again with --passkey N.". V Linuxe bez vlastného párovacieho agenta aplikácie môže byť príčinou aj to, že sa nezobrazil dialóg na zadanie prístupového kľúča, pretože nebeží žiadny párovací agent. Pozrite si [Párovanie](bluetooth.md#párovanie).
+
+Keď má tento počítač spárovanie, ktoré zariadenie už neprijíma (Linux a Windows), príčina znie "Tento počítač má so zariadením stále staré spárovanie, ale zariadenie ho už neprijíma (napríklad po aktualizácii firmvéru)." a odporúčanie "Odoberte zariadenie v systémových nastaveniach Bluetooth a potom sa znova pripojte; aplikácia ho spáruje." Aplikácia ponúkne **Pair** a sama sa znova nepripojí.
 
 <a id="ble.write_failed"></a>
 #### `ble.write_failed`
@@ -638,7 +679,7 @@ Správa môže uvádzať zariadenie, napríklad "The Bluetooth connection to `<n
 - **Probably:** Registers can be read only while the core is halted.
 - **What to do:** Halt the core first.
 
-Z príkazu `hwio chester app regs` (alebo `lte regs`) a z MCP servera (`hwio mcp`). Jadro najprv zastavte príkazom `hwio chester app halt`.
+Z príkazu `hwio chester app regs` (alebo `lte regs`) a z MCP servera (`hwio mcp`). Použite `hwio chester app regs --halt`: zastaví CPU len na čas čítania a potom ho nechá znova bežať (v MCP `read_registers` s `halt: true`). Predchádzajúci `hwio chester app halt` nepomôže, pretože pri pripojení ďalšieho príkazu CPU opäť beží.
 
 <a id="target.address_out_of_range"></a>
 #### `target.address_out_of_range`
@@ -659,6 +700,58 @@ Z príkazov `mem read`, `mem write` a z MCP servera (`hwio mcp`). Príčina mô�
 - **What to do:** Check the address and try again after a reset.
 
 Z príkazov `mem read`, `mem write` a z MCP servera (`hwio mcp`).
+
+<a id="target.wrong_chip"></a>
+#### `target.wrong_chip`
+
+**The connected chip is not the selected one.**
+
+- **Probably:** The probe is connected to another chip, or a different chip was chosen.
+- **What to do:** Check that the cable is on the right connector, or choose the found chip.
+
+Čip STM32: jeho ID alebo veľkosť flash pamäte nezodpovedá zvolenému čipu. Správa uvádza nájdený čip, napríklad "The connected chip is `<found>` (ID `<0x447>`), not the selected `<chip>`.", a odporúčanie uvádza jeho ID pre `--chip`. Keď je nájdený čip v zozname, desktopová aplikácia ponúkne **Use &lt;found chip&gt;**, čo prepne čip karty. Pozrite si [Nahrávanie firmvéru do čipov STM32](flashing.md#stm32-chips).
+
+Čip, ktorý aplikácia nerozlíši od inej položky (**STM32L0 cat. 3, 64 KiB** a **CHESTER-Z**), správa uvádza všetkými jeho položkami oddelenými " / ", napríklad "The connected chip is STM32L0 cat. 3, 64 KiB / CHESTER-Z (ID 0x417), not the selected `<chip>`."; odporúčanie potom uvádza ID všetkých týchto čipov. Desktopová aplikácia potom **Use &lt;found chip&gt;** neponúkne; správnu položku zvoľte v zozname čipov sami.
+
+<a id="target.unknown_part"></a>
+#### `target.unknown_part`
+
+**Čip hlási číslo súčiastky, ktoré táto verzia HARDWARIO Monitor nepozná.**
+
+- **Pravdepodobne:** Čip je novší ako táto verzia HARDWARIO Monitor.
+- **Čo robiť:** Aktualizujte HARDWARIO Monitor alebo nahláste číslo súčiastky spoločnosti HARDWARIO.
+
+Čip Nordic zvolenej rodiny, ktorého súčiastku HARDWARIO Monitor nepozná. Správa súčiastku uvádza, napríklad „Čip hlási súčiastku 0x52850, ktorú táto verzia HARDWARIO Monitor nepozná.“; v **Podrobnostiach** je surové číslo súčiastky a varianta z FICR.
+
+<a id="target.family_not_supported"></a>
+#### `target.family_not_supported`
+
+**HARDWARIO Monitor zatiaľ nevie programovať túto rodinu čipov.**
+
+- **Pravdepodobne:** Táto verzia HARDWARIO Monitor ju nepodporuje.
+- **Čo robiť:** Pre tieto čipy použite nRF Util.
+
+Správa uvádza rodinu, napríklad „HARDWARIO Monitor zatiaľ nevie programovať čipy nRF54H.“; pre tieto čipy použite nRF Util (`nrfutil device`).
+
+<a id="target.permanently_protected"></a>
+#### `target.permanently_protected`
+
+**This chip is permanently locked (RDP level 2) and cannot be reprogrammed.**
+
+- **Probably:** Its read-out protection was set to level 2, which cannot be undone.
+- **What to do:** Replace the chip or the module.
+
+RDP úroveň 2 čipu STM32 natrvalo vypne ladiaci prístup; nemôže ju odstrániť HARDWARIO Monitor ani žiadny iný nástroj.
+
+<a id="target.unlock_failed"></a>
+#### `target.unlock_failed`
+
+**Unlocking the chip failed.**
+
+- **Probably:** The read-out protection was not removed in time, or the connection was lost.
+- **What to do:** Power-cycle the board, check the connection and unlock again.
+
+Odomknutie čaká až 60 s, kým sa čip vymaže a ozve sa s RDP úrovňou 0. Použite **Unlock (erase)…** v časti **Maintenance** na stránke **Flash** alebo `hwio stm32 unlock`. Pozrite si [Nahrávanie firmvéru do čipov STM32](flashing.md#stm32-chips).
 
 <a id="category-firmware"></a>
 ### Firmvér (návratový kód 7)
@@ -750,6 +843,16 @@ Firmvér LTE modemu zapisuje nRF Util; jeho výstup je v **Details**. Pozrite si
 - **What to do:** Try again; if it repeats, report it to HARDWARIO.
 
 Stiahnutý súbor nezodpovedal kontrolnému súčtu z katalógu, preto sa nepoužil. Desktopová aplikácia môže zobraziť "The downloaded file is damaged. Try again."
+
+<a id="firmware.bin_address_required"></a>
+#### `firmware.bin_address_required`
+
+**A start address is needed for this .bin file.**
+
+- **Probably:** A .bin file contains only bytes, not where they belong.
+- **What to do:** Give the start address (for example 0x08000000).
+
+V desktopovej aplikácii zadajte **Start address** na karte firmvéru; v CLI použite `--address` (`hwio stm32 flash` predvolene používa začiatok flash pamäte, `0x08000000`); cez MCP argument `address`.
 
 <a id="category-network"></a>
 ### Sieť (návratový kód 8)
@@ -861,7 +964,7 @@ Z kontroly aktualizácií, keď je odpoveď z GitHubu väčšia, ako je povolen�
 - **Probably:** The path is wrong or the file was moved or deleted.
 - **What to do:** Check the file path (see Details).
 
-Cesta je v **Details**. Pri MCP serveri (`hwio mcp`) môže správa znieť "The `<what>` `<dir>` does not exist." pre možnosť s priečinkom, napríklad `--dump-dir`.
+Cesta je v **Details**. Pri MCP serveri (`hwio mcp`) môže správa znieť "The `<what>` `<dir>` does not exist." pre možnosť s priečinkom, napríklad `--dump-dir`. Pri `hwio chester app flash` a `hwio chester lte flash` uvádza súbor firmvéru, ktorý neexistuje, napríklad "The file `<path>` does not exist."
 
 <a id="io.read_failed"></a>
 #### `io.read_failed`
@@ -983,6 +1086,44 @@ Správa zvyčajne presne uvádza, ktorá hodnota je nesprávna, napríklad chybn
 - **What to do:** Ask the customer to share the console from HARDWARIO Monitor.
 
 Aj vtedy, keď zákazník zdieľa konzolu cez Bluetooth, ktorá nahrávanie firmvéru nemá.
+
+<a id="remote.target_unsupported"></a>
+#### `remote.target_unsupported`
+
+**The customer's device has no such target, or this operation is not available on it remotely.**
+
+- **Probably:** The device or its firmware does not support it in a support session.
+- **What to do:** Choose another operation or ask the customer to do it locally.
+
+Podpora so staršou verziou HARDWARIO Monitor namiesto toho vidí `remote.operation_denied`.
+
+<a id="remote.command_refused"></a>
+#### `remote.command_refused`
+
+**The customer's Monitor refused this command.**
+
+- **Probably:** It would read or change the device's keys or identity, which is not possible in a support session.
+- **What to do:** Ask the customer to run it locally if it is really needed.
+
+<a id="remote.command_not_delivered"></a>
+#### `remote.command_not_delivered`
+
+**The customer's app did not pass the command to the device.**
+
+- **Probably:** You are not allowed in the session yet, too many commands were sent per second, or the session is busy.
+- **What to do:** Wait a moment and try again.
+
+Túto chybu dostane len klient AI, ktorý pracuje so zariadením zákazníka cez váš HARDWARIO Monitor.
+
+<a id="remote.waiting_for_customer"></a>
+#### `remote.waiting_for_customer`
+
+**The customer has not allowed you in the session yet.**
+
+- **Probably:** The customer's HARDWARIO Monitor asks the customer before support can send commands.
+- **What to do:** Ask the customer to allow you, then try again.
+
+Túto chybu dostane len klient AI, ktorý pracuje so zariadením zákazníka cez váš HARDWARIO Monitor.
 
 <a id="usage.confirmation_required"></a>
 #### `usage.confirmation_required`

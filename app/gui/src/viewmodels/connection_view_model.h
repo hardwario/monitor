@@ -20,7 +20,12 @@
 // MTU when connected and "Waiting for pairing" while the system asks for the passkey; the options
 // are auto-reconnect (default off, ble/autoReconnect) and the log file, remembered per device
 // (ble/<sanitised id>/..., the 32 most recently changed devices, ble/recent). The ErrorPanel of
-// ble.not_paired / ble.pairing_failed offers [Pair] (Linux, Windows) or [Connect] (macOS).
+// ble.not_paired / ble.pairing_failed offers [Pair] (Linux, Windows) or [Connect] (macOS); the one
+// of ble.connect_failed / ble.no_pairing_agent a help note (plan 0073 B1, ADR-0484).
+//
+// Plan 0061 (ADR-0429): in a remote support tab the button is "Leave session" while the session
+// runs (connecting, waiting, joined, idle) and "Join again" after it ended or support left; it is
+// disabled while a remote operation that support started is running (also for Ctrl+Shift+D).
 //
 // The connection itself is run by the owning DeviceTabViewModel; this object forwards the actions
 // and presents its state.
@@ -39,6 +44,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 
 namespace hwio::device {
@@ -89,9 +95,13 @@ class ConnectionViewModel : public QObject {
     // "idle", "connecting", "connected", "reconnecting", "error", "busy"
     Q_PROPERTY(QString stateKind READ stateKind NOTIFY stateChanged)
     Q_PROPERTY(QString stateText READ stateText NOTIFY stateChanged)
-    // "connect", "cancel", "disconnect" (the device bar's primary button)
+    // "connect", "cancel", "disconnect" (the device bar's primary button); a remote support tab
+    // (ADR-0429): "leave" (Leave session) or "join" (Join again), from the join state.
     Q_PROPERTY(QString action READ action NOTIFY stateChanged)
     Q_PROPERTY(bool actionEnabled READ actionEnabled NOTIFY stateChanged)
+    // ADR-0429: why the button is disabled ("" = not blocked): a remote operation that support
+    // started is running. The device bar shows it as the button's tooltip.
+    Q_PROPERTY(QString actionBlockedReason READ actionBlockedReason NOTIFY stateChanged)
     Q_PROPERTY(double targetVolts READ targetVolts NOTIFY stateChanged)   // NaN = unknown
     Q_PROPERTY(hwio::gui::ErrorInfo error READ error NOTIFY errorChanged) // invalid when none
     Q_PROPERTY(hwio::gui::ErrorInfo warning READ warning NOTIFY warningChanged)
@@ -122,6 +132,9 @@ class ConnectionViewModel : public QObject {
     // The error is a pairing problem: the ErrorPanel shows pairingHelp and the pairing actions.
     Q_PROPERTY(bool pairingError READ pairingError NOTIFY errorChanged)
     Q_PROPERTY(QString pairingHelp READ pairingHelp NOTIFY errorChanged)
+    // Plan 0073 B1 (ADR-0484): the help note of ble.connect_failed / ble.no_pairing_agent ("" for
+    // other errors; never set together with pairingHelp).
+    Q_PROPERTY(QString connectHelp READ connectHelp NOTIFY errorChanged)
     // [Pair] is offered (Linux, Windows); macOS pairs when connecting (ADR-0084).
     Q_PROPERTY(bool canPair READ canPair CONSTANT)
     // [Open Bluetooth settings] (Windows, ms-settings:bluetooth).
@@ -131,6 +144,12 @@ class ConnectionViewModel : public QObject {
     // The ErrorPanel's actions besides the primary one (ADR-0227): [Pair] replaces it for a pairing
     // error where supported; the secondary one is "Choose another probe / device", "Open Bluetooth
     // settings" or "Open Privacy settings" ("" = none).
+    // Plan 0069 F1b (ADR-0471): the app's own passkey dialog (Linux). passkeyRequested() opens
+    // it, passkeyClosed() closes it; passkeyPrompt is its text, passkeyError the validation
+    // message of the last submitPasskey() ("" = none).
+    Q_PROPERTY(bool passkeyOpen READ passkeyOpen NOTIFY passkeyChanged)
+    Q_PROPERTY(QString passkeyPrompt READ passkeyPrompt NOTIFY passkeyChanged)
+    Q_PROPERTY(QString passkeyError READ passkeyError NOTIFY passkeyChanged)
     Q_PROPERTY(QString customActionText READ customActionText NOTIFY errorChanged)
     Q_PROPERTY(QString secondaryActionText READ secondaryActionText NOTIFY errorChanged)
 
@@ -160,6 +179,7 @@ public:
     [[nodiscard]] QString stateText() const;
     [[nodiscard]] QString action() const;
     [[nodiscard]] bool actionEnabled() const;
+    [[nodiscard]] QString actionBlockedReason() const;
     [[nodiscard]] double targetVolts() const;
     [[nodiscard]] ErrorInfo error() const { return m_errorInfo; }
     [[nodiscard]] ErrorInfo warning() const { return m_warning; }
@@ -174,11 +194,15 @@ public:
     [[nodiscard]] QString passkeyHint() const;
     [[nodiscard]] bool pairingError() const;
     [[nodiscard]] QString pairingHelp() const;
+    [[nodiscard]] QString connectHelp() const;
     [[nodiscard]] static bool canPair();
     [[nodiscard]] static bool canOpenBluetoothSettings();
     [[nodiscard]] static bool canOpenPrivacySettings();
     [[nodiscard]] QString customActionText() const;
     [[nodiscard]] QString secondaryActionText() const;
+    [[nodiscard]] bool passkeyOpen() const noexcept { return m_passkey.has_value(); }
+    [[nodiscard]] QString passkeyPrompt() const;
+    [[nodiscard]] QString passkeyError() const { return m_passkeyError; }
 
     [[nodiscard]] bool autoSpeed() const noexcept { return m_options.autoSpeed; }
     void setAutoSpeed(bool value);
@@ -228,6 +252,11 @@ public:
     Q_INVOKABLE void openPrivacySettings();
     Q_INVOKABLE void triggerCustomAction();
     Q_INVOKABLE void triggerSecondaryAction();
+    // Plan 0069 F1b: the dialog's [Pair] (a passkey of 1 to 6 digits, 0..999999; otherwise
+    // passkeyError is set and the dialog stays open) and [Cancel] (the pairing fails with
+    // "Pairing was cancelled."). The passkey is passed on once, never stored or logged.
+    Q_INVOKABLE void submitPasskey(const QString& passkey);
+    Q_INVOKABLE void cancelPasskey();
 
     // ---- driven by the DeviceTabViewModel ----
     [[nodiscard]] const ConnectionOptions& options() const noexcept { return m_options; }
@@ -244,6 +273,13 @@ public:
     // user is remembered on its own (the overrides stay unremembered).
     void setSessionOverrides(std::optional<int> speedKhz, std::optional<bool> autoReconnect);
     void setPairingPending(bool pending);
+    // Plan 0069 F1b: opens the passkey dialog for `request`; `answer` gets the passkey or nullopt
+    // (Cancel) exactly once - also nullopt when another request replaces it.
+    using PasskeyAnswer = std::function<void(std::optional<std::uint32_t> passkey)>;
+    void requestPasskey(std::uint64_t request, PasskeyAnswer answer);
+    // The request ended without an answer (nullopt: whichever is open): closes the dialog without
+    // calling its answer.
+    void closePasskey(std::optional<std::uint64_t> request);
     void setPairing(bool pairing);
     void setProduct(const QString& product);
     // The state of the tab's session (nullopt = no session).
@@ -267,6 +303,10 @@ signals:
     void warningChanged();
     void optionsChanged();
     void firmwareChanged(); // plan 0036
+    // Plan 0069 F1b: open the passkey dialog for the device, prefilled with defaultPasskey.
+    void passkeyRequested(const QString& deviceName, const QString& defaultPasskey);
+    void passkeyClosed();
+    void passkeyChanged();
 
 private:
     void rememberOptions();
@@ -287,6 +327,12 @@ private:
     QString m_bleName;
     bool m_pairingPending = false;
     bool m_pairing = false;
+    struct PendingPasskey {
+        std::uint64_t request = 0;
+        PasskeyAnswer answer;
+    };
+    std::optional<PendingPasskey> m_passkey; // the open dialog
+    QString m_passkeyError;
     QString m_product;
     std::optional<device::ConnectionEvent> m_connection;
     std::optional<Error> m_error;

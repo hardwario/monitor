@@ -43,6 +43,7 @@
 #include <QtLogging>
 #include <QtTranslation>
 
+#include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -90,6 +91,9 @@ Result<const TargetProfile*> validate(const SessionOptions& options) {
                           QT_TRANSLATE_NOOP("hwio::device", "The device %1 has no target \"%2\"."),
                           {toQString(options.profile->displayName), toQString(options.targetId)}),
             {}));
+    }
+    if (!target->supported) {
+        return std::unexpected(familyNotSupportedError(*target)); // plan 0057 (ADR-0397)
     }
     if (target->rttTerminal.empty() && options.attachRtt && options.connectTarget) {
         return std::unexpected(invalidOption(
@@ -272,6 +276,7 @@ Result<std::unique_ptr<DeviceSession>> SessionInternals::open(SessionRegistry& r
     config.connectTarget = options.connectTarget;
     config.usbSysfsRoot = std::move(hooks.usbSysfsRoot);
     config.usbDevRoot = std::move(hooks.usbDevRoot);
+    config.usbScanner = hooks.usbScanner ? hooks.usbScanner : registry.options().usbScanner;
     config.lockDirectory = registry.options().lockDirectory;
     config.nrfUtil = nrfUtilLocator(options);
     config.timing = hooks.timing;
@@ -345,8 +350,12 @@ Result<std::unique_ptr<DeviceSession>> SessionInternals::open(SessionRegistry& r
 Result<std::unique_ptr<DeviceSession>> DeviceSession::open(SessionRegistry& registry,
                                                            jlink::LibraryLocation location,
                                                            SessionOptions options) {
-    return detail::openSession(registry, std::move(location), std::move(options),
-                               detail::OpenHooks{});
+    // Plan 0047 Amendment 1 (R1): the USB trees of the access check come from the registry, as
+    // for the probe tools (production: /sys and /dev).
+    detail::OpenHooks hooks;
+    hooks.usbSysfsRoot = registry.options().usbSysfsRoot;
+    hooks.usbDevRoot = registry.options().usbDevRoot;
+    return detail::openSession(registry, std::move(location), std::move(options), std::move(hooks));
 }
 
 DeviceSession::DeviceSession(Passkey /*key*/, SessionRegistry& registry,
@@ -495,6 +504,9 @@ Result<OperationId> DeviceSession::startOperation(detail::OperationCommand comma
                           {toQString(m_internals->profile->displayName), toQString(targetId)}),
             {}));
     }
+    if (!target->supported) {
+        return std::unexpected(familyNotSupportedError(*target)); // plan 0057 (ADR-0397)
+    }
     if (m_internals->workerFailed.load()) {
         // Review R14: nothing would ever run or finish it.
         return std::unexpected(
@@ -567,6 +579,12 @@ Result<OperationId> DeviceSession::erase(std::string_view targetId, EraseScope s
 Result<OperationId> DeviceSession::recover(std::string_view targetId) {
     detail::OperationCommand command;
     command.kind = OperationKind::Recover;
+    return startOperation(std::move(command), targetId);
+}
+
+Result<OperationId> DeviceSession::unlock(std::string_view targetId) {
+    detail::OperationCommand command;
+    command.kind = OperationKind::Unlock;
     return startOperation(std::move(command), targetId);
 }
 
@@ -698,9 +716,11 @@ Result<OperationId> DeviceSession::writeMemory(std::string_view targetId, std::u
     return startOperation(std::move(command), targetId);
 }
 
-Result<OperationId> DeviceSession::readRegisters(std::string_view targetId) {
+Result<OperationId> DeviceSession::readRegisters(std::string_view targetId,
+                                                 ReadRegistersOptions options) {
     detail::OperationCommand command;
     command.kind = OperationKind::ReadRegisters;
+    command.haltIfRunning = options.haltIfRunning;
     return startOperation(std::move(command), targetId);
 }
 
@@ -741,9 +761,20 @@ Result<OperationId> DeviceSession::writeFlash(std::string_view targetId, std::ui
     return startOperation(std::move(command), targetId);
 }
 
-Result<OperationId> DeviceSession::diagnose(std::string_view targetId) {
+Result<OperationId> DeviceSession::diagnose(std::string_view targetId, std::string_view lastStep) {
+    // ADR-0296: the stop point is a step id after which nothing else runs; "power" cannot be one
+    // (a probe that cannot measure VTref is answered by the connect).
+    if (!lastStep.empty() && (lastStep == "power" || std::ranges::find(diagnoseStepIds, lastStep) ==
+                                                         diagnoseStepIds.end())) {
+        return std::unexpected(invalidOption(
+            localizedText("hwio::device",
+                          QT_TRANSLATE_NOOP("hwio::device", "Unknown last check \"%1\"."),
+                          {toQString(lastStep)}),
+            std::format("diagnose lastStep '{}'", lastStep)));
+    }
     detail::OperationCommand command;
     command.kind = OperationKind::Diagnose;
+    command.diagnoseLastStep = std::string(lastStep);
     return startOperation(std::move(command), targetId);
 }
 
@@ -916,10 +947,11 @@ void DeviceSession::drainEvents() {
                 },
                 [&](const Warning& item) {
                     flushBatch();
-                    m_probeFirmware = item.probeFirmware;
+                    // probeFirmwareNotice() was set by ProbeFirmwareRead, sent before it.
                     emit warning(item.error);
                 },
                 [&](detail::ProbeIdentified& identified) { m_probe = std::move(identified.probe); },
+                [&](detail::ProbeFirmwareRead& read) { m_probeFirmware = std::move(read.notice); },
                 [&](detail::ConsoleFileChanged& changed) {
                     m_consoleFile = std::move(changed.file);
                 },

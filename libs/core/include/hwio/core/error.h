@@ -130,6 +130,11 @@ enum class ErrorCode : std::uint8_t {
     TargetOtherConnector,
     // rc.3 HIL H5 (plan/features/0033-rc2-feedback.md, ADR-0273)
     TargetResetDuringUpdate,
+    // rc.4 STM32 flashing (plan/features/0039-stm32-flashing.md, ADR-0275, ADR-0276, ADR-0280)
+    TargetWrongChip,
+    TargetPermanentlyProtected,
+    TargetUnlockFailed,
+    FirmwareBinAddressRequired,
     // Remote support session (plan/features/0044-remote-support-session.md, ADR-0334..0336)
     RemoteRelayUnreachable,
     RemoteCodeInvalid,
@@ -144,6 +149,18 @@ enum class ErrorCode : std::uint8_t {
     RemoteApplicationNotRestored,
     // rc.4 issue #9 (plan/features/0051-rc4-issues-5-11.md, ADR-0383): nRF Util LOW_VOLTAGE
     TargetLowVoltage,
+    // Plan 0059 (ADR-0414, ADR-0416): remote sessions for every device profile
+    RemoteTargetUnsupported,
+    RemoteCommandRefused,
+    // Plan 0062 (ADR-0438): an AI client's command on a joined remote tab (support's side only;
+    // never sent over the wire)
+    RemoteCommandNotDelivered,
+    RemoteWaitingForCustomer,
+    // J-Link USB presence (plan/features/0047, ADR-0441)
+    ProbeDriverMissing,
+    // Generic Nordic chips (plan/features/0057-generic-nordic-device.md, ADR-0395, ADR-0397)
+    TargetUnknownPart,
+    TargetFamilyNotSupported,
 };
 
 // Wizards the UI can offer to fix an error (M4). Serialized as kebab-case ids.
@@ -154,6 +171,7 @@ enum class WizardId : std::uint8_t {
     Troubleshooting,
     BlePairing,
     LteUpdate, // plan 0033 (ADR-0234): the guided LTE firmware update
+    LrwUpdate, // plan 0040 (ADR-0352): the guided LoRaWAN module operations (GUI)
 };
 
 struct ErrorInfo {
@@ -424,6 +442,18 @@ inline constexpr std::array errorTable{
     ErrorInfo{.code = ErrorCode::TargetResetDuringUpdate,
               .id = "target.reset_during_update",
               .category = ErrorCategory::Target},
+    ErrorInfo{.code = ErrorCode::TargetWrongChip,
+              .id = "target.wrong_chip",
+              .category = ErrorCategory::Target},
+    ErrorInfo{.code = ErrorCode::TargetPermanentlyProtected,
+              .id = "target.permanently_protected",
+              .category = ErrorCategory::Target},
+    ErrorInfo{.code = ErrorCode::TargetUnlockFailed,
+              .id = "target.unlock_failed",
+              .category = ErrorCategory::Target},
+    ErrorInfo{.code = ErrorCode::FirmwareBinAddressRequired,
+              .id = "firmware.bin_address_required",
+              .category = ErrorCategory::Firmware},
     ErrorInfo{.code = ErrorCode::RemoteRelayUnreachable,
               .id = "remote.relay_unreachable",
               .category = ErrorCategory::Network},
@@ -456,6 +486,27 @@ inline constexpr std::array errorTable{
               .category = ErrorCategory::Cancelled},
     ErrorInfo{.code = ErrorCode::TargetLowVoltage,
               .id = "target.low_voltage",
+              .category = ErrorCategory::Target},
+    ErrorInfo{.code = ErrorCode::RemoteTargetUnsupported,
+              .id = "remote.target_unsupported",
+              .category = ErrorCategory::Usage},
+    ErrorInfo{.code = ErrorCode::RemoteCommandRefused,
+              .id = "remote.command_refused",
+              .category = ErrorCategory::Usage},
+    ErrorInfo{.code = ErrorCode::RemoteCommandNotDelivered,
+              .id = "remote.command_not_delivered",
+              .category = ErrorCategory::Timeout},
+    ErrorInfo{.code = ErrorCode::RemoteWaitingForCustomer,
+              .id = "remote.waiting_for_customer",
+              .category = ErrorCategory::Cancelled},
+    ErrorInfo{.code = ErrorCode::ProbeDriverMissing,
+              .id = "probe.driver_missing",
+              .category = ErrorCategory::Probe},
+    ErrorInfo{.code = ErrorCode::TargetUnknownPart,
+              .id = "target.unknown_part",
+              .category = ErrorCategory::Target},
+    ErrorInfo{.code = ErrorCode::TargetFamilyNotSupported,
+              .id = "target.family_not_supported",
               .category = ErrorCategory::Target},
 };
 

@@ -25,7 +25,6 @@
 #include "hwio/device/session_events.h"
 #include "hwio/device/session_key.h"
 #include "hwio/diag/check.h"
-#include "hwio/diag/usb_access.h"
 #include "hwio/firmware/firmware_image.h"
 #include "hwio/firmware/program_progress.h"
 #include "hwio/hw/jlink/clock.h"
@@ -35,6 +34,7 @@
 #include "hwio/hw/jlink/rtt_channel.h"
 #include "hwio/hw/jlink/types.h"
 #include "hwio/hw/nrfutil/nrfutil.h"
+#include "no_probe.h"
 #include "operation_reporter.h"
 #include "session_internal.h"
 #include "session_worker_target.h"
@@ -59,6 +59,7 @@
 #include <filesystem>
 #include <format>
 #include <functional>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <span>
@@ -84,6 +85,16 @@ constexpr int maxCommandsPerCycle = 16;
 template <class... Ts> struct Overloaded : Ts... {
     using Ts::operator()...;
 };
+
+// The RTT buffers of `target`: by name, with its index fallbacks (ADR-0398; CHESTER app: late,
+// ADR-0424).
+jlink::RttNames rttNamesOf(const TargetProfile& target) {
+    return jlink::RttNames{.terminal = std::string(target.rttTerminal),
+                           .logger = std::string(target.rttLogger),
+                           .terminalIndexFallback = target.rttTerminalIndexFallback,
+                           .loggerIndexFallback = target.rttLoggerIndexFallback,
+                           .lateIndexFallback = target.rttLateIndexFallback};
+}
 
 bool isFatalOnFirstConnect(const Error& error) {
     switch (categoryOf(error.code)) {
@@ -182,6 +193,7 @@ private:
         }
         m_reported = state;
         m_reportedCode = code;
+        m_settleInterrupted = m_settleInterrupted || m_settling; // ADR-0425: e.g. a power loss
         if (state == ConnectionState::Disconnected) {
             m_nextReconnect = clock().now() + m_config.timing.reconnectInterval;
         }
@@ -196,9 +208,10 @@ private:
         if (m_sink) {
             sinkResult(m_sink->writeConnection(text, std::chrono::system_clock::now()));
         }
-        if (state == ConnectionState::Connected) {
+        if (state == ConnectionState::Connected && !m_bannerArmed) {
             m_banner.attached(clock().now()); // plan 0028: a new attach
         }
+        m_bannerArmed = false;
         emitEvent(ConnectionEvent{.state = state,
                                   .error = std::move(error),
                                   .targetMillivolts = m_lastMillivolts,
@@ -211,8 +224,10 @@ private:
         if (m_sink) {
             sinkResult(m_sink->write(line));
         }
-        if (line.dir == Direction::Out && m_reported == ConnectionState::Connected) {
-            // Plan 0028 (D10): the boot banner of this attach.
+        if (line.dir == Direction::Out &&
+            (m_reported == ConnectionState::Connected || m_bannerArmed)) {
+            // Plan 0028 (D10): the boot banner of this attach (ADR-0425: also during the boot
+            // settle before Connected).
             if (auto banner = m_banner.feed(line.text, clock().now())) {
                 adoptIdentity(*banner);
             }
@@ -310,12 +325,14 @@ private:
     }
 
     // Without a serial number: the first listed probe that is not locked (ADR-0058).
-    [[nodiscard]] Status chooseProbe(const std::stop_token& stop) {
+    // `noneListed` is set when the library lists no probe (plan 0047: the error is refined).
+    [[nodiscard]] Status chooseProbe(const std::stop_token& stop, bool& noneListed) {
         auto probes = m_probe->list();
         if (!probes) {
             return std::unexpected(std::move(probes).error());
         }
         if (probes->empty()) {
+            noneListed = true;
             return fail(ErrorCode::ProbeNotFound);
         }
         std::optional<Error> lockError;
@@ -341,39 +358,52 @@ private:
         return std::unexpected(std::move(lockError).value_or(makeError(ErrorCode::ProbeNotFound)));
     }
 
+    // After the first open: the probe firmware status. Plan 0060 B5 (ADR-0428): every status goes
+    // to the session (ProbeFirmwareRead; the GUI's diagnostics ask it for their own probe), before
+    // the probe.firmware_outdated warning for Outdated / Newer. Unknown is not reported as a
+    // warning: nothing is known to be wrong (review R11).
+    void reportProbeFirmware(const jlink::ProbeInfo& info) {
+        const jlink::FirmwareStatus status = m_probe->firmwareStatus();
+        const bool problem =
+            status == jlink::FirmwareStatus::Outdated || status == jlink::FirmwareStatus::Newer;
+        ProbeFirmwareNotice notice{
+            .status = status, .probeFirmware = info.firmware, .libraryFirmware = {}};
+        if (problem) {
+            // Plan 0036: both firmware strings for the GUI's banner.
+            auto embedded = m_api->embeddedFirmwareString(jlink::firmwareId(info.firmware));
+            notice.libraryFirmware = embedded ? *embedded : std::string();
+        }
+        emitEvent(ProbeFirmwareRead{.notice = notice});
+        if (!problem) {
+            return;
+        }
+        Error error =
+            makeError(ErrorCode::ProbeFirmwareOutdated,
+                      std::format("J-Link {} firmware: {}", info.serialNumber, info.firmware));
+        if (status == jlink::FirmwareStatus::Newer) {
+            setText(error, ErrorText::Message, "hwio::device",
+                    QT_TRANSLATE_NOOP("hwio::device",
+                                      "The J-Link firmware is newer than the J-Link library."));
+        }
+        warn(std::move(error), std::move(notice));
+    }
+
     [[nodiscard]] Status openProbe(const std::stop_token& stop) {
         if (!m_serial) {
-            if (auto chosen = chooseProbe(stop); !chosen) {
-                return std::unexpected(usbAccessOr(std::move(chosen).error()));
+            bool noneListed = false;
+            if (auto chosen = chooseProbe(stop, noneListed); !chosen) {
+                return std::unexpected(explainProbeError(std::move(chosen).error(), false,
+                                                         [noneListed] { return noneListed; }));
             }
         }
         auto info = m_probe->open(m_serial);
         if (!info) {
-            return std::unexpected(usbAccessOr(std::move(info).error()));
+            return std::unexpected(openError(std::move(info).error()));
         }
         emitEvent(ProbeIdentified{.probe = *info});
         if (!m_firmwareChecked) {
             m_firmwareChecked = true;
-            const jlink::FirmwareStatus status = m_probe->firmwareStatus();
-            // Unknown is not reported: nothing is known to be wrong (review R11).
-            if (status == jlink::FirmwareStatus::Outdated ||
-                status == jlink::FirmwareStatus::Newer) {
-                Error error = makeError(
-                    ErrorCode::ProbeFirmwareOutdated,
-                    std::format("J-Link {} firmware: {}", info->serialNumber, info->firmware));
-                if (status == jlink::FirmwareStatus::Newer) {
-                    setText(
-                        error, ErrorText::Message, "hwio::device",
-                        QT_TRANSLATE_NOOP("hwio::device",
-                                          "The J-Link firmware is newer than the J-Link library."));
-                }
-                // Plan 0036: the status and both firmware strings for the GUI's banner.
-                auto embedded = m_api->embeddedFirmwareString(jlink::firmwareId(info->firmware));
-                ProbeFirmwareNotice notice{.status = status,
-                                           .probeFirmware = info->firmware,
-                                           .libraryFirmware = embedded ? *embedded : std::string()};
-                warn(std::move(error), std::move(notice));
-            }
+            reportProbeFirmware(*info);
         }
         if (!m_probeOnly) {
             // A probe-only session (a wizard's Diagnose) opens the console file only when it is
@@ -383,28 +413,36 @@ private:
         return {};
     }
 
-    // ADR-0072 (Linux): a probe that cannot be opened because this user has no access to its USB
-    // device node is reported as usb.access_denied instead of probe.open_failed, and instead of
-    // probe.not_found (review V7): without access the library may not list the probe at all.
-    [[nodiscard]] Error usbAccessOr(Error error) const {
-        if (error.code != ErrorCode::ProbeOpenFailed && error.code != ErrorCode::ProbeNotFound) {
-            return error;
+    // A failed m_probe->open() (also reopenProbe()): explainProbeError(). The open-by-serial case:
+    // the list is read again only on this failure path, and only for a probe.not_found (plan
+    // 0047); with other probes listed the error stays as it is.
+    [[nodiscard]] Error openError(Error error) {
+        return explainProbeError(std::move(error), m_probe->openRejectedNetworkProbe(), [this] {
+            const auto probes = m_probe->list();
+            return probes && probes->empty();
+        });
+    }
+
+    // Plan 0047 Amendment 1: detail::explainProbeError(), the order shared with the probe tools —
+    // a network J-Link's error unchanged (R2), then usb.access_denied (ADR-0072, review V7: without
+    // access the library may not list the probe at all), then a probe.not_found with no probe
+    // listed refined by one USB scan (ADR-0441). The scanner is created on first use.
+    [[nodiscard]] Error explainProbeError(Error error, bool networkProbe,
+                                          const std::function<bool()>& noneListed) {
+        if (!m_config.usbScanner) {
+            m_config.usbScanner = detail::defaultUsbProbeScanner(m_config.usbSysfsRoot);
         }
-        const auto devices = diag::checkUsbAccess(m_config.usbSysfsRoot, m_config.usbDevRoot);
-        if (!devices) {
-            return error;
-        }
-        if (auto denied = diag::usbAccessDeniedError(*devices)) {
-            denied->detail += "; " + error.detail;
-            return std::move(*denied);
-        }
-        return error;
+        return detail::explainProbeError(
+            std::move(error), networkProbe, noneListed,
+            detail::usbRoots(m_config.usbSysfsRoot, m_config.usbDevRoot), m_config.usbScanner);
     }
 
     [[nodiscard]] Status attachRtt(const std::stop_token& stop) {
-        const jlink::RttNames names{.terminal = std::string(m_config.target->rttTerminal),
-                                    .logger = std::string(m_config.target->rttLogger)};
-        auto layout = m_rtt->attach(names, stop, m_config.rttAddress, m_config.target->ram);
+        const jlink::RttNames names = rttNamesOf(*m_config.target);
+        // Plan 0057: the console attaches without an identify, so the part is not known here;
+        // the search range is the target's (the family's largest part's) RAM.
+        auto layout = m_rtt->attach(names, stop, m_config.rttAddress,
+                                    m_config.target->ram); // target-range-ok: no identify
         if (!layout) {
             return std::unexpected(std::move(layout).error());
         }
@@ -476,10 +514,63 @@ private:
                 return;
             }
         }
-        if (m_config.attachRtt && !step(attachRtt(stop))) {
+        if (m_config.attachRtt && (!step(attachRtt(stop)) || !settleAfterAttach(stop))) {
             return;
         }
         report(ConnectionState::Connected);
+    }
+
+    // ADR-0425 (plan 0060 B2): right after a successful console attach the firmware may still be
+    // booting, and a command written then is lost. RTT is read on (lines are forwarded as usual)
+    // until no data has arrived for bootQuiet, or for at most bootSettleMax while the firmware
+    // keeps printing; only then does the caller report Connected (or finish its operation).
+    // Commands wait in the command queue meanwhile (its bound applies). False when a read failed
+    // or the power was lost (both reported as Disconnected), or on a stop request.
+    [[nodiscard]] bool settleAfterAttach(const std::stop_token& stop) {
+        const std::chrono::milliseconds quiet = m_config.timing.bootQuiet;
+        if (quiet <= std::chrono::milliseconds(0) || !m_attached) {
+            return m_attached;
+        }
+        const Clock::TimePoint start = clock().now();
+        m_lastData = start;
+        if (m_reported != ConnectionState::Connected) {
+            // Plan 0028: the boot banner arrives now; the Connected below is this attach.
+            m_banner.attached(start);
+            m_bannerArmed = true;
+        }
+        m_settling = true;
+        m_settleInterrupted = false;
+        bool settled = false;
+        bool quietReached = false;
+        while (!stop.stop_requested()) {
+            if (!readCycle() || m_settleInterrupted) {
+                break; // a read failure or a power loss, reported as Disconnected
+            }
+            const Clock::TimePoint now = clock().now();
+            quietReached = now - m_lastData >= quiet;
+            if (quietReached || now - start >= m_config.timing.bootSettleMax) {
+                settled = true;
+                break;
+            }
+            if (m_api) {
+                m_api->flushMessages();
+            }
+            flushSink();
+            if (!clock().sleepFor(std::chrono::milliseconds(m_config.latencyMs), stop)) {
+                break;
+            }
+        }
+        m_settling = false;
+        if (!settled) {
+            m_bannerArmed = false;
+            return false;
+        }
+        qCInfo(log::lcDevice).noquote()
+            << QStringLiteral("Boot settle: %1 after %2 ms")
+                   .arg(quietReached ? QStringLiteral("quiet") : QStringLiteral("output continues"))
+                   .arg(std::chrono::duration_cast<std::chrono::milliseconds>(clock().now() - start)
+                            .count());
+        return true;
     }
 
     // Plan 0033 (ADR-0233): target.other_connector when the probe reaches another target of the
@@ -499,7 +590,7 @@ private:
         if (!chip) {
             return std::nullopt;
         }
-        const TargetProfile* found = targetOfChip(*m_config.profile, *chip);
+        const TargetProfile* found = targetOfChip(*m_config.profile, *chip, m_config.target);
         if (found == nullptr || found == m_config.target) {
             return std::nullopt;
         }
@@ -592,6 +683,7 @@ private:
                 return;
             }
             gotData = true;
+            m_lastData = clock().now(); // ADR-0425: the boot settle
             for (ConsoleLine& line : assembler.feed(std::span(m_readBuffer).first(*bytes),
                                                     std::chrono::system_clock::now())) {
                 emitLine(std::move(line));
@@ -616,7 +708,7 @@ private:
             return false;
         }
         const bool powered = checkPower();
-        if (gotData && powered) {
+        if (gotData && powered && !m_settling) { // ADR-0425: not before the boot settle ends
             report(ConnectionState::Connected);
         }
         return true;
@@ -760,15 +852,22 @@ private:
 
     // The programmer for `target`: its own chip family first, the other targets' after (so that
     // identify() recognizes the other MCU for target.wrong_family).
+    // Plan 0039: an STM32 target gets its family data instead (no FICR families).
     [[nodiscard]] jlink::ProgrammerConfig programmerConfigFor(const TargetProfile& target) const {
         jlink::ProgrammerConfig config;
+        config.timing = m_config.timing.programmer;
+        if (target.vendor == ChipVendor::Stm32) {
+            config.stm32 = target.stm32;
+            return config;
+        }
         config.families.push_back(target.chipFamily);
         for (const TargetProfile& other : m_config.profile->targets) {
-            if (other.chipFamily.ficrPart != target.chipFamily.ficrPart) {
+            // Plan 0057 (ADR-0397): a family without support has no FICR / CTRL-AP data.
+            if (other.vendor == ChipVendor::Nordic && other.supported &&
+                other.chipFamily.ficrPart != target.chipFamily.ficrPart) {
                 config.families.push_back(other.chipFamily);
             }
         }
-        config.timing = m_config.timing.programmer;
         return config;
     }
 
@@ -823,7 +922,7 @@ private:
         }
         auto info = m_probe->open(m_serial);
         if (!info) {
-            return std::unexpected(usbAccessOr(std::move(info).error()));
+            return std::unexpected(openError(std::move(info).error()));
         }
         (void)stop;
         return {};
@@ -851,7 +950,7 @@ private:
         if (!chip) {
             return skipped(chip.error().detail);
         }
-        if (chip->protectedChip || targetOfChip(*m_config.profile, *chip) != &target) {
+        if (chip->protectedChip || targetOfChip(*m_config.profile, *chip, &target) != &target) {
             return skipped(chip->protectedChip ? "protected" : "another MCU answers");
         }
         constexpr std::array allOnes{std::byte{0xFF}, std::byte{0xFF}, std::byte{0xFF},
@@ -909,7 +1008,7 @@ private:
                      chip.error().detail + ")");
             return failed;
         }
-        if (chip->protectedChip || targetOfChip(*m_config.profile, *chip) != &target) {
+        if (chip->protectedChip || targetOfChip(*m_config.profile, *chip, &target) != &target) {
             flashLog(std::format("Reset reason not read after the failure ({})",
                                  chip->protectedChip ? "protected" : "another MCU answers"));
             return failed;
@@ -1045,6 +1144,9 @@ private:
             }
             return;
         }
+        if (!settleAfterAttach(stop)) {
+            return; // a failed read or a power loss was reported (Disconnected)
+        }
         restored();
     }
 
@@ -1058,6 +1160,30 @@ private:
         WorkflowContext context;
         std::optional<jlink::JLinkProgrammer> programmer;
     };
+
+    // Plan 0039: after an STM32 option-byte reload the chip resets and - after a regression from
+    // RDP level 1 - mass-erases. The probe is opened and connected again until the chip's
+    // identification registers answer, retried until the recover deadline (60 s).
+    [[nodiscard]] Status reconnectAfterReload(OperationRun& run) {
+        const auto deadline = clock().now() + m_config.timing.programmer.recoverTimeout;
+        Status ready;
+        while (true) {
+            // HIL 2026-11-06: the library's connection is stale after the chip reset itself (reads
+            // return 0 until the probe is opened again, also on a "successful" JLINKARM_Connect).
+            m_probe->close();
+            m_probeTarget = nullptr;
+            ready = prepareProbe(run.target, true, run.stop);
+            if (ready && run.context.programmer != nullptr) {
+                if (auto chip = run.context.programmer->identify(); !chip) {
+                    ready = std::unexpected(std::move(chip).error());
+                }
+            }
+            if (ready || clock().now() >= deadline || run.stop.stop_requested()) {
+                return ready;
+            }
+            (void)clock().sleepFor(std::chrono::milliseconds(500), run.stop);
+        }
+    }
 
     // Connecting (after SwitchingTarget for another target): probe and target ready, programmer
     // created. A target that does not connect may be read-back protected: its CTRL-AP is asked.
@@ -1159,6 +1285,15 @@ private:
                 return prepared;
             }
             return runReset(run.context, command.reset);
+        case OperationKind::Unlock: {
+            if (Status prepared = prepareOperation(run, true); !prepared) {
+                return prepared;
+            }
+            return keepChip(
+                runUnlock(run.context,
+                          [this, &run]() -> Status { return reconnectAfterReload(run); }),
+                result);
+        }
         case OperationKind::ReadMemory: {
             if (Status prepared = prepareOperation(run, true); !prepared) {
                 return prepared;
@@ -1227,11 +1362,22 @@ private:
         jlink::JLinkProgrammer programmer(*m_api, *m_probe, clock(),
                                           programmerConfigFor(run.target));
         if (auto chip = programmer.identify(); chip) {
-            if (const TargetProfile* found = targetOfChip(*m_config.profile, *chip)) {
+            if (const TargetProfile* found = targetOfChip(*m_config.profile, *chip, &run.target)) {
                 match.foundTargetId = std::string(found->id);
             }
             match.protectedChip = chip->protectedChip;
-            if (chip->part != 0) {
+            if (chip->part != 0 || chip->devId != 0) { // plan 0039: STM32 chips report a DEV_ID
+                // Plan 0069 F3 (ADR-0473): the selected part when it matches, else every curated
+                // part sharing DEV_ID and flash size ("STM32L0 cat. 3, 64 KiB / CHESTER-Z").
+                if (const ChipPart* part = chip->devId != 0 ? findStm32Part(run.target, chip->devId,
+                                                                            chip->flashSizeKib)
+                                                            : nullptr;
+                    part != nullptr) {
+                    chip->name = std::string(part->displayName);
+                } else if (curatedPartOf(*chip) != nullptr) {
+                    chip->name =
+                        stm32PartsText(stm32PartsByChip(chip->devId, chip->flashSizeKib), false);
+                }
                 result.chip = *chip;
             }
         } else if (chip.error().code == ErrorCode::Cancelled) {
@@ -1267,7 +1413,7 @@ private:
         case OperationKind::WriteMemory:
             return runWriteMemory(run.context, command.address, command.data, command.width);
         case OperationKind::ReadRegisters: {
-            auto registers = runReadRegisters(run.context);
+            auto registers = runReadRegisters(run.context, command.haltIfRunning);
             if (!registers) {
                 return std::unexpected(std::move(registers).error());
             }
@@ -1358,9 +1504,14 @@ private:
                 .connectAs = {},
                 .connectedDevice = {},
                 .cpuHalted = false,
+                .foundChip = std::nullopt,
+                .part = nullptr,
                 .download = std::nullopt},
             .programmer = std::nullopt};
         Status outcome = executeOperation(run, result);
+        if (!outcome && run.context.foundChip) {
+            result.chip = run.context.foundChip; // plan 0039: target.wrong_chip names the chip
+        }
         // Cancelled while halted (e.g. during verify): let the CPU run again where possible -
         // also when the session is stopping (review R20).
         if (!outcome && outcome.error().code == ErrorCode::Cancelled && run.context.cpuHalted &&
@@ -1422,16 +1573,29 @@ private:
         Clock::TimePoint deadline;
         std::chrono::milliseconds budget{0};
         bool timedOut = false;
+        // ADR-0296: the index (in diagnoseStepIds) of the last step that runs; later steps are
+        // neither run nor reported.
+        std::size_t lastStep = diagnoseStepIds.size() - 1;
+
+        [[nodiscard]] bool runs(std::string_view stepId) const {
+            // An iterator, not a pointer, in the MSVC STL.
+            // NOLINTNEXTLINE(readability-qualified-auto)
+            const auto it = std::ranges::find(diagnoseStepIds, stepId);
+            return std::cmp_less_equal(std::distance(diagnoseStepIds.begin(), it), lastStep);
+        }
     };
 
     // Reports one finished step (event + result list), in order.
     void finishStep(DiagnoseRun& run, DiagnoseStep step) {
+        if (!run.runs(step.id)) {
+            return; // after the stop point (ADR-0296): not reported
+        }
         if (step.status == diag::CheckStatus::Failed) {
             run.failed = true;
         }
+        const int steps = static_cast<int>(run.lastStep) + 1;
         const int index = static_cast<int>(run.result->checks.size()) + 1;
-        run.reporter->step(std::min(index + 1, static_cast<int>(diagnoseStepIds.size())),
-                           static_cast<int>(diagnoseStepIds.size()));
+        run.reporter->step(std::min(index + 1, steps), steps);
         flashLog(std::format("Diagnose {}: {} {}", step.id, diag::checkStatusId(step.status),
                              step.error ? step.error->detail : std::string()));
         if (run.result->checks.size() < maxDiagnoseSteps) {
@@ -1719,6 +1883,8 @@ private:
                 },
             .connectedDevice = m_connectedDevice,
             .cpuHalted = false,
+            .foundChip = std::nullopt,
+            .part = nullptr,
             .download = std::nullopt};
     }
 
@@ -1814,9 +1980,9 @@ private:
             layout = m_rtt->layout();
         } else {
             jlink::RttChannel channel(*m_api, clock(), timing, m_config.speedKhz);
-            const jlink::RttNames names{.terminal = std::string(target.rttTerminal),
-                                        .logger = std::string(target.rttLogger)};
-            auto attached = channel.attach(names, run.stop, m_config.rttAddress, target.ram);
+            const jlink::RttNames names = rttNamesOf(target);
+            auto attached = channel.attach(names, run.stop, m_config.rttAddress,
+                                           target.ram); // target-range-ok: no identify
             channel.stop();
             if (!attached) {
                 Error error = std::move(attached).error();
@@ -1871,6 +2037,29 @@ private:
                     buffersStepBudget);
     }
 
+    // The steps of a Diagnose run in order. ADR-0296: a step group after the stop point never runs
+    // ("power" is not a stop point, so power and connect run together).
+    void runDiagnoseSteps(DiagnoseRun& run, bool keepRtt) {
+        m_diagnoseIdentity.reset();
+        diagnoseProbe(run);
+        if (run.runs("connect")) {
+            if (!run.failed && !run.cancelled) {
+                diagnosePowerAndConnect(run);
+            } else {
+                for (const std::string_view id : {"power", "connect"}) {
+                    (void)skipIfDone(run, id);
+                }
+            }
+        }
+        if (run.runs("identify")) {
+            const bool isProtected = diagnoseIdentify(run);
+            if (run.runs("rtt")) {
+                diagnoseRtt(run, isProtected, keepRtt);
+            }
+        }
+        m_diagnoseIdentity.reset();
+    }
+
     void runDiagnose(const OperationCommand& command, const std::stop_token& sessionStop) {
         std::stop_source operationStop;
         const std::stop_callback fromSession(sessionStop,
@@ -1889,7 +2078,6 @@ private:
                                    [this, id = command.id](const OperationProgress& progress) {
                                        emitProgress(id, progress);
                                    });
-        reporter.step(1, static_cast<int>(diagnoseStepIds.size()));
         flashLog(std::format("Operation diagnose on {} started", target.id));
         OperationResult result{.kind = command.kind,
                                .status = {},
@@ -1928,18 +2116,13 @@ private:
                         .reporter = &reporter,
                         .deadline = clock().now() + budget,
                         .budget = budget};
-        m_diagnoseIdentity.reset();
-        diagnoseProbe(run);
-        if (!run.failed && !run.cancelled) {
-            diagnosePowerAndConnect(run);
-        } else {
-            for (const std::string_view id : {"power", "connect"}) {
-                (void)skipIfDone(run, id);
-            }
+        if (!command.diagnoseLastStep.empty()) {
+            // NOLINTNEXTLINE(readability-qualified-auto)
+            const auto last = std::ranges::find(diagnoseStepIds, command.diagnoseLastStep);
+            run.lastStep = static_cast<std::size_t>(std::distance(diagnoseStepIds.begin(), last));
         }
-        const bool isProtected = diagnoseIdentify(run);
-        diagnoseRtt(run, isProtected, keepRtt);
-        m_diagnoseIdentity.reset();
+        reporter.step(1, static_cast<int>(run.lastStep) + 1);
+        runDiagnoseSteps(run, keepRtt);
         if (run.cancelled) {
             result.status = fail(ErrorCode::Cancelled);
         }
@@ -2173,6 +2356,12 @@ private:
     Clock::TimePoint m_nextPowerCheck;
     Clock::TimePoint m_nextReconnect;
     bool m_attached = false;
+    // ADR-0425: in settleAfterAttach() (no Connected from readCycle()); the time of the last RTT
+    // data read; the banner scan was started for the coming Connected (plan 0028).
+    bool m_settling = false;
+    bool m_settleInterrupted = false; // a state was reported during the settle (Disconnected)
+    Clock::TimePoint m_lastData;
+    bool m_bannerArmed = false;
     bool m_suspended = false;
     bool m_held = false; // plan 0033 (D4): DeviceSession::hold()
     // M6 releaseProbe() until a successful reattachProbe() (review R19); implies m_suspended.

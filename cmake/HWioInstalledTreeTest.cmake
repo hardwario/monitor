@@ -5,8 +5,13 @@
 #   - the Czech Qt catalog and the licence files are present.
 # Qt search-path variables are cleared so that only the installed tree is used.
 #
+# CTest Packaging.PortableTreeSelfTest (Windows, plan/features/0065, ADR-0446) runs the same script
+# with -DHWIO_PORTABLE_DIR=<dir>: it does not install, but copies the tree that
+# Packaging.InstalledTreeSelfTest installed (HWIO_PREFIX = its bin folder on Windows) into <dir>,
+# adds the empty marker file "portable" and expects "package": "zip" and a passing --self-test there.
+#
 # Script mode: cmake -DHWIO_BUILD_DIR=... -DHWIO_PREFIX=... -DHWIO_BIN_DIR=... -DHWIO_PACKAGE_KIND=...
-#              [-DHWIO_CONFIG=...] -P cmake/HWioInstalledTreeTest.cmake
+#              [-DHWIO_CONFIG=...] [-DHWIO_PORTABLE_DIR=...] -P cmake/HWioInstalledTreeTest.cmake
 
 foreach(_var HWIO_BUILD_DIR HWIO_PREFIX HWIO_BIN_DIR HWIO_PACKAGE_KIND)
     if(NOT DEFINED ${_var})
@@ -14,18 +19,34 @@ foreach(_var HWIO_BUILD_DIR HWIO_PREFIX HWIO_BIN_DIR HWIO_PACKAGE_KIND)
     endif()
 endforeach()
 
-file(REMOVE_RECURSE "${HWIO_PREFIX}")
-set(_config_args "")
-if(HWIO_CONFIG)
-    set(_config_args --config "${HWIO_CONFIG}")
-endif()
-execute_process(
-    COMMAND "${CMAKE_COMMAND}" --install "${HWIO_BUILD_DIR}" --prefix "${HWIO_PREFIX}" ${_config_args}
-    RESULT_VARIABLE _result
-    OUTPUT_VARIABLE _output
-    ERROR_VARIABLE _output)
-if(NOT _result EQUAL 0)
-    message(FATAL_ERROR "cmake --install failed (${_result}):\n${_output}")
+if(HWIO_PORTABLE_DIR)
+    # The portable copy: the installed tree (Windows: everything in one folder) plus the marker.
+    if(NOT EXISTS "${HWIO_PREFIX}/hwio.exe")
+        message(FATAL_ERROR
+            "No installed tree in ${HWIO_PREFIX} (Packaging.InstalledTreeSelfTest installs it).")
+    endif()
+    file(REMOVE_RECURSE "${HWIO_PORTABLE_DIR}")
+    file(MAKE_DIRECTORY "${HWIO_PORTABLE_DIR}")
+    file(COPY "${HWIO_PREFIX}/" DESTINATION "${HWIO_PORTABLE_DIR}")
+    file(TOUCH "${HWIO_PORTABLE_DIR}/portable")
+    set(HWIO_PREFIX "${HWIO_PORTABLE_DIR}")
+    set(HWIO_BIN_DIR "${HWIO_PORTABLE_DIR}")
+    set(HWIO_PACKAGE_KIND "zip")
+else()
+    file(REMOVE_RECURSE "${HWIO_PREFIX}")
+    set(_config_args "")
+    if(HWIO_CONFIG)
+        set(_config_args --config "${HWIO_CONFIG}")
+    endif()
+    execute_process(
+        COMMAND "${CMAKE_COMMAND}" --install "${HWIO_BUILD_DIR}" --prefix "${HWIO_PREFIX}"
+            ${_config_args}
+        RESULT_VARIABLE _result
+        OUTPUT_VARIABLE _output
+        ERROR_VARIABLE _output)
+    if(NOT _result EQUAL 0)
+        message(FATAL_ERROR "cmake --install failed (${_result}):\n${_output}")
+    endif()
 endif()
 
 if(CMAKE_HOST_WIN32)

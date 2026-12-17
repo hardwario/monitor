@@ -4,12 +4,16 @@
 #include "hwio/core/localized_text.h"
 #include "hwio/core/result.h"
 #include "hwio/device/line_assembler.h"
+#include "hwio/firmware/designated_firmware.h"
 #include "hwio/firmware/firmware_image.h"
 #include "profiles/profiles.h"
 
+#include <QChar>
 #include <QCoreApplication>
 #include <QString>
+#include <QStringList>
 #include <QStringLiteral>
+#include <QtContainerFwd>
 #include <QtTranslation>
 
 #include <algorithm>
@@ -23,14 +27,17 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace hwio::device {
 
 namespace {
 
 // Registration: one line per device profile (ADR-0032).
-constexpr std::array<const DeviceProfile*, 1> registeredProfiles{
+constexpr std::array<const DeviceProfile*, 3> registeredProfiles{
     &profiles::chester,
+    &profiles::stm32,
+    &profiles::nrf, // plan 0057 (ADR-0395)
 };
 
 } // namespace
@@ -61,6 +68,8 @@ const DeviceProfile* ProfileRegistry::findByAdvertisement(
     }
     return nullptr;
 }
+
+const DeviceProfile& genericConsoleProfile() noexcept { return profiles::generic; }
 
 const TargetProfile* findTarget(const DeviceProfile& profile, std::string_view id) noexcept {
     const auto it = std::ranges::find(profile.targets, id, &TargetProfile::id);
@@ -119,6 +128,32 @@ matchSensitiveCommand(std::string_view line, std::span<const std::string_view> p
     return std::nullopt;
 }
 
+std::optional<CommandAlias> aliasHint(std::string_view line, std::string_view reply,
+                                      std::span<const CommandAlias> aliases) {
+    std::size_t position = 0;
+    const std::string_view word = nextWord(line, position);
+    if (word.empty()) {
+        return std::nullopt;
+    }
+    const auto alias = std::ranges::find(aliases, word, &CommandAlias::typed);
+    if (alias == aliases.end()) {
+        return std::nullopt;
+    }
+    const std::string clean = stripAnsiCsi(reply);
+    const std::size_t first = clean.find_first_not_of(" \t");
+    if (first == std::string::npos) {
+        return std::nullopt;
+    }
+    const std::size_t last = clean.find_last_not_of(" \t");
+    const std::string_view trimmed = std::string_view(clean).substr(first, last - first + 1);
+    constexpr std::string_view notFound = ": command not found";
+    if (trimmed.size() != word.size() + notFound.size() || !trimmed.starts_with(word) ||
+        !trimmed.ends_with(notFound)) {
+        return std::nullopt;
+    }
+    return *alias;
+}
+
 std::span<const std::string_view> sensitiveOutputKeysOf(std::string_view profileId,
                                                         std::string_view targetId) noexcept {
     const DeviceProfile* profile = ProfileRegistry::find(profileId);
@@ -163,9 +198,159 @@ std::optional<std::string> matchSensitiveOutput(std::string_view line,
     return std::nullopt;
 }
 
+std::optional<std::string_view>
+matchSensitiveOutputPrefix(std::string_view line, std::span<const std::string_view> prefixes) {
+    if (prefixes.empty()) {
+        return std::nullopt;
+    }
+    const std::string clean = stripAnsiCsi(line);
+    return matchSensitiveCommand(clean, prefixes);
+}
+
+namespace {
+
+// The number of words of `text` (spaces and tabs separate words).
+std::size_t wordCount(std::string_view text) noexcept {
+    std::size_t position = 0;
+    std::size_t count = 0;
+    while (!nextWord(text, position).empty()) {
+        ++count;
+    }
+    return count;
+}
+
+} // namespace
+
+bool setsSensitiveValue(std::string_view line,
+                        std::span<const std::string_view> prefixes) noexcept {
+    const auto prefix = matchSensitiveCommand(line, prefixes);
+    return prefix && wordCount(line) > wordCount(*prefix);
+}
+
+bool refusedFromRemote(const TargetProfile& target, std::string_view line) noexcept {
+    return (target.refuseRemoteSensitive &&
+            setsSensitiveValue(line, target.sensitiveCommandPrefixes)) ||
+           setsSensitiveValue(line, target.remoteRefusedSetters) ||
+           matchSensitiveCommand(line, target.remoteRefusedCommands).has_value();
+}
+
 const ChipPart* findPart(const TargetProfile& target, std::uint32_t part) noexcept {
-    const auto it = std::ranges::find(target.parts, part, &ChipPart::part);
+    // STM32 parts have part 0 and never match a FICR part number.
+    const auto it = std::ranges::find_if(target.parts, [part](const ChipPart& candidate) {
+        return !candidate.stm32 && candidate.part == part;
+    });
     return it == target.parts.end() ? nullptr : &*it;
+}
+
+firmware::AddressRange flashOf(const TargetProfile& target, const ChipPart* part) noexcept {
+    return part != nullptr && part->flash ? *part->flash : target.flash; // target-range-ok
+}
+
+firmware::AddressRange ramOf(const TargetProfile& target, const ChipPart* part) noexcept {
+    return part != nullptr && part->ram ? *part->ram : target.ram; // target-range-ok
+}
+
+bool hasHardenedApProtect(const UicrUnlockWord& word, std::uint32_t config,
+                          std::uint32_t revision) noexcept {
+    if (!word.hardenedWhen) {
+        return true;
+    }
+    const HardenedApProtectRule& rule = *word.hardenedWhen;
+    return config == rule.configValue &&
+           std::ranges::find(rule.unhardenedRevisions, revision) == rule.unhardenedRevisions.end();
+}
+
+Error familyNotSupportedError(const TargetProfile& target) {
+    Error error = makeError(ErrorCode::TargetFamilyNotSupported,
+                            std::format("target {} is not supported yet", target.id));
+    setText(error, ErrorText::Message, "hwio::device",
+            QT_TRANSLATE_NOOP("hwio::device", "HARDWARIO Monitor cannot program %1 chips yet."),
+            {targetDisplayNameText(target)});
+    setText(error, ErrorText::Suggestion, "hwio::device",
+            QT_TRANSLATE_NOOP("hwio::device", "Use nRF Util (`nrfutil device`) for %1 chips."),
+            {targetDisplayNameText(target)});
+    return error;
+}
+
+namespace {
+
+// The part of `parts` with this DEV_ID and flash size; with flashSizeKib 0 the only part with this
+// DEV_ID (nullptr when several share it).
+const ChipPart* matchStm32(std::span<const ChipPart> parts, std::uint16_t devId,
+                           std::uint16_t flashSizeKib) noexcept {
+    const ChipPart* found = nullptr;
+    for (const ChipPart& part : parts) {
+        if (!part.stm32 || part.stm32->devId != devId) {
+            continue;
+        }
+        if (flashSizeKib != 0) {
+            if (part.stm32->flashSizeKib == 0 || part.stm32->flashSizeKib == flashSizeKib) {
+                return &part;
+            }
+            continue;
+        }
+        if (found != nullptr) {
+            return nullptr; // ambiguous without the flash size
+        }
+        found = &part;
+    }
+    return found;
+}
+
+} // namespace
+
+const ChipPart* findStm32Part(const TargetProfile& target, std::uint16_t devId,
+                              std::uint16_t flashSizeKib) noexcept {
+    return matchStm32(target.parts, devId, flashSizeKib);
+}
+
+const ChipPart* findStm32PartById(std::string_view id) noexcept {
+    const auto parts = stm32Parts();
+    const auto it = std::ranges::find(parts, id, &ChipPart::id);
+    return it == parts.end() ? nullptr : &*it;
+}
+
+const ChipPart* findStm32PartByChip(std::uint16_t devId, std::uint16_t flashSizeKib) noexcept {
+    return matchStm32(stm32Parts(), devId, flashSizeKib);
+}
+
+std::vector<const ChipPart*> stm32PartsByChip(std::uint16_t devId, std::uint16_t flashSizeKib) {
+    std::vector<const ChipPart*> found;
+    for (const ChipPart& part : stm32Parts()) {
+        if (part.stm32 && part.stm32->devId == devId &&
+            (flashSizeKib == 0 || part.stm32->flashSizeKib == 0 ||
+             part.stm32->flashSizeKib == flashSizeKib)) {
+            found.push_back(&part);
+        }
+    }
+    return found;
+}
+
+std::string stm32PartsText(std::span<const ChipPart* const> parts, bool withIds) {
+    std::string text;
+    for (const ChipPart* part : parts) {
+        if (!text.empty()) {
+            text += " / ";
+        }
+        text += withIds ? std::format("{} ({})", part->displayName, part->id)
+                        : std::string(part->displayName);
+    }
+    return text;
+}
+
+QString partHint(const ChipPart& part) {
+    if (std::string_view(part.hintSourceText).empty()) {
+        return {};
+    }
+    return QCoreApplication::translate("hwio::device", part.hintSourceText);
+}
+
+std::optional<firmware::DesignatedFirmware>
+designatedFirmwareOf(const TargetProfile& target) noexcept {
+    if (!target.parts.empty() && target.parts.front().designatedFirmware) {
+        return target.parts.front().designatedFirmware;
+    }
+    return target.designatedFirmware;
 }
 
 QString targetDisplayName(const TargetProfile& target) {
@@ -177,6 +362,11 @@ LocalizedText targetDisplayNameText(const TargetProfile& target) {
     const std::string source(target.displayName.empty() ? target.id : target.displayName);
     return LocalizedText{.translated = targetDisplayName(target),
                          .english = QString::fromStdString(source)};
+}
+
+QString profileDisplayName(const DeviceProfile& profile) {
+    const std::string source(profile.displayName);
+    return QCoreApplication::translate("hwio::device", source.c_str());
 }
 
 QString guideStepTitle(const ConnectionGuideStep& step) {
@@ -193,6 +383,17 @@ QString powerHint(const DeviceProfile& profile) {
     }
     const std::string source(profile.powerHintSourceText);
     return QCoreApplication::translate("hwio::device", source.c_str());
+}
+
+QString deviceChoiceHint() {
+    QStringList hints;
+    for (const DeviceProfile* profile : ProfileRegistry::all()) {
+        if (!profile->deviceChoiceHintSourceText.empty()) {
+            const std::string source(profile->deviceChoiceHintSourceText);
+            hints.append(QCoreApplication::translate("hwio::device", source.c_str()));
+        }
+    }
+    return hints.join(QLatin1Char('\n'));
 }
 
 QString passkeyHint(const DeviceProfile& profile) {
@@ -251,7 +452,8 @@ Status checkMemoryRead(std::uint32_t address, std::size_t size) {
     return std::unexpected(std::move(error));
 }
 
-Status checkMemoryWrite(const TargetProfile& target, std::uint32_t address, std::size_t size) {
+Status checkMemoryWrite(const TargetProfile& target, std::uint32_t address, std::size_t size,
+                        const ChipPart* part) {
     const firmware::AddressRange requested{.start = address, .end = std::uint64_t{address} + size};
     const auto denied =
         std::ranges::find_if(target.writeDenied, [&](const firmware::AddressRange& range) {
@@ -275,10 +477,11 @@ Status checkMemoryWrite(const TargetProfile& target, std::uint32_t address, std:
     const auto inside = [&](const firmware::AddressRange& range) {
         return !range.empty() && range.contains(requested);
     };
-    if (inside(target.ram) || std::ranges::any_of(target.peripherals, inside)) {
+    const firmware::AddressRange ram = ramOf(target, part);
+    if (inside(ram) || std::ranges::any_of(target.peripherals, inside)) {
         return {};
     }
-    std::string allowed = target.ram.empty() ? std::string() : rangeText(target.ram);
+    std::string allowed = ram.empty() ? std::string() : rangeText(ram);
     for (const firmware::AddressRange& range : target.peripherals) {
         if (!range.empty()) {
             allowed += (allowed.empty() ? "" : ", ") + rangeText(range);
@@ -289,9 +492,67 @@ Status checkMemoryWrite(const TargetProfile& target, std::uint32_t address, std:
                   std::format("requested {}; allowed {}", rangeText(requested), allowed)));
 }
 
+namespace {
+
+// Plan 0039 (ADR-0275): flash, or the data EEPROM with consent; nothing else.
+Status checkStm32FlashWrite(const TargetProfile& target, const firmware::AddressRange& range,
+                            bool allowEeprom, const ChipPart* part) {
+    const firmware::AddressRange flash = flashOf(target, part);
+    if (flash.contains(range)) {
+        return {};
+    }
+    const bool inEeprom = target.dataEeprom && target.dataEeprom->contains(range);
+    if (inEeprom && allowEeprom) {
+        return {};
+    }
+    std::string eepromText = "none";
+    if (target.dataEeprom) {
+        eepromText = rangeText(*target.dataEeprom);
+    }
+    Error error = makeError(ErrorCode::FirmwareOutOfRange,
+                            std::format("segment {}; flash {}, data EEPROM {}", rangeText(range),
+                                        rangeText(flash), eepromText));
+    if (inEeprom) {
+        setText(
+            error, ErrorText::Message, "hwio::device",
+            QT_TRANSLATE_NOOP("hwio::device",
+                              "The firmware writes into the data EEPROM of the %1 (address %2)."),
+            {targetDisplayNameText(target), hexAddress(range.start)});
+        setText(error, ErrorText::Suggestion, "hwio::device",
+                QT_TRANSLATE_NOOP("hwio::device",
+                                  "Allow writing the data EEPROM if the file is meant to "
+                                  "change it."));
+        return std::unexpected(std::move(error));
+    }
+    // The family's data EEPROM area (a part without a usable EEPROM range rejects it by name).
+    const bool eepromRecords =
+        !target.dataEeprom && target.stm32 && target.stm32->dataEepromArea.contains(range.start);
+    const std::uint64_t outside = flash.contains(range.start) ? flash.end : range.start;
+    if (eepromRecords) {
+        setText(error, ErrorText::Message, "hwio::device",
+                QT_TRANSLATE_NOOP("hwio::device",
+                                  "Data EEPROM is not supported for the %1 (address %2)."),
+                {targetDisplayNameText(target), hexAddress(range.start)});
+    } else {
+        setText(error, ErrorText::Message, "hwio::device",
+                QT_TRANSLATE_NOOP("hwio::device", "The firmware does not fit the %1 (address %2)."),
+                {targetDisplayNameText(target), hexAddress(outside)});
+    }
+    setText(error, ErrorText::Suggestion, "hwio::device",
+            QT_TRANSLATE_NOOP("hwio::device", "Check that the firmware is for the %1."),
+            {targetDisplayNameText(target)});
+    return std::unexpected(std::move(error));
+}
+
+} // namespace
+
 Status checkFlashWrite(const TargetProfile& target, std::uint32_t address, std::size_t size,
-                       bool allowUicr) {
+                       bool allowUicr, const ChipPart* part) {
     const firmware::AddressRange range{.start = address, .end = std::uint64_t{address} + size};
+    if (target.vendor == ChipVendor::Stm32) {
+        return checkStm32FlashWrite(target, range, allowUicr, part);
+    }
+    const firmware::AddressRange flash = flashOf(target, part);
     const firmware::AddressRange pib = pibRange(target);
     if (range.overlaps(pib)) {
         Error error = makeError(ErrorCode::FirmwareOutOfRange,
@@ -305,14 +566,13 @@ Status checkFlashWrite(const TargetProfile& target, std::uint32_t address, std::
                 {hexAddress(std::max(range.start, pib.start))});
         return std::unexpected(std::move(error));
     }
-    if (!target.flash.contains(range) && !target.uicr.contains(range)) {
-        const std::uint64_t outside =
-            target.flash.contains(range.start) ? target.flash.end : range.start;
+    if (!flash.contains(range) && !target.uicr.contains(range)) {
+        const std::uint64_t outside = flash.contains(range.start) ? flash.end : range.start;
         Error error = makeError(ErrorCode::FirmwareOutOfRange,
                                 std::format("segment 0x{:08X}-0x{:08X}; flash 0x{:08X}-0x{:08X}, "
                                             "UICR 0x{:08X}-0x{:08X}",
-                                            range.start, range.end, target.flash.start,
-                                            target.flash.end, target.uicr.start, target.uicr.end));
+                                            range.start, range.end, flash.start, flash.end,
+                                            target.uicr.start, target.uicr.end));
         setText(
             error, ErrorText::Message, "hwio::device",
             QT_TRANSLATE_NOOP("hwio::device", "The firmware does not fit the %1 MCU (address %2)."),
@@ -328,6 +588,18 @@ Status checkFlashWrite(const TargetProfile& target, std::uint32_t address, std::
                       std::format("UICR 0x{:08X}-0x{:08X}", target.uicr.start, target.uicr.end)));
     }
     return {};
+}
+
+bool hasConsole(const DeviceProfile& profile) noexcept {
+    return std::ranges::any_of(
+        profile.targets, [](const TargetProfile& target) { return !target.rttTerminal.empty(); });
+}
+
+std::string_view tabTargetId(const DeviceProfile& profile, std::string_view requested) noexcept {
+    if (!hasConsole(profile) && findTarget(profile, requested) != nullptr) {
+        return findTarget(profile, requested)->id;
+    }
+    return consoleTargetId(profile);
 }
 
 std::string_view consoleTargetId(const DeviceProfile& profile) noexcept {

@@ -1,6 +1,6 @@
 // Main window of HARDWARIO Monitor (ADR-0043, ADR-0061): device tab strip on top, per tab the
 // rail, the device bar and the page area; the Settings tab (0021, ADR-0172) shows the Settings page
-// over the full width (no rail, no device bar). Presentation only (ADR-0003): all data and actions come from AppViewModel.
+// without the device bar, beside the rail (plan 0073, ADR-0487). Presentation only (ADR-0003): all data and actions come from AppViewModel.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -83,10 +83,10 @@ ApplicationWindow {
             Layout.fillHeight: true
             spacing: 0
 
+            // Plan 0073 S1 (ADR-0487): also on the Settings tab.
             NavRail {
                 objectName: "navRail"
                 Layout.fillHeight: true
-                visible: AppViewModel.globalPage === ""
             }
 
             Item {

@@ -18,12 +18,14 @@
 #include <QStringList>
 #include <QStringLiteral>
 #include <QtContainerFwd>
+#include <QtSystemDetection>
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <chrono>
 #include <string>
+#include <utility>
 #include <vector>
 
 #ifndef _WIN32
@@ -94,6 +96,13 @@ protected:
         file.write(json);
     }
 
+    // A scenario file of tests/fake_jlink/scenarios (also usable by hand, see CLAUDE.md).
+    void useScenarioFile(const QString& name) const {
+        QFile source(QStringLiteral(HWIO_FAKE_JLINK_SCENARIOS_DIR) + QLatin1Char('/') + name);
+        ASSERT_TRUE(source.open(QIODevice::ReadOnly)) << name.toStdString();
+        useScenario(source.readAll().constData());
+    }
+
     [[nodiscard]] QProcessEnvironment fakeEnvironment() const {
         QProcessEnvironment env = environment();
         env.insert(QStringLiteral("HWIO_FAKE_JLINK_SCENARIO"),
@@ -126,6 +135,7 @@ TEST_F(FakeJLinkCli, JLinkListJson) {
     EXPECT_TRUE(first.value(QStringLiteral("inUseBy")).isNull());
     // `list` never opens a probe: unknown firmware is null (decided 2026-10-09).
     EXPECT_TRUE(first.value(QStringLiteral("firmware")).isNull());
+    EXPECT_FALSE(list.contains(QStringLiteral("noProbe"))); // plan 0047 D6: only without probes
 
     const RunResult human = hwio({QStringLiteral("jlink"), QStringLiteral("list")});
     EXPECT_NE(human.out.find("801000001      Test Probe    usb         \u2014         \u2014"),
@@ -157,10 +167,102 @@ TEST_F(FakeJLinkCli, JLinkListWithoutProbesIsEmpty) {
     const auto all = envelopes(result.out);
     ASSERT_EQ(all.size(), 1U);
     EXPECT_TRUE(data(all[0]).value(QStringLiteral("probes")).toArray().isEmpty());
+    // Plan 0047 D6 (ADR-0442): why, from the USB scan (the private sysfs tree has no device).
+    const QJsonObject noProbe = data(all[0]).value(QStringLiteral("noProbe")).toObject();
+    EXPECT_EQ(noProbe.value(QStringLiteral("code")).toString(), QStringLiteral("probe.not_found"));
+    EXPECT_FALSE(noProbe.value(QStringLiteral("message")).toString().isEmpty());
+    EXPECT_FALSE(noProbe.value(QStringLiteral("cause")).toString().isEmpty());
+    EXPECT_FALSE(noProbe.value(QStringLiteral("suggestion")).toString().isEmpty());
+#ifdef HWIO_TEST_OVERRIDES
+    // The refined text needs the private sysfs tree: without the override the real machine is
+    // scanned (macOS: no scan at all, the error stays as the library path made it).
+    EXPECT_TRUE(noProbe.value(QStringLiteral("suggestion"))
+                    .toString()
+                    .contains(QStringLiteral("cable that carries data")));
+#endif
 
     const RunResult human = hwio({QStringLiteral("jlink"), QStringLiteral("list")});
     EXPECT_EQ(human.exitCode, 0);
-    EXPECT_NE(human.out.find("No J-Link probe found."), std::string::npos) << human.out;
+    EXPECT_NE(human.out.find("No J-Link probe found.\nCause: "), std::string::npos) << human.out;
+    EXPECT_NE(human.out.find("What to do: "), std::string::npos) << human.out;
+#ifdef HWIO_TEST_OVERRIDES
+    EXPECT_NE(human.out.find("cable that carries data"), std::string::npos) << human.out;
+#endif
+}
+
+// Plan 0047: a SEGGER USB device is connected, but the library lists none.
+TEST_F(FakeJLinkCli, JLinkListWithoutProbesButConnectedDevice) {
+#ifndef HWIO_TEST_OVERRIDES
+    GTEST_SKIP() << "needs HWIO_TEST_OVERRIDES (HWIO_TEST_USB_SYSFS_ROOT)";
+#endif
+    useScenario(R"({"probes": []})");
+    const QString device = home() + QStringLiteral("/sys/bus/usb/devices/1-4");
+    ASSERT_TRUE(QDir().mkpath(device));
+    for (const auto& [name, value] : {std::pair{"idVendor", "1366"}, std::pair{"idProduct", "0105"},
+                                      std::pair{"busnum", "1"}, std::pair{"devnum", "4"}}) {
+        QFile file(device + QStringLiteral("/") + QString::fromLatin1(name));
+        ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+        file.write(QByteArray(value) + "\n");
+    }
+    // Plan 0047 Amendment 1 (R1): its device node in the sibling "dev" tree, readable and
+    // writable (otherwise the access check reports usb.access_denied first).
+    ASSERT_TRUE(QDir().mkpath(home() + QStringLiteral("/dev/bus/usb/001")));
+    QFile node(home() + QStringLiteral("/dev/bus/usb/001/004"));
+    ASSERT_TRUE(node.open(QIODevice::WriteOnly));
+    node.close();
+    const RunResult result =
+        hwio({QStringLiteral("--json"), QStringLiteral("jlink"), QStringLiteral("list")});
+    EXPECT_EQ(result.exitCode, 0);
+    const QJsonObject noProbe =
+        data(envelopes(result.out).at(0)).value(QStringLiteral("noProbe")).toObject();
+    EXPECT_EQ(noProbe.value(QStringLiteral("code")).toString(), QStringLiteral("probe.not_found"));
+    EXPECT_TRUE(noProbe.value(QStringLiteral("cause"))
+                    .toString()
+                    .contains(QStringLiteral("connected, but the J-Link Software does not list")))
+        << result.out;
+}
+
+// Plan 0047 Amendment 1 (R1): a J-Link USB device whose node this user cannot open is
+// usb.access_denied in `jlink list` and `jlink info` too (as in a session), not the refined
+// probe.not_found "connected, but the J-Link Software does not list it" (Linux only: the access
+// check; the node is missing in the private "dev" tree, which is not accessible also for root).
+TEST_F(FakeJLinkCli, JLinkListAndInfoWithoutUsbAccess) {
+#ifndef HWIO_TEST_OVERRIDES
+    GTEST_SKIP() << "needs HWIO_TEST_OVERRIDES (HWIO_TEST_USB_SYSFS_ROOT)";
+#endif
+#ifndef Q_OS_LINUX
+    GTEST_SKIP() << "the USB access check runs on Linux only (ADR-0072)";
+#endif
+    useScenario(R"({"probes": []})");
+    const QString device = home() + QStringLiteral("/sys/bus/usb/devices/1-4");
+    ASSERT_TRUE(QDir().mkpath(device));
+    for (const auto& [name, value] : {std::pair{"idVendor", "1366"}, std::pair{"idProduct", "0105"},
+                                      std::pair{"busnum", "1"}, std::pair{"devnum", "4"}}) {
+        QFile file(device + QStringLiteral("/") + QString::fromLatin1(name));
+        ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+        file.write(QByteArray(value) + "\n");
+    }
+
+    const RunResult list =
+        hwio({QStringLiteral("--json"), QStringLiteral("jlink"), QStringLiteral("list")});
+    EXPECT_EQ(list.exitCode, 0); // plan 0047 D6: listing nothing is not a failure
+    const QJsonObject noProbe =
+        data(envelopes(list.out).at(0)).value(QStringLiteral("noProbe")).toObject();
+    EXPECT_EQ(noProbe.value(QStringLiteral("code")).toString(), QStringLiteral("usb.access_denied"))
+        << list.out;
+    EXPECT_FALSE(
+        noProbe.value(QStringLiteral("cause")).toString().contains(QStringLiteral("does not list")))
+        << list.out;
+
+    const RunResult first =
+        hwio({QStringLiteral("--json"), QStringLiteral("jlink"), QStringLiteral("info")});
+    EXPECT_NE(first.exitCode, 0);
+    EXPECT_EQ(errorCode(first), QStringLiteral("usb.access_denied")) << first.out;
+    const RunResult bySerial =
+        hwio({QStringLiteral("--json"), QStringLiteral("jlink"), QStringLiteral("info"),
+              QStringLiteral("-n"), QStringLiteral("801000002")});
+    EXPECT_NE(bySerial.exitCode, 0);
+    EXPECT_EQ(errorCode(bySerial), QStringLiteral("usb.access_denied")) << bySerial.out;
 }
 
 TEST_F(FakeJLinkCli, JLinkInfo) {
@@ -189,6 +291,32 @@ TEST_F(FakeJLinkCli, UpdateFirmwareNeedsConfirmationWhenNotInteractive) {
     const QJsonObject result = data(envelopes(updated.out).at(0));
     EXPECT_EQ(result.value(QStringLiteral("before")).toString(), QStringLiteral("outdated"));
     EXPECT_TRUE(result.value(QStringLiteral("updated")).toBool());
+    EXPECT_FALSE(result.contains(QStringLiteral("verified"))); // only when not verified
+}
+
+// Plan 0060 B4 (ADR-0428): a probe whose firmware cannot be compared (Unknown) and a library
+// that has nothing to write (checksum 0, ADR-0261) is not reported as "up to date".
+TEST_F(FakeJLinkCli, UpdateFirmwareUnknownChecksum0) {
+    useScenario(R"({"probes": [{"serialNumber": 801053289,
+        "firmware": "J-Link V11 custom A", "libraryFirmware": "J-Link V11 custom B",
+        "updateResult": "unchanged"}]})");
+    const RunResult human =
+        hwio({QStringLiteral("jlink"), QStringLiteral("update-firmware"), QStringLiteral("--yes")});
+    EXPECT_EQ(human.exitCode, 0) << human.err;
+    EXPECT_NE(human.out.find("The J-Link library has no newer firmware for J-Link 801053289 (its "
+                             "version could not be compared)."),
+              std::string::npos)
+        << human.out;
+    EXPECT_EQ(human.out.find("up to date"), std::string::npos) << human.out;
+
+    const RunResult json = hwio({QStringLiteral("--json"), QStringLiteral("jlink"),
+                                 QStringLiteral("update-firmware"), QStringLiteral("--yes")});
+    EXPECT_EQ(json.exitCode, 0) << json.err;
+    const QJsonObject result = data(envelopes(json.out).at(0));
+    EXPECT_EQ(result.value(QStringLiteral("serialNumber")).toInteger(), 801053289);
+    EXPECT_FALSE(result.value(QStringLiteral("updated")).toBool());
+    ASSERT_TRUE(result.value(QStringLiteral("verified")).isBool());
+    EXPECT_FALSE(result.value(QStringLiteral("verified")).toBool(true));
 }
 
 TEST_F(FakeJLinkCli, CommandVersionJson) {
@@ -207,6 +335,85 @@ TEST_F(FakeJLinkCli, CommandVersionJson) {
     EXPECT_EQ(output.at(0).toString(), QStringLiteral("Firmware version: v3.1.0"));
     EXPECT_TRUE(response.value(QStringLiteral("log")).isArray());
     EXPECT_EQ(response.value(QStringLiteral("truncated")), QJsonValue(false)); // review R42
+    EXPECT_FALSE(response.contains(QStringLiteral("noOutput"))); // ADR-0425: only when true
+}
+
+// ADR-0425 (plan 0060 B2): a command that got no output line is marked, the exit code stays 0.
+TEST_F(FakeJLinkCli, CommandWithoutOutputWarns) {
+    const RunResult human =
+        hwio({QStringLiteral("chester"), QStringLiteral("app"), QStringLiteral("command"),
+              QStringLiteral("unanswered"), QStringLiteral("--timeout"), QStringLiteral("0.3"),
+              QStringLiteral("--console-file"), QString()});
+    ASSERT_TRUE(human.normalExit);
+    EXPECT_EQ(human.exitCode, 0) << human.err;
+    EXPECT_EQ(human.out, "");
+    EXPECT_NE(human.err.find("Warning: the device sent no output."), std::string::npos)
+        << human.err;
+    const RunResult json =
+        hwio({QStringLiteral("--json"), QStringLiteral("chester"), QStringLiteral("app"),
+              QStringLiteral("command"), QStringLiteral("unanswered"), QStringLiteral("--timeout"),
+              QStringLiteral("0.3"), QStringLiteral("--console-file"), QString()});
+    EXPECT_EQ(json.exitCode, 0) << json.err;
+    const auto all = envelopes(json.out);
+    ASSERT_EQ(all.size(), 1U) << json.out;
+    EXPECT_EQ(data(all[0]).value(QStringLiteral("noOutput")), QJsonValue(true));
+    EXPECT_TRUE(data(all[0]).value(QStringLiteral("output")).toArray().isEmpty());
+}
+
+// ADR-0425 (plan 0060 B2): a new process that connects while the firmware boots (the fake shell
+// loses lines written in the first 800 ms after a boot, its boot output lasts 700 ms) sends the
+// command only after the boot output went quiet, and gets the answer.
+TEST_F(FakeJLinkCli, CommandDuringBootIsAnsweredAfterTheBootSettles) {
+    useScenarioFile(QStringLiteral("boot_output_after_reset.json"));
+    for (const bool reset : {false, true}) {
+        QStringList args{QStringLiteral("--json"),
+                         QStringLiteral("chester"),
+                         QStringLiteral("app"),
+                         QStringLiteral("command"),
+                         QStringLiteral("kernel uptime"),
+                         QStringLiteral("--timeout"),
+                         QStringLiteral("0.5"),
+                         QStringLiteral("--console-file"),
+                         QString()};
+        if (reset) {
+            args.append(QStringLiteral("--reset"));
+        }
+        const RunResult result = hwio(args);
+        ASSERT_TRUE(result.normalExit);
+        EXPECT_EQ(result.exitCode, 0) << result.err;
+        const auto all = envelopes(result.out);
+        ASSERT_EQ(all.size(), 1U) << result.out;
+        const QJsonArray output = data(all[0]).value(QStringLiteral("output")).toArray();
+        ASSERT_EQ(output.size(), 1) << result.out;
+        EXPECT_EQ(output.at(0).toString(), QStringLiteral("Uptime: 1000 ms"));
+        EXPECT_FALSE(data(all[0]).contains(QStringLiteral("noOutput")));
+    }
+}
+
+// ADR-0424 (plan 0060 B1): a stale RTT control block whose names are garbage. The console attaches
+// to buffers 0 / 1 after 5 s without "Terminal" and works.
+TEST_F(FakeJLinkCli, ConsoleOnAStaleControlBlockFallsBackToBuffer0) {
+    useScenarioFile(QStringLiteral("stale_rtt_block.json"));
+    const auto started = std::chrono::steady_clock::now();
+    const RunResult result =
+        hwio({QStringLiteral("--json"), QStringLiteral("chester"), QStringLiteral("app"),
+              QStringLiteral("console"), QStringLiteral("--console-file"), QString()},
+             "version\n");
+    const auto elapsed = std::chrono::steady_clock::now() - started;
+    ASSERT_TRUE(result.normalExit);
+    EXPECT_EQ(result.exitCode, 0) << result.err;
+    EXPECT_GE(elapsed, std::chrono::seconds(5));
+    bool response = false;
+    bool log = false;
+    for (const QJsonObject& envelope : envelopes(result.out)) {
+        const QJsonObject event = data(envelope);
+        const QString text = event.value(QStringLiteral("text")).toString();
+        response = response || text == QStringLiteral("Firmware version: v3.1.0");
+        log = log || (event.value(QStringLiteral("channel")) == QStringLiteral("log") &&
+                      text.contains(QStringLiteral("app: Boot")));
+    }
+    EXPECT_TRUE(response) << result.out;
+    EXPECT_TRUE(log) << result.out; // the logger fell back to buffer 1
 }
 
 TEST_F(FakeJLinkCli, CommandHumanOutputAndSerialOnStderr) {
@@ -335,6 +542,145 @@ TEST_F(FakeJLinkCli, ConsoleFileIsNamedAfterTheFirmware) {
     EXPECT_TRUE(explicitReported) << kept.out;
 }
 
+// Plan 0063 (ADR-0440): `info save [PATH]` - `info show` and `config show` in one file named by
+// the serial number, secrets hidden unless --with-secrets, owner-only, never over an existing file.
+constexpr const char* infoFileChester = R"({"probes": [{"serialNumber": 683012345, "rtt": {
+    "output": [{"atMs": 0, "buffer": 1, "text": "[00:00:00.001,000] <inf> app: Boot\n"}],
+    "responses": {"info show": "vendor name: HARDWARIO a.s.\nproduct name: CHESTER-M\nfirmware name: CHESTER Clime\nfirmware version: v3.0.0\nserial number: 2159018267\nclaim token: 0123456789abcdef0123456789abcdef\nble passkey: 123456\n",
+                  "config show": "app config interval-sample 60\nlrw config appkey 00112233445566778899aabbccddeeff\n"}}}]})";
+
+QByteArray fileBytes(const QString& path) {
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+}
+
+void expectOwnerOnly(const QString& path) {
+#ifndef _WIN32
+    EXPECT_EQ(QFile::permissions(path) & ~(QFile::ReadUser | QFile::WriteUser),
+              QFile::ReadOwner | QFile::WriteOwner)
+        << path.toStdString();
+#else
+    (void)path; // Windows: the folder's ACL (owner_only.h)
+#endif
+}
+
+TEST_F(FakeJLinkCli, InfoSaveWritesTheFileByTheSerialNumber) {
+    useScenario(infoFileChester);
+    const QRegularExpression generated(
+        QStringLiteral(R"(^2159018267_\d{4}-\d\d-\d\d_\d{6}\.txt$)"));
+
+    // PATH omitted: the current directory, human output.
+    const QString cwd = home() + QStringLiteral("/here");
+    ASSERT_TRUE(QDir().mkpath(cwd));
+    const RunResult human = run({QStringLiteral("chester"), QStringLiteral("app"),
+                                 QStringLiteral("info"), QStringLiteral("save")},
+                                fakeEnvironment(), {}, cwd);
+    ASSERT_TRUE(human.normalExit);
+    ASSERT_EQ(human.exitCode, 0) << human.err;
+    const QStringList files = QDir(cwd).entryList(QDir::Files);
+    ASSERT_EQ(files.size(), 1) << human.out;
+    EXPECT_TRUE(generated.match(files.front()).hasMatch()) << files.front().toStdString();
+    EXPECT_NE(human.out.find("Device information saved to "), std::string::npos) << human.out;
+    EXPECT_NE(human.out.find(files.front().toStdString()), std::string::npos) << human.out;
+    EXPECT_EQ(human.out.find("No answer"), std::string::npos) << human.out;
+    const QByteArray hidden = fileBytes(QDir(cwd).filePath(files.front()));
+    EXPECT_TRUE(hidden.startsWith("HARDWARIO Monitor - device information\nDevice: CHESTER-M\n"
+                                  "Serial number: 2159018267\nFirmware: CHESTER Clime v3.0.0\n"))
+        << hidden.toStdString();
+    EXPECT_TRUE(hidden.contains("\n### info show\nvendor name: HARDWARIO a.s.\n"));
+    EXPECT_TRUE(hidden.contains("claim token: <redacted>\nble passkey: <redacted>\n"));
+    EXPECT_TRUE(hidden.contains(
+        "\n### config show\napp config interval-sample 60\nlrw config appkey <redacted>\n"));
+    EXPECT_FALSE(hidden.contains("0123456789abcdef")) << hidden.toStdString();
+    EXPECT_FALSE(hidden.contains("00112233")) << hidden.toStdString();
+    EXPECT_FALSE(hidden.contains('\r'));
+    expectOwnerOnly(QDir(cwd).filePath(files.front()));
+
+    // PATH a folder, --json.
+    const QString folder = home() + QStringLiteral("/records");
+    ASSERT_TRUE(QDir().mkpath(folder));
+    const RunResult json =
+        hwio({QStringLiteral("--json"), QStringLiteral("chester"), QStringLiteral("app"),
+              QStringLiteral("info"), QStringLiteral("save"), folder});
+    ASSERT_EQ(json.exitCode, 0) << json.err;
+    const auto all = envelopes(json.out);
+    ASSERT_EQ(all.size(), 1U) << json.out;
+    const QJsonObject saved = data(all[0]);
+    const QFileInfo written(saved.value(QStringLiteral("path")).toString());
+    EXPECT_EQ(written.absolutePath(), QFileInfo(folder).absoluteFilePath());
+    EXPECT_TRUE(generated.match(written.fileName()).hasMatch()) << json.out;
+    EXPECT_EQ(saved.value(QStringLiteral("serial")).toString(), QStringLiteral("2159018267"));
+    const QJsonArray commands = saved.value(QStringLiteral("commands")).toArray();
+    ASSERT_EQ(commands.size(), 2);
+    EXPECT_EQ(commands[0].toObject().value(QStringLiteral("command")).toString(),
+              QStringLiteral("info show"));
+    EXPECT_TRUE(commands[0].toObject().value(QStringLiteral("answered")).toBool());
+    EXPECT_EQ(commands[0].toObject().value(QStringLiteral("lines")).toInt(), 7);
+    EXPECT_EQ(commands[1].toObject().value(QStringLiteral("command")).toString(),
+              QStringLiteral("config show"));
+    EXPECT_EQ(commands[1].toObject().value(QStringLiteral("lines")).toInt(), 2);
+
+    // PATH a file name, --with-secrets (-n after `save`).
+    const QString exact = home() + QStringLiteral("/mine.txt");
+    const RunResult secrets =
+        hwio({QStringLiteral("chester"), QStringLiteral("app"), QStringLiteral("info"),
+              QStringLiteral("save"), exact, QStringLiteral("--with-secrets"), QStringLiteral("-n"),
+              QStringLiteral("683012345")});
+    ASSERT_EQ(secrets.exitCode, 0) << secrets.err;
+    const QByteArray full = fileBytes(exact);
+    EXPECT_TRUE(full.contains("claim token: 0123456789abcdef0123456789abcdef\n"));
+    EXPECT_TRUE(full.contains("lrw config appkey 00112233445566778899aabbccddeeff\n"));
+    expectOwnerOnly(exact);
+
+    // An existing file is never replaced (exit 3), before the device is touched.
+    const RunResult exists =
+        hwio({QStringLiteral("--json"), QStringLiteral("chester"), QStringLiteral("app"),
+              QStringLiteral("info"), QStringLiteral("save"), exact});
+    EXPECT_EQ(exists.exitCode, 3) << exists.out;
+    EXPECT_EQ(errorCode(exists), QStringLiteral("io.file_exists"));
+    EXPECT_EQ(fileBytes(exact), full);
+
+    // A folder that does not exist: the file cannot be written (exit 3).
+    const RunResult missing =
+        hwio({QStringLiteral("--json"), QStringLiteral("chester"), QStringLiteral("app"),
+              QStringLiteral("info"), QStringLiteral("save"),
+              home() + QStringLiteral("/missing/a.txt")});
+    EXPECT_EQ(missing.exitCode, 3) << missing.out;
+    EXPECT_EQ(errorCode(missing), QStringLiteral("io.write_failed"));
+
+    // `info` alone is still the parsed `info show`.
+    const RunResult info =
+        hwio({QStringLiteral("chester"), QStringLiteral("app"), QStringLiteral("info")});
+    EXPECT_EQ(info.exitCode, 0) << info.err;
+    EXPECT_NE(info.out.find("serial-number: 2159018267\n"), std::string::npos) << info.out;
+}
+
+// A command without an answer: the file is still written, the section says "(no answer)"; no
+// serial number: the name uses the J-Link serial number.
+TEST_F(FakeJLinkCli, InfoSaveWithoutAnAnswerOrSerial) {
+    useScenario(R"({"probes": [{"serialNumber": 801000001, "rtt": {"responses": {
+        "info show": "vendor name: HARDWARIO a.s.\nfirmware name: CHESTER Clime\nfirmware version: v3.0.0\n"}}}]})");
+    const RunResult human = run({QStringLiteral("chester"), QStringLiteral("app"),
+                                 QStringLiteral("info"), QStringLiteral("save")},
+                                fakeEnvironment(), {}, home());
+    ASSERT_EQ(human.exitCode, 0) << human.err;
+    EXPECT_NE(human.out.find("No answer from the device to: `config show`"), std::string::npos)
+        << human.out;
+    EXPECT_NE(human.out.find("The device reported no serial number; the file name uses 801000001"),
+              std::string::npos)
+        << human.out;
+    const QStringList files = QDir(home()).entryList({QStringLiteral("*.txt")}, QDir::Files);
+    ASSERT_EQ(files.size(), 1);
+    EXPECT_TRUE(
+        QRegularExpression(QStringLiteral(R"(^unknown-801000001_\d{4}-\d\d-\d\d_\d{6}\.txt$)"))
+            .match(files.front())
+            .hasMatch())
+        << files.front().toStdString();
+    const QByteArray bytes = fileBytes(QDir(home()).filePath(files.front()));
+    EXPECT_TRUE(bytes.contains("Serial number: unknown\n")) << bytes.toStdString();
+    EXPECT_TRUE(bytes.endsWith("\n### config show\n(no answer)\n")) << bytes.toStdString();
+}
+
 TEST_F(FakeJLinkCli, AppInfoWithoutAnAnswerIsATimeout) {
     useScenario(R"({"probes": [{"serialNumber": 801000001, "rtt": {"responses": {}}}]})");
     const RunResult result = hwio({QStringLiteral("--json"), QStringLiteral("chester"),
@@ -404,6 +750,27 @@ TEST_F(FakeJLinkCli, MissingProbeIsProbeError) {
     EXPECT_EQ(bySerial.exitCode, 5);
     EXPECT_NE(bySerial.err.find("No J-Link probe with serial number 123 found."), std::string::npos)
         << bySerial.err;
+#ifdef HWIO_TEST_OVERRIDES
+    // Plan 0047: refined by the USB scan (no device in the private sysfs tree; builds without the
+    // override scan the real machine, and macOS has no scan).
+    EXPECT_NE(bySerial.err.find("cable that carries data"), std::string::npos) << bySerial.err;
+#endif
+}
+
+// Plan 0060 B3 (D10): `-n` with a J-Link that is not connected while another one is.
+TEST_F(FakeJLinkCli, OtherSerialNumberListsTheConnectedProbes) {
+    useScenario(R"({"probes": [{"serialNumber": 801053289}]})");
+    const RunResult result =
+        hwio({QStringLiteral("chester"), QStringLiteral("app"), QStringLiteral("-n"),
+              QStringLiteral("801040228"), QStringLiteral("command"), QStringLiteral("version")});
+    EXPECT_EQ(result.exitCode, 5);
+    EXPECT_NE(result.err.find("No J-Link with serial number 801040228 is connected."),
+              std::string::npos)
+        << result.err;
+    EXPECT_NE(result.err.find("Connected J-Links: 801053289."), std::string::npos) << result.err;
+    EXPECT_NE(result.err.find("Use one of these serial numbers, or connect the J-Link 801040228."),
+              std::string::npos)
+        << result.err;
 }
 
 // An unpowered board reads a low non-zero VTref; exactly 0 mV before a healthy reading is

@@ -1,5 +1,11 @@
 # Unit tests of libs/core (GoogleTest, ADR-0010).
 
+# Test fakes shared with the tests of libs/diag and libs/device (plan 0047: FakeUsbProbeScanner).
+add_library(hwio_core_test_support INTERFACE)
+add_library(hwio::core_test_support ALIAS hwio_core_test_support)
+target_include_directories(hwio_core_test_support INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/support")
+target_link_libraries(hwio_core_test_support INTERFACE hwio::core)
+
 add_executable(hwio_core_tests
     bounded_queue_test.cpp
     crash_handler_test.cpp
@@ -13,10 +19,13 @@ add_executable(hwio_core_tests
     ring_buffer_test.cpp
     settings_test.cpp
     text_sanitizer_test.cpp
+    usb_probe_cfgmgr_test.cpp
+    usb_probe_no_probe_error_test.cpp
+    usb_probe_scanner_test.cpp
     version_test.cpp)
 hwio_apply_target_defaults(hwio_core_tests)
 target_include_directories(hwio_core_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../src")
-target_link_libraries(hwio_core_tests PRIVATE hwio::core hwio::version_info GTest::gmock)
+target_link_libraries(hwio_core_tests PRIVATE hwio::core hwio::core_test_support hwio::version_info GTest::gmock)
 
 # Crash handler tests (plan 0015 B1): a child process that installs the handler and crashes.
 add_executable(hwio_crash_child crash_child.cpp)

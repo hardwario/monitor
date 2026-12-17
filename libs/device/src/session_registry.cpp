@@ -16,6 +16,7 @@
 #include "hwio/hw/jlink/library_locator.h"
 #include "hwio/hw/jlink/probe_enumerator.h"
 #include "hwio/hw/jlink/types.h"
+#include "no_probe.h"
 #include "session_internal.h"
 
 #include <QCoreApplication>
@@ -36,7 +37,16 @@ namespace hwio::device {
 RegistryOptions RegistryOptions::defaults() {
     return RegistryOptions{.instanceRoot = jlink::JLinkLibrary::defaultInstanceRoot(),
                            .lockDirectory = ProbeLock::defaultDirectory(),
-                           .consoleDirectory = ConsoleFileSink::defaultDirectory()};
+                           .consoleDirectory = ConsoleFileSink::defaultDirectory(),
+                           .usbScanner = nullptr,
+                           .usbSysfsRoot = "/sys",
+                           .usbDevRoot = "/dev"};
+}
+
+Error refineNoProbeError(const RegistryOptions& options, const Error& error) {
+    return detail::explainProbeError(
+        error, false, [] { return true; },
+        detail::usbRoots(options.usbSysfsRoot, options.usbDevRoot), options.usbScanner);
 }
 
 SessionRegistry::SessionRegistry(RegistryOptions options) : m_options(std::move(options)) {

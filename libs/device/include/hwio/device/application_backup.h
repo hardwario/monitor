@@ -48,8 +48,10 @@ public:
     // Trailing pages that read all 0xFF are not stored (nRF52 / nRF91 flash page).
     static constexpr std::size_t pageBytes = 4096;
 
-    // The code flash of `target`. Errors: usage.invalid_argument (empty, or above maxBytes).
-    [[nodiscard]] static Result<firmware::AddressRange> rangeOf(const TargetProfile& target);
+    // The code flash of `target` with the identified `part` (flashOf(); nullptr = the target's
+    // range). Errors: usage.invalid_argument (empty, or above maxBytes).
+    [[nodiscard]] static Result<firmware::AddressRange> rangeOf(const TargetProfile& target,
+                                                                const ChipPart* part);
 
     // `data` without its trailing erased pages (whole pages of 0xFF, counted from the start of
     // the range). Empty when everything is erased.

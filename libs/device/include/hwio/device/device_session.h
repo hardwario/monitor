@@ -145,7 +145,23 @@ inline constexpr int maxSpeedKhz = 50000;
 inline constexpr int minLatencyMs = 1;
 inline constexpr int maxLatencyMs = 1000;
 
+// ADR-0425 (plan 0060 B2): after every RTT attach of the console (at open, after a reset / flash /
+// recover with the CPU running, after an automatic reconnect) the session reports Connected (and
+// an operation finishes) only once no RTT data has arrived for bootQuiet, or after bootSettleMax
+// while the firmware keeps printing; commands sent meanwhile wait in the command queue. The
+// hardware retest of 2026-12-07 (plan 0060 B0) saw a command sent about 0.5 s after a reset go
+// unanswered: both values are to be confirmed with a timestamped boot log on hardware.
+inline constexpr std::chrono::milliseconds bootQuiet{300};
+inline constexpr std::chrono::milliseconds bootSettleMax{3000};
+
 class DeviceSession;
+
+// Plan 0049 (ADR-0372): the options of DeviceSession::readRegisters().
+struct ReadRegistersOptions {
+    // Halt the core if it runs, read, then let it run again; an already halted core stays halted
+    // (ADR-0372). Without it a running core gives target.not_halted.
+    bool haltIfRunning = false;
+};
 
 // Plan 0033 (D4, ADR-0234): while a SessionHold exists the session's RTT is detached (the console
 // reports Stopped without an error), it never re-attaches by itself and reconnect() is ignored;
@@ -218,6 +234,10 @@ public:
                    FlashOptions options);
     [[nodiscard]] Result<OperationId> erase(std::string_view targetId, EraseScope scope);
     [[nodiscard]] Result<OperationId> recover(std::string_view targetId);
+    // Plan 0039 (ADR-0276): STM32 read-out protection level 1 -> 0; the chip mass-erases flash and
+    // data EEPROM. Only after the user's confirmation (ADR-0038). The worker fails a non-STM32
+    // target with usage.invalid_argument.
+    [[nodiscard]] Result<OperationId> unlock(std::string_view targetId);
     // `options`: only `guided` applies (ADR-0383).
     [[nodiscard]] Result<OperationId> updateModem(std::string_view targetId,
                                                   std::filesystem::path modemZip,
@@ -256,8 +276,12 @@ public:
     // or the denied range), and those above.
     [[nodiscard]] Result<OperationId> writeMemory(std::string_view targetId, std::uint32_t address,
                                                   std::vector<std::byte> data, AccessWidth width);
-    // Result: registers (<= maxRegisters). Worker error: target.not_halted.
-    [[nodiscard]] Result<OperationId> readRegisters(std::string_view targetId);
+    // Result: registers (<= maxRegisters). Worker error: target.not_halted (a running core
+    // without options.haltIfRunning). Plan 0049 (ADR-0372): with haltIfRunning a running core is
+    // halted for the read and let run again afterwards, also when the read failed (the first
+    // error wins); the session's halt state (review S7) does not change.
+    [[nodiscard]] Result<OperationId> readRegisters(std::string_view targetId,
+                                                    ReadRegistersOptions options = {});
     // Result: zones (<= maxMemoryZones; empty when the library reports none).
     [[nodiscard]] Result<OperationId> memoryZones(std::string_view targetId);
     // Raw bytes into flash (1..maxWriteFlashBytes): reset + halt, program (the flash loader keeps
@@ -273,7 +297,12 @@ public:
     // an attached session the RTT steps check the running attachment; another target is switched
     // to and back (TargetSwitch). Total about diagnoseBudget (a blocking vendor call may exceed
     // it; the step is then a Warning diag.check_timeout).
-    [[nodiscard]] Result<OperationId> diagnose(std::string_view targetId);
+    // ADR-0296: `lastStep` (a diagnoseStepIds id, "" = all) is the last step that runs: later
+    // steps are neither run nor reported (`checks` and the diagnoseStep signals end with it).
+    // "power" is not a stop point (its reading may wait for the connect, plan 0007 notes): a
+    // usage.invalid_argument, like an unknown id.
+    [[nodiscard]] Result<OperationId> diagnose(std::string_view targetId,
+                                               std::string_view lastStep = {});
     // M4 (ADR-0069): promotes a probe-only session (state ProbeOpen) to a normal one: connects the
     // target, attaches RTT when `attachRtt`, then power polling and auto-reconnect per
     // SessionOptions. The probe and its ProbeLock stay held. A second call before the session has
@@ -320,9 +349,10 @@ public:
     // The probe; serialNumber is 0 until the worker has opened it (connectionChanged is emitted
     // after it is set).
     [[nodiscard]] jlink::ProbeInfo probe() const;
-    // Plan 0036: the probe firmware notice of the last warning(), set before it is emitted: the
-    // status and firmware strings of probe.firmware_outdated, nullopt for every other warning.
-    // Owner thread.
+    // The probe firmware status the session read when it first opened the probe (plan 0060 B5,
+    // ADR-0428: every status, nullopt before that), with the probe's firmware string. For
+    // probe.firmware_outdated (plan 0036) it is set before warning() is emitted and also has the
+    // library firmware. Owner thread.
     [[nodiscard]] const std::optional<ProbeFirmwareNotice>& probeFirmwareNotice() const noexcept {
         return m_probeFirmware;
     }
@@ -386,7 +416,7 @@ private:
     std::atomic<bool> m_wakePending{false};
     ConnectionEvent m_connection;
     jlink::ProbeInfo m_probe;
-    std::optional<ProbeFirmwareNotice> m_probeFirmware; // plan 0036
+    std::optional<ProbeFirmwareNotice> m_probeFirmware; // plans 0036, 0060 B5
     std::filesystem::path m_consoleFile;
     std::uint64_t m_reportedDrops = 0;
     int m_holds = 0; // plan 0033: SessionHold objects alive
@@ -418,18 +448,21 @@ struct ConnectTimeoutBudget {
     std::chrono::milliseconds connectAttempt{3000};
     // Power reading, optional reset, scheduling.
     std::chrono::milliseconds margin{2000};
+    // ADR-0425: the boot settle after a successful attach (a device that keeps printing).
+    std::chrono::milliseconds bootSettle{bootSettleMax};
 };
 
 // The timeout for waitUntilConnected() / waitForFirstAttempt() that covers the worst-case first
 // attempt, so that its own error (e.g. target.rtt_not_found) arrives before `timeout`:
 //   library load + connectAttempts x (connect attempt + retry delay)
-//   + RTT attach deadline + logger wait (it may start just before the attach deadline) + margin.
+//   + RTT attach deadline + logger wait (it may start just before the attach deadline)
+//   + boot settle (ADR-0425) + margin.
 [[nodiscard]] constexpr std::chrono::milliseconds
 connectTimeoutFor(const jlink::ProbeTiming& probe, const jlink::RttTiming& rtt,
                   const ConnectTimeoutBudget& budget = {}) {
     return budget.libraryLoad +
            (probe.connectAttempts * (budget.connectAttempt + probe.connectRetryDelay)) +
-           rtt.attachDeadline + rtt.loggerWait + budget.margin;
+           rtt.attachDeadline + rtt.loggerWait + budget.bootSettle + budget.margin;
 }
 
 // The timeout the CLI passes to the waits above for a session at J-Link speed `speedKhz`
@@ -442,13 +475,13 @@ connectTimeoutForSpeed(std::optional<int> speedKhz) {
     return connectTimeoutFor(jlink::ProbeTiming{}, rtt);
 }
 
-// At auto speed and at 1000 kHz or more: 5 + 3 x (3 + 0.5) + 15 + 3 + 2 = 35.5 s; at 250 kHz and
-// below (attach deadline capped at 60 s): 5 + 3 x (3 + 0.5) + 60 + 3 + 2 = 80.5 s.
+// At auto speed and at 1000 kHz or more: 5 + 3 x (3 + 0.5) + 15 + 3 + 3 + 2 = 38.5 s; at 250 kHz
+// and below (attach deadline capped at 60 s): 5 + 3 x (3 + 0.5) + 60 + 3 + 3 + 2 = 83.5 s.
 inline constexpr std::chrono::milliseconds defaultConnectTimeout =
     connectTimeoutFor(jlink::ProbeTiming{}, jlink::RttTiming{});
-static_assert(defaultConnectTimeout == std::chrono::milliseconds(35500));
+static_assert(defaultConnectTimeout == std::chrono::milliseconds(38500));
 static_assert(connectTimeoutForSpeed(std::nullopt) == defaultConnectTimeout);
-static_assert(connectTimeoutForSpeed(minSpeedKhz) == std::chrono::milliseconds(80500));
+static_assert(connectTimeoutForSpeed(minSpeedKhz) == std::chrono::milliseconds(83500));
 
 // ADR-0110: the warning for a fixed J-Link speed below jlink::rttSlowSpeedKhz (translated), shown
 // before connecting; nullopt at auto and at faster speeds.

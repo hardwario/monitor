@@ -1,5 +1,6 @@
 // Responsive layout (ADR-0061): at 960 x 600 and at 1099 px width, in Czech, no button of the
-// shell overlaps another or is clipped (geometry assertions).
+// shell overlaps another or is clipped (geometry assertions). Plan 0073: the Device combo box and
+// its hint (F1), the Flash page header height for every kind (F3).
 import QtQuick
 import QtTest
 import HardwarioMonitor
@@ -126,13 +127,69 @@ TestCase {
         window.height = data.height;
         tryVerify(() => findAll(window.contentItem, "probeRow").filter(effectivelyVisible).length === 2, 5000);
         waitForRendering(window.contentItem);
-        // Plan 0033 (ADR-0233, D1): no target buttons; one profile is shown as its name.
+        // Plan 0033 (ADR-0233, D1): no target buttons; one profile is shown as its name, several
+        // (plan 0039: CHESTER and STM32 chip) as the Device picker.
         const buttons = findAll(window.contentItem, "profileName").filter(effectivelyVisible)
+                        .concat(findAll(window.contentItem, "profileBox").filter(effectivelyVisible))
                         .concat(findAll(window.contentItem, "connectButton").filter(effectivelyVisible));
         verify(buttons.length >= 2, buttons.length);
         checkInside(buttons);
         checkNoOverlap(buttons);
         checkInside(findAll(window.contentItem, "probeRow").filter(effectivelyVisible));
+        // Plan 0073 F1 (ADR-0488): the Device box has the control height and its text is not
+        // clipped; the CHESTER-Z hint is below it, inside the window.
+        const box = findAll(window.contentItem, "profileBox").filter(effectivelyVisible)[0];
+        compare(box.height, Theme.controlHeight);
+        verify(box.contentItem.implicitHeight <= box.height + 0.5, "the text fits the box");
+        verify(box.contentItem.width >= box.contentItem.implicitWidth - 0.5, "the device name is not elided");
+        const hint = findAll(window.contentItem, "deviceHint").filter(effectivelyVisible)[0];
+        verify(hint.text !== "");
+        checkInside([hint]);
+        verify(rect(hint).y >= rect(box).y + box.height - 0.5, "the hint is below the Device box");
+        // The popup opens below the field.
+        box.popup.open();
+        tryVerify(() => box.popup.opened);
+        const popup = box.popup.contentItem.mapToItem(window.contentItem, 0, 0);
+        verify(popup.y >= rect(box).y + box.height - 0.5, `popup y ${popup.y}`);
+        box.popup.close();
+        tryVerify(() => !box.popup.visible);
+    }
+
+    // Plan 0073 F3: the Flash page header keeps its height for every kind ("Guide me" only for
+    // application firmware), so the cards below never move.
+    function test_flashHeaderHeight_data() {
+        return sizes_data();
+    }
+
+    function test_flashHeaderHeight(data) {
+        window.width = data.width;
+        window.height = data.height;
+        verify(testSupport.configureTab(0, "app", 801000001, "Test Probe"));
+        AppViewModel.showPage("flash");
+        const flash = testSupport.flashPage(0);
+        tryVerify(() => findAll(window.contentItem, "flashHeader").filter(effectivelyVisible).length === 1, 5000);
+        const header = findAll(window.contentItem, "flashHeader").filter(effectivelyVisible)[0];
+        const kinds = [FirmwareSourceViewModel.AppFirmware, FirmwareSourceViewModel.LteFirmware,
+                       FirmwareSourceViewModel.LrwFirmware];
+        let height = -1;
+        let cardY = -1;
+        for (const kind of kinds) {
+            flash.kind = kind;
+            compare(flash.kind, kind);
+            waitForRendering(window.contentItem);
+            const card = findAll(window.contentItem, "kindCard0").filter(effectivelyVisible)[0];
+            if (height < 0) {
+                height = header.height;
+                cardY = rect(card).y;
+            }
+            compare(header.height, height, `header height for kind ${kind}`);
+            compare(rect(card).y, cardY, `cards for kind ${kind}`);
+            verify(header.height >= Theme.controlHeight);
+        }
+        flash.kind = FirmwareSourceViewModel.AppFirmware;
+        const guide = findAll(window.contentItem, "guideMe").filter(effectivelyVisible);
+        compare(guide.length, 1);
+        checkInside(guide);
     }
 
     function test_manyTabs_data() {

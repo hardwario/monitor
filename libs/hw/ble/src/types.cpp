@@ -7,6 +7,8 @@
 #include <QUuid>
 #include <QtTypes>
 
+#include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -48,6 +50,28 @@ bool isDeviceId(std::string_view id) {
 
 bool sameDeviceId(std::string_view a, std::string_view b) {
     return a.size() == b.size() && toLowerAscii(a) == toLowerAscii(b);
+}
+
+std::optional<std::uint32_t> parsePasskey(std::string_view text) {
+    while (!text.empty() && (text.front() == ' ' || text.front() == '\t')) {
+        text.remove_prefix(1);
+    }
+    while (!text.empty() && (text.back() == ' ' || text.back() == '\t' || text.back() == '\r' ||
+                             text.back() == '\n')) {
+        text.remove_suffix(1);
+    }
+    constexpr std::size_t maxDigits = 6;
+    if (text.empty() || text.size() > maxDigits) {
+        return std::nullopt;
+    }
+    std::uint32_t value = 0;
+    for (const char c : text) {
+        if (c < '0' || c > '9') {
+            return std::nullopt;
+        }
+        value = (value * 10U) + static_cast<std::uint32_t>(c - '0');
+    }
+    return value; // <= 999999 (six digits)
 }
 
 std::string toLowerAscii(std::string_view text) {

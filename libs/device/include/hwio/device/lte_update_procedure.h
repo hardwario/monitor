@@ -35,8 +35,9 @@
 // retried (back to its connector step). cancel() is
 // refused while Erase, UpdateLte or Restore runs (a flash is never interrupted here).
 //
-// The two targets: the session's console target (CHESTER app) and the profile's first other
-// target (CHESTER lte); the connector labels are their ids in upper case ("APP", "LTE").
+// The two targets: the session's console target (CHESTER app) and the profile's target `lte`
+// (ADR-0352: named, not "the first other target"; CHESTER also has `lrw`); the connector labels
+// are their ids in upper case ("APP", "LTE").
 //
 // Ownership: a QObject on the session's owner thread; it keeps the session as a QPointer (a closed
 // session ends the procedure as Failed). Bounds: one session operation at a time; the backup is at
@@ -121,7 +122,7 @@ public:
     LteUpdateProcedure& operator=(LteUpdateProcedure&&) = delete;
 
     // Holds the session and waits for the application MCU. Errors: usage.invalid_argument
-    // (already started, an empty source, a profile without a second target), those of hold().
+    // (already started, an empty source, a profile without an `lte` target), those of hold().
     [[nodiscard]] Status start(Source source);
     // Confirm: go on with the copy and the erase (ADR-0366).
     void confirm();
@@ -234,6 +235,9 @@ private:
     // Backup: the PIB serial number, the range and the bytes read so far (<= maxBytes).
     std::string m_serial;
     std::uint32_t m_backupBase = 0;
+    // Plan 0057 (ADR-0395): the FICR part the application connector reported (0 = unknown); its
+    // flash bounds the backup (ApplicationBackup::rangeOf).
+    std::uint32_t m_appPart = 0;
     std::size_t m_backupSize = 0;
     bool m_pibRead = false;
     bool m_backupCheck = false; // an identify after a failed backup read is in flight

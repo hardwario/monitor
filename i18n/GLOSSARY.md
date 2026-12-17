@@ -53,6 +53,8 @@ change a term here should change it in the whole catalog.
 | speed (kHz) | rychlost | Geschwindigkeit | prędkość | rýchlosť |
 | update (app) | aktualizace | Update / Aktualisierung | aktualizacja | aktualizácia |
 | cable (flat cable) | kabel (plochý kabel) | Kabel (Flachbandkabel) | kabel (taśma) | kábel (plochý kábel) |
+| red wire (of the flat cable, ADR-0501) | červený vodič | rote Ader | czerwony przewód | červený vodič |
+| white dot (pin-1 mark on the board) | bílá tečka | weißer Punkt | biała kropka | biela bodka |
 | permission | oprávnění | Berechtigung | uprawnienie | oprávnenie |
 | connector (APP / LTE) | konektor (APP / LTE) | Anschluss (APP-Anschluss) | złącze (APP / LTE) | konektor (APP / LTE) |
 | application MCU / LTE MCU | MCU aplikace / LTE MCU | Anwendungs-MCU / LTE-MCU | MCU aplikacji / MCU LTE | MCU aplikácie / LTE MCU |
@@ -77,3 +79,8 @@ change a term here should change it in the whole catalog.
 | allow / deny | povolit / zamítnout | erlauben / ablehnen | zezwól / odmów | povoliť / zamietnuť |
 | End sharing / End session | Ukončit sdílení / Ukončit relaci | Freigabe beenden / Sitzung beenden | Zakończ udostępnianie / Zakończ sesję | Ukončiť zdieľanie / Ukončiť reláciu |
 | web Terminal | webový Terminal | Web-Terminal | Terminal webowy | webový Terminal |
+| AI client / AI assistant (MCP, plan 0062) | AI klient / AI asistent | KI-Client / KI-Assistent | klient AI / asystent AI (`klient` alone is the customer) | AI klient / AI asistent |
+| Stop AI (plan 0062) | Zastavit AI | KI stoppen | Zatrzymaj AI | Zastaviť AI |
+| Stop waiting (plan 0062) | Přestat čekat | Nicht mehr warten | Przestań czekać | Prestať čakať |
+| device information (file, plan 0063) | informace o zařízení | Geräteinformationen | informacje o urządzeniu | informácie o zariadení |
+| secrets (keys, passwords, claim token; plan 0063) | tajné údaje | Geheimnisse | dane poufne | tajné údaje |

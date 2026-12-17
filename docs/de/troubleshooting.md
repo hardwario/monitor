@@ -9,6 +9,11 @@ Diese Seite hilft Ihnen, wenn etwas nicht funktioniert. Sie beginnt mit den häu
 Jeder Fehler hat eine kurze Meldung, eine wahrscheinliche Ursache und einen Vorschlag.
 
 - **Desktop-App (`hwio-monitor`):** Der Fehlerbereich zeigt die Meldung, **Probably:** (die Ursache) und **What to do:** (den Vorschlag), mit einer Schaltfläche für den nächsten Schritt, etwa **Reconnect**, **Open Settings** oder **Retry**. **Details** zeigt den Fehlercode (zum Beispiel `probe.not_found`) und technische Details; **Copy** kopiert sie. **Learn more ↗** öffnet den Eintrag des Fehlercodes auf dieser Seite.
+- **Hilfe bei der Behebung** im Fehlerfeld öffnet den Assistenten für den Fehler: den Verbindungsassistenten, den
+  Einrichtungsassistenten, das geführte Flashen oder das Thema der Fehlerbehebung für den Fehler. **Hilfe** ›
+  **Verbindungsprobleme beheben…** listet die häufigen Probleme auf. Die Assistenten öffnen sich im Seitenbereich des
+  Tabs ([Assistenten und weitere Ansichten](getting-started.md#guides-and-views)); auf dem Tab einer Support-Sitzung
+  sind der Verbindungs- und der Fehlerbehebungsassistent sowie das geführte Flashen nicht verfügbar.
 - **CLI (`hwio`):** Der Fehler wird nach stderr geschrieben:
 
   ```text
@@ -36,8 +41,19 @@ Jeder Fehlercode unten hat einen Anker, der dem Code entspricht, sodass Sie dire
 - Prüfen Sie das USB-Kabel zwischen dem J-Link und dem Computer. Versuchen Sie einen anderen USB-Anschluss oder ein anderes Kabel.
 - Führen Sie `hwio jlink list` aus, um die Probes zu sehen. Wenn Sie eine Seriennummer angegeben haben (`-n <serial>`), prüfen Sie sie.
 - Prüfen Sie unter Linux die [USB-Berechtigungen](#usb-berechtigungen-unter-linux).
+- Ist der J-Link angeschlossen, aber nicht in der Liste, schließen Sie andere Programme, die den J-Link verwenden, trennen Sie ihn, schließen Sie ihn wieder an und prüfen Sie ihn mit SEGGER J-Link Commander. Einen fehlenden Treiber unter Windows beschreibt [J-Link-USB-Treiber (Windows)](#j-link-usb-driver-windows). Sieht der Computer den J-Link gar nicht, verwenden Sie ein Kabel, das Daten überträgt, und schließen Sie den J-Link direkt am Computer an (nicht über einen Hub).
 
 Fehlercodes: [`probe.not_found`](#probe.not_found), [`probe.open_failed`](#probe.open_failed), [`probe.io_failed`](#probe.io_failed).
+
+<a id="j-link-usb-driver-windows"></a>
+### J-Link-USB-Treiber (Windows)
+
+Windows erkennt den J-Link, aber der USB-Treiber von SEGGER fehlt oder funktioniert nicht. `hwio doctor` zeigt die Prüfung **J-Link USB driver** als **Driver missing**.
+
+- Führen Sie das Installationsprogramm der J-Link Software erneut aus und aktivieren Sie **Install USB Driver for J-Link**. Trennen Sie dann den J-Link und schließen Sie ihn wieder an.
+- Im Geräte-Manager erscheint ein solcher J-Link unter **USB-Geräte** oder **Andere Geräte** mit einem Warnsymbol.
+
+Fehlercodes: [`probe.driver_missing`](#probe.driver_missing).
 
 ### J-Link Software nicht gefunden oder zu alt
 
@@ -47,7 +63,7 @@ Fehlercodes: [`dependency.jlink_not_found`](#dependency.jlink_not_found), [`depe
 
 ### USB-Berechtigungen unter Linux
 
-Unter Linux braucht Ihr Benutzerkonto Zugriff auf den J-Link über USB. Das `.deb`-Paket installiert dafür eine udev-Regel; bei anderen Installationen installieren Sie sie selbst, wie unter [USB-Zugriff auf den J-Link](install.md#usb-zugriff-auf-den-j-link) beschrieben. Ziehen Sie dann den J-Link ab, schließen Sie ihn wieder an und führen Sie `hwio doctor` aus. Manche Fehlertexte erwähnen einen Einrichtungsassistenten; er ist noch nicht verfügbar, folgen Sie daher stattdessen der Installationsseite.
+Unter Linux braucht Ihr Benutzerkonto Zugriff auf den J-Link über USB. Das `.deb`-Paket installiert dafür eine udev-Regel; bei anderen Installationen installieren Sie sie selbst, wie unter [USB-Zugriff auf den J-Link](install.md#usb-zugriff-auf-den-j-link) beschrieben. Ziehen Sie dann den J-Link ab, schließen Sie ihn wieder an und führen Sie `hwio doctor` aus. In der Desktop-App prüft **Hilfe** › **Einrichtungsassistent…** den USB-Zugriff und zeigt die Befehle für die Regel.
 
 Fehlercodes: [`usb.access_denied`](#usb.access_denied), [`usb.world_accessible`](#usb.world_accessible).
 
@@ -80,9 +96,10 @@ Fehlercodes: [`target.rtt_not_found`](#target.rtt_not_found), [`target.rtt_buffe
 - Prüfen Sie die Kabel und die Stromversorgung und flashen Sie dann erneut.
 - Schlägt die Verifizierung wiederholt fehl, stellen Sie eine niedrigere J-Link-Geschwindigkeit ein.
 - Ist die MCU gegen Auslesen geschützt, führen Sie einen Recover aus. Recover löscht die ganze MCU, einschließlich des UICR und des Product Information Block. Siehe [Recover](flashing.md#recover).
+- Auf einem STM32-Chip: Ist der Chip gegen Auslesen geschützt (RDP-Stufe 1), entsperren Sie ihn; das Entsperren löscht den ganzen Chip, einschließlich des Daten-EEPROM. Prüfen Sie, ob Sie den richtigen Chip gewählt haben. Siehe [STM32-Chips flashen](flashing.md#stm32-chips).
 - Schreibt die Firmware auch den UICR, erlauben Sie es bewusst: **Allow writing UICR** auf der Seite **Flash** oder `--allow-uicr` in der CLI. Siehe [UICR und der Product Information Block](flashing.md#uicr-und-der-product-information-block).
 
-Fehlercodes: [`target.protected`](#target.protected), [`target.program_failed`](#target.program_failed), [`firmware.verify_failed`](#firmware.verify_failed), [`firmware.uicr_in_image`](#firmware.uicr_in_image), [`firmware.out_of_range`](#firmware.out_of_range), [`target.recover_failed`](#target.recover_failed).
+Fehlercodes: [`target.protected`](#target.protected), [`target.program_failed`](#target.program_failed), [`firmware.verify_failed`](#firmware.verify_failed), [`firmware.uicr_in_image`](#firmware.uicr_in_image), [`firmware.out_of_range`](#firmware.out_of_range), [`target.recover_failed`](#target.recover_failed), [`target.wrong_chip`](#target.wrong_chip), [`target.permanently_protected`](#target.permanently_protected), [`target.unlock_failed`](#target.unlock_failed), [`firmware.bin_address_required`](#firmware.bin_address_required), [`target.unknown_part`](#target.unknown_part), [`target.family_not_supported`](#target.family_not_supported).
 
 <a id="the-j-link-is-on-the-lte-connector"></a>
 ### Der J-Link steckt am LTE-Anschluss
@@ -109,7 +126,7 @@ Fehlercodes: [`target.reset_during_update`](#target.reset_during_update), [`targ
 
 HARDWARIO Monitor erreicht den Support-Server `terminal.hardwario.com` über `wss` (HTTPS, Port 443). Eine Firewall oder ein Proxy, der WebSockets blockiert, verhindert das Freigeben und das Beitreten. Verwendet jemand anderes denselben Sitzungscode (sehr selten), endet die Freigabe aus Sicherheitsgründen: Starten Sie sie erneut, um einen neuen Code zu erhalten. Wer nach dem Beitritt nicht innerhalb von 2 Minuten zugelassen (oder abgelehnt) wird, muss den Kunden bitten, die Konsole erneut freizugeben. Siehe [Fernsupport](remote-support.md).
 
-Fehlercodes: [`remote.relay_unreachable`](#remote.relay_unreachable), [`remote.code_invalid`](#remote.code_invalid), [`remote.code_collision`](#remote.code_collision), [`remote.join_not_allowed`](#remote.join_not_allowed), [`remote.host_ended`](#remote.host_ended), [`remote.operation_denied`](#remote.operation_denied), [`remote.operation_unsupported_peer`](#remote.operation_unsupported_peer), [`remote.firmware_not_in_catalog`](#remote.firmware_not_in_catalog), [`remote.protocol_error`](#remote.protocol_error), [`remote.application_not_restored`](#remote.application_not_restored).
+Fehlercodes: [`remote.relay_unreachable`](#remote.relay_unreachable), [`remote.code_invalid`](#remote.code_invalid), [`remote.code_collision`](#remote.code_collision), [`remote.join_not_allowed`](#remote.join_not_allowed), [`remote.host_ended`](#remote.host_ended), [`remote.operation_denied`](#remote.operation_denied), [`remote.operation_unsupported_peer`](#remote.operation_unsupported_peer), [`remote.firmware_not_in_catalog`](#remote.firmware_not_in_catalog), [`remote.protocol_error`](#remote.protocol_error), [`remote.application_not_restored`](#remote.application_not_restored), [`remote.target_unsupported`](#remote.target_unsupported), [`remote.command_refused`](#remote.command_refused), [`remote.command_not_delivered`](#remote.command_not_delivered), [`remote.waiting_for_customer`](#remote.waiting_for_customer).
 
 <a id="lte-modem-firmware-needs-nrf-util"></a>
 ### Die LTE-Modem-Firmware braucht nRF Util
@@ -123,7 +140,9 @@ Fehlercodes: [`dependency.nrfutil_not_found`](#dependency.nrfutil_not_found), [`
 
 - Schalten Sie Bluetooth ein und öffnen Sie die Bluetooth-Ansicht der App, oder führen Sie `hwio ble scan` aus. Es werden nur Geräte angezeigt, deren Name `CHESTER` enthält; **Show all devices** (alle Geräte anzeigen) in der App und `--all` zeigen jedes Gerät.
 - Bringen Sie das Gerät näher und trennen Sie es von anderen Telefonen oder Computern.
-- Schlägt die Kopplung fehl, entfernen Sie das Gerät in den Bluetooth-Einstellungen des Systems und koppeln Sie erneut. Unter Linux muss ein Pairing-Agent laufen, der nach dem Passkey fragt. Siehe [Kopplung](bluetooth.md#kopplung).
+- Schlägt die Kopplung fehl, prüfen Sie den Passkey und koppeln Sie erneut; wurde das Gerät zuvor mit einem anderen Computer gekoppelt, entfernen Sie es dort oder setzen Sie seinen Bond zurück. Unter Linux fragt HARDWARIO Monitor selbst nach dem Passkey (ein Fenster in der App, eine Frage im Terminal oder `--passkey N`). Siehe [Kopplung](bluetooth.md#kopplung).
+- War dieser Computer schon einmal mit dem Gerät gekoppelt (zum Beispiel vor einem Firmware-Update des Geräts), entfernen Sie das Gerät in den Bluetooth-Einstellungen des Systems und verbinden Sie es erneut; die App koppelt es neu.
+- Schlägt die Verbindung fehl, listet der Fehlerbereich diese Prüfungen auf, und **Hilfe bei der Behebung** öffnet dieses Thema im Fehlerbehebungsassistenten.
 
 Fehlercodes: [`ble.adapter_off`](#ble.adapter_off), [`ble.device_not_found`](#ble.device_not_found), [`ble.connect_failed`](#ble.connect_failed), [`ble.not_paired`](#ble.not_paired), [`ble.pairing_failed`](#ble.pairing_failed), [`ble.no_pairing_agent`](#ble.no_pairing_agent).
 
@@ -263,7 +282,9 @@ Unter Linux muss der Dienst BlueZ laufen. Der Fehler erscheint auch bei einem un
 - **Probably:** No pairing agent is running (on GNOME the agent may only be active in Settings → Bluetooth).
 - **What to do:** Pair the device from the system Bluetooth settings, or with bluetoothctl: `agent KeyboardOnly`, `default-agent`, `pair <id>`.
 
-Nur Linux: Die Kopplung wurde sofort abgebrochen, weil kein Programm den Passkey-Dialog anzeigen konnte. Siehe [Kopplung](bluetooth.md#kopplung).
+Nur Linux: Die Kopplung wurde sofort abgebrochen, weil kein Programm den Passkey-Dialog anzeigen konnte. HARDWARIO Monitor fragt normalerweise selbst nach dem Passkey; dies passiert nur, wenn sein eigener Pairing-Agent nicht bei BlueZ registriert werden konnte (kein System-D-Bus, zum Beispiel in einer Sandbox). Siehe [Kopplung](bluetooth.md#kopplung).
+
+In der Desktop-App zeigt der Fehlerbereich dieselbe Hilfe wie bei [`ble.connect_failed`](#ble.connect_failed), und **Hilfe bei der Behebung** öffnet den Fehlerbehebungsassistenten beim Thema **Bluetooth**. Mit `--json` ist `wizard` des Fehlers `troubleshooting`.
 
 <a id="dependency.jlink_function_missing"></a>
 #### `dependency.jlink_function_missing`
@@ -286,7 +307,17 @@ Manche Target-Befehle (zum Beispiel Register oder 16-Bit-Speicherzugriff) brauch
 - **Probably:** The USB cable is disconnected or the J-Link is not powered.
 - **What to do:** Check the USB cable between the J-Link and the computer.
 
-Erscheint, wenn kein J-Link angeschlossen ist oder wenn die gewählte Seriennummer (`-n <serial>`) nicht in der Liste ist. Varianten: „No J-Link probe with serial number `<serial>` found.“ und, für einen J-Link, der über das Netzwerk verbunden ist, „The J-Link `<serial>` is a network J-Link; network J-Links are not supported for sessions yet.“ Verwenden Sie einen über USB angeschlossenen J-Link.
+Erscheint, wenn kein J-Link angeschlossen ist oder wenn die gewählte Seriennummer (`-n <serial>`) nicht in der Liste ist. Varianten: „No J-Link probe with serial number `<serial>` found.“ und, für einen J-Link, der über das Netzwerk verbunden ist, „The J-Link `<serial>` is a network J-Link; network J-Links are not supported for sessions yet.“ Verwenden Sie einen über USB angeschlossenen J-Link. Sind andere J-Links angeschlossen, lautet die Meldung „No J-Link with serial number `<serial>` is connected.“, die Ursache nennt deren Seriennummern („Connected J-Links: …“, höchstens acht) und der Vorschlag lautet „Use one of these serial numbers, or connect the J-Link `<serial>`.“ Wird gar kein USB-Gerät von SEGGER gefunden, kommt der Hinweis „Use a cable that carries data and plug the J-Link directly into the computer.“ hinzu. Ist der J-Link angeschlossen, wird aber von der J-Link Software nicht aufgelistet, lautet die Ursache „The J-Link is connected, but the J-Link Software does not list it.“ und der Vorschlag „Close other programs that use the J-Link, unplug it and plug it in again. If it stays, check it with SEGGER J-Link Commander.“
+
+<a id="probe.driver_missing"></a>
+#### `probe.driver_missing`
+
+**Windows sees a J-Link, but the SEGGER USB driver is not working.**
+
+- **Probably:** The J-Link USB driver was not installed with the J-Link Software, or Windows reports a problem with it (%1).
+- **What to do:** Run the J-Link Software installer again with “Install USB Driver for J-Link” checked, then unplug the J-Link and plug it in again.
+
+Erscheint unter Windows, wenn der J-Link am USB sichtbar ist, sein SEGGER-Treiber aber fehlt oder ein Problem meldet. `%1` ist ein kurzer Grund wie „no driver“, „driver disabled“ oder „Windows problem code 28“. Siehe [J-Link-USB-Treiber (Windows)](#j-link-usb-driver-windows).
 
 <a id="probe.in_use_by_other_process"></a>
 #### `probe.in_use_by_other_process`
@@ -318,6 +349,8 @@ Unter Linux sind fehlende USB-Berechtigungen eine häufige Ursache; siehe [USB-Z
 
 Dies ist eine Warnung; der J-Link funktioniert weiter. `hwio doctor` meldet es ebenfalls. In HARDWARIO Monitor bietet die Leiste über der Konsole **Trennen und aktualisieren…** an: Der Tab wird getrennt, eine Seite zeigt die aktuelle und die neue Firmware, und nach **Aktualisieren** wird der J-Link aktualisiert (etwa 10–30 s; nicht abziehen) und der Tab verbindet sich wieder. **Nicht jetzt** blendet die Leiste für diesen J-Link aus, bis die App geschlossen wird. Ist die Firmware der Probe neuer als die Bibliothek, lautet die Meldung „The J-Link firmware is newer than the J-Link library.“ Aktualisieren Sie in diesem Fall stattdessen die J-Link Software.
 
+Lässt sich die Firmware des J-Links nicht mit der der Bibliothek vergleichen, zeigt `hwio doctor` „J-Link firmware: Could not be verified“ und die Diagnose in HARDWARIO Monitor **Konnte nicht überprüft werden**: eine übersprungene Prüfung, keine Warnung; der J-Link funktioniert weiter. `hwio jlink update-firmware` überlässt die Entscheidung dann der J-Link-Bibliothek; hat sie nichts zu schreiben, meldet der Befehl, dass die Version nicht verglichen werden konnte. Verwendet ein Tab von HARDWARIO Monitor den J-Link, zeigt die Diagnose den Status, den der Tab beim Verbinden gelesen hat, statt „Nicht geprüft: Der J-Link wird verwendet“.
+
 <a id="probe.firmware_update_failed"></a>
 #### `probe.firmware_update_failed`
 
@@ -346,7 +379,7 @@ Tritt auf, wenn die USB-Verbindung zum J-Link verloren geht, während die Konsol
 - **Probably:** The udev rule for SEGGER devices is missing.
 - **What to do:** Install the udev rule shown in the setup wizard, then reconnect the J-Link. The rule gives access only to the user logged in at this computer; users connected only over SSH need their own udev rule.
 
-Nur Linux. Der im Text erwähnte Einrichtungsassistent ist noch nicht verfügbar: Installieren Sie die udev-Regel wie unter [USB-Zugriff auf den J-Link](install.md#usb-zugriff-auf-den-j-link) beschrieben, und führen Sie dann `hwio doctor` zur Prüfung aus.
+Nur Linux. In der Desktop-App öffnet **Hilfe bei der Behebung** oder **Hilfe** › **Einrichtungsassistent…** den Einrichtungsassistenten beim Schritt USB-Zugriff mit den Befehlen; ohne die App installieren Sie die udev-Regel wie unter [USB-Zugriff auf den J-Link](install.md#usb-zugriff-auf-den-j-link) beschrieben und führen dann `hwio doctor` zur Prüfung aus.
 
 <a id="probe.held_by_program"></a>
 #### `probe.held_by_program`
@@ -376,7 +409,7 @@ Bluetooth-Geräte werden wie J-Links gesperrt. Die Meldung kann das andere Progr
 - **Probably:** A udev rule, usually /etc/udev/rules.d/99-jlink.rules from the SEGGER J-Link Software, makes the probe accessible to all accounts.
 - **What to do:** Remove that rule (or its MODE="0666"), install the rule shown in the setup wizard, then reconnect the J-Link. A J-Link Software update may install the rule again.
 
-Eine Linux-Warnung von `hwio doctor`. Der im Text erwähnte Einrichtungsassistent ist noch nicht verfügbar: Installieren Sie die Regel wie unter [USB-Zugriff auf den J-Link](install.md#usb-zugriff-auf-den-j-link) beschrieben.
+Eine Linux-Warnung von `hwio doctor`. In der Desktop-App zeigt **Hilfe** › **Einrichtungsassistent…** die Befehle beim Schritt USB-Zugriff; ohne die App installieren Sie die Regel wie unter [USB-Zugriff auf den J-Link](install.md#usb-zugriff-auf-den-j-link) beschrieben.
 
 <a id="category-target"></a>
 ### Target (Exit-Code 6)
@@ -420,6 +453,8 @@ Die Konsole konnte den RTT-Kontrollblock nicht rechtzeitig finden. Auch eine seh
 - **What to do:** Use firmware with the CHESTER shell.
 
 Die Meldung nennt den Puffer, etwa „RTT buffer "`<name>`" not found.“ Fehlt nur der Log-Puffer, ist es eine Warnung („…; the device log is not shown.“), und die Konsole funktioniert weiterhin.
+
+Findet die Konsole den RTT-Kontrollblock, aber nicht rechtzeitig seinen Terminal-Puffer, lautet die Ursache „Das Gerät hat noch die RTT-Daten der vorherigen Firmware im Speicher, oder die Firmware hat keine CHESTER-Shell.“ und der Vorschlag „Schalten Sie das Gerät aus und wieder ein (Batterie oder Stromversorgung trennen) und verbinden Sie sich dann erneut.“: Nach dem Flashen einer anderen Firmware können die RTT-Daten der vorherigen Firmware im Speicher des Geräts bleiben, bis das Gerät ausgeschaltet wird. Für die CHESTER-Anwendung verwendet die Konsole dann den Up- und Down-Puffer 0 (und Puffer 1 für das Log), sobald „Terminal“ 5 Sekunden lang fehlt; das Protokoll der App vermerkt das.
 
 <a id="target.rtt_write_timeout"></a>
 #### `target.rtt_write_timeout`
@@ -511,6 +546,8 @@ nRF Util hat beim Programmieren der Modem-Firmware LOW_VOLTAGE gemeldet („Fail
 
 Recover entfernt den Schutz, löscht aber die MCU vollständig, einschließlich des Product Information Block. Siehe [Recover](flashing.md#recover). Für eine benannte MCU lautet der Vorschlag „Run `hwio <profile> <target> recover` (erases the MCU).“; in der Desktop-App verwenden Sie **Recover…** unter **Maintenance** auf der Seite **Flash** (angezeigt im Modus Expert, **Settings › General › Mode**, oder einmal, wenn die Fehlerbehebungsanleitung Sie dorthin schickt).
 
+Auf einem STM32-Chip (RDP-Stufe 1) lautet die Meldung „The chip is read-out protected (RDP level 1). Unlocking erases the whole chip, including its data EEPROM.“ und der Vorschlag „Unlock the chip (this erases it): `hwio stm32 unlock --chip <chip>`.“ In der Desktop-App drücken Sie **Unlock…** im Fehler oder **Unlock (erase)…** unter **Maintenance**. Die Firmware auf dem Chip geht verloren und kann vorher nicht gesichert werden. Siehe [STM32-Chips flashen](flashing.md#stm32-chips).
+
 <a id="target.program_failed"></a>
 #### `target.program_failed`
 
@@ -571,6 +608,8 @@ In der App kehrt **Choose another device** (anderes Gerät wählen) zur Gerätel
 
 Eine Variante der Ursache lautet „The device refused to start the console: it may still be connected (to this or another computer) or the pairing was not completed.“ Warten Sie dann einige Sekunden, oder trennen Sie das Gerät in den Bluetooth-Einstellungen des Systems. Siehe [Kopplung](bluetooth.md#kopplung).
 
+In der Desktop-App ergänzt der Fehlerbereich: „Ist das Gerät in Reichweite und eingeschaltet? Ist es mit einem Telefon oder einem anderen Computer verbunden? Wenn es schon einmal mit diesem Computer gekoppelt war, entfernen Sie es in den Bluetooth-Einstellungen des Systems und verbinden Sie es erneut.“ **Hilfe bei der Behebung** öffnet den Fehlerbehebungsassistenten beim Thema **Bluetooth** ([Bluetooth-Gerät nicht gefunden oder Kopplung schlägt fehl](#bluetooth-device-not-found-or-pairing-fails)). Mit `--json` ist `wizard` des Fehlers `troubleshooting`.
+
 <a id="ble.service_not_found"></a>
 #### `ble.service_not_found`
 
@@ -599,7 +638,9 @@ Drücken Sie **Pair** (Koppeln) in der App oder führen Sie `hwio ble pair` aus 
 - **Probably:** A wrong passkey, a timeout or a stale bond on one side.
 - **What to do:** Remove the device in the system Bluetooth settings and pair again.
 
-Unter Linux kann die Ursache auch sein, dass kein Passkey-Dialog erschien, weil kein Pairing-Agent läuft. Siehe [Kopplung](bluetooth.md#kopplung).
+Hat HARDWARIO Monitor selbst nach dem Passkey gefragt (Linux), lautet die Ursache „Der Passkey war falsch, oder das Gerät hat die Kopplung abgelehnt.“ und der Vorschlag „Prüfen Sie den Passkey und versuchen Sie es mit Koppeln erneut. Wurde das Gerät zuvor mit einem anderen Computer gekoppelt, entfernen Sie es dort oder setzen Sie seine Kopplung zurück.“; nach **Cancel** (Abbrechen) lautet die Ursache „Die Kopplung wurde abgebrochen.“. Bricht die Verbindung zu einem Gerät während der Kopplung ab, wird das ebenfalls hier gemeldet, nicht als [`ble.connect_failed`](#ble.connect_failed), und nicht wiederholt. Auf der Befehlszeile ohne Terminal oder mit `--json` lautet der Vorschlag „Run again with --passkey N.“. Unter Linux ohne den eigenen Pairing-Agent der App kann die Ursache auch sein, dass kein Passkey-Dialog erschien, weil kein Pairing-Agent läuft. Siehe [Kopplung](bluetooth.md#kopplung).
+
+Hat dieser Computer noch eine Kopplung, die das Gerät nicht mehr akzeptiert (Linux und Windows), lautet die Ursache „Dieser Computer hat noch eine alte Kopplung mit dem Gerät, aber das Gerät akzeptiert sie nicht mehr (zum Beispiel nach einem Firmware-Update).“ und der Vorschlag „Entfernen Sie das Gerät in den Bluetooth-Einstellungen des Systems und verbinden Sie es dann erneut; die App koppelt es.“ Die App bietet **Pair** (Koppeln) an und verbindet sich nicht von selbst neu.
 
 <a id="ble.write_failed"></a>
 #### `ble.write_failed`
@@ -639,7 +680,7 @@ Die Meldung kann das Gerät nennen, etwa „The Bluetooth connection to `<name>`
 - **Probably:** Registers can be read only while the core is halted.
 - **What to do:** Halt the core first.
 
-Kommt von `hwio chester app regs` (oder `lte regs`) und dem MCP-Server (`hwio mcp`). Halten Sie den Kern zuerst mit `hwio chester app halt` an.
+Kommt von `hwio chester app regs` (oder `lte regs`) und dem MCP-Server (`hwio mcp`). Verwenden Sie `hwio chester app regs --halt`: Es hält die CPU nur für das Lesen an und lässt sie danach weiterlaufen (im MCP `read_registers` mit `halt: true`). Ein vorheriges `hwio chester app halt` hilft nicht, weil die CPU wieder läuft, sobald sich der nächste Befehl verbindet.
 
 <a id="target.address_out_of_range"></a>
 #### `target.address_out_of_range`
@@ -660,6 +701,58 @@ Kommt von `mem read`, `mem write` und dem MCP-Server (`hwio mcp`). Die Ursache k
 - **What to do:** Check the address and try again after a reset.
 
 Kommt von `mem read`, `mem write` und dem MCP-Server (`hwio mcp`).
+
+<a id="target.wrong_chip"></a>
+#### `target.wrong_chip`
+
+**The connected chip is not the selected one.**
+
+- **Probably:** The probe is connected to another chip, or a different chip was chosen.
+- **What to do:** Check that the cable is on the right connector, or choose the found chip.
+
+Ein STM32-Chip: Seine ID oder Flash-Größe passt nicht zum gewählten Chip. Die Meldung nennt den gefundenen Chip, etwa „The connected chip is `<found>` (ID `<0x447>`), not the selected `<chip>`.“, und der Vorschlag gibt seine Chip-ID für `--chip` an. Steht der gefundene Chip in der Liste, bietet die Desktop-App **Use &lt;found chip&gt;** an, das den Chip des Tabs umschaltet. Siehe [STM32-Chips flashen](flashing.md#stm32-chips).
+
+Einen Chip, den die App nicht von einem anderen Eintrag unterscheiden kann (**STM32L0 cat. 3, 64 KiB** und **CHESTER-Z**), nennt die Meldung mit allen seinen Einträgen, getrennt durch „ / “, etwa „The connected chip is STM32L0 cat. 3, 64 KiB / CHESTER-Z (ID 0x417), not the selected `<chip>`.“; der Vorschlag gibt dann alle ihre Chip-IDs an. Die Desktop-App bietet dann kein **Use &lt;found chip&gt;** an; wählen Sie den richtigen Eintrag selbst in der Chipliste.
+
+<a id="target.unknown_part"></a>
+#### `target.unknown_part`
+
+**Der Chip meldet eine Teilenummer, die diese Version von HARDWARIO Monitor nicht kennt.**
+
+- **Wahrscheinlich:** Der Chip ist neuer als diese Version von HARDWARIO Monitor.
+- **Was tun:** Aktualisieren Sie HARDWARIO Monitor, oder melden Sie die Teilenummer an HARDWARIO.
+
+Ein Nordic-Chip der gewählten Familie, dessen Teil HARDWARIO Monitor nicht kennt. Die Meldung nennt das Teil, etwa „Der Chip meldet das Teil 0x52850, das diese Version von HARDWARIO Monitor nicht kennt.“; **Details** enthält Teil und Variante aus dem FICR.
+
+<a id="target.family_not_supported"></a>
+#### `target.family_not_supported`
+
+**HARDWARIO Monitor kann diese Chipfamilie noch nicht programmieren.**
+
+- **Wahrscheinlich:** Diese Version von HARDWARIO Monitor unterstützt sie nicht.
+- **Was tun:** Verwenden Sie für diese Chips nRF Util.
+
+Die Meldung nennt die Familie, etwa „HARDWARIO Monitor kann nRF54H-Chips noch nicht programmieren.“; verwenden Sie für diese Chips nRF Util (`nrfutil device`).
+
+<a id="target.permanently_protected"></a>
+#### `target.permanently_protected`
+
+**This chip is permanently locked (RDP level 2) and cannot be reprogrammed.**
+
+- **Probably:** Its read-out protection was set to level 2, which cannot be undone.
+- **What to do:** Replace the chip or the module.
+
+RDP-Stufe 2 eines STM32-Chips schaltet den Debug-Zugang endgültig ab; weder HARDWARIO Monitor noch ein anderes Werkzeug kann sie entfernen.
+
+<a id="target.unlock_failed"></a>
+#### `target.unlock_failed`
+
+**Unlocking the chip failed.**
+
+- **Probably:** The read-out protection was not removed in time, or the connection was lost.
+- **What to do:** Power-cycle the board, check the connection and unlock again.
+
+Das Entsperren wartet bis zu 60 s, bis sich der Chip gelöscht hat und mit RDP-Stufe 0 wieder antwortet. Verwenden Sie **Unlock (erase)…** unter **Maintenance** auf der Seite **Flash** oder `hwio stm32 unlock`. Siehe [STM32-Chips flashen](flashing.md#stm32-chips).
 
 <a id="category-firmware"></a>
 ### Firmware (Exit-Code 7)
@@ -751,6 +844,16 @@ Die LTE-Modem-Firmware wird von nRF Util geschrieben; seine Ausgabe steht in **D
 - **What to do:** Try again; if it repeats, report it to HARDWARIO.
 
 Die heruntergeladene Datei stimmte nicht mit der Prüfsumme aus dem Katalog überein und wurde daher nicht verwendet. Die Desktop-App kann „The downloaded file is damaged. Try again.“ anzeigen.
+
+<a id="firmware.bin_address_required"></a>
+#### `firmware.bin_address_required`
+
+**A start address is needed for this .bin file.**
+
+- **Probably:** A .bin file contains only bytes, not where they belong.
+- **What to do:** Give the start address (for example 0x08000000).
+
+In der Desktop-App geben Sie die **Start address** auf der Firmware-Karte ein; in der CLI verwenden Sie `--address` (`hwio stm32 flash` nimmt standardmäßig den Flash-Anfang, `0x08000000`); über MCP das Argument `address`.
 
 <a id="category-network"></a>
 ### Netzwerk (Exit-Code 8)
@@ -862,7 +965,7 @@ Kommt von der Update-Prüfung, wenn die Antwort von GitHub größer als erlaubt 
 - **Probably:** The path is wrong or the file was moved or deleted.
 - **What to do:** Check the file path (see Details).
 
-Der Pfad steht in **Details**. Beim MCP-Server (`hwio mcp`) kann die Meldung für eine Ordneroption wie `--dump-dir` „The `<what>` `<dir>` does not exist.“ lauten.
+Der Pfad steht in **Details**. Beim MCP-Server (`hwio mcp`) kann die Meldung für eine Ordneroption wie `--dump-dir` „The `<what>` `<dir>` does not exist.“ lauten. Bei `hwio chester app flash` und `hwio chester lte flash` nennt sie die Firmware-Datei, die nicht existiert, etwa „The file `<path>` does not exist.“
 
 <a id="io.read_failed"></a>
 #### `io.read_failed`
@@ -984,6 +1087,44 @@ Die Meldung sagt meist genau, welcher Wert falsch ist, zum Beispiel eine ungült
 - **What to do:** Ask the customer to share the console from HARDWARIO Monitor.
 
 Auch wenn der Kunde eine Bluetooth-Konsole freigibt, die kein Flashen bietet.
+
+<a id="remote.target_unsupported"></a>
+#### `remote.target_unsupported`
+
+**The customer's device has no such target, or this operation is not available on it remotely.**
+
+- **Probably:** The device or its firmware does not support it in a support session.
+- **What to do:** Choose another operation or ask the customer to do it locally.
+
+Der Support mit einem älteren HARDWARIO Monitor sieht stattdessen `remote.operation_denied`.
+
+<a id="remote.command_refused"></a>
+#### `remote.command_refused`
+
+**The customer's Monitor refused this command.**
+
+- **Probably:** It would read or change the device's keys or identity, which is not possible in a support session.
+- **What to do:** Ask the customer to run it locally if it is really needed.
+
+<a id="remote.command_not_delivered"></a>
+#### `remote.command_not_delivered`
+
+**The customer's app did not pass the command to the device.**
+
+- **Probably:** You are not allowed in the session yet, too many commands were sent per second, or the session is busy.
+- **What to do:** Wait a moment and try again.
+
+Diesen Fehler erhält nur ein KI-Client, der über Ihren HARDWARIO Monitor mit einem Gerät des Kunden arbeitet.
+
+<a id="remote.waiting_for_customer"></a>
+#### `remote.waiting_for_customer`
+
+**The customer has not allowed you in the session yet.**
+
+- **Probably:** The customer's HARDWARIO Monitor asks the customer before support can send commands.
+- **What to do:** Ask the customer to allow you, then try again.
+
+Diesen Fehler erhält nur ein KI-Client, der über Ihren HARDWARIO Monitor mit einem Gerät des Kunden arbeitet.
 
 <a id="usage.confirmation_required"></a>
 #### `usage.confirmation_required`

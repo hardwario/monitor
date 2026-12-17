@@ -147,6 +147,10 @@ consteval bool isEnumerator(ErrorCode code) {
     case ErrorCode::UsbWorldAccessible:
     case ErrorCode::TargetOtherConnector:
     case ErrorCode::TargetResetDuringUpdate:
+    case ErrorCode::TargetWrongChip:
+    case ErrorCode::TargetPermanentlyProtected:
+    case ErrorCode::TargetUnlockFailed:
+    case ErrorCode::FirmwareBinAddressRequired:
     case ErrorCode::RemoteRelayUnreachable:
     case ErrorCode::RemoteCodeInvalid:
     case ErrorCode::RemoteCodeCollision:
@@ -158,6 +162,13 @@ consteval bool isEnumerator(ErrorCode code) {
     case ErrorCode::RemoteProtocolError:
     case ErrorCode::RemoteApplicationNotRestored:
     case ErrorCode::TargetLowVoltage:
+    case ErrorCode::RemoteTargetUnsupported:
+    case ErrorCode::RemoteCommandRefused:
+    case ErrorCode::RemoteCommandNotDelivered:
+    case ErrorCode::RemoteWaitingForCustomer:
+    case ErrorCode::ProbeDriverMissing:
+    case ErrorCode::TargetUnknownPart:
+    case ErrorCode::TargetFamilyNotSupported:
         return true;
     }
     return false;
@@ -802,7 +813,9 @@ constexpr std::array defaultTexts{
                                          "Allow Bluetooth for HARDWARIO Monitor (or your terminal) "
                                          "in System Settings → Privacy & Security → Bluetooth.",
                                          "ble.permission_denied suggestion"),
-        .wizard = WizardId::FirstRunSetup,
+        // ADR-0250: no wizard until the setup wizard's Bluetooth step (plan 0032) exists; 0032
+        // restores WizardId::FirstRunSetup.
+        .wizard = std::nullopt,
     },
     DefaultTexts{
         .code = ErrorCode::BleStackUnavailable,
@@ -841,7 +854,9 @@ constexpr std::array defaultTexts{
             "hwio::core",
             "Move closer, disconnect other phones or computers from the device and try again.",
             "ble.connect_failed suggestion"),
-        .wizard = WizardId::BlePairing,
+        // ADR-0484: the Troubleshooting wizard's Bluetooth topic until the BlePairing wizard
+        // (ADR-0250) exists.
+        .wizard = WizardId::Troubleshooting,
     },
     DefaultTexts{
         .code = ErrorCode::BleServiceNotFound,
@@ -950,7 +965,7 @@ constexpr std::array defaultTexts{
             "Pair the device from the system Bluetooth settings, or with bluetoothctl: "
             "`agent KeyboardOnly`, `default-agent`, `pair <id>`.",
             "ble.no_pairing_agent suggestion"),
-        .wizard = WizardId::BlePairing,
+        .wizard = WizardId::Troubleshooting, // ADR-0484, as ble.connect_failed
     },
     DefaultTexts{
         .code = ErrorCode::McpPortInUse,
@@ -1278,6 +1293,65 @@ constexpr std::array defaultTexts{
             "target.reset_during_update suggestion"),
         .wizard = WizardId::LteUpdate,
     },
+    // Plan 0039 (ADR-0275): the chip's DBGMCU_IDCODE / flash size is not the chosen STM32 part. The
+    // device layer names both chips.
+    DefaultTexts{
+        .code = ErrorCode::TargetWrongChip,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "The connected chip is not the selected one.",
+                                      "target.wrong_chip message"),
+        .cause = QT_TRANSLATE_NOOP3(
+            "hwio::core", "The probe is connected to another chip, or a different chip was chosen.",
+            "target.wrong_chip cause"),
+        .suggestion = QT_TRANSLATE_NOOP3(
+            "hwio::core",
+            "Check that the cable is on the right connector, or choose the found chip.",
+            "target.wrong_chip suggestion"),
+        .wizard = std::nullopt,
+    },
+    // Plan 0039 (ADR-0276): STM32 RDP level 2.
+    DefaultTexts{
+        .code = ErrorCode::TargetPermanentlyProtected,
+        .message = QT_TRANSLATE_NOOP3(
+            "hwio::core",
+            "This chip is permanently locked (RDP level 2) and cannot be reprogrammed.",
+            "target.permanently_protected message"),
+        .cause = QT_TRANSLATE_NOOP3("hwio::core",
+                                    "Its read-out protection was set to level 2, which cannot be "
+                                    "undone.",
+                                    "target.permanently_protected cause"),
+        .suggestion = QT_TRANSLATE_NOOP3("hwio::core", "Replace the chip or the module.",
+                                         "target.permanently_protected suggestion"),
+        .wizard = std::nullopt,
+    },
+    // Plan 0039 (ADR-0276, ADR-0353): the RDP level 1 -> 0 regression did not reach level 0.
+    DefaultTexts{
+        .code = ErrorCode::TargetUnlockFailed,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "Unlocking the chip failed.",
+                                      "target.unlock_failed message"),
+        .cause = QT_TRANSLATE_NOOP3(
+            "hwio::core",
+            "The read-out protection was not removed in time, or the connection was lost.",
+            "target.unlock_failed cause"),
+        .suggestion = QT_TRANSLATE_NOOP3(
+            "hwio::core", "Power-cycle the board, check the connection and unlock again.",
+            "target.unlock_failed suggestion"),
+        // No wizard: the troubleshooting topics are about nRF Recover, not STM32 unlock (plan 0039
+        // names none for this code).
+        .wizard = std::nullopt,
+    },
+    // Plan 0039 (ADR-0280 D5): a .bin file has no addresses.
+    DefaultTexts{
+        .code = ErrorCode::FirmwareBinAddressRequired,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "A start address is needed for this .bin file.",
+                                      "firmware.bin_address_required message"),
+        .cause = QT_TRANSLATE_NOOP3("hwio::core",
+                                    "A .bin file contains only bytes, not where they belong.",
+                                    "firmware.bin_address_required cause"),
+        .suggestion =
+            QT_TRANSLATE_NOOP3("hwio::core", "Give the start address (for example 0x08000000).",
+                               "firmware.bin_address_required suggestion"),
+        .wizard = std::nullopt,
+    },
     DefaultTexts{
         .code = ErrorCode::RemoteRelayUnreachable,
         .message = QT_TRANSLATE_NOOP3("hwio::core", "Cannot reach the support server.",
@@ -1416,6 +1490,110 @@ constexpr std::array defaultTexts{
                                          "the J-Link cable on the connector, then try again.",
                                          "target.low_voltage suggestion"),
         .wizard = WizardId::Troubleshooting,
+    },
+    // Plan 0059 (ADR-0414): a request for a target or operation the customer's device does not
+    // offer in a support session.
+    DefaultTexts{
+        .code = ErrorCode::RemoteTargetUnsupported,
+        .message = QT_TRANSLATE_NOOP3("hwio::core",
+                                      "The customer's device has no such target, or this "
+                                      "operation is not available on it remotely.",
+                                      "remote.target_unsupported message"),
+        .cause = QT_TRANSLATE_NOOP3(
+            "hwio::core", "The device or its firmware does not support it in a support session.",
+            "remote.target_unsupported cause"),
+        .suggestion = QT_TRANSLATE_NOOP3(
+            "hwio::core", "Choose another operation or ask the customer to do it locally.",
+            "remote.target_unsupported suggestion"),
+    },
+    // Plan 0059 (ADR-0416): the host refused a remote command line (keys or identity).
+    DefaultTexts{
+        .code = ErrorCode::RemoteCommandRefused,
+        .message = QT_TRANSLATE_NOOP3("hwio::core", "The customer's Monitor refused this command.",
+                                      "remote.command_refused message"),
+        .cause = QT_TRANSLATE_NOOP3("hwio::core",
+                                    "It would read or change the device's keys or identity, which "
+                                    "is not possible in a support session.",
+                                    "remote.command_refused cause"),
+        .suggestion = QT_TRANSLATE_NOOP3(
+            "hwio::core", "Ask the customer to run it locally if it is really needed.",
+            "remote.command_refused suggestion"),
+    },
+    // Plan 0062 (ADR-0438): the customer's Monitor did not pass an AI client's command to the
+    // device (no echo within 5 s). Support's side only.
+    DefaultTexts{
+        .code = ErrorCode::RemoteCommandNotDelivered,
+        .message = QT_TRANSLATE_NOOP3("hwio::core",
+                                      "The customer's app did not pass the command to the device.",
+                                      "remote.command_not_delivered message"),
+        .cause = QT_TRANSLATE_NOOP3(
+            "hwio::core",
+            "You are not allowed in the session yet, too many commands were sent per second, or "
+            "the session is busy.",
+            "remote.command_not_delivered cause"),
+        .suggestion = QT_TRANSLATE_NOOP3("hwio::core", "Wait a moment and try again.",
+                                         "remote.command_not_delivered suggestion"),
+    },
+    // Plan 0062 (ADR-0438): a command before the customer allowed support in the session.
+    DefaultTexts{
+        .code = ErrorCode::RemoteWaitingForCustomer,
+        .message =
+            QT_TRANSLATE_NOOP3("hwio::core", "The customer has not allowed you in the session yet.",
+                               "remote.waiting_for_customer message"),
+        .cause = QT_TRANSLATE_NOOP3(
+            "hwio::core",
+            "The customer's HARDWARIO Monitor asks the customer before support can send commands.",
+            "remote.waiting_for_customer cause"),
+        .suggestion =
+            QT_TRANSLATE_NOOP3("hwio::core", "Ask the customer to allow you, then try again.",
+                               "remote.waiting_for_customer suggestion"),
+    },
+    DefaultTexts{
+        .code = ErrorCode::ProbeDriverMissing,
+        .message = QT_TRANSLATE_NOOP3(
+            "hwio::core", "Windows sees a J-Link, but the SEGGER USB driver is not working.",
+            "probe.driver_missing message"),
+        // The reason (%1 in the plan's text) is added by hwio::diag::driverMissingError().
+        .cause = QT_TRANSLATE_NOOP3("hwio::core",
+                                    "The J-Link USB driver was not installed with the J-Link "
+                                    "Software, or Windows reports a problem with it.",
+                                    "probe.driver_missing cause"),
+        .suggestion = QT_TRANSLATE_NOOP3(
+            "hwio::core",
+            "Run the J-Link Software installer again with “Install USB Driver for J-Link” "
+            "checked, then unplug the J-Link and plug it in again.",
+            "probe.driver_missing suggestion"),
+        .wizard = WizardId::ConnectDevice, // as probe.not_found: its `probes` check explains it
+    },
+    // Plan 0057 (ADR-0395, D3): a chip of the target's family whose FICR part this version does
+    // not list. The device layer names the part ("The chip reports part 0x52850, ...").
+    DefaultTexts{
+        .code = ErrorCode::TargetUnknownPart,
+        .message = QT_TRANSLATE_NOOP3("hwio::core",
+                                      "The chip reports a part number that this version of "
+                                      "HARDWARIO Monitor does not know.",
+                                      "target.unknown_part message"),
+        .cause = QT_TRANSLATE_NOOP3("hwio::core",
+                                    "The chip is newer than this version of HARDWARIO Monitor.",
+                                    "target.unknown_part cause"),
+        .suggestion = QT_TRANSLATE_NOOP3(
+            "hwio::core", "Update HARDWARIO Monitor, or report the part number to HARDWARIO.",
+            "target.unknown_part suggestion"),
+        .wizard = std::nullopt,
+    },
+    // Plan 0057 (ADR-0397, D5a-D5c): a Nordic chip family without support yet (nRF54H; nRF51,
+    // nRF53 and nRF54L until their hardware check). The device layer names the family.
+    DefaultTexts{
+        .code = ErrorCode::TargetFamilyNotSupported,
+        .message = QT_TRANSLATE_NOOP3("hwio::core",
+                                      "HARDWARIO Monitor cannot program this chip family yet.",
+                                      "target.family_not_supported message"),
+        .cause = QT_TRANSLATE_NOOP3("hwio::core",
+                                    "This version of HARDWARIO Monitor does not support it.",
+                                    "target.family_not_supported cause"),
+        .suggestion = QT_TRANSLATE_NOOP3("hwio::core", "Use nRF Util for these chips.",
+                                         "target.family_not_supported suggestion"),
+        .wizard = std::nullopt,
     },
 };
 

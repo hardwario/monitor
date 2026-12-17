@@ -30,17 +30,31 @@ Schaltfläche **▼ N new lines** (N neue Zeilen) bringt Sie zurück, ebenso <kb
 **Pause** (<kbd>Ctrl</kbd>+<kbd>P</kbd>) friert die Ansicht ein, während weiter Zeilen eintreffen; **Resume**
 (Fortsetzen) zeigt sie an. Jeder Bereich behält die letzten 100 000 Zeilen.
 
-## Werkzeugleiste
+## Geräteaktionen
+
+Die Aktionen für das Gerät befinden sich in der Geräteleiste oben im Tab, neben dem Verbindungszustand und
+**Disconnect** (Trennen), sodass sie auf jeder Seite des Tabs zur Hand sind:
 
 | Schaltfläche | Funktion |
 |---|---|
-| **Reset** | Setzt das Gerät zurück, oder mit **Reset and halt** setzt es zurück und hält die CPU angehalten |
+| **Share with support…** | Teilt diese Konsole mit dem HARDWARIO-Support ([Fernsupport](remote-support.md)) |
+| **Reset** | Setzt das Gerät zurück, oder mit **Reset and halt** setzt es zurück und hält die CPU angehalten (nur J-Link; deaktiviert, während ein Flash-Vorgang oder ein anderer Vorgang läuft) |
 | **Reconnect** | Verbindet sich erneut mit der Konsole (<kbd>F4</kbd>) |
+
+In einem schmalen Fenster (unter 1100 Pixeln) zeigen **Reset** und **Reconnect** nur ihre Symbole; der Tooltip nennt
+sie.
+
+## Werkzeugleiste
+
+Die Werkzeugleiste über den Bereichen enthält die Aktionen für die Bereiche:
+
+| Schaltfläche | Funktion |
+|---|---|
 | **Batch…** | Führt eine [Batch-Datei](#batch-dateien) aus (<kbd>Ctrl</kbd>+<kbd>B</kbd>); ⓘ daneben öffnet die Dokumentation |
 | **Clear** | Leert die **Shell**, das **Log** oder **Both** (beide) (<kbd>Ctrl</kbd>+<kbd>K</kbd> leert den fokussierten Bereich) |
 | **Save view…** | Speichert den fokussierten Bereich in eine Textdatei (<kbd>Ctrl</kbd>+<kbd>S</kbd>) |
 | **Follow**, **Pause** | Siehe oben |
-| **More** | **Open log file**, **Open log folder** (die [Konsolendateien](#konsolendateien)) und die Layout-Optionen |
+| **More** | **Save device information…** ([unten](#save-device-information)), **Open log file**, **Open log folder** (die [Konsolendateien](#konsolendateien)) und die Layout-Optionen |
 
 ## Befehle senden
 
@@ -57,6 +71,12 @@ Befehl ein und drücken Sie <kbd>Enter</kbd>. Ist das Eingabefeld deaktiviert, s
 - Grauer Text nach dem Cursor vervollständigt die Zeile; <kbd>→</kbd> oder <kbd>End</kbd> übernimmt ihn.
 - <kbd>Tab</kbd> vervollständigt den Befehl. Er verlässt das Eingabefeld nie; verwenden Sie
   <kbd>Shift</kbd>+<kbd>Tab</kbd>, um weiterzugehen.
+
+Antwortet das Gerät auf einen Befehl, den es nicht kennt, der aber ein üblicher Name eines seiner Befehle ist, fügt
+die Konsole einen Hinweis hinzu, zum Beispiel nach `reboot`: **— “reboot” is not a command of this device. Use “kernel
+reboot cold” or the Reset button. —** (— „reboot“ ist kein Befehl dieses Geräts. Verwenden Sie „kernel reboot cold“
+oder die Schaltfläche Reset. —) (über Bluetooth ohne die Schaltfläche Reset). Beim CHESTER betrifft das `reboot`,
+`restart` und `reset`. Andere unbekannte Befehle erhalten nur die eigene Antwort des Geräts.
 
 Die Befehle des Geräts werden beim Verbinden der Konsole mit `help` gelesen. Schalten Sie das in **Settings →
 Console → Read the command list from the device on connect (sends “help”)** aus, und die Vorschläge mit **Suggest
@@ -97,7 +117,39 @@ die Zeilen („Copied to clipboard.“); höchstens 100 000 Zeilen werden auf ei
 **Save view…** (<kbd>Ctrl</kbd>+<kbd>S</kbd>) speichert den fokussierten Bereich so, wie er angezeigt wird, mit
 Zeitstempeln, wenn sie eingeschaltet sind. Der Name ist vorausgefüllt, zum Beispiel
 `chester-app-clime-v3.2.0-20261103-101500-log.txt`, und der Ordner ist der zuletzt verwendete (beim ersten Mal
-Dokumente).
+Dokumente). Geheime Werte werden wie in den [Konsolendateien](#konsolendateien) als `<redacted>` geschrieben (zum
+Beispiel `claim token: <redacted>`); auf dem Bildschirm und beim **Kopieren** bleiben sie sichtbar. Unter Linux und
+macOS kann nur Ihr Benutzer die gespeicherte Datei lesen.
+
+<a id="save-device-information"></a>
+## Geräteinformationen speichern
+
+**More → Save device information…** (Geräteinformationen speichern) schreibt, was das Gerät über sich meldet, in
+eine Textdatei, die nach seiner Seriennummer benannt ist, zum Beispiel `2159018267_2026-11-25_141502.txt`. Das geht in
+einem J-Link- oder Bluetooth-Tab, solange das Gerät verbunden ist; in einem Fernsupport-Tab wird es nicht angeboten.
+
+1. Die App fragt das Gerät mit `info show` und `config show`. Diese Befehle erscheinen nicht in der Konsole. Eine
+   Zeile unter der Werkzeugleiste zeigt **Reading device information… (1 of 2)** mit **Cancel**.
+2. Wenn beide gelesen sind, bietet die Zeile **Include secrets** (Geheimnisse einschließen, aus) und **Save…**;
+   **Discard** verwirft das Ergebnis.
+3. **Save…** öffnet den Speichern-Dialog mit vorausgefülltem Namen im zuletzt verwendeten Ordner (beim ersten Mal
+   Dokumente/HARDWARIO Monitor).
+4. **Device information saved to …** mit **Show in folder** bestätigt das Speichern.
+
+Die Datei ist reiner Text: ein Kopf mit Gerätename, Seriennummer, Firmware, Datum und der Version von HARDWARIO
+Monitor, dann für jeden Befehl eine Zeile `### info show` und die Antwort des Geräts, wie es sie ausgegeben hat. Die
+Ausgabe von `config show` bleibt eine Liste von Befehlen; Sie können Zeilen daraus in eine Konsole oder eine
+[Batch-Datei](#batch-dateien) kopieren.
+
+- **Geheimnisse** (Claim-Token, BLE-Passkey, LoRaWAN-Schlüssel, LTE-Passwörter) werden wie in den
+  [Konsolendateien](#konsolendateien) als `<redacted>` geschrieben. Mit **Include secrets** werden sie so geschrieben,
+  wie das Gerät sie ausgibt: Eine solche Datei ist so vertraulich wie die Schlüssel des Geräts, bewahren Sie sie
+  sicher auf. Unter Linux und macOS kann die Datei in beiden Fällen nur Ihr Benutzer lesen.
+- Ein Befehl, auf den das Gerät nicht innerhalb von 10 Sekunden antwortet, wird als `(no answer)` geschrieben, und die
+  Bestätigung nennt ihn. Eine Antwort mit mehr als 2000 Zeilen oder 256 KiB wird mit einer Hinweiszeile gekürzt.
+- Ein Gerät ohne Seriennummer bekommt den Namen `unknown-<J-Link-Seriennummer oder Bluetooth-Adresse>_…`.
+- Wird das Gerät während des Lesens getrennt, wird nichts geschrieben: *The device disconnected while its
+  information was read.*
 
 <a id="batch-files"></a>
 ## Batch-Dateien
@@ -152,6 +204,7 @@ Dieselbe Konsole in einem Terminal:
 ```sh
 hwio chester app console                   # interactive: F4 reconnects, Ctrl+C on an empty line or Ctrl+D quits
 hwio chester app command "info show"       # one command, print the answer
+hwio chester app info save                 # the device information file (also: hwio ble info save -a ID)
 echo "app config show" | hwio chester app console
 ```
 

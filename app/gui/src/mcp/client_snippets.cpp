@@ -30,7 +30,7 @@ QString address(int port) { return QStringLiteral("http://127.0.0.1:%1/mcp").arg
 QString masked(const QString& token) { return {token.size(), QChar(0x2022)}; }
 
 CliInvocation installedCli() {
-    if (buildInfo().packageKind == "appimage") {
+    if (hwio::packageKind() == "appimage") {
         const QString appImage = qEnvironmentVariable("APPIMAGE");
         return {.program = appImage.isEmpty() ? QStringLiteral("<AppImage>") : appImage,
                 .arguments = {QStringLiteral("hwio")}};

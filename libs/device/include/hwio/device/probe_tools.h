@@ -44,6 +44,9 @@ struct ProbeDetails {
 struct FirmwareUpdate {
     std::uint32_t serialNumber = 0;
     jlink::FirmwareStatus before = jlink::FirmwareStatus::Current; // Current = nothing was done
+    // Plan 0060 B4 (ADR-0428): false when the status before was Unknown (ADR-0261): `before` is
+    // then Current when the library had nothing to write, Unknown when it wrote unverified.
+    bool verified = true;
 };
 
 // Updates (outdated) or synchronizes (newer) the probe firmware with the library's.

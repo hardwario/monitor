@@ -7,6 +7,7 @@
 #include <QByteArray>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QIODevice>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -308,6 +309,38 @@ TEST_F(FakeBleCli, ConsoleWritesTheDefaultConsoleFile) {
 #endif
 }
 
+// Plan 0063 (ADR-0440): `ble info save` - the same file over Bluetooth, secrets hidden.
+TEST_F(FakeBleCli, InfoSaveOverBluetooth) {
+    const QString folder = home() + QStringLiteral("/records");
+    ASSERT_TRUE(QDir().mkpath(folder));
+    const RunResult json = hwio("chester.json", {QStringLiteral("--json"), QStringLiteral("ble"),
+                                                 QStringLiteral("info"), QStringLiteral("save"),
+                                                 folder, QStringLiteral("-a"), device});
+    ASSERT_EQ(json.exitCode, 0) << json.err;
+    const QJsonObject saved = data(envelopes(json.out).at(0));
+    EXPECT_EQ(saved.value(QStringLiteral("serial")).toString(), QStringLiteral("2159018247"));
+    const QString path = saved.value(QStringLiteral("path")).toString();
+    EXPECT_TRUE(QFileInfo(path).fileName().startsWith(QStringLiteral("2159018247_")))
+        << path.toStdString();
+    const QJsonArray commands = saved.value(QStringLiteral("commands")).toArray();
+    ASSERT_EQ(commands.size(), 2);
+    EXPECT_TRUE(commands[1].toObject().value(QStringLiteral("answered")).toBool());
+    QFile file(path);
+    ASSERT_TRUE(file.open(QIODevice::ReadOnly));
+    const QByteArray bytes = file.readAll();
+    EXPECT_TRUE(bytes.contains("Device: CHESTER-M\nSerial number: 2159018247\n"))
+        << bytes.toStdString();
+    EXPECT_TRUE(bytes.contains("\n### config show\napp config interval-sample 60\n"
+                               "lrw config appkey <redacted>\n"))
+        << bytes.toStdString();
+    EXPECT_FALSE(bytes.contains("00112233"));
+    EXPECT_FALSE(bytes.contains("bt_nus:~$")) << bytes.toStdString(); // no prompt, no echo
+
+    // `ble info` alone is a usage error (a group).
+    const RunResult group = hwio("chester.json", {QStringLiteral("ble"), QStringLiteral("info")});
+    EXPECT_EQ(group.exitCode, 2) << group.err;
+}
+
 TEST_F(FakeBleCli, PairOutcomes) {
     const RunResult paired =
         hwio("unpaired.json", {QStringLiteral("--json"), QStringLiteral("ble"),
@@ -419,6 +452,108 @@ TEST_F(FakeBleCli, PairWithoutAgent) {
                                QStringLiteral("pair"), QStringLiteral("-a"), device});
     EXPECT_EQ(result.exitCode, 4) << result.out;
     EXPECT_EQ(errorCode(result), QStringLiteral("ble.no_pairing_agent"));
+}
+
+// Plan 0069 F1a: the link of an unbonded device drops while it pairs (BlueZ after a failed
+// pairing): ble.pairing_failed at once (exit 6), not ble.connect_failed after 30 s of retries.
+// macOS: isPaired() is unknown, the drop stays ble.connect_failed (still not retried).
+TEST_F(FakeBleCli, PairingDropReportsPairingFailed) {
+    const auto started = std::chrono::steady_clock::now();
+    const RunResult result =
+        hwio("pairing_drop.json",
+             {QStringLiteral("--json"), QStringLiteral("ble"), QStringLiteral("command"),
+              QStringLiteral("version"), QStringLiteral("-a"), device});
+    EXPECT_EQ(result.exitCode, 6) << result.out << result.err;
+#ifdef Q_OS_MACOS
+    EXPECT_EQ(errorCode(result), QStringLiteral("ble.connect_failed"));
+#else
+    EXPECT_EQ(errorCode(result), QStringLiteral("ble.pairing_failed"));
+#endif
+    EXPECT_LT(std::chrono::steady_clock::now() - started, 20s); // no retry loop
+}
+
+// Plan 0073 B1 (ADR-0484): the computer still has a bond the device lost; the link drops while
+// waiting for pairing. ble.pairing_failed (exit 6) at once with the stale-bond cause and
+// suggestion, no retry loop. macOS: isPaired() is unknown, the drop stays ble.connect_failed.
+TEST_F(FakeBleCli, StaleBondReportsPairingFailed) {
+    const auto started = std::chrono::steady_clock::now();
+    const RunResult result =
+        hwio("stale_bond.json",
+             {QStringLiteral("--json"), QStringLiteral("ble"), QStringLiteral("command"),
+              QStringLiteral("version"), QStringLiteral("-a"), device});
+    EXPECT_LT(std::chrono::steady_clock::now() - started, 20s); // no retry loop
+#ifdef Q_OS_MACOS
+    EXPECT_EQ(errorCode(result), QStringLiteral("ble.connect_failed")) << result.out;
+#else
+    EXPECT_EQ(result.exitCode, 6) << result.out << result.err;
+    EXPECT_EQ(errorCode(result), QStringLiteral("ble.pairing_failed"));
+    const QJsonObject error =
+        envelopes(result.out).back().value(QStringLiteral("error")).toObject();
+    EXPECT_EQ(error.value(QStringLiteral("cause")).toString(),
+              QStringLiteral("This computer still has an old pairing with the device, but the "
+                             "device no longer accepts it (for example after a firmware update)."))
+        << result.out;
+    EXPECT_EQ(error.value(QStringLiteral("suggestion")).toString(),
+              QStringLiteral("Remove the device in the system Bluetooth settings, then connect "
+                             "again; the app will pair it."))
+        << result.out;
+#endif
+}
+
+// Plan 0069 F1b (ADR-0471): `ble pair --passkey` answers the own agent's request.
+TEST_F(FakeBleCli, PairWithPasskeyOption) {
+    const RunResult paired =
+        hwio("passkey.json",
+             {QStringLiteral("--json"), QStringLiteral("ble"), QStringLiteral("pair"),
+              QStringLiteral("-a"), device, QStringLiteral("--passkey"), QStringLiteral("123456")});
+    ASSERT_EQ(paired.exitCode, 0) << paired.out << paired.err;
+    EXPECT_TRUE(data(envelopes(paired.out).at(0)).value(QStringLiteral("paired")).toBool());
+    EXPECT_EQ(paired.out.find("123456"), std::string::npos); // never echoed (ADR-0186)
+    EXPECT_EQ(paired.err.find("123456"), std::string::npos);
+
+    const RunResult wrong =
+        hwio("passkey_wrong.json",
+             {QStringLiteral("--json"), QStringLiteral("ble"), QStringLiteral("pair"),
+              QStringLiteral("-a"), device, QStringLiteral("--passkey"), QStringLiteral("123456")});
+    EXPECT_EQ(wrong.exitCode, 6) << wrong.out;
+    EXPECT_EQ(errorCode(wrong), QStringLiteral("ble.pairing_failed"));
+
+    const RunResult invalid =
+        hwio("passkey.json", {QStringLiteral("ble"), QStringLiteral("pair"), QStringLiteral("-a"),
+                              device, QStringLiteral("--passkey"), QStringLiteral("12ab")});
+    EXPECT_EQ(invalid.exitCode, 2) << invalid.err;
+}
+
+// Plan 0069 F1b: without --passkey and without a terminal (or with --json) the CLI never asks;
+// the pairing fails at once with a suggestion to use --passkey.
+TEST_F(FakeBleCli, PasskeyIsNotPromptedWithoutTerminal) {
+    for (const QString& command : {QStringLiteral("pair"), QStringLiteral("command")}) {
+        QStringList args{QStringLiteral("--json"), QStringLiteral("ble"), command};
+        if (command == QStringLiteral("command")) {
+            args.append(QStringLiteral("version"));
+        }
+        args << QStringLiteral("-a") << device;
+        const auto started = std::chrono::steady_clock::now();
+        const RunResult result = hwio("passkey.json", args, QByteArray("123456\n"));
+        EXPECT_EQ(result.exitCode, 6) << result.out << result.err;
+        EXPECT_EQ(errorCode(result), QStringLiteral("ble.pairing_failed"));
+        const QJsonObject error =
+            envelopes(result.out).back().value(QStringLiteral("error")).toObject();
+        EXPECT_EQ(error.value(QStringLiteral("suggestion")).toString(),
+                  QStringLiteral("Run again with --passkey N."))
+            << result.out;
+        EXPECT_LT(std::chrono::steady_clock::now() - started, 20s);
+    }
+}
+
+// Plan 0069 F1b: `ble command --passkey` pairs on the first connect and runs the command.
+TEST_F(FakeBleCli, CommandWithPasskeyPairsAndRuns) {
+    const RunResult result =
+        hwio("passkey.json",
+             {QStringLiteral("ble"), QStringLiteral("command"), QStringLiteral("version"),
+              QStringLiteral("-a"), device, QStringLiteral("--passkey"), QStringLiteral("123456")});
+    ASSERT_EQ(result.exitCode, 0) << result.err;
+    EXPECT_EQ(result.out, "Firmware version: v3.1.0\n");
 }
 
 // HIL H5: no empty first output line (the shell's new line after Enter).

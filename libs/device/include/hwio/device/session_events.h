@@ -56,6 +56,7 @@ struct LinesDropped {
 
 // Plan 0036: what the J-Link session found about the probe firmware after the first open; carried
 // by the probe.firmware_outdated warning (Outdated or Newer), so the GUI never parses its text.
+// Plan 0060 B5: DeviceSession::probeFirmwareNotice() keeps it for every status.
 struct ProbeFirmwareNotice {
     jlink::FirmwareStatus status = jlink::FirmwareStatus::Current;
     std::string probeFirmware;   // the probe's firmware string

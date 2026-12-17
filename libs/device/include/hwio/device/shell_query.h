@@ -68,7 +68,8 @@ public:
     // `sensitiveOutput`: the console's sensitive output keys (static profile data), whose values
     // the debug log shows as <redacted> (HIL 2026-11-03 H15, ADR-0186).
     ShellQuery(Passkey key, std::string command, std::unique_ptr<CommandCapture> capture,
-               std::span<const std::string_view> sensitiveOutput);
+               std::span<const std::string_view> sensitiveOutput,
+               std::span<const std::string_view> sensitiveOutputPrefixes = {});
     ~ShellQuery() override;
     ShellQuery(const ShellQuery&) = delete;
     ShellQuery& operator=(const ShellQuery&) = delete;
@@ -90,7 +91,8 @@ signals:
 private:
     std::string m_command;
     std::unique_ptr<CommandCapture> m_capture;
-    std::span<const std::string_view> m_sensitiveOutput; // profile data (static storage)
+    std::span<const std::string_view> m_sensitiveOutput;         // profile data (static storage)
+    std::span<const std::string_view> m_sensitiveOutputPrefixes; // plan 0059 (profile data)
     std::optional<ShellQueryResult> m_result;
     bool m_done = false;
 };
@@ -118,14 +120,20 @@ public:
 
     // nullptr = no session (every query answers nullopt).
     void setSession(ConsoleSession* session);
-    void run(std::string command, Callback done);
+    // `timeout`: of the query once it runs (plan 0063: 10 s for the device information file).
+    void run(std::string command, Callback done,
+             std::chrono::milliseconds timeout = ShellQuery::defaultTimeout);
     void clear();
     [[nodiscard]] bool running() const noexcept { return static_cast<bool>(m_query); }
+    // The session the queries run on (nullptr = none; set to nullptr before setSession() answers
+    // the pending queries, so their callbacks can tell a released session from a refusal).
+    [[nodiscard]] ConsoleSession* session() const noexcept { return m_session.data(); }
 
 private:
     struct Pending {
         std::string command;
         Callback done;
+        std::chrono::milliseconds timeout{ShellQuery::defaultTimeout};
     };
     enum class Turn : std::uint8_t { Ready, Wait, Expired };
     [[nodiscard]] Turn frontTurn();
@@ -150,8 +158,10 @@ private:
 // returns the result; nullopt when it did not finish.
 [[nodiscard]] std::optional<ShellQueryResult> waitForQuery(ShellQuery& query);
 
-// CLI helper: runs `command` through `queue` and a local event loop until it is answered.
-[[nodiscard]] std::optional<ShellQueryResult> runAndWait(ShellQueryQueue& queue,
-                                                         std::string command);
+// CLI helper: runs `command` through `queue` and a local event loop until it is answered
+// (`timeout`: of the query, as ShellQueryQueue::run).
+[[nodiscard]] std::optional<ShellQueryResult>
+runAndWait(ShellQueryQueue& queue, std::string command,
+           std::chrono::milliseconds timeout = ShellQuery::defaultTimeout);
 
 } // namespace hwio::device

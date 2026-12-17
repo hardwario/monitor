@@ -5,6 +5,7 @@
 
 #include "hwio/core/bounded_queue.h"
 #include "hwio/core/result.h"
+#include "hwio/core/usb_probe_scanner.h"
 #include "hwio/device/console_file_sink.h"
 #include "hwio/device/console_line.h"
 #include "hwio/device/console_log.h"
@@ -96,6 +97,8 @@ struct OperationCommand {
     std::size_t size = 0;                   // ReadMemory
     AccessWidth width = AccessWidth::Bits8; // ReadMemory, WriteMemory (M6)
     std::vector<std::byte> data;            // WriteMemory (M6; WriteFlash uses `image`)
+    std::string diagnoseLastStep; // Diagnose: the last step that runs ("" = all, ADR-0296)
+    bool haltIfRunning = false;   // ReadRegisters (plan 0049, ADR-0372)
     std::stop_token stop;
 };
 
@@ -109,6 +112,13 @@ using Command =
 // The probe the worker opened; sets DeviceSession::probe() before the next connection event.
 struct ProbeIdentified {
     jlink::ProbeInfo probe;
+};
+
+// Plan 0060 B5 (ADR-0428): the probe firmware status the worker read at its first open of the
+// probe, for every status (Outdated / Newer also come with the probe.firmware_outdated warning);
+// sets DeviceSession::probeFirmwareNotice().
+struct ProbeFirmwareRead {
+    ProbeFirmwareNotice notice;
 };
 
 // The console file the worker writes now (opened, continued in a .partN file, or stopped after a
@@ -136,9 +146,10 @@ struct IdentityAdopted {
 };
 
 // M6 (ADR-0104): hwio::device::PromptSeen, the RTT shell prompt after output.
-using WorkerEvent = std::variant<ConsoleLine, ConnectionEvent, Warning, ProbeIdentified,
-                                 ConsoleFileChanged, OperationProgressEvent, OperationFinishedEvent,
-                                 DiagnoseStepEvent, PromptSeen, IdentityAdopted>;
+using WorkerEvent =
+    std::variant<ConsoleLine, ConnectionEvent, Warning, ProbeIdentified, ProbeFirmwareRead,
+                 ConsoleFileChanged, OperationProgressEvent, OperationFinishedEvent,
+                 DiagnoseStepEvent, PromptSeen, IdentityAdopted>;
 
 // The events the event queue may drop when it is full: shell and log output (Direction::Out).
 // Echoes of written commands (Direction::In) are kept, so a caller that counts the written lines
@@ -168,6 +179,9 @@ struct SessionTiming {
     // Diagnose (ADR-0069): the overall budget and the RTT search budget of the `rtt` step.
     std::chrono::milliseconds diagnoseBudget = device::diagnoseBudget;
     std::chrono::milliseconds diagnoseRttBudget = device::diagnoseRttBudget;
+    // ADR-0425: the boot settle after a console attach; bootQuiet 0 = Connected at once.
+    std::chrono::milliseconds bootQuiet = device::bootQuiet;
+    std::chrono::milliseconds bootSettleMax = device::bootSettleMax;
 };
 
 struct WorkerConfig {
@@ -194,6 +208,10 @@ struct WorkerConfig {
     // M4 (ADR-0072): the trees checkUsbAccess() reads after a failed probe open (Linux).
     std::filesystem::path usbSysfsRoot = "/sys";
     std::filesystem::path usbDevRoot = "/dev";
+    // Plan 0047 (ADR-0441): the USB scan that refines probe.not_found when the library lists no
+    // probe; called on the worker thread only. nullptr = detail::defaultUsbProbeScanner(
+    // usbSysfsRoot) (Windows / macOS: the platform scanner).
+    std::shared_ptr<diag::IUsbProbeScanner> usbScanner;
 };
 
 // Test hooks of openSession(); DeviceSession::open() uses the defaults (the real library copy).
@@ -205,6 +223,8 @@ struct OpenHooks {
     std::shared_ptr<std::atomic<std::uint64_t>> cycles; // WorkerConfig::cycles
     std::filesystem::path usbSysfsRoot = "/sys";        // WorkerConfig::usbSysfsRoot
     std::filesystem::path usbDevRoot = "/dev";
+    // WorkerConfig::usbScanner; nullptr = RegistryOptions::usbScanner (nullptr there too: default).
+    std::shared_ptr<diag::IUsbProbeScanner> usbScanner;
 };
 
 // The facade's private state. Owner thread, except the two queues (thread-safe) and the worker.

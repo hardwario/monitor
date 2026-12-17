@@ -12,6 +12,7 @@
 #include "hwio/core/result.h"
 #include "hwio/device/application_backup.h"
 #include "hwio/device/device_session.h"
+#include "hwio/device/lrw_update_procedure.h"
 #include "hwio/firmware/firmware_image.h"
 #include "hwio/firmware/program_progress.h"
 #include "hwio/hw/nrfutil/nrfutil.h"
@@ -31,6 +32,7 @@
 #include "viewmodels/remote_share_view_model.h"
 #include "viewmodels/ui_mode.h"
 #include "viewmodels/ui_mode_controller.h"
+#include "wizard/lrw_update_wizard.h"
 #include "wizard/lte_update_wizard.h"
 #include "wizard/wizard.h"
 #include "wizard/wizard_view_model.h"
@@ -38,10 +40,12 @@
 #include "zip_builder.h"
 
 #include <QByteArray>
+#include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QIODevice>
+#include <QMetaObject>
 #include <QObject>
 #include <QPointer>
 #include <QSignalSpy>
@@ -60,11 +64,13 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <filesystem>
+#include <format>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -114,10 +120,13 @@ protected:
     }
 
     void start(const std::string& scenario, const QString& target = QStringLiteral("app")) {
+        startWith(scenario, QStringLiteral("chester"), target);
+    }
+    void startWith(const std::string& scenario, const QString& profile, const QString& target) {
         m_scenario = scenario;
         useScenario(m_scenario.c_str());
         m_app = makeApp();
-        tab().configure(QStringLiteral("chester"), target, 801000001, QStringLiteral("Test Probe"));
+        tab().configure(profile, target, 801000001, QStringLiteral("Test Probe"));
     }
 
     [[nodiscard]] AppViewModel& app() { return *m_app; }
@@ -159,6 +168,15 @@ protected:
         return *qobject_cast<FlashViewModel*>(tab().pageViewModel(FlashViewModel::pageId));
     }
     [[nodiscard]] FirmwareSourceViewModel& source() { return *flash().source(); }
+    // Plan 0040 (B4): the designated download of the current kind is neither running nor being
+    // handed over from the cache.
+    [[nodiscard]] bool designatedSettled() {
+        return waitFor([this] {
+            const int state = source().designatedState();
+            return state != FirmwareSourceViewModel::DesignatedDownloading &&
+                   state != FirmwareSourceViewModel::DesignatedLoading;
+        });
+    }
 
     [[nodiscard]] fs::path writeFile(const std::string& name, const QByteArray& bytes) const {
         const fs::path path = root() / name;
@@ -240,8 +258,8 @@ TEST_F(FlashTest, KindDefaultsToApplicationFirmware) {
     // Re-choosing the selected kind changes nothing.
     flash().setKind(Kind::AppFirmware);
     EXPECT_EQ(flash().kind(), Kind::AppFirmware);
-    // 0021 (ADR-0174): two kinds, the modem is part of LTE firmware.
-    ASSERT_EQ(flash().kinds().size(), 2);
+    // 0021 (ADR-0174): the modem is part of LTE firmware; plan 0040: the LoRaWAN module third.
+    ASSERT_EQ(flash().kinds().size(), 3);
     EXPECT_TRUE(flash()
                     .kinds()
                     .at(0)
@@ -279,6 +297,17 @@ TEST_F(FlashTest, LoadedHexIsReadyWithSummaryAndRecent) {
     ASSERT_EQ(source().sourceState(), FirmwareSourceViewModel::Ready);
     EXPECT_TRUE(source().sourceSummary().startsWith(QStringLiteral("app.hex · Intel HEX · ")));
     EXPECT_TRUE(source().sourceSummary().contains(QStringLiteral("0x00001000–0x00002000")));
+    // Plan 0073 F8 (ADR-0493): the card - title, detail without the range, range from Advanced.
+    EXPECT_EQ(source().sourceName(), QStringLiteral("app.hex"));
+    EXPECT_TRUE(source().sourceDetail().startsWith(QStringLiteral("Intel HEX · ")))
+        << source().sourceDetail().toStdString();
+    EXPECT_FALSE(source().sourceDetail().contains(QStringLiteral("0x")));
+    EXPECT_EQ(source().addressRange(), QStringLiteral("0x00001000–0x00002000"));
+    EXPECT_TRUE(source().sourceStatus().isEmpty()); // a file: no download status
+    ASSERT_TRUE(app().uiMode()->choose(hwio::gui::UiMode::Basic));
+    EXPECT_TRUE(source().addressRange().isEmpty());
+    ASSERT_TRUE(app().uiMode()->choose(hwio::gui::UiMode::Advanced));
+    EXPECT_FALSE(source().addressRange().isEmpty());
     EXPECT_FALSE(source().hasUicr());
     EXPECT_TRUE(flash().canFlash());
     EXPECT_EQ(flash().flashSummary(), QStringLiteral("Application firmware · app.hex"));
@@ -292,15 +321,64 @@ TEST_F(FlashTest, AKindChangeDoesNotAddToRecent) {
     start(probeScenario());
     ASSERT_TRUE(load(hexFile()));
     ASSERT_EQ(source().recent()->count(), 1);
-    // The HEX fits LTE firmware too (as the own file, 0021), but only an explicit load adds it to
-    // the LTE list (F7).
+    // Only an explicit load adds to a kind's list (F7); plan 0073 F6: the LTE card has its own
+    // source (nothing chosen there yet).
     flash().setKind(Kind::LteFirmware);
     source().setLteSource(FirmwareSourceViewModel::OwnFile);
-    ASSERT_EQ(source().sourceState(), FirmwareSourceViewModel::Ready);
+    EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::None);
     EXPECT_EQ(source().recent()->count(), 0);
     EXPECT_EQ(source().recent()->entries().size(), 1);
     flash().setKind(Kind::AppFirmware);
     EXPECT_EQ(source().recent()->count(), 1);
+    EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::Ready);
+}
+
+// Plan 0073 F6 (ADR-0492): each kind keeps its own file and radio choice; the designated
+// firmware is the default of a kind that has one; a running load is not finished into another
+// kind.
+TEST_F(FlashTest, EachKindKeepsItsOwnSource) {
+    start(probeScenario());
+    ASSERT_TRUE(load(hexFile()));
+    source().setAllowUicr(true);
+    // LTE: the designated firmware by default, also after a file on the application card.
+    flash().setKind(Kind::LteFirmware);
+    EXPECT_EQ(source().lteSource(), FirmwareSourceViewModel::Designated);
+    EXPECT_FALSE(source().allowUicr());
+    source().setLteSource(FirmwareSourceViewModel::OwnFile);
+    EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::None);
+    EXPECT_TRUE(source().kindHint().isEmpty());
+    ASSERT_TRUE(load(bundleFile()));
+    EXPECT_EQ(source().sourceName(), QStringLiteral("bundle.zip"));
+    // Back and forth: each kind's source and choice come back.
+    flash().setKind(Kind::AppFirmware);
+    EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::Ready);
+    EXPECT_EQ(source().sourceName(), QStringLiteral("app.hex"));
+    EXPECT_TRUE(source().allowUicr());
+    EXPECT_TRUE(flash().canFlash());
+    flash().setKind(Kind::LteFirmware);
+    EXPECT_EQ(source().lteSource(), FirmwareSourceViewModel::OwnFile);
+    EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::Ready);
+    EXPECT_EQ(source().sourceName(), QStringLiteral("bundle.zip"));
+    // An error stays with its kind too.
+    ASSERT_TRUE(load(writeFile("notes.txt", "hello")));
+    ASSERT_TRUE(source().error().valid());
+    flash().setKind(Kind::AppFirmware);
+    EXPECT_FALSE(source().error().valid());
+    flash().setKind(Kind::LteFirmware);
+    EXPECT_TRUE(source().error().valid());
+
+    // A load still running when the kind changes is dropped.
+    flash().setKind(Kind::AppFirmware);
+    source().loadFile(
+        QUrl::fromLocalFile(QString::fromStdString((root() / "app.hex").string()))); // Loading
+    ASSERT_EQ(source().sourceState(), FirmwareSourceViewModel::Loading);
+    flash().setKind(Kind::LteFirmware);
+    EXPECT_TRUE(source().error().valid()); // the LTE source is unchanged
+    flash().setKind(Kind::AppFirmware);
+    EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::Ready); // the previous file
+    QCoreApplication::processEvents();
+    QCoreApplication::processEvents();
+    EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::Ready);
 }
 
 TEST_F(FlashTest, AFileOfAnotherKindShowsAHintAndNeverSwitchesSilently) {
@@ -315,10 +393,15 @@ TEST_F(FlashTest, AFileOfAnotherKindShowsAHintAndNeverSwitchesSilently) {
     EXPECT_FALSE(flash().canFlash());
     source().acceptSuggestedKind();
     EXPECT_EQ(flash().kind(), Kind::LteFirmware);
-    // A file loaded for another kind is the LTE card's own file once switched.
-    source().setLteSource(FirmwareSourceViewModel::OwnFile);
+    // A file loaded for another kind is the LTE card's own file once switched (plan 0073 F6: it
+    // moves there; the application card has no file now).
+    EXPECT_EQ(source().lteSource(), FirmwareSourceViewModel::OwnFile);
     EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::Ready);
     EXPECT_TRUE(source().modemNoteVisible());
+    flash().setKind(Kind::AppFirmware);
+    EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::None);
+    flash().setKind(Kind::LteFirmware);
+    EXPECT_EQ(source().sourceName(), QStringLiteral("mfw_nrf91x1_2.0.2.zip"));
 
     // An LTE bundle under application firmware suggests LTE firmware.
     flash().setKind(Kind::AppFirmware);
@@ -343,7 +426,7 @@ TEST_F(FlashTest, EveryLteInputFitsTheLteKind) {
     EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::Ready);
     EXPECT_TRUE(source().sourceSummary().startsWith(QStringLiteral("lte.hex · LTE application")));
     EXPECT_FALSE(source().modemNoteVisible());
-    EXPECT_TRUE(flash().haltAvailable());
+    EXPECT_FALSE(flash().haltAvailable()); // ADR-0494: the LTE update ignores Halt
     ASSERT_TRUE(load(bundleFile()));
     EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::Ready);
     EXPECT_TRUE(source().sourceSummary().contains(QStringLiteral("LTE bundle")));
@@ -417,20 +500,32 @@ TEST_F(FlashTest, ApplicationCopiesAreOffered) {
                                                       start + std::chrono::hours(1), 0x2000, data));
     ASSERT_TRUE(hwio::device::ApplicationBackup::save(backups, "1111111", start, 0x2000, data));
     source().refreshBackups();
-    EXPECT_EQ(source().backups().size(), 3); // the serial is unknown: all, with the serial
-    EXPECT_TRUE(source()
-                    .backups()
-                    .at(0)
-                    .toMap()
-                    .value(QStringLiteral("text"))
+    // Plan 0073 F7: while the serial is unknown every copy is another device's ("Backups of other
+    // devices", no single latest entry); each names its serial and date.
+    ASSERT_EQ(source().backups().size(), 3);
+    EXPECT_EQ(source().ownBackupCount(), 0);
+    EXPECT_TRUE(source().backupsVisible());
+    EXPECT_EQ(source().backupButtonText(), QStringLiteral("Backups of other devices"));
+    const QVariantMap first = source().backups().at(0).toMap();
+    EXPECT_TRUE(first.value(QStringLiteral("text"))
                     .toString()
-                    .startsWith(QStringLiteral("Application copy of 2159018 from ")));
+                    .startsWith(QStringLiteral("Backup of 2159018 · ")))
+        << first.value(QStringLiteral("text")).toString().toStdString();
+    EXPECT_FALSE(first.value(QStringLiteral("own")).toBool());
+
+    // Known serial: this device's copies first (the button loads the newest), then "All backups".
     source().setDeviceSerial(QStringLiteral("2159018"));
-    ASSERT_EQ(source().backups().size(), 2);
+    ASSERT_EQ(source().backups().size(), 3);
+    EXPECT_EQ(source().ownBackupCount(), 2);
     const QVariantMap newest = source().backups().at(0).toMap();
-    EXPECT_TRUE(newest.value(QStringLiteral("text"))
+    EXPECT_TRUE(newest.value(QStringLiteral("own")).toBool());
+    EXPECT_TRUE(source().backups().at(1).toMap().value(QStringLiteral("own")).toBool());
+    const QVariantMap other = source().backups().at(2).toMap();
+    EXPECT_FALSE(other.value(QStringLiteral("own")).toBool());
+    EXPECT_TRUE(other.value(QStringLiteral("text"))
                     .toString()
-                    .startsWith(QStringLiteral("Application copy from ")));
+                    .startsWith(QStringLiteral("Backup of 1111111 · ")));
+    EXPECT_EQ(source().backupButtonText(), newest.value(QStringLiteral("text")).toString());
     EXPECT_TRUE(newest.value(QStringLiteral("path"))
                     .toString()
                     .endsWith(QStringLiteral("2159018-20261104-010000.hex")));
@@ -439,9 +534,22 @@ TEST_F(FlashTest, ApplicationCopiesAreOffered) {
     ASSERT_TRUE(
         waitFor([this] { return source().sourceState() != FirmwareSourceViewModel::Loading; }));
     EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::Ready);
+    EXPECT_TRUE(source().sourceName().startsWith(QStringLiteral("2159018-20261104-010000")));
+    // The index covers the other devices' copies too.
+    source().loadBackup(2);
+    ASSERT_TRUE(
+        waitFor([this] { return source().sourceState() != FirmwareSourceViewModel::Loading; }));
+    EXPECT_TRUE(source().sourceName().startsWith(QStringLiteral("1111111-")));
+    // Plan 0073 F4, F7 (ADR-0490): hidden in Basic (no backups folder for the file dialog).
+    ASSERT_TRUE(app().uiMode()->choose(hwio::gui::UiMode::Basic));
+    EXPECT_FALSE(source().backupsVisible());
+    EXPECT_TRUE(source().backupsFolder().isEmpty());
+    ASSERT_TRUE(app().uiMode()->choose(hwio::gui::UiMode::Advanced));
+    EXPECT_TRUE(source().backupsVisible());
     // Not for LTE firmware.
     flash().setKind(Kind::LteFirmware);
     EXPECT_TRUE(source().backups().isEmpty());
+    EXPECT_FALSE(source().backupsVisible());
 }
 
 // Plan 0051 (ADR-0385): a catalog entry shows the name and version of its page; older entries
@@ -604,24 +712,64 @@ TEST_F(FlashTest, CancelDuringVerify) {
     EXPECT_TRUE(tab().busyPage().isEmpty());
 }
 
-// Plan 0033 (ADR-0234): LTE firmware is not flashed from the page; [Update LTE firmware…] opens
-// the guided update and the Flash bar says why it is disabled.
+// Plan 0073 F5 (ADR-0491, ADR-0494): [Flash] of the LTE kind opens the guided update with the
+// page's source - no source step, the procedure started at once; no Halt and no UICR gate.
 TEST_F(FlashTest, TheLteKindOpensTheLteUpdateWizard) {
+    startBoard();
+    flash().setKind(Kind::LteFirmware);
+    std::vector<Segment> segments;
+    segments.push_back(
+        Segment{.address = 0x1000, .data = std::vector<std::byte>(16, std::byte{1})});
+    segments.push_back(
+        Segment{.address = 0x00FF8000, .data = std::vector<std::byte>(4, std::byte{2})});
+    ASSERT_TRUE(load(hexFile("lte.hex", *FirmwareImage::fromSegments(std::move(segments)))));
+    ASSERT_TRUE(source().hasUicr());
+    EXPECT_FALSE(source().allowUicr());
+    EXPECT_FALSE(flash().haltAvailable());
+    EXPECT_FALSE(flash().optionsVisible());
+    ASSERT_TRUE(flash().canFlash()) << flash().cannotFlashReason().toStdString();
+    EXPECT_EQ(flash().flashSummary(), QStringLiteral("LTE firmware · lte.hex"));
+    QSignalSpy requested(&flash(), &FlashViewModel::lteUpdateRequested);
+    flash().flash();
+    EXPECT_EQ(requested.count(), 1);
+    EXPECT_EQ(flash().opState(), FlashViewModel::Idle); // the wizard runs it, not the page
+    EXPECT_FALSE(flash().takeLteRequest().has_value()); // taken by the wizard
+    ASSERT_TRUE(tab().wizard()->isOpen());
+    EXPECT_EQ(tab().wizard()->wizardId(), QStringLiteral("lte-update"));
+    auto* wizard = qobject_cast<hwio::gui::LteUpdateWizard*>(tab().wizard()->wizard());
+    ASSERT_NE(wizard, nullptr);
+    const std::vector<hwio::gui::WizardStep> steps = wizard->plannedSteps();
+    ASSERT_EQ(steps.size(), 7U);
+    EXPECT_EQ(steps.front().id, QStringLiteral("app-connector"));
+    EXPECT_EQ(steps.back().id, QStringLiteral("done"));
+    ASSERT_NE(wizard->procedure(), nullptr); // started without the source step
+    EXPECT_NE(wizard->stage(), hwio::gui::LteUpdateWizard::Firmware);
+    ASSERT_TRUE(reachStage(*wizard, hwio::gui::LteUpdateWizard::Confirm));
+    EXPECT_EQ(wizard->current().id,
+              QStringLiteral("app-connector")); // the APP connector (step 1 of 7)
+    // The wizard's own source is untouched; the page keeps its file.
+    EXPECT_EQ(wizard->lteSource()->sourceState(), FirmwareSourceViewModel::None);
+    EXPECT_EQ(source().sourceName(), QStringLiteral("lte.hex"));
+    tab().wizard()->cancel(true);
+    ASSERT_TRUE(waitFor([&] { return !tab().wizard()->isOpen(); }));
+}
+
+// ADR-0494: from every other opener (here the tab's openWizard, as the connector banner,
+// troubleshooting, an error or the launcher) the wizard keeps its source step, also when the page
+// has a ready LTE source.
+TEST_F(FlashTest, TheLteWizardFromElsewhereKeepsItsSourceStep) {
     start(probeScenario());
     flash().setKind(Kind::LteFirmware);
     ASSERT_TRUE(load(hexFile("lte.hex")));
-    EXPECT_FALSE(flash().canFlash());
-    EXPECT_EQ(flash().cannotFlashReason(),
-              QStringLiteral("Use Update LTE firmware… above: the J-Link has to be moved between "
-                             "the connectors."));
-    flash().flash(); // refused
-    EXPECT_EQ(flash().opState(), FlashViewModel::Idle);
-    EXPECT_EQ(tab().session(), nullptr);
-    QSignalSpy requested(&flash(), &FlashViewModel::lteUpdateRequested);
-    flash().requestLteUpdate();
-    EXPECT_EQ(requested.count(), 1);
+    tab().openWizard(QStringLiteral("lte-update"));
     ASSERT_TRUE(tab().wizard()->isOpen());
-    EXPECT_EQ(tab().wizard()->wizardId(), QStringLiteral("lte-update"));
+    auto* wizard = qobject_cast<hwio::gui::LteUpdateWizard*>(tab().wizard()->wizard());
+    ASSERT_NE(wizard, nullptr);
+    EXPECT_EQ(wizard->stage(), hwio::gui::LteUpdateWizard::Firmware);
+    ASSERT_EQ(wizard->plannedSteps().size(), 8U);
+    EXPECT_EQ(wizard->plannedSteps().front().id, QStringLiteral("firmware"));
+    EXPECT_EQ(wizard->procedure(), nullptr);
+    EXPECT_EQ(wizard->lteSource()->lteSource(), FirmwareSourceViewModel::Designated);
     tab().wizard()->cancel(false);
     EXPECT_FALSE(tab().wizard()->isOpen());
 }
@@ -954,9 +1102,7 @@ TEST_F(FlashTest, DesignatedLteFirmware) {
     source().prepareDesignated();
     EXPECT_EQ(source().designatedState(), FirmwareSourceViewModel::DesignatedDownloading);
     EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::Downloading);
-    ASSERT_TRUE(waitFor([this] {
-        return source().designatedState() != FirmwareSourceViewModel::DesignatedDownloading;
-    }));
+    ASSERT_TRUE(designatedSettled());
     ASSERT_EQ(source().designatedState(), FirmwareSourceViewModel::DesignatedReady)
         << source().designatedError().detail().toStdString();
     EXPECT_EQ(source().designatedStatus(), QStringLiteral("Ready"));
@@ -989,9 +1135,7 @@ TEST_F(FlashTest, DesignatedLteFirmware) {
     EXPECT_EQ(source().designatedState(), FirmwareSourceViewModel::DesignatedFailed);
     qputenv("HWIO_DESIGNATED_SHA256", sha.toUtf8());
     source().retryDesignated();
-    ASSERT_TRUE(waitFor([this] {
-        return source().designatedState() != FirmwareSourceViewModel::DesignatedDownloading;
-    }));
+    ASSERT_TRUE(designatedSettled());
     EXPECT_EQ(source().designatedState(), FirmwareSourceViewModel::DesignatedReady);
     EXPECT_FALSE(source().designatedError().valid());
 
@@ -1064,6 +1208,18 @@ TEST_F(FlashTest, CatalogInfoOfAnId) {
     EXPECT_EQ(source().sourceName(), QStringLiteral("hio-chester-push-fm v4.0.1"));
     EXPECT_EQ(flash().flashSummary(),
               QStringLiteral("Application firmware · hio-chester-push-fm v4.0.1"));
+    // Plan 0073 F8 (ADR-0493): one card - the detail line keeps the catalog facts, the lookup row
+    // is hidden once the download is the chosen firmware.
+    EXPECT_TRUE(source().sourceDetail().startsWith(
+        QStringLiteral("Catalog · uploaded 2026-09-07 · Intel HEX · ")))
+        << source().sourceDetail().toStdString();
+    EXPECT_FALSE(source().sourceDetail().contains(QStringLiteral("0x")));
+    EXPECT_EQ(source().sourceStatus(), QStringLiteral("Downloaded and checked"));
+    EXPECT_FALSE(source().catalogInfoVisible());
+    // A changed ID field drops the lookup; the card keeps what the catalog said.
+    EXPECT_FALSE(source().checkCatalogId(QStringLiteral("12")));
+    EXPECT_TRUE(
+        source().sourceDetail().startsWith(QStringLiteral("Catalog · uploaded 2026-09-07")));
 
     // A page that lists another hash: the download is refused as damaged.
     const QString other = randomId();
@@ -1080,6 +1236,8 @@ TEST_F(FlashTest, CatalogInfoOfAnId) {
     ASSERT_TRUE(
         waitFor([this] { return source().sourceState() != FirmwareSourceViewModel::Downloading; }));
     EXPECT_EQ(source().error().code(), QStringLiteral("firmware.checksum_mismatch"));
+    EXPECT_TRUE(source().catalogInfoVisible()); // shown again after a failure (F8)
+    EXPECT_TRUE(source().sourceDetail().isEmpty());
 
     // No page: unknown firmware (not an error); an invalid ID clears the info.
     EXPECT_TRUE(source().checkCatalogId(randomId()));
@@ -1186,7 +1344,8 @@ TEST_F(FlashTest, ExpertActionsFollowTheMode) {
     EXPECT_GE(changed.count(), 1);
     EXPECT_TRUE(flash().eraseAllAvailable());
     EXPECT_TRUE(flash().recoverAvailable());
-    ASSERT_EQ(flash().maintenanceTargets().size(), 2);
+    // Plan 0040 B2: the LoRaWAN module (`lrw`) is the third (its actions open the guided wizard).
+    ASSERT_EQ(flash().maintenanceTargets().size(), 3);
     EXPECT_EQ(flash().maintenanceTargets().at(1).toMap().value(QStringLiteral("title")).toString(),
               QStringLiteral("LTE MCU"));
     flash().setMaintenanceTarget(QStringLiteral("lte"));
@@ -1231,6 +1390,48 @@ TEST_F(FlashTest, TheProtectedHandOffWorksInBasicMode) {
     EXPECT_TRUE(flash().recoverAvailable());
     EXPECT_FALSE(flash().eraseAllAvailable());
     EXPECT_EQ(app().uiMode()->mode(), hwio::gui::UiMode::Basic);
+    // Plan 0073 F4 (ADR-0490, ADR-0236): the hand-off still reaches Maintenance in Basic.
+    EXPECT_FALSE(flash().advancedOptions());
+    EXPECT_TRUE(flash().maintenanceVisible());
+}
+
+// Plan 0073 F4 (ADR-0490): Basic hides the Halt option, the Maintenance section (unless
+// troubleshooting opened it) and the backups; the UICR option stays (ADR-0036).
+TEST_F(FlashTest, BasicModeHidesAdvancedOptions) {
+    start(probeScenario());
+    ASSERT_TRUE(load(hexFile()));
+    EXPECT_TRUE(flash().advancedOptions());
+    EXPECT_TRUE(flash().optionsVisible()); // Halt
+    EXPECT_TRUE(flash().maintenanceVisible());
+
+    QSignalSpy modeChanged(&flash(), &FlashViewModel::modeChanged);
+    ASSERT_TRUE(app().uiMode()->choose(hwio::gui::UiMode::Basic));
+    EXPECT_GE(modeChanged.count(), 1);
+    EXPECT_FALSE(flash().advancedOptions());
+    EXPECT_FALSE(flash().optionsVisible()); // only Halt would be shown
+    EXPECT_FALSE(flash().maintenanceVisible());
+    // Unfolded by the user before (or by troubleshooting): still reachable.
+    flash().setMaintenanceExpanded(true);
+    EXPECT_TRUE(flash().maintenanceVisible());
+    flash().setMaintenanceExpanded(false);
+
+    // An image with UICR records keeps its option in every mode.
+    std::vector<Segment> segments;
+    segments.push_back(
+        Segment{.address = 0x1000, .data = std::vector<std::byte>(16, std::byte{1})});
+    segments.push_back(
+        Segment{.address = 0x10001200, .data = std::vector<std::byte>(4, std::byte{2})});
+    ASSERT_TRUE(load(hexFile("uicr.hex", *FirmwareImage::fromSegments(std::move(segments)))));
+    ASSERT_TRUE(source().hasUicr());
+    EXPECT_TRUE(flash().optionsVisible());
+
+    // Expert and Advanced show everything again.
+    ASSERT_TRUE(app().uiMode()->choose(hwio::gui::UiMode::Expert));
+    EXPECT_TRUE(flash().advancedOptions());
+    EXPECT_TRUE(flash().maintenanceVisible());
+    // The LTE kind has no Options card (guided update).
+    flash().setKind(Kind::LteFirmware);
+    EXPECT_FALSE(flash().optionsVisible());
 }
 
 // ---- plan 0033: the LTE firmware update wizard (ADR-0234)
@@ -1275,19 +1476,26 @@ TEST_F(FlashTest, LteUpdateWizardRunsABundleThroughEveryStep) {
     EXPECT_EQ(wizard->cancelAlternativeText(), QStringLiteral("Write back"));
     EXPECT_EQ(wizard->cancelAcceptText(), QStringLiteral("Leave it erased"));
     EXPECT_EQ(wizard->cancelRejectText(), QStringLiteral("Back"));
-    moveCable("lte");
+    // Watched through the change signal: a fast run passes "Step 2 of 2" between two polls.
     bool sawSecondStep = false;
+    const QMetaObject::Connection watch = QObject::connect(
+        wizard, &hwio::gui::LteUpdateWizard::progressChanged, wizard, [&sawSecondStep, wizard] {
+            if (wizard->stage() == hwio::gui::LteUpdateWizard::Working) {
+                sawSecondStep =
+                    sawSecondStep || wizard->stepText() == QStringLiteral("Step 2 of 2");
+            }
+        });
+    moveCable("lte");
     ASSERT_TRUE(waitFor(
         [&] {
             if (wizard->stage() == hwio::gui::LteUpdateWizard::Working) {
                 EXPECT_FALSE(wizard->canCancel()); // not during a flash
-                sawSecondStep =
-                    sawSecondStep || wizard->stepText() == QStringLiteral("Step 2 of 2");
             }
             return wizard->procedure()->step() ==
                    hwio::device::LteUpdateProcedure::Step::ConnectAppAgain;
         },
         std::chrono::seconds(60)));
+    QObject::disconnect(watch);
     EXPECT_TRUE(sawSecondStep);
     moveCable("app");
     ASSERT_TRUE(reachStage(*wizard, hwio::gui::LteUpdateWizard::Application));
@@ -1494,6 +1702,12 @@ TEST_F(FlashTest, RemoteLteUpdateQuestionsGoToSupport) {
             QCryptographicHash::hash(bundle, QCryptographicHash::Sha256).toHex());
     qputenv("HWIO_NRFUTIL", QByteArray(HWIO_FAKE_NRFUTIL));
     startBoard();
+    // ADR-0494 / ADR-0492: the page's LTE choice (an own file) is neither used nor changed by the
+    // remote unattended start (it takes the recommended firmware in the wizard's own source).
+    flash().setKind(Kind::LteFirmware);
+    ASSERT_TRUE(load(hexFile("lte.hex")));
+    ASSERT_EQ(source().lteSource(), FirmwareSourceViewModel::OwnFile);
+    flash().setKind(Kind::AppFirmware);
     using hwio::remote::SupportAnswer;
     for (const SupportAnswer given :
          {SupportAnswer::No, SupportAnswer::NoAnswer, SupportAnswer::Yes}) {
@@ -1516,6 +1730,13 @@ TEST_F(FlashTest, RemoteLteUpdateQuestionsGoToSupport) {
         ASSERT_NE(wizard, nullptr);
         const QPointer<hwio::gui::LteUpdateWizard> guard(wizard);
         ASSERT_TRUE(reachStage(*wizard, hwio::gui::LteUpdateWizard::Confirm));
+        EXPECT_EQ(wizard->plannedSteps().size(), 8U); // its own source step
+        EXPECT_EQ(wizard->lteSource()->lteSource(), FirmwareSourceViewModel::Designated);
+        EXPECT_EQ(flash().kind(), Kind::AppFirmware);
+        flash().setKind(Kind::LteFirmware);
+        EXPECT_EQ(source().lteSource(), FirmwareSourceViewModel::OwnFile);
+        EXPECT_EQ(source().sourceName(), QStringLiteral("lte.hex"));
+        flash().setKind(Kind::AppFirmware);
         ASSERT_TRUE(waitFor([&] { return !questions.empty(); }));
         EXPECT_EQ(questions.front(), hwio::remote::tunnel::OpQuestionKind::Continue);
         EXPECT_TRUE(wizard->supportDecides());
@@ -1621,6 +1842,646 @@ TEST_F(FlashTest, TheOtherConnectorBannerOpensTheLteUpdate) {
     ASSERT_TRUE(tab().wizard()->isOpen());
     EXPECT_EQ(tab().wizard()->wizardId(), QStringLiteral("lte-update"));
     tab().wizard()->cancel(false);
+}
+
+// ---- plan 0039: the STM32 chip device (ADR-0274 ... ADR-0276, ADR-0280) -------------------------
+
+std::string stm32Scenario(int rdp, int devId = 0x417, int flashKib = 64) {
+    return std::format(R"({{"probes": [{{"serialNumber": 801000001, "product": "Test Probe",
+        "chip": {{"family": "stm32l0", "devId": {}, "flashKib": {}, "eepromBytes": 2048,
+        "rdp": {}}}}}]}})",
+                       devId, flashKib, rdp);
+}
+
+class Stm32FlashTest : public FlashTest {
+protected:
+    void startChip(const std::string& scenario, const QString& chip) {
+        startWith(scenario, QStringLiteral("stm32"), chip);
+    }
+};
+
+TEST_F(Stm32FlashTest, OneCardForTheChipWithBinAndOptions) {
+    startChip(stm32Scenario(0), QStringLiteral("stm32l0-cat3-64k"));
+    EXPECT_EQ(tab().consoleTargetId(), QStringLiteral("stm32l0-cat3-64k")); // the chosen chip
+    EXPECT_EQ(flash().kind(), FirmwareSourceViewModel::Stm32Firmware);
+    ASSERT_EQ(flash().kinds().size(), 1);
+    EXPECT_EQ(flash().kinds().front().toMap().value(QStringLiteral("title")).toString(),
+              QStringLiteral("Firmware for STM32L0 cat. 3, 64 KiB"));
+    EXPECT_EQ(flash().targetId(), QStringLiteral("stm32l0-cat3-64k"));
+    EXPECT_TRUE(flash().stm32());
+    flash().setKind(FirmwareSourceViewModel::AppFirmware); // no Nordic cards on this device
+    EXPECT_EQ(flash().kind(), FirmwareSourceViewModel::Stm32Firmware);
+    EXPECT_FALSE(flash().eraseChip());
+    EXPECT_TRUE(flash().keepEeprom());
+    flash().setEraseChip(true);
+    EXPECT_FALSE(flash().keepEeprom()); // erasing the chip erases the EEPROM too
+    flash().setEraseChip(false);
+    // A .bin starts at the flash start; the address is validated.
+    ASSERT_TRUE(load(writeFile("fw.bin", QByteArray(1024, '\x5A'))));
+    EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::Ready);
+    EXPECT_TRUE(source().binAddressVisible());
+    EXPECT_EQ(source().binAddress(), QStringLiteral("0x08000000"));
+    EXPECT_TRUE(source().sourceSummary().contains(QStringLiteral("from 0x08000000")))
+        << source().sourceSummary().toStdString();
+    EXPECT_TRUE(source().sourceDetail().startsWith(QStringLiteral("binary · ")));
+    EXPECT_TRUE(source().sourceDetail().endsWith(QStringLiteral(" · from 0x08000000")));
+    EXPECT_TRUE(source().addressRange().isEmpty()); // a .bin shows its start address only
+    // Plan 0073 F4 (ADR-0490, ADR-0036): the STM32 options and Unlock stay in Basic.
+    ASSERT_TRUE(app().uiMode()->choose(hwio::gui::UiMode::Basic));
+    EXPECT_TRUE(flash().optionsVisible());
+    EXPECT_TRUE(flash().maintenanceVisible());
+    ASSERT_TRUE(app().uiMode()->choose(hwio::gui::UiMode::Advanced));
+    source().setBinAddress(QStringLiteral("0x08000002"));
+    EXPECT_FALSE(source().binAddressError().isEmpty()); // not a multiple of 4
+    source().setBinAddress(QStringLiteral("nope"));
+    EXPECT_FALSE(flash().canFlash());
+    source().setBinAddress(QStringLiteral("0x08000400"));
+    EXPECT_TRUE(flash().canFlash()) << flash().cannotFlashReason().toStdString();
+    flash().flash();
+    ASSERT_TRUE(finished());
+    EXPECT_EQ(flash().opState(), FlashViewModel::Succeeded)
+        << flash().error().detail().toStdString();
+    EXPECT_EQ(flash().chipText(), QStringLiteral("Chip: STM32L0 cat. 3, 64 KiB"));
+}
+
+TEST_F(Stm32FlashTest, EepromRecordsNeedKeepEepromOff) {
+    startChip(stm32Scenario(0), QStringLiteral("stm32l0-cat3-64k"));
+    ASSERT_TRUE(load(writeFile("ee.bin", QByteArray(16, '\x01'))));
+    source().setBinAddress(QStringLiteral("0x08080000"));
+    EXPECT_TRUE(source().hasEeprom());
+    EXPECT_FALSE(flash().canFlash());
+    flash().setKeepEeprom(false);
+    EXPECT_TRUE(flash().canFlash()) << flash().cannotFlashReason().toStdString();
+    flash().flash();
+    ASSERT_TRUE(finished());
+    EXPECT_EQ(flash().opState(), FlashViewModel::Succeeded)
+        << flash().error().detail().toStdString();
+}
+
+TEST_F(Stm32FlashTest, ABinOnTheChesterCardIsRefused) {
+    start(probeScenario());
+    ASSERT_TRUE(load(writeFile("fw.bin", QByteArray(64, '\x5A'))));
+    EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::Invalid);
+    EXPECT_EQ(source().kindHint(),
+              QStringLiteral("A .bin file can only be flashed to an STM32 chip."));
+    // Plan 0040: on a CHESTER the LoRaWAN module (an STM32) takes it.
+    EXPECT_EQ(source().suggestedKind(), Kind::LrwFirmware);
+}
+
+// ADR-0276: target.protected offers [Unlock…]; the confirmation names what is lost.
+TEST_F(Stm32FlashTest, ProtectedChipOffersUnlock) {
+    startChip(stm32Scenario(1), QStringLiteral("stm32l0-cat3-64k"));
+    ASSERT_TRUE(load(writeFile("fw.bin", QByteArray(64, '\x5A'))));
+    flash().flash();
+    ASSERT_TRUE(finished());
+    ASSERT_EQ(flash().opState(), FlashViewModel::Failed);
+    EXPECT_EQ(flash().error().code(), QStringLiteral("target.protected"));
+    EXPECT_EQ(flash().errorCustomActionText(), QStringLiteral("Unlock…"));
+    QSignalSpy requested(&flash(), &FlashViewModel::confirmationRequested);
+    flash().triggerCustomAction();
+    ASSERT_EQ(requested.count(), 1);
+    const QVariantMap confirmation = flash().confirmation();
+    EXPECT_EQ(confirmation.value(QStringLiteral("title")).toString(),
+              QStringLiteral("Unlock the STM32L0 cat. 3, 64 KiB?"));
+    EXPECT_EQ(confirmation.value(QStringLiteral("items")).toStringList(),
+              (QStringList{QStringLiteral("Firmware (flash)"), QStringLiteral("Data EEPROM")}));
+    EXPECT_EQ(confirmation.value(QStringLiteral("acceptText")).toString(),
+              QStringLiteral("Unlock and erase"));
+    flash().confirm();
+    ASSERT_TRUE(finished());
+    EXPECT_EQ(flash().opState(), FlashViewModel::Succeeded)
+        << flash().error().detail().toStdString();
+    EXPECT_EQ(flash().resultText(),
+              QStringLiteral("The STM32L0 cat. 3, 64 KiB was unlocked; it is now erased."));
+}
+
+// ADR-0275: another chip -> [Use <found>] switches the tab's chip (never silently).
+TEST_F(Stm32FlashTest, WrongChipOffersTheFoundChip) {
+    startChip(stm32Scenario(0, 0x447, 192), QStringLiteral("stm32l0-cat3-64k"));
+    ASSERT_TRUE(load(writeFile("fw.bin", QByteArray(64, '\x5A'))));
+    flash().flash();
+    ASSERT_TRUE(finished());
+    ASSERT_EQ(flash().opState(), FlashViewModel::Failed);
+    EXPECT_EQ(flash().error().code(), QStringLiteral("target.wrong_chip"));
+    EXPECT_EQ(tab().consoleTargetId(), QStringLiteral("stm32l0-cat3-64k"));
+    EXPECT_EQ(flash().errorCustomActionText(), QStringLiteral("Use STM32L0 cat. 5, 192 KiB"));
+    flash().triggerCustomAction();
+    EXPECT_EQ(tab().consoleTargetId(), QStringLiteral("stm32l0-cat5-192k"));
+    EXPECT_EQ(flash().targetId(), QStringLiteral("stm32l0-cat5-192k"));
+}
+
+// Plan 0069 F3 (ADR-0473): DEV_ID 0x417 / 64 KiB is STM32L0 cat. 3, 64 KiB or CHESTER-Z; the chip
+// cannot tell them apart, so no [Use <chip>]: the error names both and the user picks one.
+TEST_F(Stm32FlashTest, WrongChipOffersNoActionWhenTheChipIsAmbiguous) {
+    startChip(stm32Scenario(0, 0x417, 64), QStringLiteral("stm32l0-cat5-192k"));
+    ASSERT_TRUE(load(writeFile("fw.bin", QByteArray(64, '\x5A'))));
+    flash().flash();
+    ASSERT_TRUE(finished());
+    ASSERT_EQ(flash().opState(), FlashViewModel::Failed);
+    EXPECT_EQ(flash().error().code(), QStringLiteral("target.wrong_chip"));
+    EXPECT_TRUE(flash().error().message().contains(QStringLiteral("CHESTER-Z")))
+        << flash().error().message().toStdString();
+    EXPECT_TRUE(flash().errorCustomActionText().isEmpty())
+        << flash().errorCustomActionText().toStdString();
+    flash().triggerCustomAction(); // nothing to do
+    EXPECT_EQ(tab().consoleTargetId(), QStringLiteral("stm32l0-cat5-192k"));
+}
+
+TEST_F(Stm32FlashTest, MaintenanceErasesAndUnlocksTheChip) {
+    startChip(stm32Scenario(0), QStringLiteral("stm32l0-cat3-64k"));
+    EXPECT_FALSE(flash().eraseCodeAvailable());
+    EXPECT_TRUE(flash().eraseAllAvailable()); // without the expert setting
+    EXPECT_TRUE(flash().recoverAvailable());
+    EXPECT_EQ(flash().eraseAllText(), QStringLiteral("Erase chip…"));
+    EXPECT_EQ(flash().recoverText(), QStringLiteral("Unlock (erase)…"));
+    EXPECT_EQ(flash().maintenanceTitle(), QStringLiteral("Maintenance — STM32L0 cat. 3, 64 KiB"));
+    flash().requestConfirmation(false);
+    EXPECT_EQ(flash().confirmation().value(QStringLiteral("acceptText")).toString(),
+              QStringLiteral("Erase chip"));
+    flash().confirm();
+    ASSERT_TRUE(finished());
+    EXPECT_EQ(flash().opState(), FlashViewModel::Succeeded)
+        << flash().error().detail().toStdString();
+    EXPECT_EQ(flash().resultText(),
+              QStringLiteral("The STM32L0 cat. 3, 64 KiB was erased (flash and data EEPROM)."));
+}
+
+// ---- plan 0040: the CHESTER LoRaWAN module (ADR-0352)
+// --------------------------------------------
+
+using LrwStep = hwio::device::LrwUpdateProcedure::Step;
+using LrwAction = hwio::device::LrwUpdateProcedure::Action;
+using hwio::gui::LrwUpdateWizard;
+
+class LrwFlashTest : public FlashTest {
+protected:
+    // A CHESTER with the APP and the LoRaWAN connector; the module (STM32L072CZ) answers only
+    // while the application MCU is held (the fake's "needsHalted").
+    void startLrwBoard(int rdp = 0) {
+        moveCable("app");
+        start(std::string(R"({"libraryVersion": 81000, "probes": [{"serialNumber": 801000001,
+            "product": "Test Probe", "firmware": "J-Link V11 compiled Sep 21 2023 10:38:43",
+            "rtt": {"output": [{"atMs": 0, "buffer": 0, "text": "uart:~$ booted\n"}]},
+            "connectors": {"file": ")") +
+              (root() / "connector").generic_string() +
+              R"(", "initial": "app", "chips": {"app": {},
+              "lrw": {"family": "stm32l0", "devId": 1095, "revId": 8200, "flashKib": 192,
+                      "eepromBytes": 6144, "needsHalted": "app", "rdp": )" +
+              std::to_string(rdp) + "}}}}]}");
+    }
+    [[nodiscard]] LrwUpdateWizard* lrwWizard() {
+        return qobject_cast<LrwUpdateWizard*>(tab().wizard()->wizard());
+    }
+    static bool reachLrw(const LrwUpdateWizard& wizard, LrwStep step) {
+        return waitFor([&] { return wizard.procedure()->step() == step; },
+                       std::chrono::seconds(60));
+    }
+    // ConnectAppAgain or later: the fake's CTRL-AP answers behind any connector, so the check of
+    // the APP connector may pass before the cable is back (a fake limitation, not the product's).
+    static bool reachAppAgain(const LrwUpdateWizard& wizard) {
+        return waitFor(
+            [&] {
+                const LrwStep step = wizard.procedure()->step();
+                return step == LrwStep::ConnectAppAgain || step == LrwStep::ResetApp ||
+                       step == LrwStep::Done;
+            },
+            std::chrono::seconds(60));
+    }
+    // Moves the cable after the wizard's first check of the connector has ended (a move during
+    // an operation drops the fake's connection, as on hardware).
+    void moveCableLater(const std::string& connector) const {
+        hwio::gui::test::spin(std::chrono::milliseconds(300));
+        moveCable(connector);
+    }
+    [[nodiscard]] fs::path moduleHex(const std::string& name = "module.hex") const {
+        return hexFile(name, image(0x08000000, 1024, 0x3C));
+    }
+    // Plan 0040 (B4): unique designated files (the firmware cache of the test data directory never
+    // has them yet) and the test-only overrides that make `file` of `http` the designated firmware
+    // of the next download (read when the download starts).
+    [[nodiscard]] static QByteArray uniqueModuleHex() {
+        // The whole UUID, not one byte of it: with 256 possible files a file of an earlier test
+        // was in the cache now and then (0 downloads instead of 1).
+        std::vector<std::byte> data(1024, std::byte{0x3C});
+        const QByteArray id = QUuid::createUuid().toRfc4122();
+        std::ranges::transform(id, data.begin(), [](char c) { return static_cast<std::byte>(c); });
+        std::vector<Segment> segments;
+        segments.push_back(Segment{.address = 0x08000000, .data = std::move(data)});
+        return QByteArray::fromStdString(
+            hwio::firmware::test::toHex(*FirmwareImage::fromSegments(std::move(segments))));
+    }
+    [[nodiscard]] static QByteArray uniqueLteBundle(std::size_t applicationBytes = 4096) {
+        const QByteArray modem = hwio::firmware::test::zipBytes(
+            {{.name = "firmware.update.image.segments.0.hex", .data = ":00000001FF\n"},
+             {.name = "x" + randomId().toStdString() + ".txt", .data = "x"}});
+        return hwio::firmware::test::zipBytes(
+            {{.name = "modem.zip", .data = modem.toStdString()},
+             {.name = "application.hex",
+              .data = hwio::firmware::test::toHex(image(0x1000, applicationBytes))}});
+    }
+    static void designate(const hwio::firmware::test::HttpFixture& http, const QString& file,
+                          const QByteArray& bytes) {
+        qputenv("HWIO_DESIGNATED_URL", (http.baseUrl() + QStringLiteral("/") + file).toUtf8());
+        qputenv("HWIO_DESIGNATED_SHA256",
+                QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex());
+    }
+};
+
+TEST_F(LrwFlashTest, TheLoRaWanCardOffersTheDesignatedFirmwareAndTheCablingNote) {
+    startLrwBoard();
+    ASSERT_EQ(flash().kinds().size(), 3);
+    const QVariantMap card = flash().kinds().at(2).toMap();
+    EXPECT_EQ(card.value(QStringLiteral("kind")).toInt(), Kind::LrwFirmware);
+    EXPECT_EQ(card.value(QStringLiteral("title")).toString(), QStringLiteral("LoRaWAN module"));
+    EXPECT_EQ(card.value(QStringLiteral("mcu")).toString(),
+              QStringLiteral("Murata Type ABZ (STM32L072CZ)"));
+    flash().setKind(Kind::LrwFirmware);
+    EXPECT_EQ(flash().kind(), Kind::LrwFirmware);
+    EXPECT_EQ(flash().targetId(), QStringLiteral("lrw"));
+    EXPECT_TRUE(flash().stm32());
+    EXPECT_FALSE(flash().haltAvailable());
+    EXPECT_TRUE(flash().lrwCableText().startsWith(
+        QStringLiteral("Connect the J-Link to the programming connector of the LoRaWAN module. ")));
+    EXPECT_TRUE(source().designatedAvailable());
+    EXPECT_TRUE(source().designatedActive());
+    EXPECT_EQ(source().designatedTitle(),
+              QStringLiteral("lora-modem for CHESTER 1.4.1 (recommended)"));
+    EXPECT_EQ(source().sourceName(), QStringLiteral("lora-modem for CHESTER 1.4.1"));
+    EXPECT_FALSE(source().modemNoteVisible());
+    EXPECT_EQ(flash().cannotFlashReason(),
+              QStringLiteral("The LoRaWAN module firmware is not downloaded yet"));
+    // Own files: .hex and .bin (with its start address, as on the STM32 card).
+    EXPECT_EQ(source().nameFilters().front(), QStringLiteral("STM32 firmware (*.hex *.bin)"));
+    ASSERT_TRUE(load(writeFile("module.bin", QByteArray(256, '\x11'))));
+    EXPECT_EQ(source().lteSource(), FirmwareSourceViewModel::OwnFile);
+    EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::Ready);
+    EXPECT_TRUE(source().binAddressVisible());
+    EXPECT_EQ(source().binAddress(), QStringLiteral("0x08000000"));
+    EXPECT_TRUE(flash().canFlash()) << flash().cannotFlashReason().toStdString();
+    // The LTE card's designated firmware is another one.
+    flash().setKind(Kind::LteFirmware);
+    source().setLteSource(FirmwareSourceViewModel::Designated);
+    EXPECT_EQ(source().designatedTitle(),
+              QStringLiteral("HARDWARIO LTE firmware 1.7.0 (recommended)"));
+    // Not on a board without the module.
+    app().newTab();
+    ASSERT_TRUE(tab().configure(QStringLiteral("stm32"), QStringLiteral("stm32l0-cat5-192k"),
+                                801000001, QStringLiteral("Test Probe")));
+    flash().setKind(Kind::LrwFirmware);
+    EXPECT_EQ(flash().kind(), Kind::Stm32Firmware);
+}
+
+TEST_F(LrwFlashTest, KindHintsTellTheModuleFirmwareByItsAddressRange) {
+    startLrwBoard();
+    // A lora-modem file (STM32 flash at 0x08000000) on Application firmware.
+    ASSERT_TRUE(load(moduleHex()));
+    EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::Invalid);
+    EXPECT_EQ(source().suggestedKind(), Kind::LrwFirmware);
+    EXPECT_EQ(source().kindHint(), QStringLiteral("This is LoRaWAN module firmware — switch?"));
+    EXPECT_EQ(flash().cannotFlashReason(),
+              QStringLiteral("The file does not match the chosen kind"));
+    // ... also on the LTE card (plan 0073 F6: loaded there; each card has its own file).
+    flash().setKind(Kind::LteFirmware);
+    source().setLteSource(FirmwareSourceViewModel::OwnFile);
+    EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::None);
+    ASSERT_TRUE(load(moduleHex()));
+    EXPECT_EQ(source().suggestedKind(), Kind::LrwFirmware);
+    flash().setKind(Kind::AppFirmware);
+    EXPECT_EQ(source().suggestedKind(), Kind::LrwFirmware);
+    // The LoRaWAN card shows its designated firmware until the file is switched there.
+    flash().setKind(Kind::LrwFirmware);
+    EXPECT_EQ(source().lteSource(), FirmwareSourceViewModel::Designated);
+    flash().setKind(Kind::AppFirmware);
+    source().acceptSuggestedKind();
+    EXPECT_EQ(flash().kind(), Kind::LrwFirmware);
+    EXPECT_EQ(source().lteSource(), FirmwareSourceViewModel::OwnFile);
+    EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::Ready);
+    EXPECT_TRUE(source().kindHint().isEmpty());
+    // An nRF image on the LoRaWAN card.
+    ASSERT_TRUE(load(hexFile()));
+    EXPECT_EQ(source().suggestedKind(), Kind::AppFirmware);
+    EXPECT_EQ(source().kindHint(),
+              QStringLiteral("This is not LoRaWAN module firmware — switch to Application "
+                             "firmware?"));
+    // A .bin on Application firmware belongs to the module.
+    flash().setKind(Kind::AppFirmware);
+    ASSERT_TRUE(load(writeFile("module.bin", QByteArray(256, '\x11'))));
+    EXPECT_EQ(source().suggestedKind(), Kind::LrwFirmware);
+    EXPECT_EQ(source().kindHint(),
+              QStringLiteral("A .bin file can only be flashed to an STM32 chip."));
+}
+
+// The designated lora-modem firmware (an Intel HEX): downloaded, then flashed by the wizard with
+// the cable moves (fixture through the test-only HWIO_DESIGNATED_URL / HWIO_DESIGNATED_SHA256).
+TEST_F(LrwFlashTest, FlashingTheDesignatedFirmwareRunsTheGuidedWizard) {
+#ifndef HWIO_TEST_OVERRIDES
+    GTEST_SKIP() << "needs HWIO_TEST_OVERRIDES (HWIO_DESIGNATED_URL)";
+#endif
+    hwio::firmware::test::HttpFixture http;
+    ASSERT_TRUE(http.listening());
+    // Unique content: the firmware cache of the test data directory never has it yet.
+    const QByteArray hex = QByteArray::fromStdString(hwio::firmware::test::toHex(
+        image(0x08000000, 1024, static_cast<std::uint8_t>(QUuid::createUuid().data1))));
+    const QString sha =
+        QString::fromLatin1(QCryptographicHash::hash(hex, QCryptographicHash::Sha256).toHex());
+    http.set(QStringLiteral("/chester/lrw.hex"),
+             hwio::firmware::test::HttpFixture::Response::ok(hex));
+    qputenv("HWIO_DESIGNATED_URL", (http.baseUrl() + QStringLiteral("/lrw.hex")).toUtf8());
+    qputenv("HWIO_DESIGNATED_SHA256", sha.toUtf8());
+    startLrwBoard();
+    flash().setKind(Kind::LrwFirmware);
+    source().prepareDesignated();
+    ASSERT_TRUE(designatedSettled());
+    ASSERT_EQ(source().designatedState(), FirmwareSourceViewModel::DesignatedReady)
+        << source().designatedError().detail().toStdString();
+    EXPECT_EQ(source().sourceSummary(),
+              QStringLiteral("lora-modem for CHESTER 1.4.1 · LoRaWAN module firmware"));
+    ASSERT_TRUE(waitFor([this] { return flash().canFlash(); }))
+        << flash().cannotFlashReason().toStdString();
+    flash().flash();
+    EXPECT_EQ(flash().opState(), FlashViewModel::Idle); // not on this page
+    LrwUpdateWizard* wizard = lrwWizard();
+    ASSERT_NE(wizard, nullptr);
+    EXPECT_FALSE(flash().takeLrwRequest().has_value()); // taken by the wizard
+    EXPECT_EQ(wizard->title(), QStringLiteral("Flash the LoRaWAN module"));
+    EXPECT_EQ(wizard->plannedSteps().size(), 6U);
+    EXPECT_EQ(wizard->procedure()->request().action, LrwAction::Flash);
+    EXPECT_TRUE(tab().isBusy());
+    EXPECT_EQ(tab().busyText(), QStringLiteral("Paused for the LoRaWAN module"));
+    ASSERT_TRUE(reachLrw(*wizard, LrwStep::ConnectLrw));
+    EXPECT_EQ(wizard->stage(), LrwUpdateWizard::Connector);
+    EXPECT_EQ(wizard->illustration(), QStringLiteral("chester-lrw-cable"));
+    EXPECT_EQ(wizard->current().heading,
+              QStringLiteral("Connect the J-Link to the LoRaWAN connector"));
+    EXPECT_TRUE(
+        wizard->busyCancelText().startsWith(QStringLiteral("The application MCU is stopped.")));
+    // The cable is still on APP: the wizard waits.
+    EXPECT_FALSE(waitFor([&] { return wizard->procedure()->step() != LrwStep::ConnectLrw; },
+                         std::chrono::milliseconds(300)));
+    moveCableLater("lrw");
+    ASSERT_TRUE(reachAppAgain(*wizard));
+    if (wizard->procedure()->step() == LrwStep::ConnectAppAgain) {
+        EXPECT_EQ(wizard->illustration(), QStringLiteral("chester-app-cable"));
+    }
+    moveCableLater("app");
+    ASSERT_TRUE(waitFor([&] { return wizard->stage() == LrwUpdateWizard::Summary; },
+                        std::chrono::seconds(60)));
+    EXPECT_EQ(wizard->current().kind, hwio::gui::StepKind::Done);
+    EXPECT_EQ(wizard->current().heading,
+              QStringLiteral("LoRaWAN module flashed with lora-modem for CHESTER 1.4.1."));
+    EXPECT_FALSE(tab().isBusy());
+    tab().wizard()->action(QStringLiteral("open-console"));
+    EXPECT_FALSE(tab().wizard()->isOpen());
+}
+
+// Plan 0040 (B4): each card keeps its prepared firmware - switching LTE -> LoRaWAN -> LTE neither
+// loads it again nor asks the server again.
+TEST_F(LrwFlashTest, SwitchingTheCardKeepsThePreparedFirmware) {
+#ifndef HWIO_TEST_OVERRIDES
+    GTEST_SKIP() << "needs HWIO_TEST_OVERRIDES (HWIO_DESIGNATED_URL)";
+#endif
+    hwio::firmware::test::HttpFixture http;
+    ASSERT_TRUE(http.listening());
+    const QByteArray bundle = uniqueLteBundle();
+    const QByteArray hex = uniqueModuleHex();
+    http.set(QStringLiteral("/chester/lte.zip"),
+             hwio::firmware::test::HttpFixture::Response::ok(bundle));
+    http.set(QStringLiteral("/chester/lrw.hex"),
+             hwio::firmware::test::HttpFixture::Response::ok(hex));
+    qputenv("HWIO_NRFUTIL", QByteArray(HWIO_FAKE_NRFUTIL));
+    startLrwBoard();
+    flash().setKind(Kind::LteFirmware);
+    designate(http, QStringLiteral("lte.zip"), bundle);
+    source().prepareDesignated();
+    ASSERT_TRUE(designatedSettled());
+    ASSERT_EQ(source().designatedState(), FirmwareSourceViewModel::DesignatedReady)
+        << source().designatedError().detail().toStdString();
+    flash().setKind(Kind::LrwFirmware);
+    EXPECT_EQ(source().designatedState(), FirmwareSourceViewModel::DesignatedIdle); // its own
+    designate(http, QStringLiteral("lrw.hex"), hex);
+    source().prepareDesignated();
+    ASSERT_TRUE(designatedSettled());
+    ASSERT_EQ(source().designatedState(), FirmwareSourceViewModel::DesignatedReady)
+        << source().designatedError().detail().toStdString();
+
+    // Back to LTE: still prepared at once; showing the row again (prepareDesignated) changes
+    // nothing.
+    flash().setKind(Kind::LteFirmware);
+    EXPECT_EQ(source().designatedState(), FirmwareSourceViewModel::DesignatedReady);
+    EXPECT_EQ(source().designatedStatus(), QStringLiteral("Ready"));
+    EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::Ready);
+    EXPECT_EQ(source().sourceName(), QStringLiteral("HARDWARIO LTE firmware 1.7.0"));
+    source().prepareDesignated();
+    EXPECT_EQ(source().designatedState(), FirmwareSourceViewModel::DesignatedReady);
+    flash().setKind(Kind::LrwFirmware);
+    EXPECT_EQ(source().designatedState(), FirmwareSourceViewModel::DesignatedReady);
+    EXPECT_EQ(source().sourceName(), QStringLiteral("lora-modem for CHESTER 1.4.1"));
+    EXPECT_EQ(http.requests(QStringLiteral("/chester/lte.zip")), 1);
+    EXPECT_EQ(http.requests(QStringLiteral("/chester/lrw.hex")), 1);
+}
+
+// Plan 0040 (B4): a running download of the LTE card goes on while the LoRaWAN card is shown.
+TEST_F(LrwFlashTest, ARunningDownloadSurvivesACardSwitch) {
+#ifndef HWIO_TEST_OVERRIDES
+    GTEST_SKIP() << "needs HWIO_TEST_OVERRIDES (HWIO_DESIGNATED_URL)";
+#endif
+    hwio::firmware::test::HttpFixture http;
+    ASSERT_TRUE(http.listening());
+    const QByteArray bundle = uniqueLteBundle(16); // small: trickled
+    // A slow server: one byte every 2 ms.
+    http.set(QStringLiteral("/chester/lte.zip"),
+             hwio::firmware::test::HttpFixture::Response::trickling(bundle, 2));
+    qputenv("HWIO_NRFUTIL", QByteArray(HWIO_FAKE_NRFUTIL));
+    startLrwBoard();
+    flash().setKind(Kind::LteFirmware);
+    designate(http, QStringLiteral("lte.zip"), bundle);
+    source().prepareDesignated();
+    EXPECT_EQ(source().designatedState(), FirmwareSourceViewModel::DesignatedDownloading);
+    ASSERT_TRUE(
+        waitFor([&http] { return http.requests(QStringLiteral("/chester/lte.zip")) == 1; }));
+    flash().setKind(Kind::LrwFirmware);
+    EXPECT_EQ(source().designatedState(), FirmwareSourceViewModel::DesignatedIdle);
+    EXPECT_TRUE(source().designatedStatus().isEmpty());
+    flash().setKind(Kind::LteFirmware);
+    EXPECT_EQ(source().designatedState(), FirmwareSourceViewModel::DesignatedDownloading);
+    EXPECT_EQ(source().sourceState(), FirmwareSourceViewModel::Downloading);
+    ASSERT_TRUE(designatedSettled());
+    EXPECT_EQ(source().designatedState(), FirmwareSourceViewModel::DesignatedReady)
+        << source().designatedError().detail().toStdString();
+    EXPECT_EQ(http.requests(QStringLiteral("/chester/lte.zip")), 1);
+}
+
+// Plan 0040 (B4): a verified cache file is handed over without a "Downloading…" status.
+TEST_F(LrwFlashTest, ACacheHitIsNotShownAsADownload) {
+#ifndef HWIO_TEST_OVERRIDES
+    GTEST_SKIP() << "needs HWIO_TEST_OVERRIDES (HWIO_DESIGNATED_URL)";
+#endif
+    hwio::firmware::test::HttpFixture http;
+    ASSERT_TRUE(http.listening());
+    const QByteArray hex = uniqueModuleHex();
+    http.set(QStringLiteral("/chester/lrw.hex"),
+             hwio::firmware::test::HttpFixture::Response::ok(hex));
+    designate(http, QStringLiteral("lrw.hex"), hex);
+    startLrwBoard();
+    flash().setKind(Kind::LrwFirmware);
+    source().prepareDesignated();
+    ASSERT_TRUE(designatedSettled());
+    ASSERT_EQ(source().designatedState(), FirmwareSourceViewModel::DesignatedReady)
+        << source().designatedError().detail().toStdString();
+
+    // Another tab: its own source, the file is in the cache now.
+    app().newTab();
+    ASSERT_TRUE(tab().configure(QStringLiteral("chester"), QStringLiteral("app"), 801000001,
+                                QStringLiteral("Test Probe")));
+    flash().setKind(Kind::LrwFirmware);
+    FirmwareSourceViewModel& second = source();
+    std::vector<int> states;
+    const QObject receiver; // destroyed before `states`: ends the connection
+    QObject::connect(&second, &FirmwareSourceViewModel::designatedChanged, &receiver,
+                     [&states, &second] { states.push_back(second.designatedState()); });
+    second.prepareDesignated();
+    EXPECT_EQ(second.designatedState(), FirmwareSourceViewModel::DesignatedLoading);
+    EXPECT_TRUE(second.designatedStatus().isEmpty());
+    EXPECT_LT(second.designatedProgress(), 0);
+    EXPECT_EQ(second.sourceState(), FirmwareSourceViewModel::None);
+    EXPECT_EQ(flash().cannotFlashReason(),
+              QStringLiteral("The LoRaWAN module firmware is not downloaded yet"));
+    ASSERT_TRUE(designatedSettled());
+    EXPECT_EQ(second.designatedState(), FirmwareSourceViewModel::DesignatedReady)
+        << second.designatedError().detail().toStdString();
+    EXPECT_EQ(second.sourceState(), FirmwareSourceViewModel::Ready);
+    EXPECT_EQ(http.requests(QStringLiteral("/chester/lrw.hex")), 1);
+    ASSERT_FALSE(states.empty());
+    for (const int state : states) {
+        EXPECT_NE(state, FirmwareSourceViewModel::DesignatedDownloading);
+    }
+}
+
+TEST_F(LrwFlashTest, AProtectedModuleAsksForTheUnlockInTheWizard) {
+    startLrwBoard(1);
+    flash().setKind(Kind::LrwFirmware);
+    ASSERT_TRUE(load(moduleHex()));
+    ASSERT_TRUE(waitFor([this] { return flash().canFlash(); }))
+        << flash().cannotFlashReason().toStdString();
+    flash().flash();
+    LrwUpdateWizard* wizard = lrwWizard();
+    ASSERT_NE(wizard, nullptr);
+    ASSERT_TRUE(reachLrw(*wizard, LrwStep::ConnectLrw));
+    moveCableLater("lrw");
+    ASSERT_TRUE(reachLrw(*wizard, LrwStep::NeedsUnlockConfirmation));
+    EXPECT_EQ(wizard->stage(), LrwUpdateWizard::UnlockConfirmation);
+    EXPECT_TRUE(wizard->promptText().endsWith(
+        QStringLiteral("the module's original Murata firmware is removed.")));
+    EXPECT_EQ(wizard->current().primaryText, QStringLiteral("Unlock and erase"));
+    EXPECT_TRUE(wizard->canPrimary());
+    EXPECT_TRUE(wizard->canCancel());
+    wizard->primary();
+    ASSERT_TRUE(reachAppAgain(*wizard));
+    EXPECT_TRUE(wizard->procedure()->unlocked());
+    moveCableLater("app");
+    ASSERT_TRUE(reachLrw(*wizard, LrwStep::Done));
+}
+
+// ADR-0421 (plan 0059 D-19): the host's real operations refuse the LoRaWAN module from a remote
+// session - every kind, although the profile has the target - and still accept the application.
+TEST_F(LrwFlashTest, TheModuleIsNotOperatedFromARemoteSession) {
+    namespace tunnel = hwio::remote::tunnel;
+    startLrwBoard();
+    ASSERT_TRUE(tab().ensureSession(false));
+    ASSERT_NE(tab().session(), nullptr);
+    const hwio::remote::DeviceSessionOperations operations(*tab().session(), {}, nullptr);
+    const tunnel::OpTarget lrw = tunnel::targetFromId("lrw").value_or(tunnel::OpTarget::App);
+    ASSERT_EQ(tunnel::targetId(lrw), "lrw");
+    for (const tunnel::OpKind kind : {tunnel::OpKind::Flash, tunnel::OpKind::Erase,
+                                      tunnel::OpKind::Recover, tunnel::OpKind::Reset}) {
+        tunnel::OpRequest request{.id = "1", .kind = kind, .target = lrw};
+        if (kind == tunnel::OpKind::Flash) {
+            request.firmwareId = randomId().toStdString();
+        }
+        const hwio::Status refused = operations.validate(request);
+        ASSERT_FALSE(refused.has_value()) << static_cast<int>(kind);
+        EXPECT_EQ(refused.error().code, hwio::ErrorCode::RemoteTargetUnsupported)
+            << static_cast<int>(kind);
+        EXPECT_EQ(refused.error().detail, "the lrw target is not offered remotely");
+    }
+    // A target the device does not have is the other refusal; the application is accepted.
+    const tunnel::OpTarget unknown = tunnel::targetFromId("nope").value_or(tunnel::OpTarget::App);
+    ASSERT_EQ(tunnel::targetId(unknown), "nope");
+    const hwio::Status missing =
+        operations.validate({.id = "2", .kind = tunnel::OpKind::Reset, .target = unknown});
+    ASSERT_FALSE(missing.has_value());
+    EXPECT_EQ(missing.error().code, hwio::ErrorCode::RemoteTargetUnsupported);
+    EXPECT_EQ(missing.error().detail, "the device has no nope target");
+    EXPECT_TRUE(
+        operations
+            .validate({.id = "3", .kind = tunnel::OpKind::Reset, .target = tunnel::OpTarget::App})
+            .has_value());
+}
+
+TEST_F(LrwFlashTest, MaintenanceOfTheModuleOpensTheGuidedWizard) {
+    startLrwBoard();
+    enableExpertActions();
+    const QVariantList targets = flash().maintenanceTargets();
+    ASSERT_EQ(targets.size(), 3);
+    EXPECT_EQ(targets.at(2).toMap().value(QStringLiteral("targetId")).toString(),
+              QStringLiteral("lrw"));
+    EXPECT_EQ(targets.at(2).toMap().value(QStringLiteral("title")).toString(),
+              QStringLiteral("LoRaWAN module"));
+    EXPECT_TRUE(flash().resetAvailable());
+    flash().setMaintenanceTarget(QStringLiteral("lrw"));
+    EXPECT_EQ(flash().maintenanceTitle(), QStringLiteral("Maintenance — LoRaWAN module"));
+    EXPECT_FALSE(flash().resetAvailable());
+    EXPECT_FALSE(flash().eraseCodeAvailable());
+    EXPECT_EQ(flash().eraseAllText(), QStringLiteral("Erase chip…"));
+    EXPECT_EQ(flash().recoverText(), QStringLiteral("Unlock (erase)…"));
+    // Plan 0040 D9: no [Reset] / [Reset and halt] for the module (the guided flow's final reset
+    // of the application MCU restarts it).
+    flash().reset(false);
+    flash().reset(true);
+    EXPECT_FALSE(tab().wizard()->isOpen());
+    EXPECT_EQ(flash().opState(), FlashViewModel::Idle);
+
+    // [Unlock (erase)…]: the confirmation names the Murata firmware; the wizard unlocks.
+    flash().requestConfirmation(true);
+    EXPECT_EQ(flash().confirmation().value(QStringLiteral("consequence")).toString(),
+              QStringLiteral("The module's original Murata firmware is removed. This cannot be "
+                             "undone."));
+    flash().confirm();
+    LrwUpdateWizard* wizard = lrwWizard();
+    ASSERT_NE(wizard, nullptr);
+    EXPECT_EQ(wizard->procedure()->request().action, LrwAction::Unlock);
+    EXPECT_EQ(wizard->title(), QStringLiteral("Unlock the LoRaWAN module"));
+    EXPECT_EQ(flash().opState(), FlashViewModel::Idle);
+    ASSERT_TRUE(reachLrw(*wizard, LrwStep::ConnectLrw));
+    // Cancel while waiting for the cable: the dialog closes, the tab is free again.
+    tab().wizard()->cancel(true);
+    ASSERT_TRUE(waitFor([this] { return !tab().wizard()->isOpen(); }));
+    EXPECT_FALSE(tab().isBusy());
+
+    // [Erase chip…]
+    moveCableLater("app");
+    ASSERT_TRUE(waitFor([this] { return flash().canRunMaintenance(); }));
+    flash().requestConfirmation(false);
+    EXPECT_EQ(flash().confirmation().value(QStringLiteral("consequence")).toString(),
+              QStringLiteral("This cannot be undone."));
+    flash().confirm();
+    wizard = lrwWizard();
+    ASSERT_NE(wizard, nullptr);
+    EXPECT_EQ(wizard->procedure()->request().action, LrwAction::Erase);
+    tab().wizard()->cancel(true);
+    ASSERT_TRUE(waitFor([this] { return !tab().wizard()->isOpen(); }));
+}
+
+TEST_F(LrwFlashTest, TheWizardWithoutARequestSaysWhereToStart) {
+    startLrwBoard();
+    tab().openWizard(QStringLiteral("lrw-update"));
+    LrwUpdateWizard* wizard = lrwWizard();
+    ASSERT_NE(wizard, nullptr);
+    EXPECT_EQ(wizard->stage(), LrwUpdateWizard::Failed);
+    EXPECT_EQ(wizard->error().message(),
+              QStringLiteral("Start the LoRaWAN module operations on the Flash page."));
+    EXPECT_FALSE(wizard->canPrimary());
+    EXPECT_FALSE(tab().isBusy());
 }
 
 } // namespace

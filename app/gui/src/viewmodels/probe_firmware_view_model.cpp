@@ -246,7 +246,13 @@ void ProbeFirmwareViewModel::onJobFinished(ProbeFirmwareWorker::Job job,
         return;
     }
     if ((*update)->before == jlink::FirmwareStatus::Current) {
-        finish(false, true, tr("The J-Link firmware is already up to date."));
+        // Plan 0060 Amendment 1 (B4, ADR-0428): an Unknown status was not compared (ADR-0261);
+        // the library only had nothing to write.
+        finish(false, true,
+               (*update)->verified
+                   ? tr("The J-Link firmware is already up to date.")
+                   : tr("The J-Link library has no newer firmware for this J-Link (its version "
+                        "could not be compared)."));
         return;
     }
     qCInfo(lcGui) << "J-Link firmware updated:" << (*update)->serialNumber;

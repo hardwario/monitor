@@ -1,6 +1,6 @@
 # ADR-0060 — Icons: Material Symbols SVG subset
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0521 (2026-12-14, plan 0081)
 - **Date:** 2026-10-09
 - **Decided by:** Matej Strnad (M3 planning review)
 
