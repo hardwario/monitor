@@ -409,7 +409,7 @@ With `--json`, `hwio` prints one JSON object per line on stdout, an *envelope*:
 - `schema` changes only with incompatible changes.
 - `error.code` is the stable error id ([Troubleshooting](troubleshooting.md)); `category` gives the exit code.
 - `error.wizard` names the desktop app's wizard for the error (**Help me fix this**) or is `null`: `first-run-setup`,
-  `connect-device`, `flash-firmware`, `troubleshooting`, `ble-pairing`, `lte-update` or `lrw-update`. Since 2.0.0-rc.8
+  `connect-device`, `flash-firmware`, `troubleshooting`, `ble-pairing`, `lte-update` or `lrw-update`. Since 2.0.0-rc.7
   `ble.connect_failed` and `ble.no_pairing_agent` name `troubleshooting` (before: `ble-pairing`).
 - Logs never go to stdout.
 
