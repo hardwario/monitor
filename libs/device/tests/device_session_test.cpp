@@ -530,6 +530,7 @@ protected:
                 }
                 target().output(0, "boot " + std::to_string(n) + "\n");
                 m_lastPrint.store(SteadyClock::now());
+                m_printed.fetch_add(1);
                 if (afterPrint) {
                     afterPrint();
                 }
@@ -544,9 +545,12 @@ protected:
     }
     [[nodiscard]] SteadyClock::time_point lastPrint() const { return m_lastPrint.load(); }
     [[nodiscard]] bool printing() const { return m_printing.load(); }
+    // Lines printed so far (a slow runner prints fewer than duration / 20 ms).
+    [[nodiscard]] std::size_t printed() const { return m_printed.load(); }
 
 private:
     std::atomic<SteadyClock::time_point> m_lastPrint{SteadyClock::time_point{}};
+    std::atomic<std::size_t> m_printed{0};
     std::atomic<bool> m_printing{true};
 };
 
@@ -567,8 +571,13 @@ TEST_F(SessionWorker, ResetReportsConnectedAfterBootQuiet) {
     EXPECT_TRUE(events->result(*reset)->status);
     EXPECT_TRUE(events->reached(ConnectionState::Connected));
     EXPECT_EQ(events->count(ConnectionState::Disconnected), 0);
-    EXPECT_EQ(events->count(ConnectionState::Connecting), 1);             // only the open's
-    EXPECT_GE(events->texts(Channel::Shell, Direction::Out).size(), 10U); // forwarded meanwhile
+    EXPECT_EQ(events->count(ConnectionState::Connecting), 1); // only the open's
+    // Every boot line was forwarded meanwhile (not a fixed count: macOS runners sleep longer).
+    ASSERT_GE(printed(), 2U);
+    EXPECT_TRUE(waitFor([&] {
+        return events->texts(Channel::Shell, Direction::Out).size() >= printed();
+    })) << events->texts(Channel::Shell, Direction::Out).size()
+        << " of " << printed();
 }
 
 // A firmware that keeps printing: the settle ends after bootSettleMax.

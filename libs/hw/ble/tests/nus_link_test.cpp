@@ -510,7 +510,11 @@ TEST_F(NusLinkTest, DropDuringPairingIsPairingFailed) {
     link->connect(false);
     link->onLinkConnecting(true);
     link->onLinkLost(hwio::makeError(ErrorCode::BleConnectFailed, "remote disconnect"));
+#ifdef Q_OS_MACOS
+    EXPECT_EQ(log().events.back(), "down ble.connect_failed"); // isPaired() is unknown there
+#else
     EXPECT_EQ(log().events.back(), "down ble.pairing_failed");
+#endif
     EXPECT_EQ(link->state(), NusLink::State::Down);
     // A drop at once after the pairing started: no agent asked for the passkey (Linux, HIL H1).
     const LinkTiming instant{.noAgentWindow = 60s};
@@ -548,7 +552,12 @@ TEST_F(NusLinkTest, DropDuringPairingDoesNotRetry) {
     link->onLinkLost(hwio::makeError(ErrorCode::BleDisconnected, "remote disconnect"));
     runFor(80ms);
     EXPECT_EQ(link->state(), NusLink::State::Down);
+#ifdef Q_OS_MACOS
+    // isPaired() is unknown there: the drop keeps its code, but the pairing wait is not retried.
+    EXPECT_EQ(log().events, (std::vector<std::string>{"connecting", "down ble.disconnected"}));
+#else
     EXPECT_EQ(log().events, (std::vector<std::string>{"connecting", "down ble.pairing_failed"}));
+#endif
     ::testing::Mock::VerifyAndClearExpectations(&api());
 }
 
