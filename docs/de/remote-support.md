@@ -13,8 +13,8 @@ Andere Sprachen: [English](../en/remote-support.md) · [Čeština](../cs/remote-
 ## Die Konsole freigeben
 
 1. Verbinden Sie das Gerät (J-Link oder Bluetooth) und öffnen Sie die Seite **Konsole**.
-2. Klicken Sie auf **Mit dem Support teilen…**. Eine Seite erklärt, was der Support tun kann. Klicken Sie auf
-   **Freigabe starten**.
+2. Klicken Sie in der Geräteleiste oben im Tab auf **Mit dem Support teilen…**. Eine Seite erklärt, was der Support
+   tun kann. Klicken Sie auf **Freigabe starten**.
 3. Ein Banner zeigt **Für den Support freigegeben — Code 482 913**. Lesen Sie den Code dem HARDWARIO-Support vor.
    **Link kopieren** kopiert einen Link mit dem Code.
 4. Wenn jemand beitritt, fragt HARDWARIO Monitor: *Jemand ist der Sitzung 482 913 beigetreten. Erlauben Sie ihm, Befehle
@@ -29,8 +29,8 @@ Andere Sprachen: [English](../en/remote-support.md) · [Čeština](../cs/remote-
    prüft sie.
 7. Bittet der Support um ein Update der LTE-Firmware, nennt die Frage die Version, die Ihr HARDWARIO Monitor
    empfiehlt: *Der Support bittet, die LTE-Firmware auf HARDWARIO LTE firmware 1.7.0 zu aktualisieren. Sie müssen das
-   J-Link-Kabel zwischen dem APP- und dem LTE-Anschluss umstecken.* Nach **Erlauben** öffnet sich **Flashen** ›
-   **LTE-Firmware aktualisieren…** mit dieser Firmware und startet von selbst: Folgen Sie den Schritten und stecken
+   J-Link-Kabel zwischen dem APP- und dem LTE-Anschluss umstecken.* Nach **Erlauben** öffnet sich das geführte
+   [LTE-Firmware-Update](flashing.md#lte-firmware-update) mit dieser Firmware und startet von selbst: Folgen Sie den Schritten und stecken
    Sie das Kabel um, wenn es verlangt wird. Die Freigabe bleibt aktiv, während sich das Gerät trennt und wieder
    verbindet, und der Support sieht jeden Schritt und das Ergebnis.
    Bevor etwas geändert wird, bestätigt der HARDWARIO Support das Update; Sie sehen nur, was geschieht, und folgen

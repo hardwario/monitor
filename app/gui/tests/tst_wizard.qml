@@ -312,14 +312,98 @@ TestCase {
     function test_illustrationSlotsResolve() {
         for (const slot of ["jlink-usb", "chester-app-cable", "chester-lte-cable", "chester-lrw-cable", "chester-power", "placeholder"]) {
             const item = createTemporaryObject(illustrationComponent, testCase, { slot: slot });
-            // Plan 0051 (ADR-0380): the cable slots have a dark variant.
-            verify(String(item.source).endsWith("/" + slot + ".svg") || String(item.source).endsWith("/" + slot + "-dark.svg"),
+            // Plan 0051 (ADR-0380): the cable slots have a dark variant; plan 0074 P2: a PNG picture
+            // (CHESTER-M slots) wins over the SVG drawing.
+            verify(/\/[a-z0-9-]+\.(svg|png)$/.test(String(item.source))
+                   && (String(item.source).endsWith("/" + slot + ".svg") || String(item.source).endsWith("/" + slot + "-dark.svg")
+                       || String(item.source).endsWith("/" + slot + ".png") || String(item.source).endsWith("/" + slot + "-dark.png")),
                    slot + ": " + item.source);
             const image = findChild(item, "illustrationImage");
             tryCompare(image, "status", Image.Ready);
         }
         const unknown = createTemporaryObject(illustrationComponent, testCase, { slot: "nope" });
         verify(String(unknown.source).endsWith("/placeholder.svg"));
+    }
+
+    // Plan 0074 P2 (ADR-0498): a slot's PNG wins over its SVG (light and dark), a slot without a
+    // PNG keeps its SVG; the PNG is painted at 16:9 inside the image item, so the labels' fractions
+    // of the painted picture still hold. "test-png" / "test-svg" are test-only resources.
+    function test_illustrationPngPreferred() {
+        const theme = AppViewModel.theme;
+        for (const dark of [false, true]) {
+            AppViewModel.theme = dark ? "dark" : "light";
+            compare(Theme.dark, dark);
+            const item = createTemporaryObject(illustrationComponent, testCase, { slot: "test-png", width: 400, height: 400 });
+            verify(String(item.source).endsWith(dark ? "/test-png-dark.png" : "/test-png.png"), item.source);
+            const image = findChild(item, "illustrationImage");
+            tryCompare(image, "status", Image.Ready);
+            // A PNG is decoded at its own size (no 480 x 270 sourceSize).
+            compare(image.sourceSize, Qt.size(32, 18));
+            fuzzyCompare(image.paintedWidth / image.paintedHeight, 16 / 9, 0.01);
+            compare(image.paintedWidth, image.width);
+            const svg = createTemporaryObject(illustrationComponent, testCase, { slot: "test-svg" });
+            verify(String(svg.source).endsWith("/test-svg.svg"), svg.source);
+            tryCompare(findChild(svg, "illustrationImage"), "status", Image.Ready);
+            compare(findChild(svg, "illustrationImage").sourceSize, Qt.size(480, 270));
+        }
+        AppViewModel.theme = theme;
+    }
+
+    // Plan 0074 P2: a 960 x 540 picture keeps its full resolution (sharp at a device pixel ratio
+    // of 2; a 480 x 270 sourceSize used to decode it at half size); it is painted at 16:9 into the
+    // item and the drawing scale the labels use stays paintedWidth / 480.
+    function test_illustrationPngFullResolution() {
+        const item = createTemporaryObject(illustrationComponent, testCase, { slot: "test-png-2x", width: 496, height: 286 });
+        const image = findChild(item, "illustrationImage");
+        tryCompare(image, "status", Image.Ready);
+        compare(image.sourceSize, Qt.size(960, 540));
+        compare(image.implicitWidth, 960);
+        compare(image.paintedWidth, image.width);
+        fuzzyCompare(image.paintedWidth / image.paintedHeight, 16 / 9, 0.01);
+        compare(image.drawingScale, image.paintedWidth / 480);
+    }
+
+    // Plan 0073 F2 (ADR-0489): the cable drawings carry translatable labels over the image, inside
+    // the painted drawing also when the illustration is narrower; the step's connector is
+    // highlighted; other slots have none.
+    function test_illustrationLabels() {
+        const expected = {
+            // ADR-0501 (plan 0074 P1): close-up pictures; only the step's header, no neighbours.
+            "chester-app-cable": ["CHESTER", "APP", "Red wire", "Connect here"],
+            "chester-lte-cable": ["CHESTER", "LTE", "Red wire", "Connect here"],
+            "chester-lrw-cable": ["CHESTER", "LRW", "Red wire", "Connect here"]
+        };
+        const highlighted = { "chester-app-cable": "app", "chester-lte-cable": "lte", "chester-lrw-cable": "lrw" };
+        for (const slot in expected) {
+            for (const width of [480, 320]) {
+                const item = createTemporaryObject(illustrationComponent, testCase, { slot: slot, width: width, height: width * 270 / 480 });
+                const image = findChild(item, "illustrationImage");
+                tryCompare(image, "status", Image.Ready);
+                compare(item.labels.length, expected[slot].length, slot);
+                for (const label of item.labels) {
+                    const box = findChild(item, "illustrationLabel_" + label.id);
+                    verify(box !== null, slot + ": " + label.id + " not found");
+                    compare(box.visible, image.visible, slot + ": " + label.id + " shown with the image");
+                    verify(box.width > 0 && box.height > 0, slot + ": " + label.id + " empty");
+                    verify(expected[slot].indexOf(box.modelData.text) >= 0, slot + ": " + box.modelData.text);
+                    const centre = box.mapToItem(image, box.width / 2, box.height / 2);
+                    const left = (image.width - image.paintedWidth) / 2;
+                    const top = (image.height - image.paintedHeight) / 2;
+                    verify(centre.x >= left && centre.x <= left + image.paintedWidth, slot + ": " + label.id + " x " + centre.x);
+                    verify(centre.y >= top && centre.y <= top + image.paintedHeight, slot + ": " + label.id + " y " + centre.y);
+                    if (label.id === highlighted[slot] || label.id === "connect-here")
+                        verify(label.highlight, slot + ": " + label.id);
+                    else
+                        verify(!label.highlight, slot + ": " + label.id);
+                }
+                const name = findChild(item, "illustrationLabel_" + highlighted[slot]);
+                compare(findChild(name, "illustrationLabelText").color, Theme.accent);
+            }
+        }
+        for (const slot of ["jlink-usb", "chester-power", "placeholder", "nope", ""]) {
+            const item = createTemporaryObject(illustrationComponent, testCase, { slot: slot });
+            compare(item.labels.length, 0, slot);
+        }
     }
 
     // Plan 0052 (ADR-0387): the report is a view of the page area; Close returns to the page.

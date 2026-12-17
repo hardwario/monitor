@@ -217,6 +217,50 @@ Result<ImagePlan> planImage(const DeviceProfile& profile, const TargetProfile& t
 
 namespace {
 
+// "512 KiB", "1 MiB" (bytes rounded up to whole KiB; whole MiB as MiB).
+QString sizeText(std::uint64_t bytes) {
+    constexpr std::uint64_t kib = 1024;
+    constexpr std::uint64_t mib = kib * kib;
+    if (bytes != 0 && bytes % mib == 0) {
+        return QStringLiteral("%1 MiB").arg(bytes / mib);
+    }
+    return QStringLiteral("%1 KiB").arg((bytes + kib - 1) / kib);
+}
+
+} // namespace
+
+Status checkImageFitsPart(const TargetProfile& target, const ChipPart* part,
+                          const FirmwareImage& image) {
+    const firmware::AddressRange partFlash = flashOf(target, part);
+    if (partFlash == flashOf(target, nullptr)) {
+        return {}; // no part, or a part with the target's flash: planImage() checked it
+    }
+    std::uint64_t end = partFlash.start;
+    for (const Segment& segment : image.segments()) {
+        const firmware::AddressRange range{.start = segment.address,
+                                           .end = segment.address + segment.data.size()};
+        if (!target.uicr.contains(range)) {
+            end = std::max(end, range.end);
+        }
+    }
+    if (end <= partFlash.end) {
+        return {};
+    }
+    Error error = makeError(ErrorCode::FirmwareOutOfRange,
+                            std::format("image code ends at 0x{:08X}; {} flash 0x{:08X}-0x{:08X}",
+                                        end, part->displayName, partFlash.start, partFlash.end));
+    setText(error, ErrorText::Message, "hwio::device",
+            QT_TRANSLATE_NOOP("hwio::device", "The image needs %1 but the %2 has %3 of flash."),
+            {sizeText(end - partFlash.start), toQString(part->displayName),
+             sizeText(partFlash.size())});
+    setText(error, ErrorText::Suggestion, "hwio::device",
+            QT_TRANSLATE_NOOP("hwio::device", "Check that the firmware is built for the %1."),
+            {toQString(part->displayName)});
+    return std::unexpected(std::move(error));
+}
+
+namespace {
+
 Error wrongFamily(const TargetProfile& target, const QString& found, std::string detail) {
     const QString expected =
         toQString(target.parts.empty() ? std::string_view() : target.parts.front().displayName);
@@ -227,6 +271,18 @@ Error wrongFamily(const TargetProfile& target, const QString& found, std::string
     setText(error, ErrorText::Suggestion, "hwio::device",
             QT_TRANSLATE_NOOP("hwio::device", "Connect the J-Link to the %1 connector."),
             {targetDisplayNameText(target)});
+    return error;
+}
+
+// Plan 0057 (ADR-0395, D3): the chip belongs to the target's family, but its part is not listed.
+Error unknownPart(const jlink::ChipInfo& chip) {
+    Error error =
+        makeError(ErrorCode::TargetUnknownPart, std::format("{} FICR part 0x{:X} variant 0x{:08X}",
+                                                            chip.family, chip.part, chip.variant));
+    setText(error, ErrorText::Message, "hwio::device",
+            QT_TRANSLATE_NOOP("hwio::device", "The chip reports part %1, which this version of "
+                                              "HARDWARIO Monitor does not know."),
+            {QStringLiteral("0x%1").arg(chip.part, 0, 16)});
     return error;
 }
 
@@ -266,24 +322,43 @@ const ChipPart* curatedPartOf(const jlink::ChipInfo& chip) noexcept {
     return chip.devId == 0 ? nullptr : findStm32PartByChip(chip.devId, chip.flashSizeKib);
 }
 
-const TargetProfile* targetOfChip(const DeviceProfile& profile,
-                                  const jlink::ChipInfo& chip) noexcept {
+namespace {
+
+bool targetMatchesChip(const TargetProfile& target, const jlink::ChipInfo& chip) noexcept {
+    if (!target.supported) {
+        return false; // plan 0057 (ADR-0397): never identified
+    }
+    if (target.vendor == ChipVendor::Stm32 || chip.devId != 0) {
+        return target.vendor == ChipVendor::Stm32 && chip.devId != 0 &&
+               findStm32Part(target, chip.devId, chip.flashSizeKib) != nullptr;
+    }
+    return chip.part != 0 ? findPart(target, chip.part) != nullptr
+                          : !chip.family.empty() && chip.family == target.chipFamily.name;
+}
+
+} // namespace
+
+const TargetProfile* targetOfChip(const DeviceProfile& profile, const jlink::ChipInfo& chip,
+                                  const TargetProfile* preferred) noexcept {
+    if (preferred != nullptr && targetMatchesChip(*preferred, chip)) {
+        return preferred;
+    }
+    const TargetProfile* stm32Found = nullptr;
     for (const TargetProfile& target : profile.targets) {
-        if (target.vendor == ChipVendor::Stm32 || chip.devId != 0) {
-            if (target.vendor == ChipVendor::Stm32 && chip.devId != 0 &&
-                findStm32Part(target, chip.devId, chip.flashSizeKib) != nullptr) {
-                return &target;
-            }
+        if (!targetMatchesChip(target, chip)) {
             continue;
         }
-        const bool matches = chip.part != 0
-                                 ? findPart(target, chip.part) != nullptr
-                                 : !chip.family.empty() && chip.family == target.chipFamily.name;
-        if (matches) {
+        if (target.vendor != ChipVendor::Stm32) {
             return &target;
         }
+        // Plan 0069 F3 (ADR-0473): STM32 targets sharing DEV_ID and flash size (stm32l0-cat3-64k,
+        // chester-z) cannot be told apart: none rather than the first.
+        if (stm32Found != nullptr) {
+            return nullptr;
+        }
+        stm32Found = &target;
     }
-    return nullptr;
+    return stm32Found;
 }
 
 Error otherConnectorError(const TargetProfile& console, const TargetProfile& found,
@@ -311,20 +386,34 @@ namespace {
 // Plan 0039 (ADR-0275): the chip is not the target's part.
 Error wrongChip(const TargetProfile& target, const jlink::ChipInfo& chip) {
     const ChipPart* found = curatedPartOf(chip);
+    // Plan 0069 F3 (ADR-0473): parts sharing DEV_ID and flash size are all named ("STM32L0 cat. 3,
+    // 64 KiB / CHESTER-Z"), never only the first.
+    const std::vector<const ChipPart*> candidates =
+        found != nullptr ? stm32PartsByChip(chip.devId, chip.flashSizeKib)
+                         : std::vector<const ChipPart*>{};
     const QString idText = QStringLiteral("0x%1").arg(chip.devId, 3, 16, QLatin1Char('0'));
-    const std::string foundSource = found != nullptr ? std::string(found->displayName) : "";
+    QString foundTranslated;
+    QString foundIds;
+    for (const ChipPart* part : candidates) {
+        const std::string source(part->displayName);
+        if (!foundTranslated.isEmpty()) {
+            foundTranslated += QStringLiteral(" / ");
+            foundIds += QStringLiteral(" / ");
+        }
+        foundTranslated += QCoreApplication::translate("hwio::device", source.c_str());
+        foundIds += toQString(part->id);
+    }
     const LocalizedText foundName =
         found != nullptr
-            ? LocalizedText{.translated =
-                                QCoreApplication::translate("hwio::device", foundSource.c_str()),
-                            .english = QString::fromStdString(foundSource)}
+            ? LocalizedText{.translated = foundTranslated,
+                            .english = QString::fromStdString(stm32PartsText(candidates, false))}
             : localizedText("hwio::device", QT_TRANSLATE_NOOP("hwio::device", "an unknown chip"));
     Error error = makeError(
         ErrorCode::TargetWrongChip,
-        std::format("DEV_ID 0x{:03X} REV_ID 0x{:04X}, flash {} KiB; expected {}{}", chip.devId,
-                    chip.revId, chip.flashSizeKib,
-                    target.parts.empty() ? std::string_view() : target.parts.front().id,
-                    found != nullptr ? std::format("; found {}", found->id) : std::string()));
+        std::format(
+            "DEV_ID 0x{:03X} REV_ID 0x{:04X}, flash {} KiB; expected {}{}", chip.devId, chip.revId,
+            chip.flashSizeKib, target.parts.empty() ? std::string_view() : target.parts.front().id,
+            found != nullptr ? std::format("; found {}", foundIds.toStdString()) : std::string()));
     setText(
         error, ErrorText::Message, "hwio::device",
         QT_TRANSLATE_NOOP("hwio::device", "The connected chip is %1 (ID %2), not the selected %3."),
@@ -334,7 +423,7 @@ Error wrongChip(const TargetProfile& target, const jlink::ChipInfo& chip) {
                 QT_TRANSLATE_NOOP("hwio::device",
                                   "Check that the cable is on the right connector, or "
                                   "choose %1 (%2) as the chip."),
-                {foundName, toQString(found->id)});
+                {foundName, foundIds});
     } else {
         setText(
             error, ErrorText::Suggestion, "hwio::device",
@@ -353,6 +442,7 @@ Result<jlink::ChipInfo> identifyStm32(WorkflowContext& context, jlink::ChipInfo 
         context.foundChip = chip;
         return std::unexpected(wrongChip(target, chip));
     }
+    context.part = part;
     chip.name = std::string(part->displayName);
     log(context,
         std::format("Target: {} ({}), DEV_ID 0x{:03X} REV_ID 0x{:04X}, {} KiB, RDP {}", chip.name,
@@ -398,6 +488,7 @@ Result<jlink::ChipInfo> identifyTarget(WorkflowContext& context, bool allowProte
     const DeviceProfile& profile = *context.profile;
     const TargetProfile& target = *context.target;
     report(context, ProgramPhase::Connecting);
+    context.part = nullptr;
     auto chip = context.programmer->identify();
     if (!chip) {
         return std::unexpected(forTarget(std::move(chip).error(), profile, target));
@@ -410,9 +501,14 @@ Result<jlink::ChipInfo> identifyTarget(WorkflowContext& context, bool allowProte
     }
     const ChipPart* part = findPart(target, chip->part);
     if (part == nullptr) {
+        // Plan 0057 (D3): FICR of the target's own family answered, but with an unlisted part.
+        if (!chip->family.empty() && chip->family == target.chipFamily.name) {
+            return std::unexpected(unknownPart(*chip));
+        }
         return std::unexpected(wrongFamily(target, partName(profile, chip->part),
                                            std::format("FICR part 0x{:X}", chip->part)));
     }
+    context.part = part;
     chip->name = std::string(part->displayName);
     // LTE: connected with the first part's J-Link name; use the exact part's name when it differs
     // (to confirm in Phase 0).
@@ -439,6 +535,10 @@ Result<jlink::ChipInfo> runFlash(WorkflowContext& context, const FirmwareImage& 
     auto chip = identifyTarget(context, false);
     if (!chip) {
         return chip;
+    }
+    // Plan 0057: planImage checked the family's (largest) flash; now the found part's.
+    if (Status fits = checkImageFitsPart(target, context.part, image); !fits) {
+        return std::unexpected(std::move(fits).error());
     }
     if (Status halted = context.programmer->reset(jlink::ResetMode::Halt); !halted) {
         return std::unexpected(forTarget(std::move(halted).error(), profile, target));
@@ -531,7 +631,8 @@ Result<jlink::ChipInfo> runErase(WorkflowContext& context, EraseScope scope) {
             return std::unexpected(forTarget(std::move(before).error(), profile, target));
         }
         log(context, "Erasing the code flash (UICR and the Product Information Block are kept)");
-        auto report = context.programmer->eraseCode(target.flash, context.progress, context.stop);
+        auto report = context.programmer->eraseCode(flashOf(target, context.part), context.progress,
+                                                    context.stop);
         if (report) {
             context.download = *report;
             erased = Status{};

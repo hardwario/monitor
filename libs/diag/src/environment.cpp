@@ -375,12 +375,13 @@ Error outdatedError(jlink::FirmwareStatus status, std::string detail) {
     return error;
 }
 
-// Plan 0060 B5 (ADR-0428): the status a session of this process read when it opened a probe
-// whose lock this process holds (the GUI's own console); nullopt for another process's lock, a
-// session that has not read it, or without a lookup (the CLI).
-std::optional<jlink::FirmwareStatus> ownSessionFirmware(const EnvironmentContext& context,
-                                                        const device::ProbeLockOwner& owner,
-                                                        std::uint32_t serial) {
+// Plan 0060 B5 (ADR-0428), plan 0069 F5: the status and firmware string a session of this
+// process read when it opened a probe whose lock this process holds (the GUI's own console);
+// nullopt for another process's lock, a session that has not read it, or without a lookup (the
+// CLI).
+std::optional<OwnProbeFirmware> ownSessionFirmware(const EnvironmentContext& context,
+                                                   const device::ProbeLockOwner& owner,
+                                                   std::uint32_t serial) {
     if (!context.ownSessionFirmware || owner.pid != QCoreApplication::applicationPid()) {
         return std::nullopt;
     }
@@ -470,8 +471,10 @@ CheckResult checkFirmware(const Check& check, const EnvironmentContext& context,
                 ++tally.inUse; // a session holds it: not opened here (ADR-0058)
                 continue;
             }
-            const jlink::FirmwareStatus status = *own;
-            recordFirmware(context, probe.serialNumber, status, std::nullopt);
+            const jlink::FirmwareStatus status = own->status;
+            recordFirmware(context, probe.serialNumber, status,
+                           own->firmware.empty() ? std::nullopt
+                                                 : std::optional<std::string_view>(own->firmware));
             tally.judge(status, [&] {
                 return std::format("J-Link {} firmware: {} (read by this application's session)",
                                    probe.serialNumber, jlink::firmwareStatusId(status));

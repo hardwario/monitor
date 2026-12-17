@@ -113,6 +113,27 @@ TestCase {
         verify(find("cableNoteText") !== null); // always shown
     }
 
+    // Plan 0073 F6 (ADR-0492): a file chosen for Application firmware stays there; the LoRaWAN
+    // card shows its recommended firmware selected; switching back brings the file back.
+    function test_eachKindKeepsItsFirmware() {
+        const flash = openBoard(0);
+        flash.source.loadFile(testSupport.writeHex("app.hex", 4096, false));
+        tryVerify(() => flash.source.sourceState === FirmwareSourceViewModel.Ready, 5000);
+        mouseClick(find("kindCard" + FirmwareSourceViewModel.LrwFirmware));
+        compare(flash.kind, FirmwareSourceViewModel.LrwFirmware);
+        tryVerify(() => find("designatedRadio") !== null);
+        verify(find("designatedRadio").checked);
+        verify(!find("kindHint"));
+        mouseClick(find("ownFileRadio"));
+        tryVerify(() => find("dropText") !== null);
+        verify(!find("summaryTitle")); // no file on this card
+        mouseClick(find("kindCard" + FirmwareSourceViewModel.AppFirmware));
+        tryVerify(() => find("summaryTitle") !== null);
+        compare(find("summaryTitle").text, "app.hex");
+        mouseClick(find("kindCard" + FirmwareSourceViewModel.LrwFirmware));
+        tryVerify(() => find("ownFileRadio") !== null && find("ownFileRadio").checked);
+    }
+
     function test_kindHintSwitchesToTheModule() {
         const flash = openBoard(0);
         compare(flash.kind, FirmwareSourceViewModel.AppFirmware);
@@ -175,7 +196,9 @@ TestCase {
         mouseClick(find("maintenanceTarget_lrw"));
         compare(flash.maintenanceTarget, "lrw");
         tryVerify(() => !find("resetHaltButton"));
-        verify(!find("resetButton")); // plan 0040 D9: no guided Reset of the module
+        // plan 0040 D9: no guided Reset of the module (plan 0073: the device bar's Reset is another
+        // button with the same name).
+        verify(findAll(find("flashPage"), "resetButton").filter(effectivelyVisible).length === 0);
         verify(!find("eraseCodeButton"));
         compare(find("eraseAllButton").text, "Erase chip…");
         mouseClick(find("recoverButton"));

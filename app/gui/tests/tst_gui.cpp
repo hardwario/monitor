@@ -39,6 +39,8 @@
 #include "viewmodels/device_tab_list_model.h"
 #include "viewmodels/device_tab_view_model.h"
 #include "viewmodels/error_info.h"
+#include "viewmodels/firmware_source_view_model.h"
+#include "viewmodels/flash_view_model.h"
 #include "viewmodels/history_store.h"
 #include "viewmodels/remote_join_view_model.h"
 #include "viewmodels/ui_mode_controller.h"
@@ -732,6 +734,32 @@ public:
             QStringLiteral("mfw_nrf91x1_2.0.2.zip"),
             hwio::firmware::test::zipBytes(
                 {{.name = "firmware.update.image.segments.0.hex", .data = ":00000001FF\n"}}));
+    }
+
+    // Plan 0073 F7: the Flash page of tab `index` lists the backups of a folder in the test
+    // directory (never the shared default folder) holding exactly the files `names`
+    // ("<serial>-<yyyyMMdd>-<HHmmss>.hex", a small Intel HEX each).
+    Q_INVOKABLE [[nodiscard]] bool writeBackups(int index, const QStringList& names) const {
+        auto* flash = qobject_cast<hwio::gui::FlashViewModel*>(flashPage(index));
+        if (flash == nullptr) {
+            return false;
+        }
+        const QString folder = m_dir + QStringLiteral("/backups");
+        QDir dir(folder);
+        if (dir.exists() && !dir.removeRecursively()) {
+            return false;
+        }
+        if (!QDir().mkpath(folder)) {
+            return false;
+        }
+        const QUrl hex = writeHex(QStringLiteral("backup-source.hex"), 64, false);
+        for (const QString& name : names) {
+            if (!QFile::copy(hex.toLocalFile(), dir.filePath(name))) {
+                return false;
+            }
+        }
+        flash->source()->setBackupDirectory(std::filesystem::path(folder.toStdU16String()));
+        return true;
     }
 
     // Shows a connection error in the tab's ErrorPanel (as a failed open() would).

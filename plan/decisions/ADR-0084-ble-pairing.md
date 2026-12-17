@@ -1,6 +1,6 @@
 # ADR-0084 — BLE pairing: OS dialog, app-initiated pairing, BlePairing wizard, passkey hint
 
-- **Status:** Accepted
+- **Status:** Accepted (superseded in part by ADR-0471 for Linux: the app asks for the passkey through its own BlueZ agent)
 - **Date:** 2026-10-10
 - **Decided by:** Matej Strnad (M5 planning session)
 

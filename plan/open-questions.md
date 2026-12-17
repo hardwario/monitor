@@ -20,7 +20,7 @@ before the plan that depends on it is approved.
 | 13 | Linux arm64 and Windows arm64 builds? **Deferred from M7** (ADR-0124: v2.0 is x86_64 + macOS universal) | after v2.0 |
 | 14 | ~~Minimum nRF Util version~~ — **decided**: the versions tested in the M2 Phase 0 spike (ADR-0042, Proposed until then); J-Link: 8.00 (ADR-0029) | M2 spike |
 | 15 | Firmware catalog browsing (list/info API needs a HARDWARIO Cloud token): token source and storage (env only / OS keychain), GUI catalog browser (ADR-0037 defers it; M3 GUI uses the ID field only, ADR-0054). **M4: deferred again** — HARDWARIO is migrating to a new system that will provide an API; revisit when it exists | after the new HARDWARIO API |
-| 16 | HARDWARIO brand colours for the GUI (palette in gui/design-system.md is a proposal, ADR-0047) | M3 review |
+| 16 | HARDWARIO brand colours for the GUI (palette in gui/design-system.md is a proposal, ADR-0047) | Answered 2026-12-14: brand manual HBG.261028.01 adopted, ADR-0520, plan [0081](features/0081-brand-manual.md) |
 | 17 | Detach a device tab into its own window; several GUI instances (ADR-0058 makes the GUI single-instance); per-probe (instead of per profile/target) command history | after v2.0 |
 | 18 | Can one J-Link reach both CHESTER MCUs from one connector (needed for cross-target operations, ADR-0057)? Answered by the M2 spike 0.5b | M2 spike |
 | 19 | ~~J-Link firmware update button in the GUI~~ — **resolved**: banner, doctor Fix and troubleshooting step in M8 (ADR-0132, 0017) | — |
@@ -32,3 +32,4 @@ before the plan that depends on it is approved.
 | 27 | ~~v2 app icon~~ — **resolved**: the v1 icon is reused (0015); a later brand icon only replaces the files; replaced 2026-11-05 (ADR-0272) | — |
 | 28 | ~~Legal approval of the LGPLv3 §4 exception wording in `LICENSE` (ADR-0119)~~ — **resolved**: v2 is MIT, no exception needed (ADR-0206) | — |
 | 29 | **For 2.0.0 decided by ADR-0247** (in-app links → GitHub `docs/` at the release tag, plan 0037); still open: publishing the user docs (`docs/`, ADR-0138, ADR-0220; written by plan 0029) on docs.hardwario.com: how and by whom, and then the `docsUrl()` table — the user decides later | before v2.0.0 or after |
+| 30 | Production-line flashing of CHESTER (flash + verify, config, PIB / UICR write per device, report): **set aside by the user on 2026-12-11** ("maybe ignore it for now, just support batch operations in support, and what customer maybe want"); batch work goes on in plans 0076 / 0077. PIB / UICR writing stays a non-goal of the vision until an ADR changes it | when the user brings it back |

@@ -44,6 +44,13 @@ public:
     // The link failed or was lost (not after disconnect()).
     virtual void onLinkLost(LinkId link, hwio::Error error) = 0;
     virtual void onPairingFinished(BleDeviceId device, Status status) = 0;
+    // Plan 0069 F1b (ADR-0471): the app's own pairing agent asks for the passkey of `device`
+    // (Linux; the fake backend too). Answer with IBleApi::providePasskey(device, request, ...);
+    // unanswered requests are cancelled after passkeyTimeout. Default: ignored (never answered).
+    virtual void onPasskeyRequested(BleDeviceId /*device*/, std::uint64_t /*request*/) {}
+    // The request ended without an answer (BlueZ cancelled it, it timed out, the pairing ended):
+    // close the passkey dialog.
+    virtual void onPasskeyCancelled(BleDeviceId /*device*/, std::uint64_t /*request*/) {}
 };
 
 class IBleApi {
@@ -72,6 +79,11 @@ public:
     [[nodiscard]] virtual Status requestPairing(const BleDeviceId& device) = 0;
     // Whether the system has a bond with the device (Q4: "Already paired."); false when unknown.
     [[nodiscard]] virtual bool isPaired(const BleDeviceId& device) = 0;
+    // Plan 0069 F1b: the answer to IBleListener::onPasskeyRequested (nullopt = cancel). Unknown
+    // or finished requests are ignored. Never calls the listener from inside. Default: ignored
+    // (backends without an own agent).
+    virtual void providePasskey(const BleDeviceId& /*device*/, std::uint64_t /*request*/,
+                                std::optional<std::uint32_t> /*passkey*/) {}
 };
 
 // QtBleApi, or FakeBleApi when built with HWIO_TEST_OVERRIDES and HWIO_FAKE_BLE_SCENARIO is set

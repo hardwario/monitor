@@ -23,6 +23,7 @@
 #include "tool_support.h"
 #include "tools/tools.h"
 
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QJsonValue>
 #include <QString>
@@ -54,8 +55,13 @@ using hwio::mcp::Schema;
 constexpr const char* infoDescription =
     "Identify the STM32 chip behind the probe (read only, no halt): DEV_ID, REV_ID, flash size, "
     "read-out protection level (rdp 0, 1 = protected, unlock possible; 2 = permanent) and whether "
-    "it is the device's selected chip (`matches`; `chip` is the matching curated part id). J-Link "
-    "only; for STM32 targets (the STM32 chip device, CHESTER `lrw`).";
+    "it is the device's selected chip (`matches`; `chip` is the matching curated part id). Parts "
+    "with "
+    "the same DEV_ID and flash size cannot be told apart (e.g. `stm32l0-cat3-64k` and "
+    "`chester-z`): "
+    "`candidates` lists them all, `chip` is the first. J-Link only; for STM32 targets (the STM32 "
+    "chip "
+    "device, CHESTER `lrw`).";
 
 constexpr const char* flashDescription =
     "Flash an STM32 chip: `path` is an absolute path to an Intel HEX (.hex) or raw binary (.bin) "
@@ -240,6 +246,7 @@ hwio::Status addInfo(hwio::mcp::Registry& registry, ToolsContext& context) {
                                .json(),
             .outputSchema = objectOf({{"target", typed("string")},
                                       {"chip", nullable("string")},
+                                      {"candidates", arrayOf(typed("string"))},
                                       {"matches", typed("boolean")},
                                       {"dev_id", typed("integer")},
                                       {"rev_id", typed("integer")},
@@ -281,6 +288,12 @@ hwio::Status addInfo(hwio::mcp::Registry& registry, ToolsContext& context) {
                             json.insert(QStringLiteral("chip"), found != nullptr
                                                                     ? QJsonValue(qs(found->id))
                                                                     : QJsonValue(QJsonValue::Null));
+                            QJsonArray candidates;
+                            for (const auto* part :
+                                 hwio::device::stm32PartsByChip(chip.devId, chip.flashSizeKib)) {
+                                candidates.append(qs(part->id));
+                            }
+                            json.insert(QStringLiteral("candidates"), candidates);
                             json.insert(QStringLiteral("matches"),
                                         hwio::device::findStm32Part(*chosen, chip.devId,
                                                                     chip.flashSizeKib) != nullptr);

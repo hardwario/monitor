@@ -59,6 +59,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <deque>
 #include <expected>
 #include <filesystem>
@@ -310,6 +311,7 @@ void ConsoleViewModel::scheduleRefresh() {
 }
 
 void ConsoleViewModel::refresh() {
+    checkAliasReply();
     m_shell->refresh();
     m_log->refresh();
     const bool hasLines = m_consoleLog->size(device::Channel::Shell) > 0 ||
@@ -319,6 +321,44 @@ void ConsoleViewModel::refresh() {
         m_hasLines = hasLines;
         m_showLogPane = logPane;
         stateChanged(); // signal: showConnectState, showLogPane
+    }
+}
+
+void ConsoleViewModel::checkAliasReply() {
+    if (!m_pendingAlias) {
+        return;
+    }
+    const std::vector<device::ConsoleLine> lines = m_consoleLog->linesSince(
+        m_pendingAlias->cursor, device::ChannelMask::Shell, aliasReplyLines * 2);
+    for (const device::ConsoleLine& line : lines) {
+        m_pendingAlias->cursor = line.seq;
+        if (line.dir != device::Direction::Out) {
+            continue; // the echo of the command, a marker
+        }
+        if (const std::optional<device::CommandAlias> alias = device::aliasHint(
+                m_pendingAlias->line, line.text, m_tab->profile().commandAliases)) {
+            m_pendingAlias.reset();
+            const QString typed = toQString(alias->typed);
+            const QString use = toQString(alias->use);
+            // Over Bluetooth there is no Reset button (plan 0012).
+            m_tab->addMarker(
+                hasReset() ? localizedText("hwio::gui::ConsoleViewModel",
+                                           QT_TRANSLATE_NOOP("hwio::gui::ConsoleViewModel",
+                                                             "— “%1” is not a command of this "
+                                                             "device. Use “%2” or the Reset "
+                                                             "button. —"),
+                                           {typed, use})
+                           : localizedText("hwio::gui::ConsoleViewModel",
+                                           QT_TRANSLATE_NOOP("hwio::gui::ConsoleViewModel",
+                                                             "— “%1” is not a command of this "
+                                                             "device. Use “%2”. —"),
+                                           {typed, use}));
+            return;
+        }
+        if (++m_pendingAlias->deviceLines >= aliasReplyLines) {
+            m_pendingAlias.reset(); // the reply window is over
+            return;
+        }
     }
 }
 
@@ -501,9 +541,16 @@ bool ConsoleViewModel::send(const QString& line) {
     if (!inputEnabled()) {
         return false;
     }
+    const std::uint64_t cursor = m_consoleLog->lastSeq();
     if (const Status sent = m_session->sendLine(toStdString(line)); !sent) {
         setError(sent.error()); // e.g. internal.queue_full: the input keeps the command (K9)
         return false;
+    }
+    // Plan 0073 C3 (ADR-0486): watch the reply of this command for "<alias>: command not found".
+    m_pendingAlias.reset();
+    if (!m_tab->profile().commandAliases.empty()) {
+        m_pendingAlias =
+            PendingAlias{.line = toStdString(line), .cursor = cursor, .deviceLines = 0};
     }
     if (m_history == nullptr && m_context.history != nullptr) {
         m_history = m_context.history->history(m_tab->profileId(), m_tab->consoleTargetId());

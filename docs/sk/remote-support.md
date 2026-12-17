@@ -15,7 +15,7 @@ z webového Terminalu (len konzola) alebo z HARDWARIO Monitor.
 ## Zdieľanie konzoly
 
 1. Pripojte zariadenie (J-Link alebo Bluetooth) a otvorte stránku **Konzola**.
-2. Kliknite na **Zdieľať s podporou…**. Stránka vysvetlí, čo môže podpora robiť. Kliknite na **Začať zdieľanie**.
+2. Kliknite na **Zdieľať s podporou…** v lište zariadenia v hornej časti karty. Stránka vysvetlí, čo môže podpora robiť. Kliknite na **Začať zdieľanie**.
 3. Lišta zobrazí **Zdieľané s podporou — kód 482 913**. Prečítajte kód podpore HARDWARIO. **Kopírovať odkaz**
    skopíruje odkaz s kódom.
 4. Keď sa niekto pripojí, HARDWARIO Monitor sa opýta: *K relácii 482 913 sa niekto pripojil. Povoliť mu posielať
@@ -29,8 +29,8 @@ z webového Terminalu (len konzola) alebo z HARDWARIO Monitor.
    HARDWARIO Monitor ho stiahne a overí.
 7. Ak vás podpora požiada o aktualizáciu firmvéru LTE, otázka uvádza verziu, ktorú odporúča váš HARDWARIO Monitor:
    *Podpora žiada o aktualizáciu firmvéru LTE na HARDWARIO LTE firmware 1.7.0. Budete musieť prepájať kábel J-Link
-   medzi konektormi APP a LTE.* Po kliknutí na **Povoliť** sa otvorí **Nahrávanie firmvéru** › **Aktualizovať firmvér
-   LTE…** s týmto firmvérom a sám sa spustí: postupujte podľa jeho krokov a prepojte kábel, keď o to požiada.
+   medzi konektormi APP a LTE.* Po kliknutí na **Povoliť** sa otvorí sprievodca
+   [aktualizáciou LTE firmvéru](flashing.md#lte-firmware-update) s týmto firmvérom a sám sa spustí: postupujte podľa jeho krokov a prepojte kábel, keď o to požiada.
    Zdieľanie zostáva zapnuté, aj keď sa zariadenie odpojí a znova pripojí, a podpora vidí každý krok aj výsledok.
    Skôr než sa čokoľvek zmení, aktualizáciu potvrdí podpora HARDWARIO; vy iba vidíte, čo sa stane, a riadite sa
    pokynmi na prepojenie kábla (nič neklikáte). Ak kópiu aplikácie nemožno vytvoriť, podpora rozhodne, či pokračovať

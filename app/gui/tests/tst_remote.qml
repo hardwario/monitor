@@ -78,6 +78,8 @@ TestCase {
         AppViewModel.showPage("console");
         tryVerify(() => tab().state === DeviceTabViewModel.Connected, 10000);
         tryVerify(() => shown("shareButton").length === 1, 5000);
+        // Plan 0073 (ADR-0485): Share is a device action in the device bar.
+        compare(findAll(one("deviceActions"), "shareButton").length, 1);
     }
 
     function test_shareJoinApprovalAndOperation() {
@@ -573,6 +575,9 @@ TestCase {
         AppViewModel.showPage("console");
         tryVerify(() => findAll(window.contentItem, "shareButton").filter(effectivelyVisible).length === 0, 5000);
         verify(!tab().remoteShare.available);
+        // ADR-0429 (plan 0073): the remote tab's own button stays at the right of the device bar.
+        tryVerify(() => shown("connectionAction").length === 1, 5000);
+        verify(["leave", "join", "cancel"].indexOf(tab().connection.action) >= 0, tab().connection.action);
     }
 
     // Plan 0062 (ADR-0436): support's banner names the AI client support allowed for the session;

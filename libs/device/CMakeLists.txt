@@ -75,6 +75,8 @@ hwio_add_backend_library(hwio_device
     src/probe_tools.cpp
     src/profile.cpp
     src/profiles/chester.cpp
+    src/profiles/nordic_families.h
+    src/profiles/nrf.cpp
     src/profiles/stm32.cpp
     src/profiles/generic.cpp
     src/profiles/profiles.h

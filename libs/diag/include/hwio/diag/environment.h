@@ -63,6 +63,13 @@ struct EnvironmentFacts {
 
 [[nodiscard]] QJsonObject toJson(const EnvironmentFacts& facts);
 
+// Plan 0060 B5, plan 0069 F5: what a session of this process read about its probe's firmware
+// when it opened it (EnvironmentContext::ownSessionFirmware).
+struct OwnProbeFirmware {
+    jlink::FirmwareStatus status = jlink::FirmwareStatus::Unknown;
+    std::string firmware; // the probe's firmware string ("" when unknown)
+};
+
 // What `usb-access` checks (plan 0047): Linux access rights, the Windows J-Link driver, or
 // nothing (macOS, ADR-0370). Data, so the Windows behaviour is testable on every platform.
 enum class UsbCheckMode : std::uint8_t {
@@ -102,12 +109,12 @@ struct EnvironmentContext {
     // M5 (ADR-0088): the application's BLE thread; nullptr = the `bluetooth` check creates a
     // short-lived host.
     std::shared_ptr<ble::BleHost> ble;
-    // Plan 0060 B5 (ADR-0428): the firmware status that a session of this process read when it
-    // opened the probe with this serial number, nullopt when none did. `probe-firmware` asks it
-    // for a probe whose lock this process holds, instead of reporting the probe as in use. Called
-    // on the checks' thread, so it must not touch owner-thread objects (the GUI passes a copy
-    // taken on its thread). Empty = not asked (the CLI: another process).
-    std::function<std::optional<jlink::FirmwareStatus>(std::uint32_t)> ownSessionFirmware;
+    // Plan 0060 B5 (ADR-0428), plan 0069 F5: the firmware status and string that a session of
+    // this process read when it opened the probe with this serial number, nullopt when none did.
+    // `probe-firmware` asks it for a probe whose lock this process holds, instead of reporting the
+    // probe as in use. Called on the checks' thread, so it must not touch owner-thread objects
+    // (the GUI passes a copy taken on its thread). Empty = not asked (the CLI: another process).
+    std::function<std::optional<OwnProbeFirmware>(std::uint32_t)> ownSessionFirmware;
 };
 
 // The context of this user: the given CLI overrides, the environment, the settings, the default

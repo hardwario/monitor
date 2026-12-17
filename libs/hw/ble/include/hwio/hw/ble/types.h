@@ -69,6 +69,14 @@ inline constexpr std::string_view nusServiceUuid = "6e400001-b5a3-f393-e0a9-e50e
 inline constexpr std::uint16_t defaultMtu = 23;
 inline constexpr std::uint16_t attWriteHeader = 3;
 
+// Plan 0069 F1b (ADR-0471): a Bluetooth passkey is 0..999999 (BlueZ: uint32, six digits on the
+// device). A request not answered within passkeyTimeout is cancelled. The value is never stored
+// or logged (ADR-0186).
+inline constexpr std::uint32_t maxPasskey = 999999;
+inline constexpr std::chrono::milliseconds passkeyTimeout{60000};
+// 1 to 6 decimal digits (leading zeros allowed, surrounding spaces ignored); nullopt otherwise.
+[[nodiscard]] std::optional<std::uint32_t> parsePasskey(std::string_view text);
+
 // The error of an adapter that cannot be used now (nullopt: Ready, or PermissionUndetermined -
 // using it triggers the system question).
 [[nodiscard]] std::optional<Error> adapterError(const AdapterInfo& adapter);

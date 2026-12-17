@@ -1,0 +1,15 @@
+{
+  "_comment": "Plan 0060 B1 (ADR-0424): an RTT control block left by the previous firmware. Its buffer names point to garbage, so 'Terminal' is never found; the CHESTER app console takes buffers 0 / 1 after 5 s.",
+  "probes": [
+    {
+      "serialNumber": 801000001,
+      "product": "Test Probe",
+      "rtt": {
+        "up": [{"name": "\u0001§Q~", "size": 1024}, {"name": "x\u0003", "size": 1024}],
+        "down": [{"name": "\u0002", "size": 16}],
+        "output": [{"atMs": 0, "buffer": 1, "text": "[00:00:00.001,000] <inf> app: Boot\n"}],
+        "responses": {"version": "Firmware version: v3.1.0\n"}
+      }
+    }
+  ]
+}

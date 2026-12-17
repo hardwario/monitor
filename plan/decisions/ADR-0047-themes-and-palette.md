@@ -1,6 +1,6 @@
 # ADR-0047 — Themes: Light, Dark, System; proposed palette
 
-- **Status:** Accepted
+- **Status:** Accepted; palette values superseded by ADR-0520 (2026-12-14, plan 0081)
 - **Date:** 2026-10-09
 - **Decided by:** Matej Strnad (M3 GUI planning session)
 

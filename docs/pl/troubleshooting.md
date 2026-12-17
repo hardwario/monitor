@@ -99,7 +99,7 @@ Kody błędów: [`target.rtt_not_found`](#target.rtt_not_found), [`target.rtt_bu
 - W układzie STM32: jeśli układ ma ochronę przed odczytem (RDP poziom 1), odblokuj go; odblokowanie wymazuje cały układ, łącznie z EEPROM danych. Sprawdź, czy wybrano właściwy układ. Zobacz [Wgrywanie firmware do układów STM32](flashing.md#stm32-chips).
 - Jeśli firmware zapisuje także UICR, zezwól na to świadomie: **Allow writing UICR** na stronie **Flash** lub `--allow-uicr` w CLI. Zobacz [UICR i blok informacji o produkcie](flashing.md#uicr-i-blok-informacji-o-produkcie).
 
-Kody błędów: [`target.protected`](#target.protected), [`target.program_failed`](#target.program_failed), [`firmware.verify_failed`](#firmware.verify_failed), [`firmware.uicr_in_image`](#firmware.uicr_in_image), [`firmware.out_of_range`](#firmware.out_of_range), [`target.recover_failed`](#target.recover_failed), [`target.wrong_chip`](#target.wrong_chip), [`target.permanently_protected`](#target.permanently_protected), [`target.unlock_failed`](#target.unlock_failed), [`firmware.bin_address_required`](#firmware.bin_address_required).
+Kody błędów: [`target.protected`](#target.protected), [`target.program_failed`](#target.program_failed), [`firmware.verify_failed`](#firmware.verify_failed), [`firmware.uicr_in_image`](#firmware.uicr_in_image), [`firmware.out_of_range`](#firmware.out_of_range), [`target.recover_failed`](#target.recover_failed), [`target.wrong_chip`](#target.wrong_chip), [`target.permanently_protected`](#target.permanently_protected), [`target.unlock_failed`](#target.unlock_failed), [`firmware.bin_address_required`](#firmware.bin_address_required), [`target.unknown_part`](#target.unknown_part), [`target.family_not_supported`](#target.family_not_supported).
 
 <a id="the-j-link-is-on-the-lte-connector"></a>
 ### J-Link jest na złączu LTE
@@ -140,7 +140,9 @@ Kody błędów: [`dependency.nrfutil_not_found`](#dependency.nrfutil_not_found),
 
 - Włącz Bluetooth i otwórz widok Bluetooth w aplikacji lub uruchom `hwio ble scan`. Wyświetlane są tylko urządzenia, których nazwa zawiera `CHESTER`; **Show all devices** w aplikacji i `--all` wyświetlają wszystkie urządzenia.
 - Przybliż urządzenie i odłącz je od innych telefonów lub komputerów.
-- Jeśli parowanie się nie udaje, usuń urządzenie w systemowych ustawieniach Bluetooth i sparuj je ponownie. W systemie Linux musi działać agent parowania, który zapyta o passkey. Zobacz [Parowanie](bluetooth.md#parowanie).
+- Jeśli parowanie się nie udaje, sprawdź passkey i sparuj ponownie; jeśli urządzenie było wcześniej sparowane z innym komputerem, usuń je tam lub zresetuj jego powiązanie. W systemie Linux HARDWARIO Monitor sam pyta o passkey (okno w aplikacji, pytanie w terminalu lub `--passkey N`). Zobacz [Parowanie](bluetooth.md#parowanie).
+- Jeśli ten komputer był wcześniej sparowany z urządzeniem (na przykład przed aktualizacją firmware urządzenia), usuń urządzenie w systemowych ustawieniach Bluetooth i połącz się ponownie; aplikacja sparuje je od nowa.
+- Gdy połączenie się nie uda, panel błędu wymienia te kontrole, a **Pomóż mi to rozwiązać** otwiera ten temat w kreatorze rozwiązywania problemów.
 
 Kody błędów: [`ble.adapter_off`](#ble.adapter_off), [`ble.device_not_found`](#ble.device_not_found), [`ble.connect_failed`](#ble.connect_failed), [`ble.not_paired`](#ble.not_paired), [`ble.pairing_failed`](#ble.pairing_failed), [`ble.no_pairing_agent`](#ble.no_pairing_agent).
 
@@ -280,7 +282,9 @@ W systemie Linux musi działać usługa BlueZ. Błąd pojawia się też przy nie
 - **Probably:** No pairing agent is running (on GNOME the agent may only be active in Settings → Bluetooth).
 - **What to do:** Pair the device from the system Bluetooth settings, or with bluetoothctl: `agent KeyboardOnly`, `default-agent`, `pair <id>`.
 
-Tylko Linux: parowanie zostało natychmiast anulowane, ponieważ żaden program nie mógł wyświetlić okna z prośbą o passkey. Zobacz [Parowanie](bluetooth.md#parowanie).
+Tylko Linux: parowanie zostało natychmiast anulowane, ponieważ żaden program nie mógł wyświetlić okna z prośbą o passkey. HARDWARIO Monitor zwykle sam pyta o passkey; dzieje się tak tylko wtedy, gdy nie udało się zarejestrować w BlueZ jego własnego agenta parowania (brak systemowej magistrali D-Bus, na przykład w piaskownicy). Zobacz [Parowanie](bluetooth.md#parowanie).
+
+W aplikacji desktopowej panel błędu pokazuje tę samą pomoc co przy [`ble.connect_failed`](#ble.connect_failed), a **Pomóż mi to rozwiązać** otwiera kreator rozwiązywania problemów na temacie **Bluetooth**. Z `--json` pole `wizard` błędu ma wartość `troubleshooting`.
 
 <a id="dependency.jlink_function_missing"></a>
 #### `dependency.jlink_function_missing`
@@ -450,6 +454,8 @@ Konsola nie znalazła na czas bloku sterującego RTT. Przyczyną może być też
 
 Komunikat podaje nazwę bufora, np. „RTT buffer "`<name>`" not found.” Gdy brakuje tylko bufora logu, jest to ostrzeżenie („…; the device log is not shown.”), a konsola nadal działa.
 
+Gdy konsola znajdzie blok kontrolny RTT, ale nie znajdzie na czas jego bufora terminala, przyczyna brzmi „Urządzenie ma jeszcze w pamięci dane RTT poprzedniego firmware albo firmware nie ma powłoki (shell) CHESTER.”, a sugestia „Wyłącz i ponownie włącz urządzenie (odłącz baterię lub zasilanie), a następnie połącz się ponownie.”: po wgraniu innego firmware dane RTT poprzedniego firmware mogą pozostać w pamięci urządzenia aż do jego wyłączenia. W przypadku aplikacji CHESTER konsola używa wtedy bufora 0 (up i down) oraz bufora 1 dla logu, gdy bufora „Terminal” brakuje przez 5 sekund; dziennik aplikacji to odnotowuje.
+
 <a id="target.rtt_write_timeout"></a>
 #### `target.rtt_write_timeout`
 
@@ -602,6 +608,8 @@ W aplikacji **Choose another device** wraca do listy urządzeń. W wierszu polec
 
 Wariant przyczyny to „The device refused to start the console: it may still be connected (to this or another computer) or the pairing was not completed.” Wtedy odczekaj kilka sekund lub rozłącz urządzenie w systemowych ustawieniach Bluetooth. Zobacz [Parowanie](bluetooth.md#parowanie).
 
+W aplikacji desktopowej panel błędu dodaje: „Czy urządzenie jest w zasięgu i włączone? Czy jest połączone z telefonem lub innym komputerem? Jeśli było wcześniej sparowane z tym komputerem, usuń je w systemowych ustawieniach Bluetooth i połącz się ponownie.” **Pomóż mi to rozwiązać** otwiera kreator rozwiązywania problemów na temacie **Bluetooth** ([Nie znaleziono urządzenia Bluetooth lub parowanie nie powiodło się](#bluetooth-device-not-found-or-pairing-fails)). Z `--json` pole `wizard` błędu ma wartość `troubleshooting`.
+
 <a id="ble.service_not_found"></a>
 #### `ble.service_not_found`
 
@@ -630,7 +638,9 @@ Naciśnij **Pair** w aplikacji lub uruchom `hwio ble pair` (Linux i Windows); w 
 - **Probably:** A wrong passkey, a timeout or a stale bond on one side.
 - **What to do:** Remove the device in the system Bluetooth settings and pair again.
 
-W systemie Linux przyczyną może być też to, że nie pojawiło się okno z prośbą o passkey, ponieważ nie działa żaden agent parowania. Zobacz [Parowanie](bluetooth.md#parowanie).
+Gdy HARDWARIO Monitor sam zapytał o passkey (Linux), przyczyna brzmi „Klucz dostępu był błędny lub urządzenie odrzuciło parowanie.”, a sugestia „Sprawdź klucz dostępu i spróbuj ponownie przyciskiem Sparuj. Jeśli urządzenie było wcześniej sparowane z innym komputerem, usuń je tam lub zresetuj jego powiązanie.”; po **Cancel** (anuluj) przyczyna to „Parowanie zostało anulowane.”. Zerwanie połączenia z urządzeniem w trakcie parowania jest również zgłaszane tutaj, a nie jako [`ble.connect_failed`](#ble.connect_failed), i nie jest ponawiane. W wierszu poleceń bez terminala lub z `--json` sugestia to „Run again with --passkey N.”. W systemie Linux bez własnego agenta parowania aplikacji przyczyną może być też to, że nie pojawiło się okno z prośbą o passkey, ponieważ nie działa żaden agent parowania. Zobacz [Parowanie](bluetooth.md#parowanie).
+
+Gdy ten komputer ma nadal parowanie, którego urządzenie już nie akceptuje (Linux i Windows), przyczyna brzmi „Ten komputer ma nadal stare parowanie z urządzeniem, ale urządzenie już go nie akceptuje (na przykład po aktualizacji firmware).”, a sugestia „Usuń urządzenie w systemowych ustawieniach Bluetooth, a następnie połącz się ponownie; aplikacja je sparuje.”. Aplikacja oferuje **Pair** (sparuj) i nie łączy się ponownie sama.
 
 <a id="ble.write_failed"></a>
 #### `ble.write_failed`
@@ -701,6 +711,28 @@ Pochodzi z `mem read`, `mem write` i serwera MCP (`hwio mcp`).
 - **What to do:** Check that the cable is on the right connector, or choose the found chip.
 
 Układ STM32: jego identyfikator lub rozmiar pamięci flash nie odpowiada wybranemu układowi. Komunikat podaje znaleziony układ, na przykład „The connected chip is `<found>` (ID `<0x447>`), not the selected `<chip>`.”, a sugestia podaje jego identyfikator dla `--chip`. Gdy znaleziony układ jest na liście, aplikacja desktopowa oferuje **Use &lt;found chip&gt;**, co przełącza układ karty. Zobacz [Wgrywanie firmware do układów STM32](flashing.md#stm32-chips).
+
+Układ, którego aplikacja nie potrafi odróżnić od innej pozycji (**STM32L0 cat. 3, 64 KiB** i **CHESTER-Z**), komunikat podaje wszystkimi jego pozycjami rozdzielonymi „ / ”, na przykład „The connected chip is STM32L0 cat. 3, 64 KiB / CHESTER-Z (ID 0x417), not the selected `<chip>`.”; sugestia podaje wtedy identyfikatory ich wszystkich. Aplikacja desktopowa nie oferuje wtedy **Use &lt;found chip&gt;**; właściwą pozycję wybierz samodzielnie z listy układów.
+
+<a id="target.unknown_part"></a>
+#### `target.unknown_part`
+
+**Układ zgłasza numer części, którego ta wersja HARDWARIO Monitor nie zna.**
+
+- **Prawdopodobnie:** Układ jest nowszy niż ta wersja HARDWARIO Monitor.
+- **Co zrobić:** Zaktualizuj HARDWARIO Monitor lub zgłoś numer części firmie HARDWARIO.
+
+Układ Nordic wybranej rodziny, którego części HARDWARIO Monitor nie zna. Komunikat podaje część, np. „Układ zgłasza część 0x52850, której ta wersja HARDWARIO Monitor nie zna.”; **Szczegóły** zawierają surowy numer części i wariant z FICR.
+
+<a id="target.family_not_supported"></a>
+#### `target.family_not_supported`
+
+**HARDWARIO Monitor nie potrafi jeszcze programować tej rodziny układów.**
+
+- **Prawdopodobnie:** Ta wersja HARDWARIO Monitor jej nie obsługuje.
+- **Co zrobić:** Do tych układów użyj nRF Util.
+
+Komunikat podaje rodzinę, np. „HARDWARIO Monitor nie potrafi jeszcze programować układów nRF54H.”; do tych układów użyj nRF Util (`nrfutil device`).
 
 <a id="target.permanently_protected"></a>
 #### `target.permanently_protected`

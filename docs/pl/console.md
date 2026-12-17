@@ -28,12 +28,25 @@ jesteś; przycisk **▼ N new lines** przenosi z powrotem, podobnie jak <kbd>End
 (<kbd>Ctrl</kbd>+<kbd>P</kbd>) zamraża widok, podczas gdy wiersze nadal napływają; **Resume** je pokazuje. Każdy
 panel przechowuje ostatnie 100 000 wierszy.
 
-## Pasek narzędzi
+## Akcje urządzenia
+
+Akcje dla urządzenia znajdują się na pasku urządzenia u góry karty, obok stanu połączenia i przycisku **Disconnect**
+(rozłącz), więc są pod ręką na każdej stronie karty:
 
 | Przycisk | Działanie |
 |---|---|
-| **Reset** | Resetuje urządzenie, a z **Reset and halt** resetuje je i utrzymuje zatrzymany CPU |
+| **Share with support…** | Udostępnia tę konsolę wsparciu HARDWARIO ([Zdalne wsparcie](remote-support.md)) |
+| **Reset** | Resetuje urządzenie, a z **Reset and halt** resetuje je i utrzymuje zatrzymany CPU (tylko J-Link; nieaktywny podczas wgrywania lub innej trwającej operacji) |
 | **Reconnect** | Ponownie łączy się z konsolą (<kbd>F4</kbd>) |
+
+W wąskim oknie (poniżej 1100 pikseli) **Reset** i **Reconnect** pokazują tylko ikony; nazwę podaje podpowiedź.
+
+## Pasek narzędzi
+
+Pasek narzędzi nad panelami zawiera akcje dla paneli:
+
+| Przycisk | Działanie |
+|---|---|
 | **Batch…** | Uruchamia [plik wsadowy](#pliki-wsadowe) (<kbd>Ctrl</kbd>+<kbd>B</kbd>); ⓘ obok otwiera dokumentację |
 | **Clear** | Czyści **Shell**, **Log** lub **Both** (oba) (<kbd>Ctrl</kbd>+<kbd>K</kbd> czyści panel z fokusem) |
 | **Save view…** | Zapisuje panel z fokusem do pliku tekstowego (<kbd>Ctrl</kbd>+<kbd>S</kbd>) |
@@ -54,6 +67,11 @@ Kliknij pole wprowadzania pod powłoką (lub naciśnij <kbd>Ctrl</kbd>+<kbd>E</k
 - Szary tekst za kursorem uzupełnia wiersz; <kbd>→</kbd> lub <kbd>End</kbd> go akceptuje.
 - <kbd>Tab</kbd> uzupełnia polecenie. Nigdy nie opuszcza pola wprowadzania; aby przejść dalej, użyj
   <kbd>Shift</kbd>+<kbd>Tab</kbd>.
+
+Gdy urządzenie odpowie na polecenie, którego nie zna, ale które jest popularną nazwą jednego z jego poleceń, konsola
+doda podpowiedź, na przykład po `reboot`: **— “reboot” is not a command of this device. Use “kernel reboot cold” or
+the Reset button. —** (przez Bluetooth bez przycisku Reset). W CHESTER dotyczy to poleceń `reboot`, `restart` i
+`reset`. Inne nieznane polecenia otrzymują tylko własną odpowiedź urządzenia.
 
 Polecenia urządzenia są odczytywane za pomocą `help` przy połączeniu konsoli. Można to wyłączyć w
 **Settings → Console → Read the command list from the device on connect (sends “help”)**, a podpowiedzi opcją

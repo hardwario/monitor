@@ -7,6 +7,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -131,6 +132,13 @@ TEST(Stm32Profile, Stm32L0PartTable) {
                  .jlink = "STM32L072CZ",
                  .eeprom = 6144,
                  .ramKib = 20},
+        // Plan 0069 F3 (ADR-0473): STM32L010K8, 256 B data EEPROM (ST DS12325).
+        Expected{.id = "chester-z",
+                 .devId = 0x417,
+                 .kib = 64,
+                 .jlink = "STM32L010K8",
+                 .eeprom = 256,
+                 .ramKib = 8},
     };
     ASSERT_EQ(stm32Parts().size(), table.size());
     for (const Expected& row : table) {
@@ -141,7 +149,9 @@ TEST(Stm32Profile, Stm32L0PartTable) {
         EXPECT_EQ(id.devId, row.devId) << row.id;
         EXPECT_EQ(id.flashSizeKib, row.kib) << row.id;
         EXPECT_EQ(part->jlinkDevice, row.jlink) << row.id;
-        EXPECT_EQ(findStm32PartByChip(row.devId, row.kib), part) << row.id;
+        const auto candidates = hwio::device::stm32PartsByChip(row.devId, row.kib);
+        EXPECT_NE(std::ranges::find(candidates, part), candidates.end()) << row.id;
+        EXPECT_EQ(findStm32PartByChip(row.devId, row.kib), candidates.front()) << row.id;
         const auto& target = chip(row.id);
         EXPECT_EQ(target.dataEeprom.has_value(), row.eeprom != 0) << row.id;
         if (target.dataEeprom) {
@@ -163,6 +173,34 @@ TEST(Stm32Profile, Stm32L0PartTable) {
     EXPECT_EQ(findStm32PartByChip(0x417, 128), nullptr);
     EXPECT_EQ(findStm32PartByChip(0x123, 64), nullptr);
     EXPECT_EQ(findStm32PartById("nope"), nullptr);
+}
+
+// Plan 0069 F3 (ADR-0473): CHESTER-Z shares DEV_ID and flash size with stm32l0-cat3-64k; both are
+// candidates, the family entry first, and each target matches the chip.
+TEST(Stm32Profile, ChesterZSharesTheCat3Die) {
+    const auto candidates = hwio::device::stm32PartsByChip(0x417, 64);
+    ASSERT_EQ(candidates.size(), 2U);
+    EXPECT_EQ(candidates.at(0)->id, "stm32l0-cat3-64k");
+    EXPECT_EQ(candidates.at(1)->id, "chester-z");
+    EXPECT_EQ(hwio::device::stm32PartsText(candidates, false),
+              "STM32L0 cat. 3, 64 KiB / CHESTER-Z");
+    EXPECT_EQ(hwio::device::stm32PartsText(candidates, true),
+              "STM32L0 cat. 3, 64 KiB (stm32l0-cat3-64k) / CHESTER-Z (chester-z)");
+    EXPECT_EQ(hwio::device::stm32PartsByChip(0x417, 32).size(), 1U);
+    EXPECT_EQ(hwio::device::stm32PartsByChip(0x417, 0).size(), 3U); // size unknown: every 0x417
+    EXPECT_TRUE(hwio::device::stm32PartsByChip(0x123, 64).empty());
+    EXPECT_NE(hwio::device::findStm32Part(chip("chester-z"), 0x417, 64), nullptr);
+    EXPECT_NE(hwio::device::findStm32Part(chip("stm32l0-cat3-64k"), 0x417, 64), nullptr);
+    EXPECT_EQ(hwio::device::findStm32Part(chip("chester-z"), 0x417, 32), nullptr);
+    EXPECT_EQ(chip("chester-z").displayName, "CHESTER-Z");
+    const auto* part = findStm32PartById("chester-z");
+    ASSERT_NE(part, nullptr);
+    EXPECT_NE(std::string_view(part->hintSourceText).find("CHESTER-Z1"), std::string_view::npos);
+    EXPECT_NE(std::string_view(part->hintSourceText).find("STM32L010K8"), std::string_view::npos);
+    // The family entries point to the CHESTER-Z entry.
+    EXPECT_NE(std::string_view(findStm32PartById("stm32l0-cat3-64k")->hintSourceText)
+                  .find("for CHESTER-Z, use the CHESTER-Z entry"),
+              std::string_view::npos);
 }
 
 TEST(Stm32Profile, FindPartOnATarget) {
@@ -206,6 +244,12 @@ TEST(Stm32Profile, FlashWriteRules) {
     EXPECT_EQ(flashWrite("stm32l0-cat3-64k", 0x08080000, 16, true), std::nullopt);
     EXPECT_EQ(flashWrite("stm32l0-cat3-64k", 0x080807F0, 32, true), outOfRange);
     EXPECT_EQ(flashWrite("stm32l0-cat5-192k", 0x08081000, 0x800, true), std::nullopt);
+    // CHESTER-Z (STM32L010K8): 256 B of data EEPROM only (ADR-0473), never the cat. 3 2 KiB.
+    EXPECT_EQ(flashWrite("chester-z", 0x08080000, 0x100, true), std::nullopt);
+    EXPECT_EQ(flashWrite("chester-z", 0x08080100, 4, true), outOfRange);
+    EXPECT_EQ(flashWrite("chester-z", 0x080800FC, 8, true), outOfRange);
+    EXPECT_EQ(flashWrite("chester-z", 0x08000000, 0x10000, false), std::nullopt);
+    EXPECT_EQ(flashWrite("chester-z", 0x08010000, 4, false), outOfRange);
     // cat. 5 64 KiB: EEPROM not supported.
     EXPECT_EQ(flashWrite("stm32l0-cat5-64k", 0x08080000, 4, true), outOfRange);
     // Option bytes, system memory, RAM and address 0 never.

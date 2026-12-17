@@ -1,6 +1,6 @@
 # ADR-0048 — Bundled fonts: Inter + JetBrains Mono
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by ADR-0522 (2026-12-14: Roboto Mono replaces JetBrains Mono, Inter 400 / 600 / 700)
 - **Date:** 2026-10-09
 - **Decided by:** Matej Strnad (M3 GUI planning session)
 

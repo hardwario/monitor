@@ -26,12 +26,25 @@ Výpis sleduje nové řádky, jak přicházejí. Když se posunete nahoru, zůst
 **▼ N nových řádků**, klávesa <kbd>End</kbd> nebo **Sledovat**. **Pozastavit** (<kbd>Ctrl</kbd>+<kbd>P</kbd>)
 zmrazí výpis, zatímco řádky dál přicházejí; **Pokračovat** je zobrazí. Každý panel uchovává posledních 100 000 řádků.
 
-## Panel nástrojů
+## Akce zařízení
+
+Akce pro zařízení jsou v liště zařízení nahoře na kartě, vedle stavu připojení a tlačítka **Odpojit**, takže jsou po
+ruce na každé stránce karty:
 
 | Tlačítko | Funkce |
 |---|---|
-| **Reset** | Resetuje zařízení, nebo s volbou **Reset a zastavit** ho resetuje a ponechá procesor zastavený |
+| **Sdílet s podporou…** | Sdílí tuto konzoli s podporou HARDWARIO ([Vzdálená podpora](remote-support.md)) |
+| **Reset** | Resetuje zařízení, nebo s volbou **Reset a zastavit** ho resetuje a ponechá procesor zastavený (jen J-Link; zakázané, dokud běží flashování nebo jiná operace) |
 | **Znovu připojit** | Znovu se připojí ke konzoli (<kbd>F4</kbd>) |
+
+V úzkém okně (pod 1100 pixelů) ukazují **Reset** a **Znovu připojit** jen ikony; jejich název uvádí bublinová nápověda.
+
+## Panel nástrojů
+
+Panel nástrojů nad panely obsahuje akce pro panely:
+
+| Tlačítko | Funkce |
+|---|---|
 | **Dávka…** | Spustí [dávkový soubor](#dávkové-soubory) (<kbd>Ctrl</kbd>+<kbd>B</kbd>); ⓘ vedle něj otevře dokumentaci |
 | **Vymazat** | Vymaže **Shell**, **Log** nebo **Obojí** (<kbd>Ctrl</kbd>+<kbd>K</kbd> vymaže panel, který má fokus) |
 | **Uložit výpis…** | Uloží panel, který má fokus, do textového souboru (<kbd>Ctrl</kbd>+<kbd>S</kbd>) |
@@ -51,6 +64,11 @@ probíhající operace, například flashování).
   <kbd>↑</kbd>/<kbd>↓</kbd> vybírají, <kbd>Tab</kbd> nebo <kbd>→</kbd> přijme, <kbd>Esc</kbd> seznam zavře.
 - Šedý text za kurzorem doplňuje řádek; <kbd>→</kbd> nebo <kbd>End</kbd> ho přijme.
 - <kbd>Tab</kbd> doplní příkaz. Vstupní pole nikdy neopustí; pro přechod dál použijte <kbd>Shift</kbd>+<kbd>Tab</kbd>.
+
+Když zařízení odpoví na příkaz, který nezná, ale který je běžným názvem jednoho z jeho příkazů, konzole přidá nápovědu,
+například po `reboot`: **— „reboot“ není příkaz tohoto zařízení. Použijte „kernel reboot cold“ nebo tlačítko Reset. —**
+(přes Bluetooth bez tlačítka Reset). U CHESTER se to týká příkazů `reboot`, `restart` a `reset`. Ostatní neznámé
+příkazy dostanou jen vlastní odpověď zařízení.
 
 Příkazy zařízení se při připojení konzole načtou příkazem `help`. Vypnete to v **Nastavení → Konzole → Po připojení
 načíst seznam příkazů ze zařízení (odešle „help“)** a návrhy v **Navrhovat příkazy při psaní**.

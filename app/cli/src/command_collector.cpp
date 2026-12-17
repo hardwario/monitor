@@ -216,7 +216,8 @@ std::vector<std::string> splitLines(const std::string& text) {
 }
 
 CommandResult commandResult(const Context& context, const std::string& command,
-                            const CommandResponse& response) {
+                            const ResponseCollector& collector) {
+    const CommandResponse& response = collector.response();
     QJsonArray outputJson;
     std::string text;
     for (const std::string& line : response.output()) {
@@ -232,6 +233,14 @@ CommandResult commandResult(const Context& context, const std::string& command,
     data.insert(QStringLiteral("output"), outputJson);
     data.insert(QStringLiteral("log"), logJson);
     data.insert(QStringLiteral("truncated"), response.truncated());
+    if (collector.noOutput()) {
+        // ADR-0425: the device may still have been booting; exit code unchanged.
+        data.insert(QStringLiteral("noOutput"), true);
+        qCWarning(lcCli) << "The device sent no output";
+        if (context.mode == OutputMode::Human) {
+            std::cerr << noOutputWarning << '\n';
+        }
+    }
     if (response.truncated()) {
         qCWarning(lcCli) << "Command output truncated after" << response.lines() << "lines,"
                          << response.bytes() << "bytes";

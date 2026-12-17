@@ -22,6 +22,7 @@ set(HWIO_GUI_QML_FILES
     qml/components/ErrorPanel.qml
     qml/components/FocusRing.qml
     qml/components/HButton.qml
+    qml/components/HComboBox.qml
     qml/components/HToolButton.qml
     qml/components/HToolTip.qml
     qml/components/Icon.qml
@@ -76,6 +77,7 @@ set(HWIO_GUI_QML_FILES
     qml/settings/NrfUtilSection.qml
     qml/settings/RevealNote.qml
     qml/settings/SettingsGroup.qml
+    qml/settings/SettingsNav.qml
     qml/settings/SettingsRow.qml
     qml/shell/AdvancedPopover.qml
     qml/shell/BleDeviceList.qml
@@ -88,6 +90,7 @@ set(HWIO_GUI_QML_FILES
     qml/components/ModeCards.qml
     qml/shell/NavRail.qml
     qml/shell/PageHost.qml
+    qml/shell/PasskeyDialog.qml
     qml/settings/ConsoleSection.qml
     qml/shell/TabView.qml
     qml/wizard/FirmwareSourceStep.qml
@@ -100,10 +103,12 @@ set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 file(GLOB HWIO_GUI_ICONS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/*.svg")
-# Wizard illustration slots (ADR-0076, Git LFS): <slot>[-dark].svg / .png.
+# Wizard illustration slots (ADR-0076, Git LFS): <slot>[-dark].svg / .png, and the translatable
+# label overlays <slot>.labels.json (ADR-0489, plain Git).
 file(GLOB HWIO_GUI_ILLUSTRATIONS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/assets/wizard/*.svg"
-    "${CMAKE_CURRENT_SOURCE_DIR}/assets/wizard/*.png")
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/wizard/*.png"
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/wizard/*.labels.json")
 
 qt_add_library(hwio_gui STATIC)
 hwio_apply_target_defaults(hwio_gui)

@@ -152,7 +152,7 @@ TEST_F(ConnectWizardTest, FullFlowFromAnEmptyTab) {
     EXPECT_EQ(wizard->current().illustration, QStringLiteral("chester-app-cable"));
     EXPECT_EQ(wizard->current().body,
               QStringLiteral("Connect the J-Link flat cable to the programming connector of the "
-                             "application MCU."));
+                             "application MCU. The red wire goes on the side of the white dot."));
     EXPECT_TRUE(wizard->canBack());
     wizard->primary();
     // Power: the profile's power hint.

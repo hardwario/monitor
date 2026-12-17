@@ -85,6 +85,10 @@ struct CaptureResult {
     CaptureEnd end = CaptureEnd::Timeout;
     bool truncated = false;
     bool interleaved = false;
+    // ADR-0425 (plan 0060 B2): the capture ended by its timeout and no output line (shell, dir
+    // Out) came after the echo: the device did not answer, or answered with nothing (CHESTER has
+    // no known prompt, ADR-0104). Interleaved echoes of other commands do not count as output.
+    bool noOutput = false;
 };
 
 class CommandCapture : public QObject {

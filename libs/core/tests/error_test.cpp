@@ -229,7 +229,7 @@ TEST(ErrorTable, BleCodes) {
              Row{.code = ErrorCode::BleConnectFailed,
                  .id = "ble.connect_failed",
                  .category = ErrorCategory::Target,
-                 .wizard = ble},
+                 .wizard = WizardId::Troubleshooting}, // ADR-0484
              Row{.code = ErrorCode::BleServiceNotFound,
                  .id = "ble.service_not_found",
                  .category = ErrorCategory::Target,
@@ -261,7 +261,7 @@ TEST(ErrorTable, BleCodes) {
              Row{.code = ErrorCode::BleNoPairingAgent,
                  .id = "ble.no_pairing_agent",
                  .category = ErrorCategory::Dependency,
-                 .wizard = ble},
+                 .wizard = WizardId::Troubleshooting}, // ADR-0484
              Row{.code = ErrorCode::BleInUseByOtherProcess,
                  .id = "ble.in_use_by_other_process",
                  .category = ErrorCategory::Probe,
@@ -399,6 +399,22 @@ TEST(MakeError, OutputClosedIsCancelledWithItsOwnMessage) {
     EXPECT_EQ(error.cause, cancelled.cause);
     EXPECT_EQ(error.suggestion, cancelled.suggestion);
     EXPECT_EQ(error.detail, "the standard output was closed");
+}
+
+// Plan 0057 (ADR-0395, ADR-0397): the generic Nordic chip errors are target errors (exit code 6).
+TEST(MakeError, GenericNordicChipErrors) {
+    EXPECT_EQ(hwio::idOf(ErrorCode::TargetUnknownPart), "target.unknown_part");
+    EXPECT_EQ(hwio::categoryOf(ErrorCode::TargetUnknownPart), ErrorCategory::Target);
+    EXPECT_EQ(hwio::idOf(ErrorCode::TargetFamilyNotSupported), "target.family_not_supported");
+    EXPECT_EQ(hwio::categoryOf(ErrorCode::TargetFamilyNotSupported), ErrorCategory::Target);
+    EXPECT_EQ(hwio::errorCodeFromId("target.unknown_part"), ErrorCode::TargetUnknownPart);
+    const hwio::Error unknown = hwio::makeError(ErrorCode::TargetUnknownPart);
+    EXPECT_EQ(unknown.cause, "The chip is newer than this version of HARDWARIO Monitor.");
+    EXPECT_EQ(unknown.suggestion,
+              "Update HARDWARIO Monitor, or report the part number to HARDWARIO.");
+    const hwio::Error family = hwio::makeError(ErrorCode::TargetFamilyNotSupported);
+    EXPECT_EQ(family.message, "HARDWARIO Monitor cannot program this chip family yet.");
+    EXPECT_EQ(family.suggestion, "Use nRF Util for these chips.");
 }
 
 // Plan 0051 (ADR-0383): target.low_voltage and the guided suggestion of the LTE update.

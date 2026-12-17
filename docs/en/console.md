@@ -26,12 +26,25 @@ A view follows new lines as they come. Scroll up and it stays where you are; a *
 back, as does <kbd>End</kbd> or **Follow**. **Pause** (<kbd>Ctrl</kbd>+<kbd>P</kbd>) freezes the view while lines
 keep arriving; **Resume** shows them. Each pane keeps the last 100 000 lines.
 
-## Toolbar
+## Device actions
+
+The actions for the device are in the device bar at the top of the tab, next to the connection state and
+**Disconnect**, so they are at hand on every page of the tab:
 
 | Button | Does |
 |---|---|
-| **Reset** | Resets the device, or with **Reset and halt** resets it and keeps the CPU halted |
+| **Share with support…** | Shares this console with HARDWARIO Support ([Remote support](remote-support.md)) |
+| **Reset** | Resets the device, or with **Reset and halt** resets it and keeps the CPU halted (J-Link only; disabled while a flash or another operation runs) |
 | **Reconnect** | Attaches to the console again (<kbd>F4</kbd>) |
+
+In a narrow window (below 1100 pixels) **Reset** and **Reconnect** show only their icons; the tooltip names them.
+
+## Toolbar
+
+The toolbar above the panes has the actions for the panes:
+
+| Button | Does |
+|---|---|
 | **Batch…** | Runs a [batch file](#batch-files) (<kbd>Ctrl</kbd>+<kbd>B</kbd>); ⓘ next to it opens the documentation |
 | **Clear** | Clears the **Shell**, the **Log** or **Both** (<kbd>Ctrl</kbd>+<kbd>K</kbd> clears the focused pane) |
 | **Save view…** | Saves the focused pane to a text file (<kbd>Ctrl</kbd>+<kbd>S</kbd>) |
@@ -51,6 +64,11 @@ operation such as a flash that is running).
   <kbd>↑</kbd>/<kbd>↓</kbd> choose, <kbd>Tab</kbd> or <kbd>→</kbd> accepts, <kbd>Esc</kbd> closes the list.
 - Grey text after the cursor completes the line; <kbd>→</kbd> or <kbd>End</kbd> accepts it.
 - <kbd>Tab</kbd> completes the command. It never leaves the input; use <kbd>Shift</kbd>+<kbd>Tab</kbd> to move on.
+
+When the device answers a command that it does not know but that is a common name of one of its commands, the
+console adds a hint, for example after `reboot`: **— “reboot” is not a command of this device. Use “kernel reboot
+cold” or the Reset button. —** (over Bluetooth without the Reset button). On CHESTER this covers `reboot`, `restart`
+and `reset`. Other unknown commands get only the device's own answer.
 
 The device's commands are read with `help` when the console connects. Turn this off in **Settings → Console → Read
 the command list from the device on connect (sends “help”)**, and the suggestions with **Suggest commands while

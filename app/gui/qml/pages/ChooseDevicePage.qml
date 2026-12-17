@@ -253,23 +253,19 @@ Item {
                             Layout.fillWidth: true
                             spacing: Theme.spacingM
 
-                            ComboBox {
+                            // Plan 0073 F1 (ADR-0488): the project's combo box.
+                            HComboBox {
                                 id: profileBox
 
                                 objectName: "profileBox"
                                 visible: page.picker.profileChoice
-                                implicitHeight: Theme.controlHeight
+                                width: 240
                                 model: page.picker.profiles
                                 textRole: "name"
                                 valueRole: "id"
                                 currentIndex: profileBox.indexOfValue(page.picker.profileId)
                                 Accessible.name: qsTr("Device")
                                 onActivated: page.picker.profileId = profileBox.currentValue
-
-                                FocusRing {
-                                    control: profileBox
-                                    radiusOffset: Theme.radiusS
-                                }
                             }
 
                             // Plan 0033 (D1): one J-Link profile - its name instead of the picker.
@@ -282,6 +278,19 @@ Item {
                                 text: page.picker.profileName
                                 color: Theme.text
                             }
+                        }
+
+                        // Plan 0073 F1 (ADR-0488): how to reach a device that is a chip entry
+                        // (CHESTER-Z: STM32 chip, then CHESTER-Z); the text is the profiles'.
+                        Label {
+                            objectName: "deviceHint"
+                            textFormat: Text.PlainText
+                            Layout.fillWidth: true
+                            visible: page.picker.profileChoice && text !== ""
+                            text: page.picker.deviceHint
+                            font: Theme.fontUiSmall
+                            color: Theme.textMuted
+                            wrapMode: Text.Wrap
                         }
 
                         // Plan 0039 (ADR-0274): a device without a console (STM32 chip) - which
@@ -297,23 +306,17 @@ Item {
                                 color: Theme.text
                             }
 
-                            ComboBox {
+                            HComboBox {
                                 id: chipBox
 
                                 objectName: "chipBox"
                                 Layout.preferredWidth: 320
-                                implicitHeight: Theme.controlHeight
                                 model: page.picker.targets
                                 textRole: "title"
                                 valueRole: "id"
                                 currentIndex: chipBox.indexOfValue(page.picker.targetId)
                                 Accessible.name: qsTr("Chip")
                                 onActivated: page.picker.targetId = chipBox.currentValue
-
-                                FocusRing {
-                                    control: chipBox
-                                    radiusOffset: Theme.radiusS
-                                }
                             }
 
                             Label {

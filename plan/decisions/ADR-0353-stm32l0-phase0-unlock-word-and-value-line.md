@@ -1,6 +1,6 @@
 # ADR-0353 — STM32L0 unlock ends with a canonical RDP word; the L010 value line is only named in the hint
 
-- **Status:** Accepted
+- **Status:** Accepted (superseded in part by ADR-0473: CHESTER-Z has its own entry)
 - **Date:** 2026-11-06
 - **Decided by:** Matej Strnad (plan 0039 Phase 0, implementation session)
 

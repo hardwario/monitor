@@ -19,8 +19,9 @@
 // The session is held only as QPointer and re-read on sessionChanged (review S3). A session that
 // goes away during an operation ends it as failed with the session's error.
 //
-// Plan 0033 (ADR-0233, ADR-0234, ADR-0236): the LTE kind does not flash from this page - it starts
-// the LTE firmware update wizard (lteUpdateRequested; the Flash bar is disabled for it). The
+// Plan 0033 (ADR-0233, ADR-0234, ADR-0236): the LTE kind does not flash from this page - plan 0073
+// F5 (ADR-0491, ADR-0494): [Flash] of the LTE kind opens the LTE firmware update wizard with the
+// page's LTE source (lteUpdateRequested, takeLteRequest; no Halt, no UICR gate). The
 // maintenance actions work on their own MCU (maintenanceTarget): the application MCU, unless the
 // expert actions are on (Expert mode, plan 0045 / ADR-0360), which add Erase everything, Recover
 // and the choice of the LTE MCU (cross-target, ADR-0057). revealRecover() (the troubleshooting
@@ -36,6 +37,7 @@
 // only.
 
 #include "hwio/device/lrw_update_procedure.h"
+#include "hwio/device/lte_update_procedure.h"
 #include "hwio/device/operation.h"
 #include "viewmodels/error_info.h"
 #include "viewmodels/firmware_source_view_model.h"
@@ -82,6 +84,11 @@ class FlashViewModel : public QObject {
     // nRF Util missing / too old for modem firmware or an LTE bundle (ADR-0016).
     Q_PROPERTY(QString prerequisiteText READ prerequisiteText NOTIFY stateChanged)
     Q_PROPERTY(bool haltAvailable READ haltAvailable NOTIFY stateChanged)
+    // Plan 0073 F4 (ADR-0490): the user mode is Advanced or higher - the Halt option, the
+    // Maintenance section and the application backups are shown (Basic hides them).
+    Q_PROPERTY(bool advancedOptions READ advancedOptions NOTIFY modeChanged)
+    // The Options card has a visible row (STM32 options, UICR, Halt from Advanced).
+    Q_PROPERTY(bool optionsVisible READ optionsVisible NOTIFY stateChanged)
     Q_PROPERTY(bool halt READ halt WRITE setHalt NOTIFY haltChanged)
     Q_PROPERTY(bool canFlash READ canFlash NOTIFY stateChanged)
     Q_PROPERTY(QString cannotFlashReason READ cannotFlashReason NOTIFY stateChanged)
@@ -127,6 +134,9 @@ class FlashViewModel : public QObject {
     Q_PROPERTY(bool recoverAvailable READ recoverAvailable NOTIFY maintenanceChanged)
     Q_PROPERTY(bool maintenanceExpanded READ maintenanceExpanded WRITE setMaintenanceExpanded NOTIFY
                    maintenanceChanged)
+    // Plan 0073 F4 (ADR-0490): from Advanced; in Basic only when troubleshooting opened it
+    // (maintenanceExpanded, recoverAvailable; ADR-0236).
+    Q_PROPERTY(bool maintenanceVisible READ maintenanceVisible NOTIFY maintenanceChanged)
     Q_PROPERTY(bool canRunMaintenance READ canRunMaintenance NOTIFY stateChanged)
     Q_PROPERTY(QString nrfUtilDownloadUrl READ nrfUtilDownloadUrl CONSTANT) // plan 0038 A0
     // The ConfirmDialog texts of the pending erase-all / recover (ADR-0038).
@@ -184,6 +194,9 @@ public:
     [[nodiscard]] QString prerequisiteText() const;
     [[nodiscard]] bool haltAvailable() const;
     [[nodiscard]] bool halt() const noexcept { return m_halt; }
+    [[nodiscard]] bool advancedOptions() const;
+    [[nodiscard]] bool optionsVisible() const;
+    [[nodiscard]] bool maintenanceVisible() const;
     void setHalt(bool halt);
     [[nodiscard]] bool canFlash() const { return cannotFlashReason().isEmpty(); }
     [[nodiscard]] QString cannotFlashReason() const;
@@ -231,8 +244,6 @@ public:
     Q_INVOKABLE void reset(bool halt);
     // Refused where eraseCodeAvailable is false.
     Q_INVOKABLE void eraseCode();
-    // Plan 0033 (ADR-0234): [Update LTE firmware…] of the LTE kind (opens the LTE update wizard).
-    Q_INVOKABLE void requestLteUpdate();
     // ConfirmDialog texts (ADR-0038): {title, body, items, consequence, acceptText}.
     Q_INVOKABLE [[nodiscard]] QVariantMap describeEraseAll() const;
     Q_INVOKABLE void eraseAll();
@@ -260,6 +271,9 @@ public:
     // Plan 0040: the request the LoRaWAN module wizard runs; set just before the page opens it
     // (flash() of the LoRaWAN kind, the `lrw` maintenance actions) and taken once by the wizard.
     [[nodiscard]] std::optional<device::LrwUpdateProcedure::Request> takeLrwRequest();
+    // Plan 0073 F5 (ADR-0494): the LTE source the LTE update wizard takes when [Flash] of the
+    // LTE kind opens it (set just before, taken once; the wizard then skips its source step).
+    [[nodiscard]] std::optional<device::LteUpdateProcedure::Source> takeLteRequest();
     // Back from the result card to the form (the source stays loaded).
     Q_INVOKABLE void dismissResult();
     // [Open console] of the success card.
@@ -286,7 +300,9 @@ signals:
     void confirmationRequested();
     void maintenanceChanged();
     void optionsChanged();
-    // [Update LTE firmware…] (plan 0033): the tab opens the LTE update wizard.
+    // The user mode changed (advancedOptions).
+    void modeChanged();
+    // [Flash] of the LTE kind (plan 0073 F5): the tab opens the LTE update wizard.
     void lteUpdateRequested();
     // A text for screen readers (operation started / finished; design system § 6).
     void announcement(const QString& text);
@@ -349,6 +365,10 @@ private:
     [[nodiscard]] static QString busyText(device::OperationKind kind);
     [[nodiscard]] QVariantMap describeErase(bool recover) const;
     void onExpertActionsChanged();
+    // The Halt option applies (available, and shown: Advanced or higher; plan 0073 F4).
+    [[nodiscard]] bool haltApplies() const {
+        return haltAvailable() && advancedOptions() && m_halt;
+    }
 
     DeviceTabViewModel* m_tab; // parent
     FirmwareServices& m_services;
@@ -390,6 +410,8 @@ private:
     std::optional<PendingConfirmation> m_pending; // of the open confirmation
     // Plan 0040: the request of the LoRaWAN module wizard while it opens.
     std::optional<device::LrwUpdateProcedure::Request> m_lrwRequest;
+    // ADR-0494: the LTE update wizard's source while it opens.
+    std::optional<device::LteUpdateProcedure::Source> m_lteRequest;
     // 0021: the window after an application flash in which `info show` answers.
     QTimer m_deviceInfoDeadline;
     QTimer m_deviceInfoRetry;

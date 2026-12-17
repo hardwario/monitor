@@ -7,11 +7,13 @@
 #include "hwio/hw/ble/ble_api.h"
 #include "hwio/hw/ble/link_handler.h"
 #include "hwio/hw/ble/types.h"
+#include "pairing_errors.h"
 
 #include <QLoggingCategory>
 #include <QObject>
 #include <QStringLiteral>
 #include <QTimer>
+#include <QtCore/qsystemdetection.h>
 #include <QtLogging>
 
 #include <algorithm>
@@ -120,6 +122,14 @@ void NusLink::connect(bool automatic) {
 }
 
 void NusLink::startAttempt() {
+    // Plan 0069 F1a: every attempt starts without a pairing wait (a late CCCD event of an earlier
+    // attempt must not keep the next one from being retried or turn its failure into a pairing
+    // failure).
+    m_pairingWait = false;
+    m_pairingUnbonded = false;
+    m_pairingBonded = false;
+    m_passkeySeen = false;
+    m_prompt.stop();
     ++m_attempts;
     m_attemptStarted = std::chrono::steady_clock::now();
     auto link = m_api->connect(m_device, m_uuids);
@@ -136,6 +146,18 @@ void NusLink::startAttempt() {
 void NusLink::attemptFailed(Error error) {
     m_link.reset(); // QtBleApi releases the controller through ControllerCloser (H2)
     const auto now = std::chrono::steady_clock::now();
+    if (m_pairingWait && (m_pairingUnbonded || m_pairingBonded) &&
+        (error.code == ErrorCode::BleConnectFailed || error.code == ErrorCode::BleDisconnected)) {
+        // Plan 0069 F1a: BlueZ drops the link of a failed pairing; that is not a weak signal and
+        // retrying only repeats the failed pairing (CHESTER: "Pairing failed (reason: 4)").
+        // Plan 0073 B1 (ADR-0484): on a bonded device the same drop means the device no longer
+        // accepts the host's bond (stale bond, for example after a reflash).
+        error = detail::linkPairingFailure(
+            std::move(error.detail),
+            std::chrono::duration_cast<std::chrono::milliseconds>(now - m_pairingStarted),
+            m_pairingBonded ? detail::HostBond::Bonded : detail::HostBond::None, m_passkeySeen,
+            m_timing.noAgentWindow);
+    }
     const auto ran = now - m_attemptStarted;
     // HIL H8: Qt does not expose BlueZ's error name (NoReply / InProgress are both UnknownError),
     // so the attempt's duration decides: BlueZ's D-Bus timeout or an instant failure means BlueZ
@@ -220,7 +242,16 @@ void NusLink::onLinkConnecting(bool waitingForPairing) {
         return;
     }
     m_pairingWait = true;
-    m_deadline.start(m_timing.pairingDeadline); // ADR-0084: 60 s while the CCCD write is pending
+    m_pairingStarted = std::chrono::steady_clock::now();
+#ifdef Q_OS_MACOS
+    m_pairingUnbonded = false; // isPaired() is unknown (always false) on macOS
+    m_pairingBonded = false;
+#else
+    m_pairingBonded = m_api->isPaired(m_device);
+    m_pairingUnbonded = !m_pairingBonded;
+#endif
+    m_deadlineAt = m_pairingStarted + m_timing.pairingDeadline;
+    m_deadline.start(m_timing.pairingDeadline); // ADR-0084: 65 s (U8), CCCD write pending
     m_prompt.start(m_timing.pairingPromptDelay);
 }
 
@@ -260,6 +291,14 @@ void NusLink::onLinkLost(Error error) {
     const Error lineError = error;
     m_handler->onDown(std::move(error));
     rejectQueued(lineError);
+}
+
+void NusLink::onPasskeyRequested(std::uint64_t request) {
+    if (m_state == State::Connecting && m_pairingWait) {
+        m_passkeySeen = true; // F1a: a failure now is a wrong passkey, not "no agent"
+        m_prompt.stop();      // the app asks itself, not the system dialog
+    }
+    m_handler->onPasskeyRequested(request);
 }
 
 void NusLink::linkFailed(Error error) {

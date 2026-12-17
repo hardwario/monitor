@@ -57,7 +57,11 @@ constinit const DeviceProfile stm32{
     .powerHintSourceText = QT_TRANSLATE_NOOP(
         "hwio::device", "Power the board of the chip; the J-Link measures its voltage on VTref."),
     .ble = std::nullopt,
-    .firmwareDocsUrl = {}};
+    .firmwareDocsUrl = {},
+    .infoFileCommands = {},
+    // Plan 0073 F1 (ADR-0488, ADR-0473): CHESTER-Z is a chip entry of this device.
+    .deviceChoiceHintSourceText = QT_TRANSLATE_NOOP(
+        "hwio::device", "For the CHESTER-Z module, choose STM32 chip and then CHESTER-Z.")};
 
 } // namespace profiles
 

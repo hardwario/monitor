@@ -64,7 +64,8 @@ kartu, <kbd>Ctrl</kbd>+<kbd>W</kbd> ji zavře (stejně jako kliknutí prostředn
 probíhá operace, zeptá se aplikace před zavřením.
 
 Lišta vlevo přepíná stránky karty: **Konzole** (<kbd>Ctrl</kbd>+<kbd>1</kbd>) a **Nahrát FW**
-(<kbd>Ctrl</kbd>+<kbd>2</kbd>). **Nastavení** (<kbd>Ctrl</kbd>+<kbd>,</kbd>) se otevře ve vlastní kartě.
+(<kbd>Ctrl</kbd>+<kbd>2</kbd>). **Nastavení** (<kbd>Ctrl</kbd>+<kbd>,</kbd>) se otevře ve vlastní kartě. Lišta
+zůstane zobrazená i tam; **Konzole** a **Nahrát FW** vás vrátí na naposledy zobrazenou kartu zařízení.
 
 Aplikace se vždy spustí s jednou kartou **Nové zařízení** (**Vyberte zařízení k připojení**); karty z minulého
 spuštění se znovu neotevírají.
@@ -77,6 +78,9 @@ Současně běží jen jedno okno aplikace. Když ji spustíte znovu, přenese s
 - [Flashování](flashing.md): aplikační a LTE firmware, mazání, obnovení (recover), reset.
 
 ## Nastavení
+
+Vlevo v Nastavení je seznam oddílů: kliknutím přejdete na oddíl a seznam zvýrazní oddíl, který právě čtete. Obsahuje jen
+oddíly, které [režim](#modes) zobrazuje, a v úzkém okně (pod 1100 pixelů) je skrytý.
 
 | Oddíl | Co obsahuje |
 |---|---|
@@ -93,7 +97,7 @@ Změny se projeví okamžitě.
 <a id="modes"></a>
 ### Režimy
 
-**Režim** určuje, kolik toho Nastavení ukazuje. Při prvním spuštění (a jednou po aktualizaci z verze 2.0.0-rc.3 nebo
+**Režim** určuje, kolik toho ukazuje Nastavení a stránka **Nahrát FW**. Při prvním spuštění (a jednou po aktualizaci z verze 2.0.0-rc.3 nebo
 starší) se v prvním kroku průvodce nastavením, **Vítejte**, aplikace zeptá **Jak chcete HARDWARIO Monitor používat?**:
 klikněte na režim, nebo ho vyberte pomocí <kbd>↑</kbd> / <kbd>↓</kbd>. Předvybraný je **Pokročilý**; pokud jste ve
 starší verzi měli zapnutou volbu **Zobrazit odborné akce údržby**, je to **Expertní**. Vybraný režim se uloží, ať krok
@@ -110,6 +114,7 @@ opustíte jakkoli: **Další**, **Přeskočit nastavení**, **Zrušit**, **×** 
 | **nRF Util**, **AI asistenti (MCP)** | | ✓ | ✓ |
 | **Expertní**: Server podpory | | | ✓ |
 | **O aplikaci**, v režimech Pokročilý a Expertní i s předběžnými verzemi | ✓ | ✓ | ✓ |
+| **Nahrát FW**: **Po nahrání zastavit procesor**, **Údržba**, kopie aplikace (zálohy), rozsah adres firmwaru | | ✓ | ✓ |
 | **Nahrát FW › Údržba**: **Smazat vše…**, **Obnovit (recover)…**, LTE MCU | | | ✓ |
 
 Režim nastavení jen skrývá: skryté nastavení si ponechá svou hodnotu a dál se používá (například vlastní cesta ke
@@ -137,8 +142,8 @@ oznámí to.
 <a id="průvodci-a-další-zobrazení"></a>
 ### Průvodci a další zobrazení
 
-Průvodci (průvodce nastavením, průvodce připojením, průvodce řešením potíží, nahrávání s průvodcem a **Aktualizovat
-firmware LTE…**), diagnostická zpráva, klávesové zkratky, aktualizace firmwaru J-Linku, **Připojit se k relaci
+Průvodci (průvodce nastavením, průvodce připojením, průvodce řešením potíží, nahrávání s průvodcem a aktualizace
+firmwaru LTE), diagnostická zpráva, klávesové zkratky, aktualizace firmwaru J-Linku, **Připojit se k relaci
 podpory…** a **Sdílet s podporou…** se otevřou v ploše stránky karty vedle lišty; karty a lišta zůstanou. **×** nebo
 <kbd>Esc</kbd> je zavře a vrátí se předchozí stránka. Přepnutí na jinou kartu je zavře také, kromě doby, kdy pracují
 (sběr diagnostické zprávy, zápis firmwaru J-Linku).

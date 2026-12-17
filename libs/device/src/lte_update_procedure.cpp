@@ -404,6 +404,9 @@ void LteUpdateProcedure::onConnectorResult(const OperationResult& result) {
         // A protected MCU answers only through its CTRL-AP: still the right connector (the backup
         // step then reports target.protected).
         if (result.familyMatch->foundTargetId == wanted) {
+            if (app) {
+                m_appPart = result.chip ? result.chip->part : 0;
+            }
             afterConnector();
             return;
         }
@@ -451,7 +454,7 @@ void LteUpdateProcedure::afterConnector() {
 
 void LteUpdateProcedure::startBackup() {
     const TargetProfile* target = appTarget();
-    auto range = ApplicationBackup::rangeOf(*target);
+    auto range = ApplicationBackup::rangeOf(*target, findPart(*target, m_appPart));
     if (!range) {
         m_error = std::move(range).error();
         setStep(Step::BackupFailed);

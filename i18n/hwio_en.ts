@@ -34,7 +34,7 @@
 <context>
     <name>ConsoleSearchBar</name>
     <message numerus="yes">
-        <location filename="../../../app/gui/qml/console/ConsoleSearchBar.qml" line="289"/>
+        <location filename="../../../app/gui/qml/console/ConsoleSearchBar.qml" line="328"/>
         <source>%Ln matches</source>
         <translation>
             <numerusform>%Ln match</numerusform>
@@ -75,7 +75,7 @@
 <context>
     <name>hwio::gui::ConsoleViewModel</name>
     <message numerus="yes">
-        <location filename="../../../app/gui/src/viewmodels/console_view_model.cpp" line="854"/>
+        <location filename="../../../app/gui/src/viewmodels/console_view_model.cpp" line="901"/>
         <source>Copied the first %n lines to the clipboard (copy limit).</source>
         <translation>
             <numerusform>Copied the first %n line to the clipboard (copy limit).</numerusform>

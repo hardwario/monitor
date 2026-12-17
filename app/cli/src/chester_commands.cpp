@@ -280,7 +280,7 @@ Result<CommandResult> command(const Context& context, const GlobalOptions& globa
     if (!status) {
         return std::unexpected(status.error());
     }
-    return commandResult(context, options.command, collector.response());
+    return commandResult(context, options.command, collector);
 }
 
 // ---- info (plan 0021, ADR-0166, ADR-0175) -----------------------------------------------------

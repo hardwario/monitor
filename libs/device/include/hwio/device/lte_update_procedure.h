@@ -235,6 +235,9 @@ private:
     // Backup: the PIB serial number, the range and the bytes read so far (<= maxBytes).
     std::string m_serial;
     std::uint32_t m_backupBase = 0;
+    // Plan 0057 (ADR-0395): the FICR part the application connector reported (0 = unknown); its
+    // flash bounds the backup (ApplicationBackup::rangeOf).
+    std::uint32_t m_appPart = 0;
     std::size_t m_backupSize = 0;
     bool m_pibRead = false;
     bool m_backupCheck = false; // an identify after a failed backup read is in flight

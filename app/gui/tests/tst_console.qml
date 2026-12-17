@@ -7,8 +7,11 @@
 // typed text when not walking the history; plan 0021 phase 2: device commands learned on connect
 // or lazily (fake Zephyr shell).
 // Plan 0051: the bottom bars line up (ADR-0378); the log toolbar is one row (ADR-0379).
+// Plan 0073 S7 (ADR-0495): the log search bar fits in cs / de / pl / sk at 960, 1099 and 1280 px,
+// compact (Aa / .* in a ⋯ menu, the counts elided) when narrow.
 // Lines are added to the tab's log by testSupport (no device needed).
 import QtQuick
+import QtQuick.Controls
 import QtTest
 import HardwarioMonitor
 
@@ -66,7 +69,7 @@ TestCase {
                 const b = rect(items[j]);
                 const overlap = a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5
                               && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
-                verify(!overlap, `${a.name} overlaps ${b.name}`);
+                verify(!overlap, `${a.name} overlaps ${b.name}: x=${a.x} w=${a.w}, x=${b.x} w=${b.w}`);
             }
         }
     }
@@ -717,6 +720,9 @@ TestCase {
         keyClick(Qt.Key_V);
         compare(vm().shell.findText, "v");
         tryVerify(() => vm().shell.matchCount === 1);
+        // ADR-0495: the shell's bar has the same row rules (no level chips, no ✕).
+        waitForRendering(window.contentItem);
+        checkLogSearchBarRow(bar, Theme.toolbarHeight);
         keyClick(Qt.Key_Escape);
         compare(shown("shellSearchBar").length, 0);
         compare(vm().shell.findText, "");
@@ -771,65 +777,180 @@ TestCase {
         vm().log.filterText = "ctr"; // the filter count text is shown
         testSupport.appendConsoleLines(0, 1, 1, "x", 2, 0);
         waitForRendering(window.contentItem);
-        const names = ["resetButton", "reconnectButton", "batchButton", "clearButton", "saveButton",
-                       "followButton", "pauseButton", "consoleMore"];
-        let items = [];
-        for (const name of names)
-            items.push(one(name));
-        checkInside(items);
-        checkNoOverlap(items);
+        // Plan 0073 (ADR-0485): the device actions in the device bar, the panel actions in the
+        // toolbar; each row inside the window and without overlaps; Share never elided.
+        const barNames = ["probeChip", "stateText", "shareButton", "resetButton", "reconnectButton",
+                          "connectionAction", "advancedButton"];
+        const toolNames = ["batchButton", "batchHelpButton", "clearButton", "saveButton",
+                           "followButton", "pauseButton", "consoleMore"];
+        for (const names of [barNames, toolNames]) {
+            const items = names.map(one);
+            checkInside(items);
+            checkNoOverlap(items);
+        }
+        const share = one("shareButton");
+        verify(share.width >= share.implicitWidth - 0.5, `Share is narrower than its text: ${share.width} < ${share.implicitWidth}`);
         // The bottom bar of the log and the command input stay inside the window.
         checkInside([one("logSearchBar"), one("commandInput"), one("sendButton")]);
         checkInside(findAll(one("logSearchBar"), "levelError").concat(findAll(one("logSearchBar"), "searchField")));
 
-        // ADR-0379: one row; the height does not change with the filter, in either mode.
+        checkLogSearchBar();
+    }
+
+    // The find and the filter scan the lines in slices on later event-loop turns (FindFilterEngine):
+    // the match count and "Showing X of Y" change after the scan. A frame rendered before the scan
+    // ends lays the row out with the old texts; a label whose width follows its implicit width then
+    // grows past its neighbour until the next polish. Measure only after the scan and a new frame.
+    function settleLog() {
+        tryVerify(() => !vm().log.searching);
+        waitForRendering(window.contentItem);
+    }
+
+    // The visible items of the log search bar's row and of its field box.
+    function logBarItems(bar, names) {
+        return names.map(name => findAll(bar, name)[0]).filter(item => item && effectivelyVisible(item));
+    }
+
+    // ADR-0379 / ADR-0495: every visible item of the log search bar is inside the bar and inside the
+    // row's layout, nothing overlaps, and the field's children stay inside the field box.
+    function checkLogSearchBarRow(bar, height) {
+        compare(bar.height, height);
+        const b = rect(bar);
+        const fieldBox = findAll(bar, "searchFieldBox")[0];
+        const layout = rect(fieldBox.parent);
+        const row = logBarItems(bar, ["searchModeButton", "searchFieldBox", "previousMatch", "nextMatch",
+                                      "clearSearch", "levelDebug", "levelHexdump", "clearFilterIcon"]);
+        checkInside(row);
+        checkNoOverlap(row);
+        for (const item of row) {
+            const r = rect(item);
+            verify(r.y >= b.y && r.y + r.h <= b.y + b.h + 0.5, `${r.name} is outside the bar`);
+            verify(r.x >= layout.x - 0.5 && r.x + r.w <= layout.x + layout.w + 0.5,
+                   `${r.name} is outside the row: x=${r.x} w=${r.w}, row x=${layout.x} w=${layout.w}`);
+        }
+        const box = rect(fieldBox);
+        const inner = logBarItems(fieldBox, ["searchField", "matchCount", "searchError", "filterCount",
+                                             "caseToggle", "regexToggle", "searchOptionsButton"]);
+        checkNoOverlap(inner);
+        for (const item of inner) {
+            const r = rect(item);
+            verify(r.x >= box.x - 0.5 && r.x + r.w <= box.x + box.w + 0.5,
+                   `${r.name} is outside the field: x=${r.x} w=${r.w}, field x=${box.x} w=${box.w}`);
+        }
+        // Either Aa / .* or the ⋯ menu (ADR-0495).
+        const toggles = logBarItems(fieldBox, ["caseToggle", "regexToggle"]).length;
+        const options = logBarItems(fieldBox, ["searchOptionsButton"]).length;
+        verify((toggles === 2 && options === 0) || (toggles === 0 && options === 1), `toggles ${toggles}, ⋯ ${options}`);
+    }
+
+    // ADR-0379: the log search bar is one row, its height does not change with the filter, in either
+    // mode; the widest row (Search with a match count, ↑ ↓ ×, an active filter) too. Expects the log
+    // lines and the filter text "ctr" (the count is shown).
+    function checkLogSearchBar() {
         const bar = one("logSearchBar");
         const height = bar.height;
         compare(height, Theme.toolbarHeight);
-        const rowItems = () => ["searchModeButton", "searchField", "levelDebug", "levelHexdump", "clearFilterIcon"]
-                                   .map(name => findAll(bar, name)[0]).filter(effectivelyVisible);
-        const check = () => {
-            compare(bar.height, height);
-            const items = rowItems();
-            checkInside(items);
-            checkNoOverlap(items);
-            for (const item of items) {
-                const r = rect(item);
-                const b = rect(bar);
-                verify(r.y >= b.y && r.y + r.h <= b.y + b.h + 0.5, `${r.name} is outside the bar`);
-            }
-        };
+        settleLog();
         verify(effectivelyVisible(findAll(bar, "clearFilterIcon")[0]));
-        check();
+        checkLogSearchBarRow(bar, height);
         mouseClick(findAll(bar, "levelDebug")[0]);
-        waitForRendering(window.contentItem);
-        check();
+        settleLog();
+        checkLogSearchBarRow(bar, height);
         mouseClick(findAll(bar, "filterModeButton")[0]);
-        waitForRendering(window.contentItem);
+        settleLog();
         verify(effectivelyVisible(findAll(bar, "filterCount")[0]));
-        check();
+        checkLogSearchBarRow(bar, height);
         mouseClick(findAll(bar, "levelDebug")[0]);
         vm().log.filterText = "";
-        waitForRendering(window.contentItem);
+        settleLog();
         verify(!effectivelyVisible(findAll(bar, "clearFilterIcon")[0])); // the default filter: no ✕
-        check();
+        checkLogSearchBarRow(bar, height);
         mouseClick(findAll(bar, "searchModeButton")[0]);
 
         // The widest row: Search mode with a match count, ↑ ↓ ×, and an active filter (✕).
         vm().log.filterText = "ctr";
         vm().log.findText = "upl";
-        waitForRendering(window.contentItem);
+        settleLog();
         verify(effectivelyVisible(findAll(bar, "clearSearch")[0]));
-        const wide = ["searchModeButton", "searchField", "matchCount", "nextMatch", "clearSearch",
-                      "levelDebug", "levelHexdump", "clearFilterIcon"]
-                         .map(name => findAll(bar, name)[0]).filter(effectivelyVisible);
-        compare(bar.height, height);
-        checkNoOverlap(wide);
-        const b = rect(bar);
-        for (const item of wide) {
-            const r = rect(item);
-            verify(r.x >= b.x - 0.5 && r.x + r.w <= b.x + b.w + 0.5, `${r.name} is outside the bar: x=${r.x} w=${r.w}, bar x=${b.x} w=${b.w}`);
+        verify(effectivelyVisible(findAll(bar, "matchCount")[0]));
+        checkLogSearchBarRow(bar, height);
+        vm().log.findText = "";
+    }
+
+    // Plan 0073 S7 (ADR-0495): the log search bar fits in every shipped language.
+    function test_logSearchBarLanguages_data() {
+        let rows = [];
+        for (const language of ["cs", "de", "pl", "sk"]) {
+            rows.push({ tag: `960x600-${language}`, width: 960, height: 600, language: language });
+            rows.push({ tag: `1099x700-${language}`, width: 1099, height: 700, language: language });
+            rows.push({ tag: `1280x800-${language}`, width: 1280, height: 800, language: language });
         }
+        return rows;
+    }
+
+    function test_logSearchBarLanguages(data) {
+        AppViewModel.setLanguage(data.language);
+        window.width = data.width;
+        window.height = data.height;
+        addLogLines();
+        vm().log.filterText = "ctr"; // the filter count text is shown
+        testSupport.appendConsoleLines(0, 1, 1, "x", 2, 0);
+        waitForRendering(window.contentItem);
+        checkInside([one("logSearchBar")]);
+        checkLogSearchBar();
+    }
+
+    // ADR-0495: when the bar is narrow, Aa / .* are checkable items of the ⋯ menu, which is accented
+    // while either is on; when it is wide, the toggles are back.
+    function test_searchOptionsMenu() {
+        addLogLines();
+        window.width = 1099;
+        window.height = 700;
+        vm().log.filterText = "ctr";
+        vm().log.findText = "upl";
+        waitForRendering(window.contentItem);
+        const bar = one("logSearchBar");
+        const button = findAll(bar, "searchOptionsButton")[0];
+        verify(effectivelyVisible(button), "compact at 1099 px with an active filter");
+        verify(!effectivelyVisible(findAll(bar, "caseToggle")[0]));
+        verify(!Qt.colorEqual(button.iconColor, Theme.accent));
+        const menu = button.data.filter(o => o.objectName === "searchOptionsMenu")[0];
+        const choose = itemName => {
+            mouseClick(button);
+            tryVerify(() => menu.opened);
+            const item = menu.contentData.filter(o => o.objectName === itemName)[0];
+            waitForRendering(window.contentItem);
+            mouseClick(item);
+            tryVerify(() => !menu.visible);
+        };
+        choose("caseMenuItem");
+        verify(vm().log.findCase);
+        verify(!vm().log.findRegex);
+        verify(Qt.colorEqual(button.iconColor, Theme.accent));
+        choose("regexMenuItem");
+        verify(vm().log.findRegex);
+        choose("caseMenuItem");
+        verify(!vm().log.findCase);
+        verify(Qt.colorEqual(button.iconColor, Theme.accent)); // regex still on
+        compare(menu.contentData.filter(o => o.objectName === "regexMenuItem")[0].checked, true);
+        // Filter mode: the menu sets the filter's options.
+        mouseClick(findAll(bar, "filterModeButton")[0]);
+        waitForRendering(window.contentItem);
+        verify(effectivelyVisible(button), "compact in Filter mode with the count");
+        verify(!Qt.colorEqual(button.iconColor, Theme.accent));
+        choose("caseMenuItem");
+        verify(vm().log.filterCase);
+        verify(!vm().log.findCase);
+        // Wide: Aa / .* in the field again, showing the search options.
+        mouseClick(findAll(bar, "searchModeButton")[0]);
+        window.width = 1600;
+        waitForRendering(window.contentItem);
+        verify(!effectivelyVisible(button));
+        verify(effectivelyVisible(findAll(bar, "regexToggle")[0]));
+        verify(findAll(bar, "regexToggle")[0].checked);
+        verify(!findAll(bar, "caseToggle")[0].checked);
+        vm().log.findRegex = false;
+        vm().log.filterCase = false;
         vm().log.findText = "";
     }
 
@@ -974,6 +1095,46 @@ TestCase {
         } finally {
             AppViewModel.setLanguage("en");
         }
+    }
+
+    // Plan 0073 C1, C2 (ADR-0485): Share (primary), Reset ▾ and Reconnect are in the device bar,
+    // not in the console toolbar, also on the Flash page; Reset is disabled while an operation runs
+    // (R4); the toolbar shows labels while they fit its own width.
+    function test_deviceActionsInTheDeviceBar() {
+        const actions = one("deviceActions");
+        const toolbar = one("consoleToolbar");
+        for (const name of ["shareButton", "resetButton", "reconnectButton"]) {
+            compare(findAll(actions, name).length, 1, name);
+            compare(findAll(toolbar, name).length, 0, name);
+        }
+        const share = one("shareButton");
+        compare(share.kind, "primary");
+        compare(share.text, "Share with support…");
+        verify(one("resetButton").enabled);
+
+        // R4: not while another page runs an operation.
+        testSupport.setAiBusy(0, true);
+        tryVerify(() => !one("resetButton").enabled);
+        verify(!one("reconnectButton").enabled);
+        testSupport.setAiBusy(0, false);
+        tryVerify(() => one("resetButton").enabled);
+
+        // Visible on every page of the tab.
+        AppViewModel.showPage("flash");
+        tryVerify(() => shown("consoleToolbar").length === 0, 5000);
+        one("shareButton");
+        one("resetButton");
+        one("reconnectButton");
+        AppViewModel.showPage("console");
+        tryVerify(() => shown("consoleToolbar").length === 1, 5000);
+
+        // The toolbar's labels follow its own width, not the window's (labels at 1099 px).
+        window.width = 1099;
+        waitForRendering(window.contentItem);
+        verify(AppViewModel.railCompact);
+        compare(one("batchButton").display, AbstractButton.TextBesideIcon);
+        compare(one("resetButton").display, AbstractButton.IconOnly); // the device bar is compact
+        compare(one("shareButton").display, AbstractButton.TextBesideIcon);
     }
 
     function test_settingsSection() {

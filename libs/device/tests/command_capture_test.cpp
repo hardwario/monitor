@@ -145,6 +145,41 @@ TEST(CommandCaptureTest, TimeoutWithoutOutput) {
     ASSERT_TRUE(runUntil([&] { return (*capture)->isFinished(); }));
     EXPECT_EQ(resultOf(**capture).end, CaptureEnd::Timeout);
     EXPECT_TRUE(resultOf(**capture).lines.empty());
+    EXPECT_TRUE(resultOf(**capture).noOutput); // ADR-0425
+}
+
+// ADR-0425: noOutput only for a timeout with no output line after the echo; another command's
+// echo is not output, a prompt or silence end is an answer.
+TEST(CommandCaptureTest, NoOutputOnlyForATimeoutWithoutOutputLines) {
+    FakeSession session;
+    session.setEcho(false);
+    auto opts = options();
+    opts.timeout = std::chrono::milliseconds(150);
+    auto interleaved = CommandCapture::start(session, "reboot", opts);
+    ASSERT_TRUE(interleaved);
+    session.deliver(Channel::Shell, Direction::In, "reboot");
+    session.deliver(Channel::Shell, Direction::In, "other"); // typed by someone else
+    session.deliver(Channel::Log, Direction::Out, "<inf> a log line is not shell output");
+    ASSERT_TRUE(runUntil([&] { return (*interleaved)->isFinished(); }));
+    EXPECT_EQ(resultOf(**interleaved).end, CaptureEnd::Timeout);
+    EXPECT_TRUE(resultOf(**interleaved).interleaved);
+    EXPECT_TRUE(resultOf(**interleaved).noOutput);
+
+    auto answered = CommandCapture::start(session, "version", options());
+    ASSERT_TRUE(answered);
+    session.deliver(Channel::Shell, Direction::In, "version");
+    session.output("Firmware version: v3.1.0");
+    ASSERT_TRUE(runUntil([&] { return (*answered)->isFinished(); }));
+    EXPECT_EQ(resultOf(**answered).end, CaptureEnd::Silence);
+    EXPECT_FALSE(resultOf(**answered).noOutput);
+
+    FakeSession withPrompt(promptProfile());
+    auto empty = CommandCapture::start(withPrompt, "clear", options());
+    ASSERT_TRUE(empty);
+    withPrompt.prompt();
+    ASSERT_TRUE((*empty)->isFinished());
+    EXPECT_EQ(resultOf(**empty).end, CaptureEnd::Prompt);
+    EXPECT_FALSE(resultOf(**empty).noOutput);
 }
 
 TEST(CommandCaptureTest, OutputIsBounded) {

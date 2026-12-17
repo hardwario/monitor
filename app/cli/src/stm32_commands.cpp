@@ -180,6 +180,15 @@ Result<CommandResult> stm32Info(const Context& context, const GlobalOptions& glo
                 found != nullptr ? QJsonValue(toQString(found->id)) : QJsonValue(QJsonValue::Null));
     data.insert(QStringLiteral("name"), found != nullptr ? QJsonValue(toQString(found->displayName))
                                                          : QJsonValue(QJsonValue::Null));
+    // Plan 0069 F3 (ADR-0473): parts that share DEV_ID and flash size (stm32l0-cat3-64k and
+    // chester-z) cannot be told apart; "chip" is the first of them, "candidates" lists them all.
+    const std::vector<const device::ChipPart*> candidates =
+        device::stm32PartsByChip(chip.devId, chip.flashSizeKib);
+    QJsonArray candidateIds;
+    for (const device::ChipPart* part : candidates) {
+        candidateIds.append(toQString(part->id));
+    }
+    data.insert(QStringLiteral("candidates"), candidateIds);
     data.insert(QStringLiteral("family"), toQString(chip.family));
     data.insert(QStringLiteral("devId"), chip.devId);
     data.insert(QStringLiteral("revId"), chip.revId);
@@ -187,9 +196,15 @@ Result<CommandResult> stm32Info(const Context& context, const GlobalOptions& glo
                                                                    : QJsonValue(QJsonValue::Null));
     data.insert(QStringLiteral("rdp"), chip.rdpLevel);
     std::string text;
-    text += std::format("Chip:                {}\n",
-                        found != nullptr ? std::format("{} ({})", found->displayName, found->id)
-                                         : std::string("unknown"));
+    std::string chipText = "unknown";
+    if (candidates.size() > 1) {
+        chipText = std::format("one of {} (same DEV_ID{}; cannot be told apart)",
+                               device::stm32PartsText(candidates, true),
+                               chip.flashSizeKib != 0 ? " and flash size" : "");
+    } else if (found != nullptr) {
+        chipText = std::format("{} ({})", found->displayName, found->id);
+    }
+    text += std::format("Chip:                {}\n", chipText);
     text += std::format("DEV_ID / REV_ID:     {} / {}\n", hex(chip.devId, 3), hex(chip.revId, 4));
     text += std::format("Flash size:          {}\n", chip.flashSizeKib != 0
                                                          ? std::format("{} KiB", chip.flashSizeKib)

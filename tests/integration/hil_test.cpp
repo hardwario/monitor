@@ -3,6 +3,8 @@
 // reflash with JLinkExe while attached, outdated probe firmware) are listed in the plan.
 // Plan 0021 phase 2: `info show` and the command tree (`help`, `<cmd> -h`) through silent shell
 // queries on the real firmware (HWIO_HIL_SN as above).
+// Plan 0060 B2 (ADR-0425): a command right after a reset, and in a new session during a reboot,
+// is answered (the console is Connected only after the boot output went quiet).
 
 #include "hwio/core/error.h"
 #include "hwio/device/command_capture.h"
@@ -164,6 +166,75 @@ TEST_F(Hil, RebootFromTheShellIsReattachedAutomatically) {
     EXPECT_TRUE(waitFor([&] { return recorder.lines.size() >= 3; }, std::chrono::seconds(60)));
     ASSERT_TRUE((*session)->sendLine("version"));
     EXPECT_TRUE(waitFor([&] { return recorder.hasShellOutput(); }, std::chrono::seconds(10)));
+}
+
+// The `kernel uptime` answer of `session` (CHESTER has no RTT prompt: the silence rule); nullopt
+// when the capture could not start or did not finish.
+std::optional<hwio::device::CaptureResult> uptime(DeviceSession& session) {
+    auto capture = hwio::device::CommandCapture::start(
+        session, "kernel uptime",
+        hwio::device::CaptureOptions{.timeout = std::chrono::seconds(2),
+                                     .silence = std::chrono::milliseconds(300),
+                                     .maxLines = 100,
+                                     .maxBytes = 4096,
+                                     .silent = false});
+    if (!capture) {
+        return std::nullopt;
+    }
+    if (!waitFor([&] { return (*capture)->isFinished(); }, std::chrono::seconds(5))) {
+        return std::nullopt;
+    }
+    return (*capture)->result();
+}
+
+// Plan 0060 B2: reset, then `kernel uptime` as soon as the reset finished, ten times in one
+// session. Before ADR-0425 a command about 0.5 s after a reset went unanswered (10 of 10).
+TEST_F(Hil, CommandRightAfterResetAnswers) {
+    auto session = DeviceSession::open(registry(), location(), options(serialFrom("HWIO_HIL_SN")));
+    ASSERT_TRUE(session) << session.error().message;
+    ASSERT_TRUE(hwio::device::waitUntilConnected(**session, std::chrono::seconds(20)));
+    int answered = 0;
+    for (int round = 0; round < 10; ++round) {
+        const auto reset = (*session)->reset("app", hwio::device::ResetMode::Go);
+        ASSERT_TRUE(reset) << reset.error().message;
+        const hwio::device::OperationResult result =
+            hwio::device::waitForOperation(**session, *reset);
+        ASSERT_TRUE(result.status) << result.status.error().detail;
+        const auto answer = uptime(**session);
+        ASSERT_TRUE(answer.has_value()) << "round " << round;
+        const hwio::device::CaptureResult captured = answer.value_or(hwio::device::CaptureResult{});
+        answered += captured.noOutput ? 0 : 1;
+        EXPECT_FALSE(captured.noOutput) << "round " << round;
+    }
+    std::cout << "kernel uptime right after a reset: " << answered << " of 10 answered\n";
+}
+
+// Plan 0060 B2: a new session opened while the firmware reboots (`kernel reboot cold`) answers
+// its first command (the HIL test after a rebooting test, a CLI command during a reboot).
+TEST_F(Hil, CommandInNewProcessDuringRebootAnswers) {
+    {
+        auto first =
+            DeviceSession::open(registry(), location(), options(serialFrom("HWIO_HIL_SN")));
+        ASSERT_TRUE(first) << first.error().message;
+        Recorder recorder(**first);
+        ASSERT_TRUE(hwio::device::waitUntilConnected(**first, std::chrono::seconds(20)));
+        ASSERT_TRUE((*first)->sendLine("kernel reboot cold"));
+        ASSERT_TRUE(waitFor(
+            [&] {
+                return std::ranges::any_of(recorder.lines, [](const ConsoleLine& line) {
+                    return line.dir == Direction::In && line.text == "kernel reboot cold";
+                });
+            },
+            std::chrono::seconds(5)));
+        (*first)->close();
+    }
+    auto second = DeviceSession::open(registry(), location(), options(serialFrom("HWIO_HIL_SN")));
+    ASSERT_TRUE(second) << second.error().message;
+    ASSERT_TRUE(hwio::device::waitUntilConnected(**second, std::chrono::seconds(30)));
+    const auto answer = uptime(**second);
+    ASSERT_TRUE(answer.has_value());
+    EXPECT_FALSE(answer.value_or(hwio::device::CaptureResult{}).noOutput);
+    EXPECT_FALSE(answer.value_or(hwio::device::CaptureResult{}).lines.empty());
 }
 
 TEST_F(Hil, TwoChestersWithTwoProbesInOneProcess) {

@@ -21,8 +21,10 @@
 
 #include <QByteArray>
 #include <QClipboard>
+#include <QDir>
 #include <QFile>
 #include <QGuiApplication>
+#include <QIODevice>
 #include <QObject>
 #include <QPointer>
 #include <QSignalSpy>
@@ -30,6 +32,7 @@
 #include <QStringList>
 #include <QStringLiteral>
 #include <QUrl>
+#include <QVariant>
 #include <QVariantList>
 #include <QVariantMap>
 #include <QtEnvironmentVariables>
@@ -639,6 +642,130 @@ TEST(WizardIllustrations, EverySlotAndEveryGuideStepResolvesToAFile) {
     EXPECT_TRUE(WizardViewModel::illustrationUrl(QStringLiteral("jlink-usb"), true)
                     .toString()
                     .endsWith(QStringLiteral("/jlink-usb.svg")));
+}
+
+// Plan 0074 P2 (ADR-0498): a slot's PNG (rendered from the CAD model) wins over its SVG drawing,
+// in the light and the dark variant; a slot without a PNG keeps its SVG; an unknown slot shows the
+// placeholder. "test-png" and "test-svg" are test-only resources (app/gui/tests/assets/wizard).
+TEST(WizardIllustrations, PngIsPreferredOverSvg) {
+    const auto url = [](const char* slot, bool dark) {
+        return WizardViewModel::illustrationUrl(QString::fromLatin1(slot), dark).toString();
+    };
+    EXPECT_EQ(url("test-png", false),
+              QStringLiteral("qrc:/qt/qml/HardwarioMonitor/assets/wizard/test-png.png"));
+    EXPECT_EQ(url("test-png", true),
+              QStringLiteral("qrc:/qt/qml/HardwarioMonitor/assets/wizard/test-png-dark.png"));
+    EXPECT_EQ(url("test-svg", false),
+              QStringLiteral("qrc:/qt/qml/HardwarioMonitor/assets/wizard/test-svg.svg"));
+    // No dark variant: the light SVG.
+    EXPECT_EQ(url("test-svg", true),
+              QStringLiteral("qrc:/qt/qml/HardwarioMonitor/assets/wizard/test-svg.svg"));
+    EXPECT_EQ(url("no-such-slot", true),
+              QStringLiteral("qrc:/qt/qml/HardwarioMonitor/assets/wizard/placeholder.svg"));
+    EXPECT_EQ(url("", false),
+              QStringLiteral("qrc:/qt/qml/HardwarioMonitor/assets/wizard/placeholder.svg"));
+    EXPECT_TRUE(WizardViewModel::hasIllustration(QStringLiteral("test-png")));
+    EXPECT_TRUE(WizardViewModel::hasIllustration(QStringLiteral("test-svg")));
+    EXPECT_FALSE(WizardViewModel::hasIllustration(QStringLiteral("no-such-slot")));
+    EXPECT_FALSE(WizardViewModel::hasIllustration(QString()));
+}
+
+// ADR-0489: every <slot>.labels.json of the asset folder belongs to a slot, parses, and every label
+// resolves to a text at a position inside the drawing; the cable drawings have their labels.
+TEST(WizardIllustrations, EveryLabelsFileParsesAndEveryLabelResolves) {
+    const QDir dir(QStringLiteral(":/qt/qml/HardwarioMonitor/assets/wizard"));
+    const QStringList files =
+        dir.entryList({QStringLiteral("*.labels.json")}, QDir::Files, QDir::Name);
+    EXPECT_GE(files.size(), 3);
+    for (const QString& name : files) {
+        const QString slot = name.chopped(QStringLiteral(".labels.json").size());
+        EXPECT_TRUE(WizardViewModel::illustrationSlots().contains(slot)) << name.toStdString();
+        EXPECT_TRUE(WizardViewModel::hasIllustration(slot)) << name.toStdString();
+        QFile file(dir.filePath(name));
+        ASSERT_TRUE(file.open(QIODevice::ReadOnly)) << name.toStdString();
+        const auto labels = WizardViewModel::parseIllustrationLabels(file.readAll());
+        ASSERT_TRUE(labels.has_value())
+            << name.toStdString() << ": " << labels.error().toStdString();
+        EXPECT_FALSE(labels->empty()) << name.toStdString();
+        int highlighted = 0;
+        for (const auto& label : *labels) {
+            EXPECT_FALSE(WizardViewModel::illustrationLabelText(label.id).isEmpty())
+                << name.toStdString() << ": " << label.id.toStdString();
+            EXPECT_GE(label.x, 0.0);
+            EXPECT_LE(label.x, 1.0);
+            EXPECT_GE(label.y, 0.0);
+            EXPECT_LE(label.y, 1.0);
+            highlighted += label.highlight ? 1 : 0;
+        }
+        EXPECT_GE(highlighted, 1) << name.toStdString(); // the connector of the step
+        EXPECT_EQ(WizardViewModel::illustrationLabelSets().value(slot).size(), labels->size())
+            << name.toStdString();
+    }
+    for (const QString& slot :
+         {QStringLiteral("chester-app-cable"), QStringLiteral("chester-lte-cable"),
+          QStringLiteral("chester-lrw-cable")}) {
+        EXPECT_TRUE(files.contains(slot + QStringLiteral(".labels.json"))) << slot.toStdString();
+        const QVariantList labels = WizardViewModel::illustrationLabels(slot);
+        ASSERT_FALSE(labels.isEmpty()) << slot.toStdString();
+        QStringList texts;
+        for (const QVariant& label : labels) {
+            texts.append(label.toMap().value(QStringLiteral("text")).toString());
+        }
+        EXPECT_TRUE(texts.contains(QStringLiteral("CHESTER"))) << slot.toStdString();
+        // ADR-0501: the red wire of the plugged cable, not "pin 1".
+        EXPECT_TRUE(texts.contains(QStringLiteral("Red wire"))) << slot.toStdString();
+        EXPECT_FALSE(texts.contains(QStringLiteral("pin 1"))) << slot.toStdString();
+        EXPECT_TRUE(texts.contains(QStringLiteral("Connect here"))) << slot.toStdString();
+    }
+    EXPECT_TRUE(WizardViewModel::illustrationLabels(QStringLiteral("placeholder")).isEmpty());
+    EXPECT_TRUE(WizardViewModel::illustrationLabels(QStringLiteral("no-such-slot")).isEmpty());
+    EXPECT_TRUE(WizardViewModel::illustrationLabels(QString()).isEmpty());
+    for (const QString& id : WizardViewModel::illustrationLabelIds()) {
+        EXPECT_FALSE(WizardViewModel::illustrationLabelText(id).isEmpty()) << id.toStdString();
+    }
+    EXPECT_TRUE(WizardViewModel::illustrationLabelText(QStringLiteral("nope")).isEmpty());
+    // ADR-0501: "red-wire" for the plugged J-Link cable; "pin-1" stays for other drawings.
+    EXPECT_TRUE(WizardViewModel::illustrationLabelIds().contains(QStringLiteral("red-wire")));
+    EXPECT_EQ(WizardViewModel::illustrationLabelText(QStringLiteral("red-wire")),
+              QStringLiteral("Red wire"));
+    EXPECT_TRUE(WizardViewModel::illustrationLabelIds().contains(QStringLiteral("pin-1")));
+    EXPECT_TRUE(WizardViewModel::parseIllustrationLabels(
+                    QByteArray(R"({"labels": [{"id": "red-wire", "x": 0.5, "y": 0.5}]})"))
+                    .has_value());
+}
+
+TEST(WizardIllustrations, LabelsParserRejectsBadFiles) {
+    const auto parse = [](const char* json) {
+        return WizardViewModel::parseIllustrationLabels(QByteArray(json));
+    };
+    const auto ok = parse(R"({"labels": [{"id": "app", "x": 0.25, "y": 1, "highlight": true},
+                                         {"id": "pin-1", "x": 0, "y": 0.5}]})");
+    ASSERT_TRUE(ok.has_value()) << ok.error().toStdString();
+    ASSERT_EQ(ok->size(), 2U);
+    EXPECT_EQ((*ok)[0].id, QStringLiteral("app"));
+    EXPECT_DOUBLE_EQ((*ok)[0].x, 0.25);
+    EXPECT_TRUE((*ok)[0].highlight);
+    EXPECT_FALSE((*ok)[1].highlight);
+    EXPECT_FALSE(parse("not json").has_value());
+    EXPECT_FALSE(parse("[]").has_value());
+    EXPECT_FALSE(parse(R"({"labels": {}})").has_value());
+    EXPECT_FALSE(parse(R"({"labels": [{"id": "nope", "x": 0.5, "y": 0.5}]})").has_value());
+    EXPECT_FALSE(parse(R"({"labels": [{"id": "app", "x": 1.5, "y": 0.5}]})").has_value());
+    EXPECT_FALSE(parse(R"({"labels": [{"id": "app", "x": "0.5", "y": 0.5}]})").has_value());
+    EXPECT_FALSE(parse(R"({"labels": [{"id": "app", "y": 0.5}]})").has_value());
+    EXPECT_FALSE(
+        parse(R"({"labels": [{"id": "app", "x": 0.5, "y": 0.5, "highlight": 1}]})").has_value());
+    // Bounded: too many labels, too many bytes.
+    QByteArray many = R"({"labels": [)";
+    for (qsizetype i = 0; i <= WizardViewModel::maxIllustrationLabels; ++i) {
+        many += (i > 0 ? "," : "");
+        many += R"({"id": "app", "x": 0.5, "y": 0.5})";
+    }
+    many += "]}";
+    EXPECT_FALSE(WizardViewModel::parseIllustrationLabels(many).has_value());
+    QByteArray large = R"({"labels": []})";
+    large += QByteArray(WizardViewModel::maxIllustrationLabelsFileSize, ' ');
+    EXPECT_FALSE(WizardViewModel::parseIllustrationLabels(large).has_value());
 }
 
 TEST_F(WizardTest, DiagWorkerRunsChecksWithGenerations) {

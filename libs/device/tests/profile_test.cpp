@@ -5,6 +5,7 @@
 #include "hwio/device/profile.h"
 #include "hwio/firmware/designated_firmware.h"
 #include "hwio/firmware/firmware_image.h"
+#include "hwio/hw/jlink/programmer.h"
 
 #include <QString>
 #include <QStringLiteral>
@@ -28,7 +29,7 @@ TEST(Profiles, ChesterIsRegistered) {
     ASSERT_NE(chester, nullptr);
     EXPECT_EQ(chester->displayName, "CHESTER");
     EXPECT_EQ(ProfileRegistry::find("nope"), nullptr);
-    ASSERT_EQ(ProfileRegistry::all().size(), 2U); // plan 0039: + stm32
+    ASSERT_EQ(ProfileRegistry::all().size(), 3U); // plan 0039: + stm32, plan 0057: + nrf
     EXPECT_EQ(ProfileRegistry::all().front(), chester);
 }
 
@@ -189,8 +190,11 @@ TEST(Profiles, EveryProfileIsConsistent) {
         EXPECT_FALSE(profile->id.empty());
         EXPECT_FALSE(profile->targets.empty()) << profile->id;
         for (const hwio::device::TargetProfile& target : profile->targets) {
-            EXPECT_FALSE(target.jlinkDevice.empty()) << target.id;
             EXPECT_FALSE(target.displayName.empty()) << target.id;
+            if (!target.supported) {
+                continue; // plan 0057: checked by UnsupportedTargetsHaveNoChipData
+            }
+            EXPECT_FALSE(target.jlinkDevice.empty()) << target.id;
             EXPECT_GT(target.defaultSpeedKhz.value_or(1), 0) << target.id; // nullopt = auto
             EXPECT_GT(target.defaultLatencyMs, 0) << target.id;
             EXPECT_GT(target.minTargetMillivolts, 0) << target.id;
@@ -231,6 +235,9 @@ TEST(Profiles, ChesterFlashLayout) {
 TEST(Profiles, FlashLayoutIsConsistent) {
     for (const hwio::device::DeviceProfile* profile : ProfileRegistry::all()) {
         for (const hwio::device::TargetProfile& target : profile->targets) {
+            if (!target.supported) {
+                continue; // plan 0057: no parts and no memory
+            }
             EXPECT_FALSE(target.parts.empty()) << target.id;
             EXPECT_EQ(target.parts.front().jlinkDevice, target.jlinkDevice) << target.id;
             EXPECT_FALSE(target.flash.empty()) << target.id;
@@ -254,8 +261,20 @@ TEST(Profiles, VendorInvariants) {
                     EXPECT_FALSE(part.stm32.has_value()) << target.id;
                     EXPECT_NE(part.part, 0U) << target.id;
                 }
+                if (target.supported) {
+                    // Plan 0057: a shipped Nordic family is identified by FICR and recovered
+                    // through the CTRL-AP (step 1).
+                    EXPECT_EQ(target.chipFamily.identification,
+                              hwio::jlink::ChipIdentification::FicrPart)
+                        << target.id;
+                    EXPECT_EQ(target.chipFamily.recoverKind,
+                              hwio::jlink::RecoverKind::CtrlApEraseAll)
+                        << target.id;
+                    EXPECT_NE(target.chipFamily.ficrPart, 0U) << target.id;
+                }
                 continue;
             }
+            EXPECT_TRUE(target.supported) << target.id;
             // STM32: no UICR / PIB / CTRL-AP data, one part with its STM32 id, mass erase.
             ASSERT_TRUE(target.stm32.has_value()) << target.id;
             EXPECT_TRUE(target.chipFamily.name.empty()) << target.id;
@@ -539,7 +558,8 @@ TEST(Profiles, ChesterLrwTarget) {
     EXPECT_EQ(lrw->connectionGuide.front().illustrationSlot, "chester-lrw-cable");
     EXPECT_EQ(
         hwio::device::guideStepBody(lrw->connectionGuide.front()),
-        QStringLiteral("Connect the J-Link to the programming connector of the LoRaWAN module."));
+        QStringLiteral("Connect the J-Link to the programming connector of the LoRaWAN module. "
+                       "The red wire goes on the side of the white dot."));
     // The memory-write ranges are those of the generic STM32L0 target.
     const auto* generic =
         hwio::device::findTarget(*ProfileRegistry::find("stm32"), "stm32l0-cat5-192k");
@@ -572,6 +592,60 @@ TEST(Profiles, ChesterFirmwareDocsUrlPerLanguage) {
     EXPECT_EQ(hwio::device::firmwareDocsUrlFor(chester, ""), english);
     // The catalog URL stays the download base (ADR-0037).
     EXPECT_EQ(chester.firmwareCatalogUrl, "https://firmware.hardwario.com/chester");
+}
+
+using hwio::device::aliasHint;
+using hwio::device::CommandAlias;
+
+// Plan 0073 C3 (ADR-0486): CHESTER's aliases for restarting the device.
+TEST(Profiles, ChesterCommandAliases) {
+    const auto& chester = *ProfileRegistry::find("chester");
+    ASSERT_EQ(chester.commandAliases.size(), 3U);
+    for (const std::string_view typed : {"reboot", "restart", "reset"}) {
+        const auto alias = std::ranges::find(chester.commandAliases, typed, &CommandAlias::typed);
+        ASSERT_NE(alias, chester.commandAliases.end()) << typed;
+        EXPECT_EQ(alias->use, "kernel reboot cold");
+    }
+    // Other profiles have none.
+    for (const auto* profile : ProfileRegistry::all()) {
+        if (profile->id != "chester") {
+            EXPECT_TRUE(profile->commandAliases.empty()) << profile->id;
+        }
+    }
+    EXPECT_TRUE(hwio::device::genericConsoleProfile().commandAliases.empty());
+}
+
+TEST(Profiles, AliasHintMatchesCommandNotFoundOfAnAlias) {
+    constexpr std::array aliases{CommandAlias{.typed = "reboot", .use = "kernel reboot cold"},
+                                 CommandAlias{.typed = "reset", .use = "kernel reboot cold"}};
+    const auto hint = aliasHint("reboot", "reboot: command not found", aliases);
+    ASSERT_TRUE(hint.has_value());
+    const CommandAlias alias = hint.value_or(CommandAlias{});
+    EXPECT_EQ(alias.typed, "reboot");
+    EXPECT_EQ(alias.use, "kernel reboot cold");
+    // The first word counts; spaces and tabs around the reply and ANSI colours are ignored.
+    EXPECT_TRUE(aliasHint("  reset now", "reset: command not found", aliases).has_value());
+    EXPECT_TRUE(
+        aliasHint("reboot", "\x1b[1;31mreboot: command not found\x1b[0m  ", aliases).has_value());
+    EXPECT_TRUE(aliasHint("reboot\t", "\treboot: command not found", aliases).has_value());
+}
+
+TEST(Profiles, AliasHintIgnoresOtherCommandsAndReplies) {
+    constexpr std::array aliases{CommandAlias{.typed = "reboot", .use = "kernel reboot cold"}};
+    // Not an alias: no hint, whatever the device answers.
+    EXPECT_FALSE(aliasHint("foo", "foo: command not found", aliases).has_value());
+    // An alias the device knows: no hint.
+    EXPECT_FALSE(aliasHint("reboot", "Rebooting...", aliases).has_value());
+    // The reply names another command, or is only similar.
+    EXPECT_FALSE(aliasHint("reboot", "restart: command not found", aliases).has_value());
+    EXPECT_FALSE(aliasHint("reboot", "reboot: command not found!", aliases).has_value());
+    EXPECT_FALSE(aliasHint("reboot", "xreboot: command not found", aliases).has_value());
+    EXPECT_FALSE(aliasHint("reboot", "", aliases).has_value());
+    // Case-sensitive, like the device's shell.
+    EXPECT_FALSE(aliasHint("Reboot", "Reboot: command not found", aliases).has_value());
+    // Nothing typed, no aliases.
+    EXPECT_FALSE(aliasHint("", ": command not found", aliases).has_value());
+    EXPECT_FALSE(aliasHint("reboot", "reboot: command not found", {}).has_value());
 }
 
 } // namespace

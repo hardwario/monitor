@@ -35,6 +35,7 @@
 #include <QtCore/qtmetamacros.h>
 #include <QtTypes>
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstddef>
@@ -111,6 +112,20 @@ void LteUpdateWizard::start(const ErrorInfo& context, DeviceTabViewModel* tab) {
     if (tab != nullptr && tab->remoteShare() != nullptr) {
         m_remote = tab->remoteShare()->takeLteUpdateRequest();
     }
+    // Plan 0073 F5 (ADR-0494): started from the Flash page with its ready LTE source, the wizard
+    // takes that source and skips the source step. Every other opener (and a remote request,
+    // which keeps its own source) shows the step.
+    if (m_remote.isNull() && tab != nullptr) {
+        if (auto* page =
+                qobject_cast<FlashViewModel*>(tab->pageViewModel(FlashViewModel::pageId))) {
+            m_pageSource = page->takeLteRequest();
+        }
+    }
+    if (m_pageSource) {
+        startProcedure();
+        emit changed();
+        return;
+    }
     if (!m_remote.isNull()) {
         connect(m_remote.data(), &remote::LteUpdateReporter::supportQuestionChanged, this,
                 &Wizard::changed); // ADR-0368
@@ -178,7 +193,8 @@ std::vector<WizardStep> LteUpdateWizard::plannedSteps() const {
                             tr("LTE connector"), tr("Update"),        tr("APP connector"),
                             tr("Application"),   tr("Done")};
     std::vector<WizardStep> steps;
-    for (std::size_t i = 0; i < stepIds.size(); ++i) {
+    // ADR-0494: without the source step when the Flash page gave the source.
+    for (std::size_t i = m_pageSource ? 1 : 0; i < stepIds.size(); ++i) {
         WizardStep step;
         step.id = stepIds.at(i);
         step.title = titles.at(i);
@@ -188,6 +204,12 @@ std::vector<WizardStep> LteUpdateWizard::plannedSteps() const {
 }
 
 int LteUpdateWizard::stepIndex() const {
+    // ADR-0494: the Flash page's start has no source step (index 0 is the APP connector).
+    const int index = procedureStepIndex();
+    return m_pageSource ? std::max(index - 1, 0) : index;
+}
+
+int LteUpdateWizard::procedureStepIndex() const {
     if (!m_procedure) {
         return 0;
     }
@@ -339,6 +361,9 @@ WizardStep LteUpdateWizard::current() const {
 bool LteUpdateWizard::needsNrfUtil() const {
     // 0021 (ADR-0174): whenever the LTE source contains modem firmware - the designated bundle
     // always does.
+    if (m_pageSource) {
+        return m_pageSource->kind != device::LteUpdateProcedure::Source::Kind::Image;
+    }
     if (m_lteSource->designatedActive()) {
         return true;
     }
@@ -430,23 +455,12 @@ void LteUpdateWizard::primary() {
 }
 
 void LteUpdateWizard::startProcedure() {
-    const LoadedSource* loaded = m_lteSource->readySource();
-    if (loaded == nullptr || m_tab.isNull()) {
+    std::optional<device::LteUpdateProcedure::Source> chosen =
+        m_pageSource ? m_pageSource : m_lteSource->lteUpdateSource();
+    if (!chosen || m_tab.isNull()) {
         return;
     }
-    device::LteUpdateProcedure::Source source;
-    source.name = toStdString(m_lteSource->sourceName());
-    source.options.allowUicr = m_lteSource->hasUicr() && m_lteSource->allowUicr();
-    if (loaded->sourceClass == SourceClass::ModemZip) {
-        source.kind = device::LteUpdateProcedure::Source::Kind::Modem;
-        source.modemZip = loaded->path;
-    } else if (loaded->sourceClass == SourceClass::LteBundle) {
-        source.kind = device::LteUpdateProcedure::Source::Kind::Bundle;
-        source.bundle = loaded->bundle;
-    } else {
-        source.kind = device::LteUpdateProcedure::Source::Kind::Image;
-        source.image = loaded->image;
-    }
+    device::LteUpdateProcedure::Source source = std::move(*chosen);
     m_startError.reset();
     // The tab's session (a stopped one, e.g. on the LTE connector, is replaced).
     if (Status opened = m_tab->ensureSession(); !opened) {
