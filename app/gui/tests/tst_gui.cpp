@@ -159,6 +159,9 @@ class QmlTestSupport : public QObject {
     Q_PROPERTY(QString textAntialiasing READ textAntialiasing CONSTANT)
     // The console performance test (plan 0005) runs only with HWIO_CONSOLE_PERF_SECONDS > 0.
     Q_PROPERTY(int perfSeconds READ perfSeconds CONSTANT)
+    // Plan 0074 S3: the 3D render test fails instead of skipping on a software backend when
+    // HWIO_TEST_REQUIRE_RHI=1 (the CI xvfb + llvmpipe job), so that job cannot pass untested.
+    Q_PROPERTY(bool requireHardwareRendering READ requireHardwareRendering CONSTANT)
 
 public:
     QmlTestSupport(hwio::gui::AppViewModel* app, QString directory)
@@ -167,6 +170,9 @@ public:
     Q_INVOKABLE static void routeWorkerThreadMessages() { installThreadAwareMessageHandler(); }
     [[nodiscard]] static int perfSeconds() {
         return qEnvironmentVariableIntValue("HWIO_CONSOLE_PERF_SECONDS");
+    }
+    [[nodiscard]] static bool requireHardwareRendering() {
+        return qEnvironmentVariableIntValue("HWIO_TEST_REQUIRE_RHI") != 0;
     }
 
     // Another fake J-Link scenario for the sessions opened from now on ("" = the default one).

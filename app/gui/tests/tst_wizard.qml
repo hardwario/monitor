@@ -325,6 +325,67 @@ TestCase {
         verify(String(unknown.source).endsWith("/placeholder.svg"));
     }
 
+    Component {
+        id: modelShownSpyComponent
+
+        SignalSpy {
+            signalName: "modelShownChanged"
+        }
+    }
+
+    // Plan 0074 S4: this file runs with QT_QUICK_BACKEND=software (tests/CMakeLists.txt), where the
+    // 3D model cannot be drawn. The CHESTER-M slots have a model: a ModelView is created, reports
+    // failed(), and the illustration shows the slot's picture from the first frame on (modelShown
+    // never becomes true, so the picture never hides: no empty frame), without the row under the
+    // model; later slots keep the picture. Other slots never create a ModelView. Drawing the model
+    // is tested by the render tests. (The TestCase is invisible: `visible` reads the ancestors.)
+    function test_illustrationModelFallback() {
+        compare(GraphicsInfo.api, GraphicsInfo.Software);
+        const modelSlots = ["chester-app-cable", "chester-lte-cable", "chester-lrw-cable", "chester-power"];
+        for (const slot of modelSlots) {
+            const item = createTemporaryObject(illustrationComponent, testCase, { slot: slot });
+            verify(item.hasModel, slot);
+            const image = findChild(item, "illustrationImage");
+            const modelShown = createTemporaryObject(modelShownSpyComponent, testCase, { target: item });
+            // Synchronously after creation: the picture, the model view created but not shown.
+            verify(!item.modelShown, slot);
+            compare(image.visible, item.visible, slot);
+            const modelView = findChild(item, "illustrationModel");
+            verify(modelView !== null, slot);
+            compare(modelView.drawable, false);
+            // The picture's 16:9 rectangle inside the frame's margins: the model has the picture's
+            // framing (the view's fovY is vertical).
+            const frame = findChild(item, "illustrationFrame");
+            fuzzyCompare(modelView.width / modelView.height, 16 / 9, 1e-6);
+            fuzzyCompare(modelView.height, frame.height - 2 * Theme.spacingS, 1e-6);
+            const modelCentre = modelView.mapToItem(frame, modelView.width / 2, modelView.height / 2);
+            fuzzyCompare(modelCentre.x, frame.width / 2, 0.5); // anchors.centerIn snaps to pixels
+            fuzzyCompare(modelCentre.y, frame.height / 2, 0.5);
+            compare(item.modelLabels.length, slot === "chester-power" ? 0 : 4, slot);
+            // failed() (queued): the model view is released, the picture stays.
+            tryCompare(item, "modelFailed", true);
+            tryVerify(() => findChild(item, "illustrationModel") === null, 2000, slot);
+            compare(modelShown.count, 0, slot);
+            compare(image.visible, item.visible, slot);
+            tryCompare(image, "status", Image.Ready);
+            verify(String(item.source).endsWith("/" + slot + ".png") || String(item.source).endsWith("/" + slot + "-dark.png"), item.source);
+            compare(item.controlsHeight, 0);
+            compare(item.implicitHeight, 270);
+            // The next step's model slot: no new model view (one warning per illustration).
+            item.slot = modelSlots[(modelSlots.indexOf(slot) + 1) % modelSlots.length];
+            verify(findChild(item, "illustrationModel") === null, slot);
+            compare(modelShown.count, 0, slot);
+        }
+        for (const slot of ["jlink-usb", "stm32-swd-cable", "setup-welcome", "placeholder", "nope", "test-png", ""]) {
+            const item = createTemporaryObject(illustrationComponent, testCase, { slot: slot });
+            verify(!item.hasModel, slot);
+            compare(item.modelLabels.length, 0, slot);
+            verify(findChild(item, "illustrationModel") === null, slot);
+            verify(!item.modelShown, slot);
+            verify(!item.modelFailed, slot);
+        }
+    }
+
     // Plan 0074 P2 (ADR-0498): a slot's PNG wins over its SVG (light and dark), a slot without a
     // PNG keeps its SVG; the PNG is painted at 16:9 inside the image item, so the labels' fractions
     // of the painted picture still hold. "test-png" / "test-svg" are test-only resources.

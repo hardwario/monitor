@@ -128,7 +128,7 @@ TestCase {
         const licences = findAll(find("licenceFiles"), "").filter(item => item.text !== undefined
                                                                     && item.enabled !== undefined
                                                                     && item.hasOwnProperty("kind"));
-        compare(licences.length, 10);
+        compare(licences.length, 11);
         for (let i = 0; i < licences.length; ++i)
             verify(licences[i].enabled, licences[i].text + " has no file");
     }

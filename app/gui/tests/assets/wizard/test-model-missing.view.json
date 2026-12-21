@@ -1,0 +1,15 @@
+{
+    "device": "no-such-device",
+    "camera": {
+        "target": [0, 0, 0],
+        "yaw": 0,
+        "pitch": 45,
+        "distance": 0.1
+    },
+    "labels": [
+        {
+            "id": "board",
+            "point": [0, 0, 0]
+        }
+    ]
+}

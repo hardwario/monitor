@@ -27,6 +27,11 @@ hwio_apply_target_defaults(tst_gui)
 qt_add_resources(tst_gui "hwio_gui_test_illustrations"
     PREFIX "/qt/qml/HardwarioMonitor"
     FILES ${HWIO_GUI_TEST_ILLUSTRATIONS})
+# Plan 0074 S4: a view file whose model does not exist (the render test's fallback); tst_gui only,
+# so that hwio_gui_tests sees just the app's model slots.
+qt_add_resources(tst_gui "hwio_gui_test_models"
+    PREFIX "/qt/qml/HardwarioMonitor"
+    FILES assets/wizard/test-model-missing.view.json)
 target_include_directories(tst_gui PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     # hex_builder.h, zip_builder.h (plan 0006 test files)
@@ -76,6 +81,12 @@ foreach(_test IN LISTS _hwio_gui_qml_tests)
     if(NOT HWIO_TEST_OVERRIDES AND _name MATCHES "^tst_(update|ble|remote)$")
         continue()
     endif()
+    # Plan 0074 S3: ModelView's QML API on the software backend (it must emit failed()); S4: the
+    # wizards' illustrations fall back to the pictures there.
+    set(_hwio_gui_test_backend "")
+    if(_name MATCHES "^tst_(model_view|wizard|connect_wizard)$")
+        set(_hwio_gui_test_backend ";QT_QUICK_BACKEND=software")
+    endif()
     add_test(NAME "tst_gui.${_name}"
         COMMAND tst_gui -input "${CMAKE_CURRENT_SOURCE_DIR}/${_test}")
     set_tests_properties("tst_gui.${_name}" PROPERTIES
@@ -84,10 +95,31 @@ foreach(_test IN LISTS _hwio_gui_qml_tests)
         # threads that TSan reports. Older Qt reads QT_IM_MODULE, newer Qt QT_IM_MODULES.
         # QT_FORCE_STDERR_LOGGING: on Windows Qt Test's plain logger otherwise writes only to the
         # debugger output (OutputDebugString), so a failing test showed no Qt Test log in ctest.
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;QT_IM_MODULE=none;QT_IM_MODULES=none;TSAN_OPTIONS=suppressions=${PROJECT_SOURCE_DIR}/tools/sanitizers/tsan-qml.supp:halt_on_error=1:second_deadlock_stack=1${_hwio_gui_test_ble}")
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;QT_IM_MODULE=none;QT_IM_MODULES=none;TSAN_OPTIONS=suppressions=${PROJECT_SOURCE_DIR}/tools/sanitizers/tsan-qml.supp:halt_on_error=1:second_deadlock_stack=1${_hwio_gui_test_ble}${_hwio_gui_test_backend}")
 endforeach()
 
+# Plan 0074 S3: ModelView drawing needs a hardware graphics API, which the offscreen platform does
+# not give in CI. Only the CI job "linux-render" turns this on and runs `ctest -L render` under
+# xvfb with Mesa llvmpipe (X11, OpenGL); HWIO_TEST_REQUIRE_RHI=1 makes the test fail instead of
+# skipping when Qt Quick falls back to the software backend there.
+option(HWIO_GUI_RENDER_TESTS "Register the GUI render tests (need an X11 display with OpenGL)" OFF)
+if(HWIO_GUI_RENDER_TESTS)
+    # S4: tst_illustration_render, the wizard illustration with the model.
+    foreach(_name IN ITEMS tst_model_view_render tst_illustration_render)
+        add_test(NAME "tst_gui.render.${_name}"
+            COMMAND tst_gui -input "${CMAKE_CURRENT_SOURCE_DIR}/render/${_name}.qml")
+        set_tests_properties("tst_gui.render.${_name}" PROPERTIES
+            LABELS "qml;render"
+            ENVIRONMENT "QT_QPA_PLATFORM=xcb;QSG_RHI_BACKEND=opengl;HWIO_TEST_REQUIRE_RHI=1;QT_FORCE_STDERR_LOGGING=1;QT_IM_MODULE=none;QT_IM_MODULES=none;TSAN_OPTIONS=suppressions=${PROJECT_SOURCE_DIR}/tools/sanitizers/tsan-qml.supp:halt_on_error=1:second_deadlock_stack=1${_hwio_gui_test_ble}")
+    endforeach()
+endif()
+
 add_executable(hwio_gui_tests
+    model3d/glb_builder.h
+    model3d/gltf_model_test.cpp
+    model3d/orbit_camera_test.cpp
+    model3d/view_scene_test.cpp
+    model3d/view_spec_test.cpp
     viewmodels/app_view_model_test.cpp
     viewmodels/ble_gui_test.cpp
     viewmodels/connection_view_model_test.cpp
@@ -142,7 +174,9 @@ target_compile_definitions(hwio_gui_tests PRIVATE
     "HWIO_FAKE_JLINK_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink>\""
     "HWIO_FAKE_JLINK_INCOMPLETE_LIBRARY=\"$<TARGET_FILE:hwio_fake_jlink_incomplete>\""
     "HWIO_FAKE_NRFUTIL=\"$<TARGET_FILE:hwio_fake_nrfutil>\""
-    "HWIO_BLE_SCENARIOS_DIR=\"${PROJECT_SOURCE_DIR}/tests/ble_scenarios\"")
+    "HWIO_BLE_SCENARIOS_DIR=\"${PROJECT_SOURCE_DIR}/tests/ble_scenarios\""
+    # Plan 0074 S2: the real 3D model and view files (not in the resources before S4).
+    "HWIO_GUI_ASSETS_DIR=\"${PROJECT_SOURCE_DIR}/app/gui/assets\"")
 # HWIO_CATALOG_URL is honoured only with HWIO_TEST_OVERRIDES (not in Release builds).
 target_compile_definitions(hwio_gui_tests PRIVATE ${HWIO_TEST_OVERRIDES_DEFINE})
 set_target_properties(hwio_gui_tests PROPERTIES AUTOMOC ON)

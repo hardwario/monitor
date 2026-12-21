@@ -3,12 +3,14 @@
 #include "check_list_model.h"
 #include "error_info.h"
 #include "gui_log.h"
+#include "model3d/view_spec.h"
 #include "viewmodels/device_tab_view_model.h"
 #include "wizard.h"
 #include "wizard/wizard_registry.h"
 
 #include <QByteArray>
 #include <QCoreApplication>
+#include <QDir>
 #include <QFile>
 #include <QHash>
 #include <QIODevice>
@@ -17,6 +19,7 @@
 #include <QJsonObject>
 #include <QJsonParseError>
 #include <QJsonValue>
+#include <QLatin1Char>
 #include <QLatin1StringView>
 #include <QLoggingCategory>
 #include <QObject>
@@ -37,6 +40,7 @@
 #include <cstddef>
 #include <expected>
 #include <functional>
+#include <span>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -411,7 +415,88 @@ QHash<QString, std::vector<WizardViewModel::IllustrationLabel>> loadLabelSets() 
     return sets;
 }
 
+// Plan 0074 S4: the labels of a slot's 3D model, in the order of its view file.
+struct ModelLabel {
+    QString id;
+    bool highlight = false;
+};
+
+// Every <slot>.view.json of the wizard assets that parses and whose label ids all have a text
+// (a broken file is logged; its slot shows the picture). The model file itself is loaded by
+// ModelView, which falls back to the picture when it cannot be loaded or drawn.
+QHash<QString, std::vector<ModelLabel>> loadModelSlots() {
+    QHash<QString, std::vector<ModelLabel>> sets;
+    const QString suffix = QStringLiteral(".view.json");
+    const QDir dir(QStringLiteral(":/qt/qml/HardwarioMonitor/assets/wizard"));
+    for (const QString& name : dir.entryList({QLatin1Char('*') + suffix}, QDir::Files)) {
+        QFile file(dir.filePath(name));
+        if (!file.open(QIODevice::ReadOnly)) {
+            qCWarning(lcGui).noquote()
+                << "3D model view" << file.fileName() << "could not be read:" << file.errorString();
+            continue;
+        }
+        // One byte more than the bound, so that an over-long file is rejected by the parser.
+        const QByteArray json =
+            file.read(static_cast<qint64>(hwio::gui::model3d::maxViewFileBytes) + 1);
+        const auto view = hwio::gui::model3d::parseViewSpec(
+            std::as_bytes(std::span(json.constData(), static_cast<std::size_t>(json.size()))));
+        if (!view) {
+            qCWarning(lcGui).noquote() << "3D model view" << file.fileName()
+                                       << "ignored:" << QString::fromStdString(view.error().detail);
+            continue;
+        }
+        std::vector<ModelLabel> labels;
+        labels.reserve(view->labels.size());
+        bool known = true;
+        for (const auto& anchor : view->labels) {
+            const QString id = QString::fromStdString(anchor.id);
+            if (WizardViewModel::illustrationLabelText(id).isEmpty()) {
+                qCWarning(lcGui).noquote()
+                    << "3D model view" << file.fileName() << "ignored: unknown label id" << id;
+                known = false;
+                break;
+            }
+            labels.push_back(ModelLabel{.id = id, .highlight = anchor.highlight});
+        }
+        if (known) {
+            sets.emplace(name.chopped(suffix.size()), std::move(labels));
+        }
+    }
+    return sets;
+}
+
+const QHash<QString, std::vector<ModelLabel>>& modelSlots() {
+    static const QHash<QString, std::vector<ModelLabel>> sets = loadModelSlots();
+    return sets;
+}
+
 } // namespace
+
+bool WizardViewModel::hasModel(const QString& slot) {
+    return !slot.isEmpty() && modelSlots().contains(slot);
+}
+
+QVariantList WizardViewModel::modelLabels(const QString& slot) {
+    QVariantList labels;
+    const auto& sets = modelSlots();
+    const auto it = sets.constFind(slot);
+    if (it == sets.cend()) {
+        return labels;
+    }
+    for (const ModelLabel& label : *it) {
+        labels.append(QVariantMap{{QStringLiteral("id"), label.id},
+                                  {QStringLiteral("text"), illustrationLabelText(label.id)},
+                                  {QStringLiteral("highlight"), label.highlight}});
+    }
+    return labels;
+}
+
+void WizardViewModel::modelDragged() {
+    if (m_modelHintVisible) {
+        m_modelHintVisible = false;
+        emit modelHintVisibleChanged();
+    }
+}
 
 std::expected<std::vector<WizardViewModel::IllustrationLabel>, QString>
 WizardViewModel::parseIllustrationLabels(const QByteArray& json) {

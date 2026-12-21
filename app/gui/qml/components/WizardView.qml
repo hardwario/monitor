@@ -66,10 +66,13 @@ ViewFrame {
     }
 
     Illustration {
+        id: illustration
+
         objectName: "wizardIllustration"
         Layout.alignment: Qt.AlignHCenter
         Layout.preferredWidth: Math.min(480, view.columnWidth)
-        Layout.preferredHeight: Layout.preferredWidth * 270 / 480
+        // 16:9, plus the row under a 3D model (plan 0074 S4).
+        Layout.preferredHeight: Layout.preferredWidth * 270 / 480 + illustration.controlsHeight
         visible: view.step.illustration !== undefined && view.step.illustration !== ""
         slot: view.step.illustration !== undefined ? view.step.illustration : ""
         caption: view.step.heading !== undefined ? view.step.heading : ""
