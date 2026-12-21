@@ -3,7 +3,7 @@
 - **Status:** In progress (P1, P1b, P1c, P2 done 2026-12-11; APP pin 1 board check and P3 open); Approved 2026-12-11, Matej Strnad: "Approve plan 0074"; both phases, D1–D6; D7 and ADR-0501 added 2026-12-11
 - **Milestone:** phase 1 (pictures rendered from the CAD model) in **2.0.0**; phase 2 (3D renderer) in **2.1** (decision D6)
 - **Author:** Claude (analysis requested by Matej Strnad, 2026-12-11)
-- **Related ADRs:** ADR-0496 (own QRhi renderer), ADR-0497 (shader baker), ADR-0498 (assets), ADR-0499 (CAD source, superseded), ADR-0500 (model from CAD outline, docs layout and photos), ADR-0002 (Qt LGPLv3), ADR-0003 (thin QML), ADR-0076 / ADR-0380 (wizard drawings),
+- **Related ADRs:** ADR-0496 (own QRhi renderer), ADR-0497 (shader baker), ADR-0498 (assets; limits amended by ADR-0502), ADR-0499 (CAD source, superseded), ADR-0500 (model from CAD outline, docs layout and photos), ADR-0002 (Qt LGPLv3), ADR-0003 (thin QML), ADR-0076 / ADR-0380 (wizard drawings),
   ADR-0489 (translatable labels over drawings), ADR-0006 (vendor binaries), ADR-0010 (CPM deps), ADR-0112 (LFS)
 - **Depends on:** plan 0073 (label overlay, `Illustration.qml`)
 
@@ -119,7 +119,9 @@ on software rendering.** About 1 week (pipeline + first CHESTER-M and WIMBER set
 | D6 Release | everything after 2.0.0 / pictures in 2.0.0, 3D in 2.1 | **pictures in 2.0.0, 3D renderer in 2.1** ("fallback images in 2.0.0 and 3D rendering in 2.1", 2026-12-11) | — (release scope) |
 | D7 Cable orientation | plugged cable + red wire / relabel only | **plugged cable + red wire, "Red wire" label, step text "The red wire goes on the side of the white dot."** (2026-12-11) | ADR-0501 |
 | D8 Silkscreen text in the rendered pictures (ADR-0076: no text in images) | keep the real board printing / outlines only | *proposed: keep* (question not answered 2026-12-11) | — |
-| D9 Phase 2 texture support | one base-colour texture per material / colours only | *proposed: one texture* (not answered) | — |
+| D9 Phase 2 texture support | one base-colour texture per material / colours only | **one base-colour texture per material** (2026-12-11) | — (amends ADR-0498 limits) |
+| D11 Phase 2 branch and Shader Tools | branch / install | **branch `strnad/impl-0074-3d` from the phase 1 commit; Qt Shader Tools installed by the user with apt (`qt6-shadertools-dev`, `qt6-base-private-dev`, system Qt 6.10 for local builds; CI installs `qtshadertools` with aqt)** (2026-12-11) | — |
+| D12 3D highlight and "Connect here" anchor | frame on the board + label next to it / tint the header only | **frame on the board as in the pictures, cable only where its header is highlighted, "Connect here" next to the frame, 16:9 framing** (2026-12-21: "Approve both") | ADR-0503 |
 | D10 Layout source in the repo | commit `tools/models/sources/chester-m-r3.4-top.png` via LFS / URL only | *proposed: commit* (not answered) | — |
 
 ## Design (for option B, decided)
@@ -148,15 +150,35 @@ None (GUI-only presentation).
 
 - `app/gui/src/model3d/` (GUI only, ADR-0004 not affected):
   - `gltf_model.h/.cpp`: `[[nodiscard]] std::expected<Model, hwio::Error> loadGltfModel(std::span<const std::byte>)`.
-    cgltf (MIT, C, pinned tag + hash in `cmake/HWioDeps.cmake`, row in `packaging/common/licenses.cmake`) is
+    cgltf (MIT, C; **1.15**, archive `https://github.com/jkuhlmann/cgltf/archive/refs/tags/v1.15.tar.gz`, SHA-256
+    `84e352092e5cd6aab7f66de62ddb66beb5e6f18d412ca9d12950d7a55bfef25a`, pinned in `cmake/HWioDeps.cmake`, row in
+    `packaging/common/licenses.cmake`, text `packaging/common/licenses/cgltf-MIT.txt`, Settings → About) is
     used only in this translation unit: SYSTEM include, `cgltf_data` in a `std::unique_ptr` with a
     `cgltf_free` deleter, `cgltf_parse` from memory only, `cgltf_validate` mandatory, any buffer or image with a
     `uri` rejected (no file access), Draco / meshopt extensions rejected. `Model`: positions, normals,
-    indices, per-node draw ranges and names, materials (base colour only). Limits below.
-  - `view_spec.h/.cpp`: parses `<slot>.view.json`: device, camera (target, yaw, pitch, distance),
-    highlighted node names, label anchors (id + 3D point + normal).
+    indices, texture coordinates, per-node draw ranges and names, materials (base colour factor and at most one
+    embedded base-colour texture, D9: PNG in a buffer view, decoded with `QImage`, ≤ 2048 × 4096 px). Limits below.
+    S2 (2026-12-11): the three CPU-side files form the static library `hwio_gui_model3d` (QtCore + QtGui only,
+    linked by `hwio_gui`, the unit tests and the fuzz targets); cgltf is built as the static C library
+    `hwio_cgltf` and only `gltf_model.cpp` includes it. Every node with a mesh becomes a part (name + one draw
+    range per primitive, with its material); positions and normals are baked into model space with the node's
+    world matrix. Errors use the existing code `internal.unexpected` with an English detail (no new error id:
+    the errors are only logged). cgltf's `CGLTF_ATOF` is replaced by a locale-independent parser
+    (`cgltf_atof.cpp`, `QByteArrayView::toDouble`): the default `atof()` follows the process locale, which
+    `QGuiApplication` sets from the system, so Czech, German, Polish and Slovak systems read `0.5` as 0
+    (found by the tests on a `cs_CZ` machine; regression test `NumbersDoNotDependOnTheLocale`).
+  - `view_spec.h/.cpp`: parses `<slot>.view.json` (the format written by P1, see
+    `tools/models/render_views.py`): `device`, `camera` {`target` [x, y, z], `yaw`, `pitch`, `distance`,
+    `fovY` (vertical field of view, optional, default 30°)}, `highlight` (node names, optional), `labels`
+    [{`id`, `point` [x, y, z], `normal` (optional, default +Y), `highlight` (optional, as in
+    `<slot>.labels.json`)}]. Unknown keys are ignored. Whether a label id has a text and whether the
+    highlighted nodes exist in the model is checked in S4 (the caller that knows both).
   - `orbit_camera.h/.cpp`: pure maths (view/projection matrices, limits, animation, anchor projection) — no Qt
-    Quick, fully unit tested.
+    Quick, fully unit tested. Convention of `render_views.py`: eye = target + distance · (cos pitch · sin yaw,
+    sin pitch, cos pitch · cos yaw), +Y up, near 0.005 m, far 2 m; OpenGL clip space (the renderer applies
+    `QRhi::clipSpaceCorrMatrix()`). Limits: pitch ±80°, distance 0.03–0.6 m, fovY 5–90°; animation eases
+    (smoothstep), yaw takes the shorter way. Anchor projection: visible when in front of the near plane,
+    the normal faces the eye and the point is inside the viewport.
   - `model_view.h/.cpp`: `HWioModelView : QQuickRhiItem` (QML element `ModelView`), properties `slot`, `dark`,
     `highlightColor`, `labelPositions` (list of {id, x, y, visible}), signal `failed()`.
     - **Threads.** The model and view files are parsed synchronously on the GUI thread when `slot` changes
@@ -170,7 +192,20 @@ None (GUI-only presentation).
       `QSGRendererInterface::graphicsApi()` is one of OpenGL, Vulkan, Metal, Direct3D 11, Direct3D 12
       (allow-list; Software, OpenVG and Null fall back).
     - **Highlight.** Each node is drawn as its own index range with the highlight colour in a uniform (no
-      integer vertex attributes: GLSL 100 es / 120 have none).
+      integer vertex attributes: GLSL 100 es / 120 have none). *S4 fix (2026-12-21, approved by the user, D12, ADR-0503):* the view shows what
+      the picture shows (`view_scene.h`, the rules of `render_views.py`): a flat frame in the highlight
+      colour on the board around the highlighted nodes (1.5 mm out, 0.5 mm wide; the plugged cable covers
+      the header itself), and the cable of a header only in the view that highlights that header. The
+      model view takes the picture's painted 16:9 rectangle, so both have the same framing.
+    - S3 (2026-12-11): besides the four properties and `failed()`, the item has `Q_INVOKABLE resetView()`
+      (needed by the reset test and by S4's Reset view button) and handles drag, wheel, arrow / `+` / `-` keys
+      and double-click itself (C++ input handlers, so QML stays thin). The step animation uses
+      `reducedMotionRequested()` (what `AppViewModel.reducedMotion` reads); no extra property. The background is
+      transparent (`alphaBlending`), so the `Theme.surface` behind shows through; `dark` only lowers the ambient
+      light. One uniform block per draw range (dynamic offset) carries base colour, texture flag and highlight;
+      a 1 × 1 white texture is bound for untextured materials; textures are not mipmapped (NPOT on GLES 2).
+      `failed()` is not emitted for an empty slot (nothing to fall back from). The model and view files are in
+      the test resources of `tst_gui` only; the app's resources get them in S4.
   - Shaders `model.vert` / `model.frag` (one Blinn-Phong light + ambient, MSAA 4×).
 - `tools/shaderbake/` (ADR-0497) and a CMake function `hwio_bake_shaders()`. The GUI links `Qt6::GuiPrivate`
   (QRhi) and the tool links `Qt6::ShaderToolsPrivate` (`QShaderBaker`); both are Qt private modules with no
@@ -187,9 +222,14 @@ None (GUI-only presentation).
 ### Errors and limits
 
 Model and view files are application resources, so their errors are logged (`hwio.gui.model3d`) and the step
-falls back to the picture; nothing is shown to the user. Limits: `.glb` ≤ 3 MB, ≤ 120 000 vertices
-(position + normal, 24 bytes each ≈ 2.9 MB), ≤ 360 000 indices, ≤ 512 nodes, ≤ 64 materials; `view.json`
-≤ 16 KB, ≤ 16 labels, ≤ 32 highlighted nodes. One model loaded at a time, released when the wizard closes.
+falls back to the picture; nothing is shown to the user. Limits: `.glb` ≤ 3 MiB, ≤ 90 000 vertices
+(position + normal + UV since D9, 32 bytes each ≈ 2.9 MB, below the file cap; was 120 000 × 24 bytes),
+≤ 270 000 indices (3 per vertex), ≤ 512 nodes, ≤ 1 024 primitives, ≤ 64 materials, ≤ 4 images, each a PNG of
+≤ 1 MiB and ≤ 2048 × 4096 px (8 Mi px, no side over 4096 px), names ≤ 128 bytes; `view.json` ≤ 16 KiB, ≤ 16
+labels, ≤ 32 highlighted nodes, ids 1–32 characters `a-z 0-9 -`, coordinates within ±10 m. One model loaded at
+a time, released when the wizard closes. (The real CHESTER-M model: 13 168 vertices, 28 404 indices, 43 parts,
+80 primitives, 19 materials, one 1839 × 2627 px texture.) ADR-0498 still names 120 000 vertices and 360 000
+indices: amended here by D9.
 
 ### Scope of the first version (D4)
 
@@ -220,16 +260,45 @@ No renderer, no new Qt module, no new library in the app.
 
 ### Phase 2 — 2.1: own 3D renderer
 
-- [ ] S1 Toolchain: Qt Shader Tools (`qtshadertools`) in developer docs and every CI / release `aqtinstall`
+- [x] S1 Toolchain: Qt Shader Tools (`qtshadertools`) in developer docs and every CI / release `aqtinstall`
       (Linux, macOS, Windows); `tools/shaderbake` + `hwio_bake_shaders()`; `Qt6::GuiPrivate` for the GUI;
       cgltf pinned in `HWioDeps.cmake` with its licence row and text; a Linux CI job running the GUI render
       tests under `xvfb` with `QT_QPA_PLATFORM=xcb` and Mesa llvmpipe (the existing GUI tests use `offscreen`,
-      where Qt Quick may render in software).
-- [ ] S2 `gltf_model`, `view_spec`, `orbit_camera` with GoogleTest (valid files, every limit, malformed input,
-      projection maths); fuzz target for `loadGltfModel` like the existing fuzzers.
-- [ ] S3 `HWioModelView` renderer and shaders; label positions; Qt Quick Test for the QML API.
-- [ ] S4 `Illustration.qml` / `WizardViewModel` integration (`.glb` and view files into the resources), fallback
+      where Qt Quick may render in software). *cgltf part done 2026-12-11 (with S2). Rest done 2026-12-21:
+      `qtshadertools` in every `aqtinstall` list of `ci.yml`, `release.yml` and `packaging/linux/Containerfile`,
+      README requirements; `tools/shaderbake` (`hwio-shaderbake`, not instrumented under sanitizers / coverage)
+      and `hwio_bake_shaders()` (`cmake/HWioShaders.cmake`, `.qsb` into the build tree as resources
+      `:/hwio/shaders/`); `Qt6::GuiPrivate` / `ShaderToolsPrivate` found as components only on Qt 6.9+ (6.8
+      defines them in the module packages); CI job `linux-render` (`-DHWIO_GUI_RENDER_TESTS=ON`,
+      `ctest -L render` under `xvfb-run`, `LIBGL_ALWAYS_SOFTWARE=1`); the fuzz job runs `gltf_model_fuzz` and
+      `view_spec_fuzz` 5 minutes each (timeout 60 min). Xvfb is not installed locally: the `linux-render` job
+      itself is first checked by CI.*
+- [x] S2 `gltf_model`, `view_spec`, `orbit_camera` with GoogleTest (valid files, every limit, malformed input,
+      projection maths); fuzz target for `loadGltfModel` like the existing fuzzers. *Done 2026-12-11: 57 tests
+      (`app/gui/tests/model3d`, debug and ASan + UBSan), fuzz targets `gltf_model_fuzz` and `view_spec_fuzz`
+      (`app/gui/fuzz`, `linux-fuzz` preset) 10 minutes each without findings; the CI fuzz job does not run them
+      yet (CI workflows are part of S1).*
+- [x] S3 `HWioModelView` renderer and shaders; label positions; Qt Quick Test for the QML API. *Done
+      2026-12-21: `app/gui/src/model3d/model_view.{h,cpp}`, `app/gui/shaders/model.{vert,frag}`;
+      `tst_model_view.qml` (9 tests, `QT_QUICK_BACKEND=software`: registration, properties, `failed()`, label
+      positions, drag / keys / wheel / double-click, `resetView()`) in debug, ASan + UBSan and TSan;
+      `render/tst_model_view_render.qml` (window grab: model and highlight pixels, reset restores the picture)
+      only in `linux-render`. Rendering checked locally headless (QQuickRenderControl) on Vulkan and OpenGL
+      (radeonsi): textured board, highlight, step poses match the phase 1 pictures. TSan found Qt's internal
+      thread pool in `QImage::convertToFormat()` for large textures (uninstrumented Qt): the loader now
+      converts in strips below Qt's threading threshold (test `LargeTextureConvertsEveryPixel`).*
+- [x] S4 `Illustration.qml` / `WizardViewModel` integration (`.glb` and view files into the resources), fallback
       to the phase 1 PNGs, Reset view, hint; strings in all five languages (`update_translations`, 0 unfinished).
+      *Done 2026-12-21: models and view files in the app's resources; `WizardViewModel::hasModel()` /
+      `modelLabels()` (parsed once; label ids checked), `modelHintVisible` / `modelDragged()` on the global
+      instance (hint per session). `ModelView` got a read-only `drawable` (known synchronously; `failed()` is
+      queued), so the picture stays until the model is drawable: no empty frame; after `failed()` the
+      illustration keeps pictures (one warning). `ModelView` in a `Loader` only for model slots (released when the
+      wizard closes). Row under the frame while the model is shown: hint (passive `PointHandler`) and ghost
+      [Reset view]; keyboard-only focus ring. Tests: `wizard_test`, `connect_wizard_test`, `tst_wizard` /
+      `tst_connect_wizard` (now `QT_QUICK_BACKEND=software`), `tst_model_view`; `render/tst_illustration_render.qml`
+      only in `linux-render` (not run locally, no Xvfb). Drawing, drag, hint, Reset view, focus ring and slot
+      changes checked locally with an offscreen `QQuickWindow::grabWindow` harness on OpenGL (radeonsi).*
 - [ ] S5 Docs (user docs mention rotating the model), 2.1 release notes, plan status Done.
 
 ## Tests and verification
@@ -256,6 +325,8 @@ scaling in both themes on Linux, Windows and macOS; a tester compares the pictur
 - `CHESTER-M.STEP` is from 2024-03; the revision check is ours (ADR-0499).
 - CAD models may contain supplier parts that must not be published (the repository is public, MIT).
 - Decimation to 3 MB must keep headers and the pin-1 marker recognisable.
+- Local builds use the Ubuntu system Qt 6.10 (`qt6-shadertools-dev`, `qt6-base-private-dev`), CI and releases Qt 6.8
+  LTS: the private QRhi / `QShaderBaker` code must compile and behave the same on both; CI is the check for 6.8.
 - `QRhi` and `QShaderBaker` are Qt private APIs (`GuiPrivate`, `ShaderToolsPrivate`) with no binary-compatibility
   promise: we ship our own Qt build of 6.8 LTS, so this is a review at every Qt upgrade; a Linux distribution
   package built against a different system Qt patch release must be rebuilt, not just relinked.

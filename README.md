@@ -158,8 +158,11 @@ new version over the old one; settings are kept.
 
 ## Building from source
 
-Requirements: clang 21 (clang-cl on Windows), CMake with presets, Ninja, Qt 6.8 LTS (`QT_ROOT_DIR`), and SEGGER
-J-Link Software to try it on hardware. Other dependencies are fetched by CMake (CPM) at pinned versions.
+Requirements: clang 21 (clang-cl on Windows), CMake with presets, Ninja, Qt 6.8 LTS (`QT_ROOT_DIR`) with the modules
+Qt Connectivity (Bluetooth), Qt WebSockets and Qt Shader Tools (build time only: `tools/shaderbake` bakes the 3D
+model shaders; Qt installer / `aqt install-qt ... -m qtconnectivity qtwebsockets qtshadertools`; Ubuntu system Qt:
+`qt6-connectivity-dev qt6-websockets-dev qt6-shadertools-dev qt6-base-private-dev`), and SEGGER J-Link Software to try it
+on hardware. Other dependencies are fetched by CMake (CPM) at pinned versions.
 
 ```sh
 git lfs install                                  # once per clone
@@ -217,7 +220,7 @@ Actions from a version tag ([release checklist](packaging/RELEASE.md)).
 MIT, © 2026 HARDWARIO a.s. See [LICENSE](LICENSE).
 
 The HARDWARIO and CHESTER names and the HARDWARIO logo are trademarks of HARDWARIO a.s. HARDWARIO Monitor uses Qt
-(LGPLv3, linked dynamically), CLI11, replxx, miniz, the Inter and JetBrains Mono fonts and Material Symbols; their
+(LGPLv3, linked dynamically), CLI11, replxx, miniz, cgltf, the Inter and JetBrains Mono fonts and Material Symbols; their
 licences are installed with the app and listed in **Settings → About**. SEGGER J-Link Software and Nordic nRF Util are
 not part of HARDWARIO Monitor and have their own licences.
 

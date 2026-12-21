@@ -103,6 +103,7 @@ include(HWioHardening)
 include(HWioSanitizers)
 include(HWioCxxFeatureChecks)
 include(HWioBackendRules)
+include(HWioShaders)
 
 # WebSockets: libs/remote only (plan 0044, ADR-0321).
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Network Bluetooth WebSockets LinguistTools)
@@ -136,6 +137,8 @@ add_subdirectory(libs/remote)
 add_subdirectory(libs/mcp)
 add_subdirectory(libs/mcp_tools)
 add_subdirectory(app/cli)
+# Build-time shader baker of the GUI (plan 0074, ADR-0497).
+add_subdirectory(tools/shaderbake)
 add_subdirectory(app/gui)
 
 include(HWioTranslations)

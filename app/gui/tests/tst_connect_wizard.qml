@@ -138,6 +138,12 @@ TestCase {
         returnKey();
         tryVerify(() => wizard.step === ConnectWizard.Cable);
         verify(part("wizardIllustration") !== null);
+        // Plan 0074 S4: the CHESTER-M slot has a 3D model; the software backend of this file shows
+        // the picture (no Reset view row).
+        verify(part("wizardIllustration").hasModel);
+        verify(!part("wizardIllustration").modelShown);
+        verify(part("illustrationImage") !== null);
+        compare(part("illustrationResetView"), null);
         returnKey();
         tryVerify(() => wizard.step === ConnectWizard.Power);
         returnKey();

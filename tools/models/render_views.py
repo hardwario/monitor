@@ -115,7 +115,8 @@ def accent_material(theme):
 
 def halo(objs, mat):
     """A flat accent frame on the board around the highlighted parts (render only, not in the model),
-    1.5 mm out so that it leaves the silkscreen pin-1 dot next to an SWD header visible."""
+    1.5 mm out so that it leaves the silkscreen pin-1 dot next to an SWD header visible. The 3D view
+    draws the same frame (app/gui/src/model3d/view_scene.h); keep both in step."""
     pts = [o.matrix_world @ Vector(c) for o in objs for c in o.bound_box]
     x0, x1 = min(p.x for p in pts) - 0.0015, max(p.x for p in pts) + 0.0015
     y0, y1 = min(p.y for p in pts) - 0.0015, max(p.y for p in pts) + 0.0015
@@ -208,7 +209,7 @@ for slot in args.slots:
     elif os.path.exists(labels_path):
         os.remove(labels_path)  # a slot without labels has no labels file (ADR-0489)
     # The J-Link cable of a header ("cable_<x>", "cable_<x>_red_wire") is shown only in the view that
-    # highlights that header ("swd_<x>", ADR-0501).
+    # highlights that header ("swd_<x>", ADR-0501); the 3D view does the same (view_scene.h).
     for name, obj in meshes.items():
         if name.startswith("cable_"):
             header = "swd_" + name[len("cable_"):].removesuffix("_red_wire")
