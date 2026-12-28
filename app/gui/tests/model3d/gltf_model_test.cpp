@@ -15,6 +15,7 @@
 #include <QJsonObject>
 #include <QSize>
 #include <QString>
+#include <QStringLiteral>
 #include <QtTypes>
 
 #include <gtest/gtest.h>

@@ -15,6 +15,7 @@
 #include <QJsonValue>
 #include <QSizeF>
 #include <QString>
+#include <QStringLiteral>
 #include <QVector3D>
 #include <QtTypes>
 
