@@ -250,11 +250,14 @@ TestCase {
         wait(50);
         compare(page.flickable.contentY, 0);
         // At the far limit the page scrolls; back towards the model it zooms again.
-        for (let i = 0; i < 40 && page.flickable.contentY === 0; ++i) {
+        let previous = 0;
+        for (let i = 0; i < 40 && spread(page.view) !== previous; ++i) {
+            previous = spread(page.view);
+            compare(page.flickable.contentY, 0);
             wheel(page.view, -120);
-            wait(1);
         }
-        verify(page.flickable.contentY > 0);
+        compare(spread(page.view), previous);
+        tryVerify(() => page.flickable.contentY > 0); // the scroll is animated
         // The focus moves on: the wheel scrolls again.
         page.focusTitle();
         const left = spread(page.view);
