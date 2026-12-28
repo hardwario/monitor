@@ -1,0 +1,18 @@
+{
+    "device": "chester-m",
+    "camera": {
+        "target": [
+            -0.0505,
+            0.004,
+            -0.0115
+        ],
+        "yaw": -8,
+        "pitch": 60,
+        "distance": 0.14,
+        "fovY": 18
+    },
+    "highlight": [
+        "swd_app"
+    ],
+    "labels": []
+}

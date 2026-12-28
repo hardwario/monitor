@@ -7,8 +7,9 @@
 // drawing and scaled with it; the label of the step's connector is in the accent colour.
 //
 // Plan 0074 S4 (ADR-0496): a slot with a 3D model (WizardViewModel.hasModel, <slot>.view.json) shows
-// the model (ModelView) in the same frame instead: drag rotates, the wheel zooms, arrow keys and
-// + / - when it has focus, double-click or [Reset view] return to the step's pose; the labels follow
+// the model (ModelView) in the same frame instead: drag rotates, pinch zooms, the wheel zooms with
+// Ctrl or once the user has acted on the model and scrolls the page otherwise (ADR-0504), arrow keys
+// and + / - when it has focus, double-click or [Reset view] return to the step's pose; the labels follow
 // their 3D anchors (ModelView.labelPositions) and hide when the anchor faces away. Under the frame:
 // "Drag to rotate" until the first drag in the session, and [Reset view]. The picture stays shown
 // until the model view is drawable (known synchronously), so the fallback (software backend, load

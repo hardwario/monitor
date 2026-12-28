@@ -3,6 +3,7 @@
 // (plan 0074 "Backend check"), while the label positions are still computed on the GUI thread.
 // Drawing is tested by render/tst_model_view_render.qml in the xvfb + llvmpipe CI job.
 import QtQuick
+import QtQuick.Layouts
 import QtTest
 import HardwarioMonitor
 
@@ -12,8 +13,8 @@ TestCase {
     name: "ModelView"
     when: windowShown
     visible: true // a TestCase is invisible by default; the views need input and drawing
-    width: 480
-    height: 270
+    width: 640
+    height: 480
 
     Component {
         id: viewComponent
@@ -21,6 +22,31 @@ TestCase {
         ModelView {
             width: 480
             height: 270
+        }
+    }
+
+    // The wizard's surroundings: a ViewFrame whose content is taller than the view.
+    Component {
+        id: pageComponent
+
+        ViewFrame {
+            property alias view: pageView
+
+            width: 640
+            height: 480
+            title: "Page"
+
+            ModelView {
+                id: pageView
+
+                Layout.preferredWidth: 480
+                Layout.preferredHeight: 270
+                slot: "chester-app-cable"
+            }
+
+            Item {
+                Layout.preferredHeight: 1200
+            }
         }
     }
 
@@ -145,7 +171,7 @@ TestCase {
         const turned = label(view, "board");
         verify(Math.abs(turned.x - before.x) > 1 || Math.abs(turned.y - before.y) > 1);
         view.resetView();
-        mouseWheel(view, 240, 135, 0, 120);
+        mouseWheel(view, 240, 135, 0, 120); // the arrow key was the user acting on the model
         const zoomed = label(view, "board");
         // Closer: the anchor moves away from the centre.
         verify(Math.hypot(zoomed.x - 240, zoomed.y - 135) > Math.hypot(before.x - 240, before.y - 135));
@@ -164,5 +190,211 @@ TestCase {
         tryCompare(spy, "count", 2);
         verify(label(view, "lte") !== null);
         tryVerify(() => label(view, "lte").visible);
+    }
+
+    function createPage() {
+        const page = createTemporaryObject(pageComponent, testCase);
+        verify(page);
+        tryVerify(() => page.overflows);
+        tryCompare(page.view, "width", 480);
+        return page;
+    }
+
+    // How far the "board" label is from the centre of the view: grows when the camera comes closer.
+    function spread(view) {
+        const board = label(view, "board");
+        return Math.hypot(board.x - view.width / 2, board.y - view.height / 2);
+    }
+
+    function wheel(view, delta, modifiers) {
+        mouseWheel(view, 240, 135, 0, delta, Qt.NoButton, modifiers || Qt.NoModifier);
+    }
+
+    // ADR-0504: the wheel over a model the user has not touched scrolls the page.
+    function test_wheelScrollsThePage() {
+        const page = createPage();
+        const initial = spread(page.view);
+        wheel(page.view, -120);
+        tryVerify(() => page.flickable.contentY > 0);
+        compare(spread(page.view), initial);
+    }
+
+    function test_wheelWithCtrlZooms() {
+        const page = createPage();
+        const initial = spread(page.view);
+        wheel(page.view, 120, Qt.ControlModifier);
+        verify(spread(page.view) > initial);
+        // Also at the limit: Ctrl + wheel never scrolls the page.
+        for (let i = 0; i < 40; ++i)
+            wheel(page.view, -120, Qt.ControlModifier);
+        wait(50);
+        compare(page.flickable.contentY, 0);
+    }
+
+    function test_wheelZoomsAfterTheUserActed_data() {
+        return [
+            { tag: "click", act: view => mouseClick(view, 240, 135) },
+            { tag: "drag", act: view => mouseDrag(view, 240, 135, 40, 0) },
+            { tag: "touch", act: view => touchDrag(view, 240, 135, 40, 0) },
+            { tag: "tab", act: view => view.forceActiveFocus(Qt.TabFocusReason) },
+            { tag: "key", act: view => { view.forceActiveFocus(); keyClick(Qt.Key_Left); } }
+        ];
+    }
+
+    function test_wheelZoomsAfterTheUserActed(data) {
+        const page = createPage();
+        data.act(page.view);
+        const initial = spread(page.view);
+        wheel(page.view, 120);
+        verify(spread(page.view) > initial);
+        wait(50);
+        compare(page.flickable.contentY, 0);
+        // At the far limit the page scrolls; back towards the model it zooms again.
+        for (let i = 0; i < 40 && page.flickable.contentY === 0; ++i) {
+            wheel(page.view, -120);
+            wait(1);
+        }
+        verify(page.flickable.contentY > 0);
+        // The focus moves on: the wheel scrolls again.
+        page.focusTitle();
+        const left = spread(page.view);
+        wheel(page.view, 120);
+        compare(spread(page.view), left);
+    }
+
+    // The program moving the focus to the model is not the user acting on it.
+    function test_programmaticFocusDoesNotZoom() {
+        const page = createPage();
+        page.view.forceActiveFocus();
+        verify(page.view.activeFocus);
+        const initial = spread(page.view);
+        wheel(page.view, -120);
+        tryVerify(() => page.flickable.contentY > 0);
+        compare(spread(page.view), initial);
+    }
+
+    function touchDrag(view, x, y, dx, dy) {
+        const touch = touchEvent(view);
+        touch.press(1, view, x, y).commit();
+        for (let i = 1; i <= 10; ++i)
+            touch.move(1, view, x + dx * i / 10, y + dy * i / 10).commit();
+        touch.release(1, view, x + dx, y + dy).commit();
+    }
+
+    // The Flickable around the model takes over neither a mouse nor a one-finger drag, whatever its
+    // direction: a drag there and back ends where it
+    // began only if every step arrived.
+    function test_dragIsNotStolen_data() {
+        return [{ tag: "mouse", touch: false }, { tag: "touch", touch: true }];
+    }
+
+    function test_dragIsNotStolen(data) {
+        const page = createPage();
+        const view = page.view;
+        const initial = label(view, "board");
+        const touch = touchEvent(view);
+        const at = (type, y) => {
+            if (data.touch)
+                touch[type](1, view, 240, y).commit();
+            else
+                ({ press: mousePress, move: mouseMove, release: mouseRelease })[type](view, 240, y);
+        };
+        at("press", 200);
+        verify(testSupport.keepsGrab(view));
+        for (let y = 190; y >= 130; y -= 10)
+            at("move", y);
+        tryVerify(() => Math.abs(label(view, "board").y - initial.y) > 5);
+        for (let y = 140; y <= 200; y += 10)
+            at("move", y);
+        at("release", 200);
+        verify(!testSupport.keepsGrab(view));
+        const back = label(view, "board");
+        fuzzyCompare(back.x, initial.x, 0.1);
+        fuzzyCompare(back.y, initial.y, 0.1);
+        wait(50);
+        compare(page.flickable.contentY, 0);
+        // Beside the model the page still scrolls with a finger.
+        if (data.touch) {
+            touchDrag(page, 10, 300, 0, -100);
+            tryVerify(() => page.flickable.contentY > 0);
+        }
+    }
+
+    function test_touchPinchZooms() {
+        const page = createPage();
+        const view = page.view;
+        const initial = spread(view);
+        const touch = touchEvent(view);
+        // The second finger lands while the first one is down (it holds the grab).
+        touch.press(1, view, 200, 135).commit();
+        touch.stationary(1).press(2, view, 280, 135).commit();
+        for (let i = 1; i <= 10; ++i)
+            touch.move(1, view, 200 - 4 * i, 135).move(2, view, 280 + 4 * i, 135).commit();
+        // Qt Quick holds the last touch move back until the next frame.
+        tryVerify(() => spread(view) > 1.5 * initial);
+        for (let i = 9; i >= 0; --i)
+            touch.move(1, view, 200 - 4 * i, 135).move(2, view, 280 + 4 * i, 135).commit();
+        tryVerify(() => Math.abs(spread(view) - initial) < 0.1);
+        // The finger left after a pinch does not turn the model.
+        touch.stationary(1).release(2, view, 280, 135).commit();
+        touch.move(1, view, 240, 160).commit();
+        touch.release(1, view, 240, 160).commit();
+        fuzzyCompare(spread(view), initial, 0.1);
+        compare(page.flickable.contentY, 0);
+        verify(!testSupport.keepsGrab(view));
+        // The next drag turns it again.
+        const before = label(view, "board");
+        touchDrag(view, 240, 135, 60, 0);
+        verify(Math.abs(label(view, "board").x - before.x) > 1);
+    }
+
+    function test_doubleTapResets() {
+        const view = createView({ slot: "chester-app-cable" });
+        const initial = label(view, "board");
+        touchDrag(view, 240, 135, 60, 20);
+        verify(Math.abs(label(view, "board").x - initial.x) > 1);
+        const touch = touchEvent(view);
+        const turned = label(view, "board");
+        touch.press(1, view, 240, 135).commit();
+        touch.release(1, view, 240, 135).commit();
+        compare(label(view, "board").x, turned.x); // one tap does nothing
+        touch.press(1, view, 242, 136).commit();
+        touch.release(1, view, 242, 136).commit();
+        compare(label(view, "board").x, initial.x);
+        compare(label(view, "board").y, initial.y);
+    }
+
+    function test_touchpadPinchZooms() {
+        const page = createPage();
+        const initial = spread(page.view);
+        testSupport.touchpadPinch(page.view, 240, 135, 0.25);
+        const closer = spread(page.view);
+        verify(closer > initial, closer + " vs " + initial);
+        testSupport.touchpadPinch(page.view, 240, 135, -0.2); // 1.25 * 0.8 = 1
+        fuzzyCompare(spread(page.view), initial, 0.1);
+        compare(page.flickable.contentY, 0);
+    }
+
+    // A drag whose grab is taken away has ended: moving the mouse no longer turns the model.
+    function test_lostGrabEndsTheDrag() {
+        const view = createView({ slot: "chester-app-cable" });
+        mousePress(view, 240, 135);
+        mouseMove(view, 260, 135);
+        const turned = label(view, "board");
+        testSupport.ungrabAndMove(view, 340, 135);
+        compare(label(view, "board").x, turned.x);
+        verify(!testSupport.keepsGrab(view));
+        mouseRelease(view, 340, 135);
+        // Touch: hiding the item cancels its touch points.
+        const touch = touchEvent(view);
+        touch.press(1, view, 240, 135).commit();
+        verify(testSupport.keepsGrab(view));
+        view.visible = false;
+        verify(!testSupport.keepsGrab(view));
+        view.visible = true;
+        touch.release(1, view, 240, 135).commit();
+        const before = label(view, "board");
+        touchDrag(view, 240, 135, 60, 0);
+        verify(Math.abs(label(view, "board").x - before.x) > 1);
     }
 }

@@ -244,9 +244,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          lfs: false # only the CHESTER-M model is needed (the gltf_model_fuzz seed), pulled below
-      - name: Git LFS pull (3D model seed)
-        run: git lfs pull --include app/gui/assets/models/chester-m.glb
+          lfs: false # the seeds are plain Git files or written by the build (gltf_model_fuzz)
       # Errors as annotations (compiler, CMake, GoogleTest, Qt Test, packaging tools).
       - name: Problem matchers
         run: echo "::add-matcher::.github/problem-matchers.json"
@@ -304,7 +302,8 @@ jobs:
             work="$RUNNER_TEMP/corpus-$target"
             mkdir -p "$work"
             if [ "$target" = gltf_model_fuzz ]; then
-              seeds=app/gui/assets/models # the real model (no binary corpus is kept)
+              # Small valid models written by the build (app/gui/fuzz/CMakeLists.txt).
+              seeds=build/linux-fuzz/app/gui/fuzz/corpus/gltf_model_fuzz
               max_len=-max_len=65536
             else
               seeds="app/gui/fuzz/corpus/$target"

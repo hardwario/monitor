@@ -19,24 +19,32 @@
 //   labelPositions  [{id, x, y, visible}] - the view file's label anchors projected into the item
 //                   (pixels, origin top left), visible when in front, facing the camera and inside
 //   drawable        true while the slot's model is loaded, the window's graphics API is a hardware
-//   one
-//                   and nothing failed; known synchronously (failed() comes queued), so a caller
-//                   can keep showing the slot's picture until it is true without a blank frame (S4)
+//                   one and nothing failed; known synchronously (failed() comes queued), so a
+//                   caller can keep showing the slot's picture until it is true without a blank
+//                   frame (S4)
 //   failed()        the model cannot be shown here: Qt Quick has no hardware graphics API
 //                   (software, OpenVG, null backend), the view or model file is missing or invalid,
-//                   or a shader or pipeline could not be created. Emitted queued, at most once per
-//                   slot; the caller shows the slot's picture instead (plan 0074 "Fallback").
+//                   or a graphics resource could not be created. Emitted queued, at most once per
+//                   slot, and again for a later slot that cannot be shown either; the caller shows
+//                   the slot's picture instead (plan 0074 "Fallback").
 //   resetView()     back to the slot's camera pose (double-click does the same)
-// Input: drag rotates (pitch limited), the wheel zooms, arrow keys rotate and + / - zoom when the
-// item has focus (orbit_camera.h limits).
+// Input (orbit_camera.h limits; ADR-0504): a mouse or one-finger drag rotates; two fingers on a
+// touch screen or a touchpad pinch zoom; arrow keys rotate and + / - zoom when the item has focus;
+// a double tap is a double click. A drag is never taken over by a Flickable around the item, and
+// ends when the item loses the grab. The wheel zooms with Ctrl (Cmd on macOS), or while the item
+// has the focus because the user pressed it, tabbed to it or used its keys, until the zoom limit;
+// any other wheel event is ignored, so the page around the item scrolls.
 //
 // Threads (plan 0074 "Threads"): the view and model files are parsed on the GUI thread when `slot`
 // changes (<= 3 MiB, a few ms); the camera and the label positions are computed on the GUI thread
-// (orbit_camera.h), so the renderer writes nothing back except an error flag. The renderer
+// (orbit_camera.h), so the renderer writes nothing back except errors. The renderer
 // (QQuickRhiItemRenderer, render thread) owns every QRhi resource and copies the mesh (only when
 // it changed), the camera and the colours by value in synchronize(), while Qt Quick blocks the
-// GUI thread. A render-thread error is recorded by the renderer and handed over in the next
-// synchronize(), which queues failed() to the GUI thread.
+// GUI thread. Everything that can fail (shaders, pipeline, buffers, textures) is created in
+// initialize() and synchronize(), and synchronize() hands an error over at once with a queued call
+// to the item (reportRenderError()); render() only uploads and draws. The renderer never keeps a
+// pointer to the item. (Not reported: Qt failing to create the item's own colour buffer, which
+// QQuickRhiItem only logs.)
 //
 // Limits: one model per item (the models' own limits are in gltf_model.h and view_spec.h); the
 // view file is read up to maxViewFileBytes + 1 and the model up to maxFileBytes + 1 bytes.
@@ -48,6 +56,7 @@
 #include <QColor>
 #include <QElapsedTimer>
 #include <QObject>
+#include <QPointF>
 #include <QQuickItem>
 #include <QQuickRhiItem>
 #include <QString>
@@ -55,17 +64,40 @@
 #include <QVariantList>
 #include <QtQmlIntegration>
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
 
+class QEvent;
+class QFocusEvent;
 class QKeyEvent;
 class QMouseEvent;
 class QQuickRhiItemRenderer;
+class QTouchEvent;
 class QWheelEvent;
 
 namespace hwio::gui::model3d {
+
+// Test seam: failures of the graphics driver, which a test cannot cause otherwise. Process-wide,
+// set on the GUI thread; never set by the application and not reachable from QML.
+struct RenderTestHooks {
+    bool acceptNullApi = false; // treat QRhi's Null backend as a hardware graphics API
+    bool failBase = false;      // read when the renderer is created
+    bool failPipeline = false;  // read when the renderer is created
+    bool failMesh = false;
+    int maxTextureSide = 0; // > 0: instead of QRhi::TextureSizeMax
+};
+void setRenderTestHooks(const RenderTestHooks& hooks);
+
+// A render-thread error (HWioModelView::reportRenderError()).
+struct RenderError {
+    QString detail;
+    bool permanent = false;            // no model can be drawn; otherwise only this one:
+    std::uint64_t modelGeneration = 0; // RenderState::modelGeneration
+};
 
 // What the renderer copies in synchronize() (GUI thread blocked).
 struct RenderState {
@@ -76,6 +108,7 @@ struct RenderState {
     std::vector<bool> rangeHighlighted; // per Model::ranges entry
     std::vector<bool> rangeVisible;     // per Model::ranges entry (view_scene.h)
     std::vector<Vertex> frame;          // the highlight frame, a triangle list (view_scene.h)
+    RenderTestHooks testHooks;
 };
 
 class HWioModelView : public QQuickRhiItem {
@@ -111,8 +144,8 @@ public:
     [[nodiscard]] RenderState renderState() const;
     // The loaded model; nullopt before a slot is loaded or after a load error.
     [[nodiscard]] const std::optional<Model>& model() const { return m_model; }
-    // A render-thread error (shader, pipeline, resources): logged and failed() queued.
-    void reportRenderError(const QString& detail);
+    // From synchronize() only; logged and failed() emitted on the GUI thread.
+    void reportRenderError(const RenderError& error);
 
 Q_SIGNALS:
     void slotChanged();
@@ -130,17 +163,35 @@ protected:
     void mouseMoveEvent(QMouseEvent* event) override;
     void mouseReleaseEvent(QMouseEvent* event) override;
     void mouseDoubleClickEvent(QMouseEvent* event) override;
+    void mouseUngrabEvent() override;
+    void touchEvent(QTouchEvent* event) override;
+    void touchUngrabEvent() override;
+    bool event(QEvent* event) override; // touchpad pinch (QNativeGestureEvent)
+    void focusInEvent(QFocusEvent* event) override;
+    void focusOutEvent(QFocusEvent* event) override;
     void wheelEvent(QWheelEvent* event) override;
     void keyPressEvent(QKeyEvent* event) override;
 
 private:
+    struct TouchPoint {
+        int id = -1;
+        QPointF position;
+    };
+
     void load();
     void fail(const QString& detail);
     void checkGraphicsApi();
+    void checkRenderError();
     void updateDrawable();
     void cameraChanged();
     void updateLabelPositions();
     void stepAnimation();
+    void dragBy(const QPointF& delta);
+    void pinchBy(double spacingBefore, double spacingAfter); // pixels between the two fingers
+    void pressed();
+    void endMouseDrag();
+    void endTouch();
+    void tapped();
 
     QString m_slot;
     bool m_dark = false;
@@ -157,9 +208,19 @@ private:
     OrbitCamera m_camera;
     bool m_failed = false; // failed() queued for the current slot
     bool m_drawable = false;
+    // The renderer's last error: it outlives the slot, like the renderer.
+    std::optional<RenderError> m_renderError;
 
     QPointF m_dragLast;
     bool m_dragging = false;
+    bool m_userFocus = false; // the focus came from the user acting on the item (the wheel zooms)
+    std::array<TouchPoint, 2> m_touch; // the fingers down at the last touch event
+    std::size_t m_touchCount = 0;
+    QPointF m_touchStart;
+    bool m_touchTap = false;     // one finger that has not moved
+    bool m_touchPinched = false; // a second finger was down since the first press
+    QElapsedTimer m_lastTap;
+    QPointF m_lastTapPosition;
     QTimer m_animationTimer; // a member (not parent-owned); ticks only while the camera animates
     QElapsedTimer m_animationClock;
 };

@@ -3,7 +3,7 @@
 - **Status:** In progress (P1, P1b, P1c, P2 done 2026-12-11; APP pin 1 board check and P3 open); Approved 2026-12-11, Matej Strnad: "Approve plan 0074"; both phases, D1–D6; D7 and ADR-0501 added 2026-12-11
 - **Milestone:** phase 1 (pictures rendered from the CAD model) in **2.0.0**; phase 2 (3D renderer) in **2.1** (decision D6)
 - **Author:** Claude (analysis requested by Matej Strnad, 2026-12-11)
-- **Related ADRs:** ADR-0496 (own QRhi renderer), ADR-0497 (shader baker), ADR-0498 (assets; limits amended by ADR-0502), ADR-0499 (CAD source, superseded), ADR-0500 (model from CAD outline, docs layout and photos), ADR-0002 (Qt LGPLv3), ADR-0003 (thin QML), ADR-0076 / ADR-0380 (wizard drawings),
+- **Related ADRs:** ADR-0496 (own QRhi renderer), ADR-0497 (shader baker), ADR-0498 (assets; limits amended by ADR-0502), ADR-0499 (CAD source, superseded), ADR-0500 (model from CAD outline, docs layout and photos), ADR-0504 (wheel and pinch), ADR-0002 (Qt LGPLv3), ADR-0003 (thin QML), ADR-0076 / ADR-0380 (wizard drawings),
   ADR-0489 (translatable labels over drawings), ADR-0006 (vendor binaries), ADR-0010 (CPM deps), ADR-0112 (LFS)
 - **Depends on:** plan 0073 (label overlay, `Illustration.qml`)
 
@@ -133,6 +133,9 @@ on software rendering.** About 1 week (pipeline + first CHESTER-M and WIMBER set
   (250 ms, none with reduced motion).
 - Drag rotates (orbit, pitch limited to ±80°), the wheel or pinch zooms (limited), double-click or the
   **Reset view** button returns to the step's pose; arrow keys rotate and `+` / `-` zoom when the view has focus.
+  *Since 2026-12-28 (ADR-0504):* the wheel zooms only with Ctrl, or once the user has clicked, dragged or focused
+  the model, and not beyond the zoom limit; otherwise it scrolls the page. Pinch works on touch screens and
+  touchpads; the page never takes over a drag on the model.
 - The step's connector is highlighted in `Theme.accent`; the ADR-0489 labels follow their 3D anchors and are
   hidden when the anchor faces away from the camera.
 - A short hint "Drag to rotate" under the frame until the first drag in a session.
@@ -185,9 +188,11 @@ None (GUI-only presentation).
       (≤ 3 MB, a few ms); no extra thread. The camera and the label positions are computed on the GUI thread
       from `orbit_camera` (the item knows its size), so the renderer writes nothing back. The renderer
       (`QQuickRhiItemRenderer`, render thread) owns all QRhi resources and gets mesh, camera and colours by
-      value in `synchronize()` (GUI thread blocked by Qt Quick). A shader or pipeline error in
-      `initialize()` / `render()` sets a flag read in the next `synchronize()`, which emits `failed()` on the
-      GUI thread via a queued invocation.
+      value in `synchronize()` (GUI thread blocked by Qt Quick). *Since 2026-12-28 (review of PR 32):* everything
+      that can fail is created in `initialize()` or `synchronize()`, which Qt Quick calls one after the other;
+      the end of the same `synchronize()` queues the error to the item, which emits `failed()`. `render()` only
+      uploads and draws. The item remembers the error: a permanent one (base resources, pipeline) fails every
+      later slot, a model's error the later slots of that model.
     - **Backend check.** When the item gets a window, `failed()` is emitted unless the window's
       `QSGRendererInterface::graphicsApi()` is one of OpenGL, Vulkan, Metal, Direct3D 11, Direct3D 12
       (allow-list; Software, OpenVG and Null fall back).
@@ -299,6 +304,12 @@ No renderer, no new Qt module, no new library in the app.
       `tst_connect_wizard` (now `QT_QUICK_BACKEND=software`), `tst_model_view`; `render/tst_illustration_render.qml`
       only in `linux-render` (not run locally, no Xvfb). Drawing, drag, hint, Reset view, focus ring and slot
       changes checked locally with an offscreen `QQuickWindow::grabWindow` harness on OpenGL (radeonsi).*
+- [x] S4b Findings of the independent code review of PR 32 (approved 2026-12-28, "Fix all six"): render errors reach
+      the item at once and also for later slots; no pipeline without base resources; wheel and pinch (ADR-0504);
+      valid fuzz seeds written by the build (`gltf_model_seeds`) instead of the real model, which `-max_len` cut
+      to an invalid file; a render test that notices a flipped or shifted picture. Tests: `tst_model_view` (input),
+      `tst_model_view_faults` (injected render errors on QRhi's Null backend, no GPU needed; also in
+      `linux-render`), `render/tst_model_view_render`, `GltfModelFuzzSeeds`.
 - [ ] S5 Docs (user docs mention rotating the model), 2.1 release notes, plan status Done.
 
 ## Tests and verification
@@ -318,7 +329,8 @@ scaling in both themes on Linux, Windows and macOS; a tester compares the pictur
   view restores the pose; a window grab shows the model area is not plain background.
 - clang-tidy zero findings, clang-format, qmllint, `check_translations`, `tools/check-lfs.sh`, `tools/check-includes.sh`.
 - Manual: Linux (Vulkan and OpenGL: `QSG_RHI_BACKEND=vulkan|opengl`), Windows (D3D11), macOS (Metal), the fallback
-  forced with `QT_QUICK_BACKEND=software` on each OS (remote desktop often still has D3D11 via WARP); light and dark theme; 125 % and 200 % scaling; keyboard only.
+  forced with `QT_QUICK_BACKEND=software` on each OS (remote desktop often still has D3D11 via WARP); light and dark theme; 125 % and 200 % scaling; keyboard only;
+  pinch and one-finger drag on a touch screen, pinch on a touchpad (each OS).
 
 ## Risks and open points
 

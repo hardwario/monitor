@@ -10,14 +10,20 @@
 
 #include <QByteArray>
 #include <QColor>
+#include <QEvent>
+#include <QEventPoint>
 #include <QFile>
+#include <QFocusEvent>
+#include <QGuiApplication>
 #include <QIODevice>
 #include <QImage>
 #include <QKeyEvent>
+#include <QLineF>
 #include <QLoggingCategory>
 #include <QMatrix4x4>
 #include <QMetaObject>
 #include <QMouseEvent>
+#include <QNativeGestureEvent>
 #include <QObject>
 #include <QPointF>
 #include <QQuickItem>
@@ -29,6 +35,8 @@
 #include <QSizeF>
 #include <QString>
 #include <QStringLiteral>
+#include <QStyleHints>
+#include <QTouchEvent>
 #include <QVariantMap>
 #include <QVector3D>
 #include <QWheelEvent>
@@ -61,7 +69,9 @@ constexpr int stepAnimationMs = 250; // plan 0074: moving to the next step's pos
 constexpr int animationTickMs = 16;  // ~60 Hz while the camera animates
 constexpr float dragDegreesPerPx = 0.5F;
 constexpr float keyRotateDegrees = 10.0F;
-constexpr float zoomStep = 0.9F; // one wheel notch or one + key: 10 % closer
+constexpr float zoomStep = 0.9F;          // one wheel notch or one + key: 10 % closer
+constexpr double minPinchSpacingPx = 1.0; // two touch points closer than this do not zoom
+constexpr float minGestureFactor = 0.1F;  // one touchpad gesture step: at most 10 times farther
 constexpr int maxSlotChars = 64;
 constexpr int msaaSamples = 4; // MSAA 4x (plan 0074)
 
@@ -134,10 +144,17 @@ constexpr float shininess = 32.0F;
     return QShader::fromSerialized(file.readAll());
 }
 
+// See RenderTestHooks: written by a test on the GUI thread, read only while the GUI thread is the
+// caller or blocked by Qt Quick (createRenderer(), renderState()).
+RenderTestHooks& renderTestHooks() {
+    static RenderTestHooks hooks;
+    return hooks;
+}
+
 // Render thread: owns every QRhi resource of one ModelView (plan 0074 "Threads").
 class ModelRenderer final : public QQuickRhiItemRenderer {
 public:
-    ModelRenderer() = default;
+    explicit ModelRenderer(const RenderTestHooks& hooks) : m_hooks(hooks) {}
     ~ModelRenderer() override = default;
     ModelRenderer(const ModelRenderer&) = delete;
     ModelRenderer& operator=(const ModelRenderer&) = delete;
@@ -154,23 +171,32 @@ private:
     void releaseMesh();
     [[nodiscard]] bool createBase();
     [[nodiscard]] bool createPipeline();
-    [[nodiscard]] bool createMesh(QRhiResourceUpdateBatch* updates);
+    [[nodiscard]] bool createMesh();
+    void uploadMesh(QRhiResourceUpdateBatch* updates);
     void writeRangeUniforms(QRhiResourceUpdateBatch* updates);
     void writeFrameUniforms(QRhiResourceUpdateBatch* updates);
     void writeHighlightFrame(QRhiResourceUpdateBatch* updates);
     void drawHighlightFrame(QRhiCommandBuffer* cb);
-    void setError(const QString& detail);
+    // The renderer cannot draw anything with this QRhi (base resources, pipeline).
+    void setPermanentError(const QString& detail);
+    // The current model cannot be drawn.
+    void setModelError(const QString& detail);
 
     // State copied in synchronize().
     std::optional<Model> m_model;
     std::uint64_t m_modelGeneration = 0;
     RenderState m_state;
-    bool m_meshDirty = false;
+    RenderTestHooks m_hooks;
+    bool m_meshDirty = false;         // createMesh() needed (synchronize())
+    bool m_meshUploadPending = false; // uploadMesh() needed (render())
     bool m_rangesDirty = false;
     bool m_frameDirty = false;
 
-    // Render-thread error, handed to the item in the next synchronize().
-    QString m_error;
+    // Errors: everything that can fail runs in initialize() and synchronize(), which Qt Quick calls
+    // one after the other while the GUI thread is blocked, and the end of synchronize() hands the
+    // error to the item. The item remembers it for its next slots (HWioModelView::m_renderError).
+    QString m_permanentError; // until the QRhi changes
+    QString m_modelError;     // until the model changes
     bool m_errorReported = false;
 
     // QRhi resources (all from m_rhi).
@@ -197,12 +223,14 @@ private:
     std::vector<std::unique_ptr<QRhiShaderResourceBindings>> m_bindings;
 };
 
-void ModelRenderer::setError(const QString& detail) {
-    if (m_error.isEmpty()) {
-        m_error = detail;
-    }
-    // A frame is needed for synchronize() to hand the error over.
-    update();
+void ModelRenderer::setPermanentError(const QString& detail) {
+    m_permanentError = detail;
+    m_errorReported = false;
+}
+
+void ModelRenderer::setModelError(const QString& detail) {
+    m_modelError = detail;
+    m_errorReported = false;
 }
 
 void ModelRenderer::releaseMesh() {
@@ -212,6 +240,7 @@ void ModelRenderer::releaseMesh() {
     m_indices.reset();
     m_vertices.reset();
     m_rangeStride = 0;
+    m_meshUploadPending = false;
 }
 
 void ModelRenderer::releaseAll() {
@@ -230,12 +259,12 @@ bool ModelRenderer::createBase() {
         m_vertexShader = loadShader(QStringLiteral("model.vert.qsb"));
         m_fragmentShader = loadShader(QStringLiteral("model.frag.qsb"));
         if (!m_vertexShader.isValid() || !m_fragmentShader.isValid()) {
-            setError(QStringLiteral("the model shaders are missing or invalid"));
+            setPermanentError(QStringLiteral("the model shaders are missing or invalid"));
             return false;
         }
     }
     if (!m_rhi->isFeatureSupported(QRhi::ElementIndexUint)) {
-        setError(QStringLiteral("the graphics driver has no 32-bit index support"));
+        setPermanentError(QStringLiteral("the graphics driver has no 32-bit index support"));
         return false;
     }
     m_frameUniforms.reset(
@@ -249,7 +278,7 @@ bool ModelRenderer::createBase() {
     m_layoutBindings.reset(m_rhi->newShaderResourceBindings());
     if (!m_frameUniforms->create() || !m_whiteTexture->create() || !m_sampler->create() ||
         !m_frameVertices->create()) {
-        setError(QStringLiteral("cannot create the base graphics resources"));
+        setPermanentError(QStringLiteral("cannot create the base graphics resources"));
         return false;
     }
     // A placeholder range buffer for the layout (one range).
@@ -261,8 +290,8 @@ bool ModelRenderer::createBase() {
              1, QRhiShaderResourceBinding::FragmentStage, m_frameUniforms.get(), rangeUniformBytes),
          QRhiShaderResourceBinding::sampledTexture(2, QRhiShaderResourceBinding::FragmentStage,
                                                    m_whiteTexture.get(), m_sampler.get())});
-    if (!m_layoutBindings->create()) {
-        setError(QStringLiteral("cannot create the shader resource bindings"));
+    if (!m_layoutBindings->create() || m_hooks.failBase) {
+        setPermanentError(QStringLiteral("cannot create the shader resource bindings"));
         return false;
     }
     m_whiteUploaded = false;
@@ -289,22 +318,27 @@ bool ModelRenderer::createPipeline() {
     m_pipeline->setSampleCount(m_sampleCount);
     m_pipeline->setShaderResourceBindings(m_layoutBindings.get());
     m_pipeline->setRenderPassDescriptor(renderTarget()->renderPassDescriptor());
-    if (!m_pipeline->create()) {
-        m_pipeline.reset();
-        setError(QStringLiteral("cannot create the graphics pipeline"));
+    if (!m_pipeline->create() || m_hooks.failPipeline) {
+        setPermanentError(QStringLiteral("cannot create the graphics pipeline"));
         return false;
     }
     return true;
 }
 
+// Called before every synchronize() (qquickrhiitem.cpp, Qt 6.8), not only when something changed.
 void ModelRenderer::initialize(QRhiCommandBuffer* /*cb*/) {
     if (m_rhi != rhi()) {
         releaseAll();
         m_rhi = rhi();
+        m_permanentError.clear();
+        m_modelError.clear();
         m_meshDirty = m_model.has_value();
         if (!createBase()) {
-            return;
+            releaseAll();
         }
+    }
+    if (!m_permanentError.isEmpty()) {
+        return; // nothing to build a pipeline on
     }
     if (m_sampleCount != renderTarget()->sampleCount()) {
         m_sampleCount = renderTarget()->sampleCount();
@@ -315,8 +349,8 @@ void ModelRenderer::initialize(QRhiCommandBuffer* /*cb*/) {
         m_textureFormat = finalTexture->format();
         m_pipeline.reset();
     }
-    if (!m_pipeline && m_layoutBindings) {
-        static_cast<void>(createPipeline());
+    if (!m_pipeline && !createPipeline()) {
+        releaseAll();
     }
 }
 
@@ -325,15 +359,12 @@ void ModelRenderer::synchronize(QQuickRhiItem* item) {
     if (view == nullptr) {
         return;
     }
-    if (!m_error.isEmpty() && !m_errorReported) {
-        m_errorReported = true;
-        view->reportRenderError(m_error);
-    }
     RenderState state = view->renderState();
     if (state.modelGeneration != m_modelGeneration) {
         // The only copy of the mesh: when a new model was loaded (plan 0074 "Threads").
         m_model = view->model();
         m_modelGeneration = state.modelGeneration;
+        m_modelError.clear();
         m_meshDirty = true;
         m_rangesDirty = true;
     }
@@ -344,10 +375,24 @@ void ModelRenderer::synchronize(QQuickRhiItem* item) {
     if (state.frame != m_state.frame) {
         m_frameDirty = true;
     }
+    m_hooks = state.testHooks;
     m_state = std::move(state);
+    if (m_meshDirty && m_pipeline) {
+        m_meshDirty = false;
+        if (!createMesh()) {
+            releaseMesh();
+        }
+    }
+    const bool permanent = !m_permanentError.isEmpty();
+    if (!m_errorReported && (permanent || !m_modelError.isEmpty())) {
+        m_errorReported = true;
+        view->reportRenderError(RenderError{.detail = permanent ? m_permanentError : m_modelError,
+                                            .permanent = permanent,
+                                            .modelGeneration = m_modelGeneration});
+    }
 }
 
-bool ModelRenderer::createMesh(QRhiResourceUpdateBatch* updates) {
+bool ModelRenderer::createMesh() {
     releaseMesh();
     if (!m_model || m_model->ranges.empty()) {
         return true;
@@ -362,28 +407,28 @@ bool ModelRenderer::createMesh(QRhiResourceUpdateBatch* updates) {
     m_rangeUniforms.reset(
         m_rhi->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::UniformBuffer,
                          m_rangeStride * static_cast<quint32>(model.ranges.size() + 1)));
-    if (!m_vertices->create() || !m_indices->create() || !m_rangeUniforms->create()) {
-        setError(QStringLiteral("cannot create the model buffers"));
+    if (!m_vertices->create() || !m_indices->create() || !m_rangeUniforms->create() ||
+        m_hooks.failMesh) {
+        setModelError(QStringLiteral("cannot create the model buffers"));
         return false;
     }
-    updates->uploadStaticBuffer(m_vertices.get(), model.vertices.data());
-    updates->uploadStaticBuffer(m_indices.get(), model.indices.data());
 
-    const int maxSide = m_rhi->resourceLimit(QRhi::TextureSizeMax);
+    const int maxSide = m_hooks.maxTextureSide > 0 ? m_hooks.maxTextureSide
+                                                   : m_rhi->resourceLimit(QRhi::TextureSizeMax);
     for (const QImage& image : model.textures) {
         if (image.width() > maxSide || image.height() > maxSide) {
-            setError(QStringLiteral("a model texture of %1 x %2 px is over the driver's limit %3")
-                         .arg(image.width())
-                         .arg(image.height())
-                         .arg(maxSide));
+            setModelError(
+                QStringLiteral("a model texture of %1 x %2 px is over the driver's limit %3")
+                    .arg(image.width())
+                    .arg(image.height())
+                    .arg(maxSide));
             return false;
         }
         std::unique_ptr<QRhiTexture> texture(m_rhi->newTexture(QRhiTexture::RGBA8, image.size()));
         if (!texture->create()) {
-            setError(QStringLiteral("cannot create a model texture"));
+            setModelError(QStringLiteral("cannot create a model texture"));
             return false;
         }
-        updates->uploadTexture(texture.get(), image);
         m_textures.push_back(std::move(texture));
     }
 
@@ -405,17 +450,31 @@ bool ModelRenderer::createMesh(QRhiResourceUpdateBatch* updates) {
         return true;
     };
     if (!makeBindings(m_whiteTexture.get())) {
-        setError(QStringLiteral("cannot create the shader resource bindings"));
+        setModelError(QStringLiteral("cannot create the shader resource bindings"));
         return false;
     }
     for (const auto& texture : m_textures) {
         if (!makeBindings(texture.get())) {
-            setError(QStringLiteral("cannot create the shader resource bindings"));
+            setModelError(QStringLiteral("cannot create the shader resource bindings"));
             return false;
         }
     }
     m_rangesDirty = true;
+    m_meshUploadPending = true;
     return true;
+}
+
+// Uploads the mesh that createMesh() made room for; nothing here can fail.
+void ModelRenderer::uploadMesh(QRhiResourceUpdateBatch* updates) {
+    if (!m_model || !m_vertices) {
+        return;
+    }
+    updates->uploadStaticBuffer(m_vertices.get(), m_model->vertices.data());
+    updates->uploadStaticBuffer(m_indices.get(), m_model->indices.data());
+    for (std::size_t i = 0; i < m_textures.size(); ++i) {
+        updates->uploadTexture(m_textures[i].get(), m_model->textures.at(i));
+    }
+    m_meshUploadPending = false;
 }
 
 void ModelRenderer::writeRangeUniforms(QRhiResourceUpdateBatch* updates) {
@@ -487,20 +546,22 @@ void ModelRenderer::writeFrameUniforms(QRhiResourceUpdateBatch* updates) {
 }
 
 void ModelRenderer::render(QRhiCommandBuffer* cb) {
+    if (m_rhi == nullptr) {
+        return; // never initialized
+    }
     QRhiResourceUpdateBatch* updates = m_rhi->nextResourceUpdateBatch();
-    const bool ready = m_error.isEmpty() && m_pipeline != nullptr;
+    // An error released the pipeline or the mesh (initialize(), synchronize()).
+    const bool ready = m_pipeline != nullptr;
     if (ready && !m_whiteUploaded) {
         QImage white(1, 1, QImage::Format_RGBA8888);
         white.fill(Qt::white);
         updates->uploadTexture(m_whiteTexture.get(), white);
         m_whiteUploaded = true;
     }
-    if (ready && m_meshDirty) {
-        m_meshDirty = false;
-        static_cast<void>(createMesh(updates));
+    if (ready && m_meshUploadPending) {
+        uploadMesh(updates);
     }
-    const bool draw =
-        m_error.isEmpty() && m_pipeline != nullptr && m_vertices != nullptr && m_model;
+    const bool draw = ready && m_vertices != nullptr && m_model;
     if (draw) {
         if (m_rangesDirty) {
             writeRangeUniforms(updates);
@@ -560,10 +621,22 @@ void ModelRenderer::drawHighlightFrame(QRhiCommandBuffer* cb) {
 
 } // namespace
 
+void setRenderTestHooks(const RenderTestHooks& hooks) { renderTestHooks() = hooks; }
+
+namespace {
+
+[[nodiscard]] bool usableGraphicsApi(QSGRendererInterface::GraphicsApi api) {
+    return hardwareGraphicsApi(api) ||
+           (api == QSGRendererInterface::Null && renderTestHooks().acceptNullApi);
+}
+
+} // namespace
+
 HWioModelView::HWioModelView(QQuickItem* parent) : QQuickRhiItem(parent) {
     setSampleCount(msaaSamples);
     setAlphaBlending(true);
     setAcceptedMouseButtons(Qt::LeftButton);
+    setAcceptTouchEvents(true);
     setActiveFocusOnTab(true);
     m_animationTimer.setInterval(animationTickMs);
     connect(&m_animationTimer, &QTimer::timeout, this, &HWioModelView::stepAnimation);
@@ -573,7 +646,7 @@ HWioModelView::~HWioModelView() = default;
 
 QQuickRhiItemRenderer* HWioModelView::createRenderer() {
     // Owned by QQuickRhiItem from here on (deleted on the render thread).
-    return std::make_unique<ModelRenderer>()
+    return std::make_unique<ModelRenderer>(renderTestHooks())
         .release(); // NOLINT(cppcoreguidelines-owning-memory): owned by QQuickRhiItem
 }
 
@@ -584,6 +657,7 @@ void HWioModelView::setSlot(const QString& slot) {
     m_slot = slot;
     m_failed = false;
     load();
+    checkRenderError(); // the renderer reports an error once: it may already be known
     updateDrawable();
     Q_EMIT slotChanged();
 }
@@ -617,9 +691,27 @@ void HWioModelView::fail(const QString& detail) {
     QMetaObject::invokeMethod(this, &HWioModelView::failed, Qt::QueuedConnection);
 }
 
-void HWioModelView::reportRenderError(const QString& detail) {
-    // Called in synchronize() (render thread, GUI thread blocked): only queued work here.
-    QMetaObject::invokeMethod(this, [this, detail] { fail(detail); }, Qt::QueuedConnection);
+void HWioModelView::reportRenderError(const RenderError& error) {
+    // Called in synchronize() (render thread, GUI thread blocked): only queued work here. The call
+    // is dropped when the item is destroyed first (it is the context object).
+    QMetaObject::invokeMethod(
+        this,
+        [this, error] {
+            m_renderError = error;
+            checkRenderError();
+        },
+        Qt::QueuedConnection);
+}
+
+void HWioModelView::checkRenderError() {
+    // The slot may have changed since the renderer reported the error: a permanent error concerns
+    // every slot, a model error only the slots of that model.
+    if (!m_renderError || m_failed || m_slot.isEmpty()) {
+        return;
+    }
+    if (m_renderError->permanent || m_renderError->modelGeneration == m_modelGeneration) {
+        fail(m_renderError->detail);
+    }
 }
 
 void HWioModelView::checkGraphicsApi() {
@@ -629,7 +721,7 @@ void HWioModelView::checkGraphicsApi() {
         return;
     }
     const QSGRendererInterface::GraphicsApi api = quickWindow->rendererInterface()->graphicsApi();
-    if (!hardwareGraphicsApi(api)) {
+    if (!usableGraphicsApi(api)) {
         fail(QStringLiteral(
                  "Qt Quick has no hardware graphics API (QSGRendererInterface::GraphicsApi %1)")
                  .arg(static_cast<int>(api)));
@@ -640,7 +732,7 @@ void HWioModelView::updateDrawable() {
     const QQuickWindow* quickWindow = window();
     const bool drawable = !m_failed && m_view.has_value() && m_model.has_value() &&
                           quickWindow != nullptr && quickWindow->rendererInterface() != nullptr &&
-                          hardwareGraphicsApi(quickWindow->rendererInterface()->graphicsApi());
+                          usableGraphicsApi(quickWindow->rendererInterface()->graphicsApi());
     if (drawable != m_drawable) {
         m_drawable = drawable;
         Q_EMIT drawableChanged();
@@ -771,11 +863,15 @@ RenderState HWioModelView::renderState() const {
                        .modelGeneration = m_modelGeneration,
                        .rangeHighlighted = m_rangeHighlighted,
                        .rangeVisible = m_rangeVisible,
-                       .frame = m_frame};
+                       .frame = m_frame,
+                       .testHooks = renderTestHooks()};
 }
 
 void HWioModelView::itemChange(ItemChange change, const ItemChangeData& value) {
     QQuickRhiItem::itemChange(change, value);
+    if (change == ItemSceneChange) {
+        m_renderError.reset(); // another window: another renderer
+    }
     if (change == ItemSceneChange && window() != nullptr) {
         // Plan 0074 "Backend check": only the hardware graphics APIs draw the model.
         checkGraphicsApi();
@@ -790,6 +886,19 @@ void HWioModelView::geometryChange(const QRectF& newGeometry, const QRectF& oldG
     }
 }
 
+void HWioModelView::dragBy(const QPointF& delta) {
+    // Dragging right turns the model to the right (the camera to the left), down tilts its top
+    // towards the user.
+    m_camera.rotate(static_cast<float>(-delta.x()) * dragDegreesPerPx,
+                    static_cast<float>(delta.y()) * dragDegreesPerPx);
+    cameraChanged();
+}
+
+void HWioModelView::pressed() {
+    forceActiveFocus(Qt::MouseFocusReason);
+    m_userFocus = true;
+}
+
 void HWioModelView::mousePressEvent(QMouseEvent* event) {
     if (event->button() != Qt::LeftButton || !m_view) {
         event->ignore();
@@ -797,7 +906,8 @@ void HWioModelView::mousePressEvent(QMouseEvent* event) {
     }
     m_dragging = true;
     m_dragLast = event->position();
-    forceActiveFocus(Qt::MouseFocusReason);
+    setKeepMouseGrab(true); // a Flickable around the item must not take the drag over
+    pressed();
     event->accept();
 }
 
@@ -808,17 +918,20 @@ void HWioModelView::mouseMoveEvent(QMouseEvent* event) {
     }
     const QPointF delta = event->position() - m_dragLast;
     m_dragLast = event->position();
-    // Dragging right turns the model to the right (the camera to the left), down tilts its top
-    // towards the user.
-    m_camera.rotate(static_cast<float>(-delta.x()) * dragDegreesPerPx,
-                    static_cast<float>(delta.y()) * dragDegreesPerPx);
-    cameraChanged();
+    dragBy(delta);
     event->accept();
 }
 
 void HWioModelView::mouseReleaseEvent(QMouseEvent* event) {
-    m_dragging = false;
+    endMouseDrag();
     event->accept();
+}
+
+void HWioModelView::mouseUngrabEvent() { endMouseDrag(); }
+
+void HWioModelView::endMouseDrag() {
+    m_dragging = false;
+    setKeepMouseGrab(false);
 }
 
 void HWioModelView::mouseDoubleClickEvent(QMouseEvent* event) {
@@ -830,9 +943,150 @@ void HWioModelView::mouseDoubleClickEvent(QMouseEvent* event) {
     event->accept();
 }
 
+void HWioModelView::touchEvent(QTouchEvent* event) {
+    if (event->type() == QEvent::TouchCancel) {
+        endTouch();
+        event->accept();
+        return;
+    }
+    if (!m_view) {
+        event->ignore();
+        return;
+    }
+    // The first two points still down.
+    std::array<TouchPoint, 2> now;
+    std::size_t count = 0;
+    for (const QEventPoint& point : event->points()) {
+        if (point.state() != QEventPoint::State::Released && count < now.size()) {
+            now.at(count++) = TouchPoint{.id = point.id(), .position = point.position()};
+        }
+    }
+    if (m_touchCount == 0 && count > 0) {
+        m_touchStart = now[0].position;
+        m_touchTap = true;
+        m_touchPinched = false;
+        setKeepTouchGrab(true); // a Flickable around the item must not take the drag over
+        pressed();
+    }
+    // Movement counts only between two events with the same fingers: one that comes or goes must
+    // not make the model jump.
+    const bool sameFingers = count == m_touchCount && now[0].id == m_touch[0].id &&
+                             (count < 2 || now[1].id == m_touch[1].id);
+    if (count == 2) {
+        m_touchTap = false;
+        m_touchPinched = true;
+        if (sameFingers) {
+            pinchBy(QLineF(m_touch[0].position, m_touch[1].position).length(),
+                    QLineF(now[0].position, now[1].position).length());
+        }
+    } else if (count == 1 && sameFingers && !m_touchPinched) {
+        // After a pinch the finger that is lifted last does not turn the model.
+        dragBy(now[0].position - m_touch[0].position);
+        if (QLineF(m_touchStart, now[0].position).length() >=
+            QGuiApplication::styleHints()->startDragDistance()) {
+            m_touchTap = false;
+        }
+    }
+    if (count == 0) {
+        const bool tap = m_touchTap && m_touchCount > 0;
+        endTouch();
+        if (tap) {
+            tapped();
+        }
+    } else {
+        m_touch = now;
+        m_touchCount = count;
+    }
+    event->accept();
+}
+
+void HWioModelView::pinchBy(double spacingBefore, double spacingAfter) {
+    if (spacingBefore >= minPinchSpacingPx && spacingAfter >= minPinchSpacingPx) {
+        m_camera.zoom(static_cast<float>(spacingBefore / spacingAfter));
+        cameraChanged();
+    }
+}
+
+void HWioModelView::touchUngrabEvent() { endTouch(); }
+
+void HWioModelView::endTouch() {
+    m_touchCount = 0;
+    m_touchTap = false;
+    setKeepTouchGrab(false);
+}
+
+// A double tap is a double click: Qt Quick synthesizes no mouse events for an item that takes
+// touch.
+void HWioModelView::tapped() {
+    const QStyleHints* hints = QGuiApplication::styleHints();
+    const bool second =
+        m_lastTap.isValid() && m_lastTap.elapsed() <= hints->mouseDoubleClickInterval() &&
+        QLineF(m_lastTapPosition, m_touchStart).length() <= hints->touchDoubleTapDistance();
+    if (second) {
+        m_lastTap.invalidate();
+        resetView();
+        return;
+    }
+    m_lastTap.start();
+    m_lastTapPosition = m_touchStart;
+}
+
+bool HWioModelView::event(QEvent* event) {
+    const auto* gesture = event->type() == QEvent::NativeGesture
+                              ? dynamic_cast<QNativeGestureEvent*>(event)
+                              : nullptr;
+    if (gesture != nullptr && m_view) {
+        switch (gesture->gestureType()) {
+        case Qt::ZoomNativeGesture:
+            // value(): the change of the scale since the previous event.
+            m_camera.zoom(1.0F /
+                          std::max(minGestureFactor, 1.0F + static_cast<float>(gesture->value())));
+            cameraChanged();
+            event->accept();
+            return true;
+        case Qt::BeginNativeGesture:
+        case Qt::EndNativeGesture:
+            event->accept();
+            return true;
+        default:
+            break;
+        }
+    }
+    return QQuickRhiItem::event(event);
+}
+
+void HWioModelView::focusInEvent(QFocusEvent* event) {
+    QQuickRhiItem::focusInEvent(event);
+    switch (event->reason()) {
+    case Qt::MouseFocusReason:
+    case Qt::TabFocusReason:
+    case Qt::BacktabFocusReason:
+        m_userFocus = true;
+        break;
+    case Qt::ActiveWindowFocusReason:
+    case Qt::PopupFocusReason:
+        break; // the focus comes back: as it was before
+    default:
+        m_userFocus = false; // moved here by the program
+        break;
+    }
+}
+
+void HWioModelView::focusOutEvent(QFocusEvent* event) {
+    QQuickRhiItem::focusOutEvent(event);
+    if (event->reason() != Qt::ActiveWindowFocusReason && event->reason() != Qt::PopupFocusReason) {
+        m_userFocus = false;
+    }
+}
+
 void HWioModelView::wheelEvent(QWheelEvent* event) {
     const int delta = event->angleDelta().y();
-    if (delta == 0 || !m_view) {
+    const bool ctrl = event->modifiers().testFlag(Qt::ControlModifier);
+    const float distance = m_camera.pose().distance;
+    const bool atLimit = delta > 0 ? distance <= minDistance : distance >= maxDistance;
+    // ADR-0504: otherwise the page around the model scrolls.
+    const bool zooms = ctrl || (hasActiveFocus() && m_userFocus && !atLimit);
+    if (delta == 0 || !m_view || !zooms) {
         event->ignore();
         return;
     }
@@ -870,6 +1124,7 @@ void HWioModelView::keyPressEvent(QKeyEvent* event) {
         event->ignore();
         return;
     }
+    m_userFocus = true;
     cameraChanged();
     event->accept();
 }

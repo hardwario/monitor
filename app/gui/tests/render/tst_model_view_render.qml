@@ -121,6 +121,41 @@ TestCase {
         verify(pixels.highlighted > 0, "no pixel in the highlight colour");
     }
 
+    // The centre of the pixels in the highlight colour, in the item's coordinates.
+    function highlightCentroid(item, image) {
+        let x = 0;
+        let y = 0;
+        let count = 0;
+        for (let py = 0; py < image.height; py += 2) {
+            for (let px = 0; px < image.width; px += 2) {
+                const pixel = image.pixel(px, py);
+                if (pixel.r > 0.35 && pixel.b > 0.35 && pixel.g < 0.6 * Math.min(pixel.r, pixel.b)) {
+                    x += px;
+                    y += py;
+                    ++count;
+                }
+            }
+        }
+        verify(count > 0, "no pixel in the highlight colour");
+        return Qt.point(x / count * item.width / image.width, y / count * item.height / image.height);
+    }
+
+    // The picture is the one the camera describes, which also places the labels: not flipped,
+    // mirrored or offset.
+    function test_highlightIsWhereTheViewProjectsIt() {
+        requireHardwareApi();
+        const frame = createTemporaryObject(frameComponent, testCase);
+        frame.view.slot = "test-model-offset"; // the wizard's views are centred on the highlight
+        frame.view.resetView(); // no animation to the new slot
+        const expected = testSupport.highlightCentre(frame.view);
+        const found = highlightCentroid(frame, settledGrab(frame));
+        const text = "found " + found + ", projected " + expected;
+        verify(Math.abs(expected.x - frame.width / 2) > 20 && Math.abs(expected.y - frame.height / 2) > 20,
+               "the highlight is too central to notice a flip: " + expected);
+        // Not exact: the cable covers a part of the frame.
+        verify(Math.hypot(found.x - expected.x, found.y - expected.y) < 10, text);
+    }
+
     function test_resetViewRestoresThePicture() {
         requireHardwareApi();
         const frame = createTemporaryObject(frameComponent, testCase);

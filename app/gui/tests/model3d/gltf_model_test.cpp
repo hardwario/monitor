@@ -2,6 +2,7 @@
 // malformed and truncated input, external URIs and unsupported extensions.
 
 #include "glb_builder.h"
+#include "glb_seeds.h"
 #include "hwio/core/error.h"
 #include "model3d/gltf_model.h"
 
@@ -15,6 +16,7 @@
 #include <QJsonObject>
 #include <QSize>
 #include <QString>
+#include <QStringLiteral>
 #include <QtTypes>
 
 #include <gtest/gtest.h>
@@ -655,6 +657,23 @@ TEST(GltfModelSecurityTest, AnimationsAreRejected) {
                              {"sampler", 0},
                              {"target", QJsonObject{{"node", 0}, {"path", "translation"}}}}}}}});
     expectRejected(builder.build(), "animations and skins are not supported");
+}
+
+// The seeds of gltf_model_fuzz: a rejected or cut one would fuzz only the header checks.
+TEST(GltfModelFuzzSeeds, AreAcceptedAndCoverTheModelKinds) {
+    bool textured = false;
+    bool untextured = false;
+    bool severalParts = false;
+    bool severalMaterials = false;
+    for (const test::GlbSeed& seed : test::glbSeeds()) {
+        EXPECT_LE(seed.glb.size(), test::fuzzMaxLen) << seed.name;
+        const auto model = loadGltfModel(seed.glb);
+        ASSERT_TRUE(model) << seed.name << ": " << model.error().detail;
+        (model->textures.empty() ? untextured : textured) = true;
+        severalParts = severalParts || model->parts.size() > 1;
+        severalMaterials = severalMaterials || model->materials.size() > 2;
+    }
+    EXPECT_TRUE(textured && untextured && severalParts && severalMaterials);
 }
 
 } // namespace

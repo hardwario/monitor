@@ -27,11 +27,14 @@ hwio_apply_target_defaults(tst_gui)
 qt_add_resources(tst_gui "hwio_gui_test_illustrations"
     PREFIX "/qt/qml/HardwarioMonitor"
     FILES ${HWIO_GUI_TEST_ILLUSTRATIONS})
-# Plan 0074 S4: a view file whose model does not exist (the render test's fallback); tst_gui only,
+# Plan 0074 S4: a view file whose model does not exist (the render test's fallback) and one whose
+# highlight is away from the centre (the render test for a flipped picture); tst_gui only,
 # so that hwio_gui_tests sees just the app's model slots.
 qt_add_resources(tst_gui "hwio_gui_test_models"
     PREFIX "/qt/qml/HardwarioMonitor"
-    FILES assets/wizard/test-model-missing.view.json)
+    FILES
+        assets/wizard/test-model-missing.view.json
+        assets/wizard/test-model-offset.view.json)
 target_include_directories(tst_gui PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     # hex_builder.h, zip_builder.h (plan 0006 test files)
@@ -86,6 +89,9 @@ foreach(_test IN LISTS _hwio_gui_qml_tests)
     set(_hwio_gui_test_backend "")
     if(_name MATCHES "^tst_(model_view|wizard|connect_wizard)$")
         set(_hwio_gui_test_backend ";QT_QUICK_BACKEND=software")
+    elseif(_name STREQUAL "tst_model_view_faults")
+        # The render path without a GPU: QRhi's Null backend (every call succeeds, draws nothing).
+        set(_hwio_gui_test_backend ";QT_QUICK_BACKEND=rhi;QSG_RHI_BACKEND=null")
     endif()
     add_test(NAME "tst_gui.${_name}"
         COMMAND tst_gui -input "${CMAKE_CURRENT_SOURCE_DIR}/${_test}")
@@ -105,9 +111,12 @@ endforeach()
 option(HWIO_GUI_RENDER_TESTS "Register the GUI render tests (need an X11 display with OpenGL)" OFF)
 if(HWIO_GUI_RENDER_TESTS)
     # S4: tst_illustration_render, the wizard illustration with the model.
-    foreach(_name IN ITEMS tst_model_view_render tst_illustration_render)
+    # tst_model_view_faults: the Null backend test above, on a real driver.
+    foreach(_test IN ITEMS render/tst_model_view_render render/tst_illustration_render
+            tst_model_view_faults)
+        cmake_path(GET _test FILENAME _name)
         add_test(NAME "tst_gui.render.${_name}"
-            COMMAND tst_gui -input "${CMAKE_CURRENT_SOURCE_DIR}/render/${_name}.qml")
+            COMMAND tst_gui -input "${CMAKE_CURRENT_SOURCE_DIR}/${_test}.qml")
         set_tests_properties("tst_gui.render.${_name}" PROPERTIES
             LABELS "qml;render"
             ENVIRONMENT "QT_QPA_PLATFORM=xcb;QSG_RHI_BACKEND=opengl;HWIO_TEST_REQUIRE_RHI=1;QT_FORCE_STDERR_LOGGING=1;QT_IM_MODULE=none;QT_IM_MODULES=none;TSAN_OPTIONS=suppressions=${PROJECT_SOURCE_DIR}/tools/sanitizers/tsan-qml.supp:halt_on_error=1:second_deadlock_stack=1${_hwio_gui_test_ble}")
@@ -116,6 +125,7 @@ endif()
 
 add_executable(hwio_gui_tests
     model3d/glb_builder.h
+    model3d/glb_seeds.h
     model3d/gltf_model_test.cpp
     model3d/orbit_camera_test.cpp
     model3d/view_scene_test.cpp
