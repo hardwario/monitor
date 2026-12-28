@@ -16,6 +16,7 @@
 #include <QIODevice>
 #include <QList>
 #include <QString>
+#include <QStringLiteral>
 #include <QtTypes>
 
 #include <cstddef>
