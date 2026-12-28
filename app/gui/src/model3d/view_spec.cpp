@@ -13,6 +13,7 @@
 #include <QJsonValue>
 #include <QLoggingCategory>
 #include <QString>
+#include <QStringLiteral>
 #include <QVector3D>
 #include <QtCore/qnamespace.h>
 #include <QtTypes>
