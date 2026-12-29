@@ -100,8 +100,13 @@ if(Python3_Interpreter_FOUND)
         PASS_REGULAR_EXPRESSION "translation_lint: 6 problem\\(s\\)"
         LABELS "cmake")
     unset(_hwio_ts_files)
+    # Plan 0082 A1: gate and report of the nightly run with a fake `gh`, and that nightly.yml uses the
+    # versions and actions of ci.yml.
+    add_test(NAME nightly_tools
+        COMMAND "${Python3_EXECUTABLE}" -I "${PROJECT_SOURCE_DIR}/tools/nightly/nightly_test.py")
+    set_tests_properties(nightly_tools PROPERTIES LABELS "cmake")
 else()
-    message(WARNING "Python 3 was not found: the translation_lint test is not added")
+    message(WARNING "Python 3 was not found: the translation_lint and nightly_tools tests are not added")
 endif()
 
 # ADR-0187 (plan/features/0025, M-5): the executables carry the hardening of HWioHardening.cmake
