@@ -654,6 +654,9 @@ TestCase {
         compare(button.text, "Backups of other devices");
         compare(button.toolTipText, "Copies of the application saved before an LTE update erased it. Flash one to go back.");
         verify(!find("backupMenuButton"));
+        // Until the row is laid out, [Open backups folder] covers this button and takes the click
+        // (plan 0082: with the software renderer of Qt 6.8).
+        tryVerify(() => find("openBackupsFolder").x >= button.x + button.width);
         mouseClick(button);
         const menu = findChild(find("flashPage"), "otherBackupMenu");
         tryVerify(() => menu.opened);

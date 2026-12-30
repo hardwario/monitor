@@ -24,6 +24,7 @@
 #include <gtest/gtest.h>
 
 #include <chrono>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -64,9 +65,9 @@ QString errorCode(const RunResult& result) {
 }
 
 // Intel HEX at the STM32 flash start (0x08000000).
-QByteArray moduleHex() {
+QByteArray moduleHex(const std::vector<std::uint8_t>& data = {1, 2, 3, 4}) {
     return QByteArray::fromStdString(hwio::firmware::test::linearAddress(0x0800) +
-                                     hwio::firmware::test::hexRecord(0x00, 0x0000, {1, 2, 3, 4}) +
+                                     hwio::firmware::test::hexRecord(0x00, 0x0000, data) +
                                      hwio::firmware::test::eofRecord());
 }
 
@@ -238,7 +239,7 @@ TEST_F(LrwCli, DirectFlashOfThePreparedFirmware) {
 #endif
     HttpFixture http;
     ASSERT_TRUE(http.listening());
-    const QByteArray hex = moduleHex();
+    const QByteArray hex = moduleHex(uniqueBytes());
     http.set(QStringLiteral("/chester/lora-modem.hex"), HttpFixture::Response::ok(hex));
     QProcessEnvironment env = fakeEnvironment();
     env.insert(QStringLiteral("HWIO_DESIGNATED_URL"),

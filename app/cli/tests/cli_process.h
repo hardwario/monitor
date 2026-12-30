@@ -10,12 +10,15 @@
 #include <QString>
 #include <QStringList>
 #include <QTemporaryDir>
+#include <QUuid>
 
 #include <gtest/gtest.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace hwio::cli::test {
 
@@ -28,6 +31,17 @@ struct RunResult {
 
 class CliProcess : public ::testing::Test {
 protected:
+    // Different in every run: for the ID or the content of a firmware that must not be in the cache
+    // yet. On macOS and Windows the child's cache is the user's (QStandardPaths ignores
+    // environment()), so it still has what an earlier run downloaded (plan 0082: repeated tests).
+    [[nodiscard]] static QString uniqueId() {
+        return QUuid::createUuid().toString(QUuid::Id128); // 32 hexadecimal digits
+    }
+    [[nodiscard]] static std::vector<std::uint8_t> uniqueBytes() {
+        const QByteArray bytes = QUuid::createUuid().toRfc4122();
+        return {bytes.begin(), bytes.end()};
+    }
+
     // Every child gets private config/data directories, so tests never write the user's files.
     [[nodiscard]] QProcessEnvironment environment() const {
         QProcessEnvironment env = QProcessEnvironment::systemEnvironment();

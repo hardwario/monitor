@@ -145,16 +145,25 @@ are few, therefore one macOS stress job, not three.
 Phase A (workflow; no product or test code changed):
 - [x] A1 `tools/nightly/gate.sh`, `tools/nightly/report.py` with tests of their decision tables (label `cmake`,
       run by the normal suite; `gh` replaced by a fake)
-- [ ] A2 `nightly.yml` with `gate`, `stress`, `fuzz`, `report`: written with the temporary `push` trigger; not run on
-      GitHub yet. The toolchain steps are in `.github/actions/nightly-setup`; `nightly_tools` checks that its versions
+- [x] A2 `nightly.yml` with `gate`, `stress`, `fuzz`, `report`: runs on GitHub with the temporary `push` trigger. The toolchain steps are in `.github/actions/nightly-setup`; `nightly_tools` checks that its versions
       and pinned actions are those of `ci.yml` / `release.yml`. The fuzz run is `tools/nightly/fuzz.sh`
-- [ ] A3 `ui` job, `tools/nightly/gui-smoke.py`: written; macOS and Windows not run yet. The screenshot tests had not
-      rotted: all pass on Linux (398 images)
+- [ ] A3 `ui` job, `tools/nightly/gui-smoke.py`: written; the application starts and ends on Linux and macOS. Windows
+      and `tst_flash` with screenshots failed in the first run and are fixed, not yet confirmed on GitHub
 - [x] A4 `CLAUDE.md` commands and `packaging/README.md` or `tools/nightly/README.md`: how to run each part locally
 
 Phase B:
-- [ ] B1 `tests/soak` and the `soak` job: written, passes on Linux; the job has not run on GitHub yet. Its three tests
+- [x] B1 `tests/soak` and the `soak` job: 60 minutes pass on GitHub. Its three tests
       run at the same time (`--parallel 3`): three times 60 minutes do not fit into the 90 minutes of the job
+
+First run on GitHub (52470668016, 2026-12-29, 2 h 57 min): `soak`, `fuzz`, linux-asan and linux-tsan green, five legs
+red, no failure at random. Causes, all in the tests (fixed 2026-12-30; test code changed, not foreseen in phase A):
+- macos-debug and windows-debug `stress`: `FlashByCatalogId`, `LteFlashDesignatedFirmware` and
+  `DirectFlashOfThePreparedFirmware` expect a firmware that is not cached, but the cache there is the user's and still
+  had the one of the repetition before. They use a new ID or content in every run now.
+- `ui`, all three systems: `tst_flash` `test_backups` clicked before the row was laid out and hit the button beside it.
+  Seen only with Qt 6.8.3 and the software renderer; not reproduced locally (Qt 6.10). The test waits for the layout now.
+- `ui`, Windows: `gui-smoke.py` looked for the application in `app/gui`; there it is in the build directory itself.
+
 - [ ] Remove the temporary `push` trigger from `nightly.yml` before the merge
 
 ## Tests and verification

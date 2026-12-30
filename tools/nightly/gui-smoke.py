@@ -29,9 +29,10 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-APPLICATIONS = ("app/gui/hwio-monitor", "app/gui/hwio-monitor.exe",
+# On Windows qt_standard_project_setup() puts every executable and DLL into the build directory.
+APPLICATIONS = ("app/gui/hwio-monitor", "hwio-monitor.exe",
                 "app/gui/hwio-monitor.app/Contents/MacOS/hwio-monitor")
-FAKE_LIBRARIES = ("tests/fake_jlink/libhwio_fake_jlink.so", "tests/fake_jlink/hwio_fake_jlink.dll",
+FAKE_LIBRARIES = ("tests/fake_jlink/libhwio_fake_jlink.so", "hwio_fake_jlink.dll",
                   "tests/fake_jlink/libhwio_fake_jlink.dylib")
 # "<time> [<level>] <category> (<thread>) <message>" (libs/core/src/log.cpp)
 LOG_LINE = re.compile(r"^\S+ \[(dbg|inf|wrn|err|crt)\] (\S+) \(\S+\) (.*)$")
