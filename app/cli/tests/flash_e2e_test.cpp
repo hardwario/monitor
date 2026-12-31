@@ -280,7 +280,7 @@ TEST_F(FlashCli, FlashByCatalogId) {
 #endif
     HttpFixture http;
     ASSERT_TRUE(http.listening());
-    const QString id = QStringLiteral("0123456789abcdef0123456789abcdef");
+    const QString id = uniqueId();
     http.set(QStringLiteral("/chester/%1/hex").arg(id),
              HttpFixture::Response::ok(QByteArray::fromStdString(appHex())));
     QProcessEnvironment env = fakeEnvironment();
@@ -823,9 +823,11 @@ TEST_F(FlashCli, LteFlashDesignatedFirmware) {
 #endif
     const QByteArray modem = hwio::firmware::test::zipBytes(
         {{.name = "firmware.update.image.segments.0.hex", .data = appHex()}});
+    const std::string application =
+        hwio::firmware::test::hexRecord(0, 0x3000, uniqueBytes()) + appHex();
     const QByteArray bundle =
         hwio::firmware::test::zipBytes({{.name = "modem.zip", .data = modem.toStdString()},
-                                        {.name = "application.hex", .data = appHex()}});
+                                        {.name = "application.hex", .data = application}});
     HttpFixture http;
     ASSERT_TRUE(http.listening());
     http.set(QStringLiteral("/chester/lte.zip"), HttpFixture::Response::ok(bundle));
@@ -874,7 +876,7 @@ TEST_F(FlashCli, CatalogInfoAndVerifiedIdFlash) {
 #endif
     HttpFixture http;
     ASSERT_TRUE(http.listening());
-    const QString id = QStringLiteral("0123456789abcdef0123456789abcdef");
+    const QString id = uniqueId();
     const QByteArray hex = QByteArray::fromStdString(appHex());
     const auto page = [](const QString& sha) {
         return QStringLiteral("<html><head><title> CHESTER Firmware: hio-chester-push-fm:v4.0.1"

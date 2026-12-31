@@ -123,6 +123,9 @@ build/linux-debug/app/cli/hwio chester app console   # RTT console; `chester app
 HWIO_JLINK_LIBRARY=build/linux-debug/tests/fake_jlink/libhwio_fake_jlink.so \
   HWIO_FAKE_JLINK_SCENARIO=scenario.json build/linux-debug/app/cli/hwio chester app console
 HWIO_HIL=1 ctest --preset linux-debug -L hil --output-on-failure   # hardware-in-the-loop (CHESTER + J-Link)
+# Nightly tests (.github/workflows/nightly.yml, plan 0082; stress, fuzz and soak runs: tools/nightly/README.md)
+HWIO_SCREENSHOT_DIR=/tmp/shots QT_QUICK_BACKEND=software ctest --preset linux-debug -L qml   # screenshots of the UI (existing directory)
+QT_QPA_PLATFORM=offscreen tools/nightly/gui-smoke.py --build-dir build/linux-debug           # the real GUI, isolated
 ```
 
 Translations: run `update_translations`, translate the new entries of every `i18n/hwio_<lang>.ts` (Qt Linguist,
