@@ -26,10 +26,6 @@ on:
         description: Minutes per fuzz target
         type: string
         default: "60"
-  # TEMPORARY (plan 0082, "Tests and verification"): schedule and workflow_dispatch work only from
-  # the file on main. Remove this trigger before the merge. `report` changes nothing outside main.
-  push:
-    branches: [strnad/plan-0082-nightly-tests]
 
 concurrency:
   group: nightly-${{ github.ref }}
@@ -81,7 +77,7 @@ jobs:
     needs: gate
     if: needs.gate.outputs.run == 'true'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 240
+    timeout-minutes: 290
     strategy:
       fail-fast: false
       matrix:
@@ -105,8 +101,9 @@ jobs:
       - name: Build
         run: cmake --build --preset "$PRESET"
       - name: Test
-        # Below the job's limit, so that the results are still uploaded.
-        timeout-minutes: 200
+        # Below the job's limit, so that the results are still uploaded. windows-debug needs about
+        # 190 minutes for its 5 repetitions, the other presets 60 to 75.
+        timeout-minutes: 250
         env:
           REPEAT: ${{ inputs.repeat || matrix.repeat }}
         run: >-

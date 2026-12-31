@@ -67,7 +67,7 @@ none
 | Job | Runs | Limit |
 |---|---|---|
 | `gate` | Skips everything when the last scheduled run that ended with success or failure had the same commit | 5 min |
-| `stress` (matrix) | N1, N2: tests repeated in random order | 240 min |
+| `stress` (matrix) | N1, N2: tests repeated in random order | 290 min |
 | `ui` (matrix) | N3: screenshot tests and the start of the real application | 60 min |
 | `fuzz` (matrix) | N4: one job per target | 90 min |
 | `soak` | N5: long console and session run | 90 min |
@@ -145,10 +145,10 @@ are few, therefore one macOS stress job, not three.
 Phase A (workflow; no product or test code changed):
 - [x] A1 `tools/nightly/gate.sh`, `tools/nightly/report.py` with tests of their decision tables (label `cmake`,
       run by the normal suite; `gh` replaced by a fake)
-- [x] A2 `nightly.yml` with `gate`, `stress`, `fuzz`, `report`: runs on GitHub with the temporary `push` trigger. The toolchain steps are in `.github/actions/nightly-setup`; `nightly_tools` checks that its versions
+- [x] A2 `nightly.yml` with `gate`, `stress`, `fuzz`, `report`: ran on GitHub with the temporary `push` trigger. The toolchain steps are in `.github/actions/nightly-setup`; `nightly_tools` checks that its versions
       and pinned actions are those of `ci.yml` / `release.yml`. The fuzz run is `tools/nightly/fuzz.sh`
-- [ ] A3 `ui` job, `tools/nightly/gui-smoke.py`: written; the application starts and ends on Linux and macOS. Windows
-      and `tst_flash` with screenshots failed in the first run and are fixed, not yet confirmed on GitHub
+- [x] A3 `ui` job, `tools/nightly/gui-smoke.py`: the 29 screenshot tests pass and the application starts and ends on
+      Linux, macOS and Windows (second run)
 - [x] A4 `CLAUDE.md` commands and `packaging/README.md` or `tools/nightly/README.md`: how to run each part locally
 
 Phase B:
@@ -164,7 +164,12 @@ red, no failure at random. Causes, all in the tests (fixed 2026-12-30; test code
   Seen only with Qt 6.8.3 and the software renderer; not reproduced locally (Qt 6.10). The test waits for the layout now.
 - `ui`, Windows: `gui-smoke.py` looked for the application in `app/gui`; there it is in the build directory itself.
 
-- [ ] Remove the temporary `push` trigger from `nightly.yml` before the merge
+Second run on GitHub (52738717794, 2026-12-30, 3 h 28 min): all 13 jobs green. The tests of windows-debug `stress` took
+190 of their 200 minutes. The limits are now 250 minutes for the tests and 290 for the job, instead of fewer repetitions
+(Matej Strnad, 2026-12-31).
+
+- [x] Remove the temporary `push` trigger from `nightly.yml` before the merge
+- [ ] After the merge: the three runs on `main` described below
 
 ## Tests and verification
 
@@ -172,7 +177,7 @@ red, no failure at random. Causes, all in the tests (fixed 2026-12-30; test code
   error; and the four rows of the reporting table, a hostile test name, more than 50 names.
 - Locally on Linux: the screenshot tests, the GUI smoke, each fuzz target for 1 min, the soak tests with 2 min.
 - Before the merge, `schedule` and `workflow_dispatch` do not work: both need the file on `main`. The branch therefore
-  carries a temporary `push` trigger for itself, with `report` in dry-run mode, removed in the last commit.
+  carried a temporary `push` trigger for itself, with `report` in dry-run mode, removed in the last commit.
 - After the merge: one manual run with `force`; then a scheduled run with a new commit and one without (skipped).
 - Done when these three runs behaved as described. A red result with a real finding counts as working.
 
