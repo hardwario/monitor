@@ -85,6 +85,8 @@ struct ConsoleContext {
     ConsoleSettings* settings = nullptr; // AppViewModel's child; outlives the tabs
     HistoryStore* history = nullptr;     // AppViewModel's member; outlives the tabs
     AppViewModel* app = nullptr;         // outlives the tabs; languageChanged (null in tests)
+    // AppOptions::commandTreeDirectory; empty: CommandTreeCache::defaultDirectory().
+    std::filesystem::path commandTreeDirectory;
 };
 
 class ConsoleViewModel : public QObject {

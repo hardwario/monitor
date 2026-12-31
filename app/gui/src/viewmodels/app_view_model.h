@@ -84,6 +84,9 @@ struct AppOptions {
     // Plan 0015 B3 (ADR-0123): the crash directory (hwio::crash::defaultDirectory() in main();
     // empty: no crash notice).
     std::filesystem::path crashDirectory;
+    // The command tree cache of the consoles (ADR-0170); empty: CommandTreeCache::
+    // defaultDirectory(). The tests use their own folder (plan 0083).
+    std::filesystem::path commandTreeDirectory;
     // Plan 0012 (ADR-0228): Bluetooth. Off: no BleService (no Bluetooth view, BLE tabs are not
     // restored). The factory creates the BLE API on the BLE thread (tests: the fake BLE API).
     bool bluetooth = true;
@@ -232,6 +235,10 @@ public:
     [[nodiscard]] PageRegistry& pageRegistry() { return m_pages; }
     [[nodiscard]] device::SessionRegistry& sessionRegistry() { return *m_registry; }
     [[nodiscard]] ProbeScanner& probeScanner() { return *m_scanner; }
+    // AppOptions::commandTreeDirectory (empty: the default folder).
+    [[nodiscard]] const std::filesystem::path& commandTreeDirectory() const {
+        return m_options.commandTreeDirectory;
+    }
     // Plan 0012: nullptr when AppOptions::bluetooth is off.
     [[nodiscard]] BleService* bleService() { return m_ble.get(); }
     // M4: the wizard plans (0008-0010) register their wizards here (registerExtensions).

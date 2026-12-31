@@ -86,14 +86,16 @@ Error guiError(ErrorCode code, const LocalizedText& message, const LocalizedText
 } // namespace
 
 ConsoleViewModel::ConsoleViewModel(DeviceTabViewModel* tab, ConsoleContext context)
-    : QObject(tab), m_tab(tab), m_context(context), m_consoleLog(tab->consoleLog()),
+    : QObject(tab), m_tab(tab), m_context(std::move(context)), m_consoleLog(tab->consoleLog()),
       // Qt parent ownership: the models and the batch runner are children of this object.
       m_shell(new ConsoleLineModel( // NOLINT(cppcoreguidelines-owning-memory)
           m_consoleLog, device::Channel::Shell, this)),
       m_log(new ConsoleLineModel( // NOLINT(cppcoreguidelines-owning-memory)
           m_consoleLog, device::Channel::Log, this)),
       m_batch(new BatchRunner(this)), // NOLINT(cppcoreguidelines-owning-memory)
-      m_treeCache(device::CommandTreeCache::defaultDirectory()),
+      m_treeCache(m_context.commandTreeDirectory.empty()
+                      ? device::CommandTreeCache::defaultDirectory()
+                      : m_context.commandTreeDirectory),
       // 0021 (ADR-0170): the device command tree, learned through the tab's shell queries.
       m_learner(new device::CommandTreeLearner( // NOLINT(cppcoreguidelines-owning-memory)
           tab->shellQueries(), &m_treeCache, this)) {

@@ -2336,7 +2336,8 @@ private:
     std::reference_wrapper<BoundedQueue<Command>> m_commands;
     std::reference_wrapper<BoundedQueue<WorkerEvent>> m_events;
     std::reference_wrapper<const std::function<void()>> m_wake;
-    std::reference_wrapper<jlink::SystemClock> m_clock{jlink::SystemClock::instance()};
+    std::reference_wrapper<jlink::Clock> m_clock{
+        m_config.clock != nullptr ? *m_config.clock : jlink::SystemClock::instance()};
 
     std::unique_ptr<jlink::IJLinkApi> m_api;
     std::unique_ptr<jlink::JLinkProbe> m_probe; // uses *m_api; destroyed before it

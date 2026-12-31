@@ -85,6 +85,8 @@ TestCase {
     }
 
     function initTestCase() {
+        // Worker-thread log messages bypass Qt Test's per-row handler (TSan, review 0009).
+        testSupport.routeWorkerThreadMessages();
         AppViewModel.setLanguage("en");
         testSupport.resetTabs();
         const component = Qt.createComponent("HardwarioMonitor", "Main");

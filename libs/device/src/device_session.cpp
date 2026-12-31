@@ -285,6 +285,7 @@ Result<std::unique_ptr<DeviceSession>> SessionInternals::open(SessionRegistry& r
     config.timing.rtt.attachDeadline =
         jlink::rttAttachDeadline(options.speedKhz, hooks.timing.rtt.attachDeadline);
     config.cycles = std::move(hooks.cycles);
+    config.clock = hooks.clock;
     config.rttAddress = options.rttAddress;
     if (!options.consoleFile || !options.consoleFile->empty()) {
         config.consoleFile = ConsoleFileConfig{.explicitFile = options.consoleFile,

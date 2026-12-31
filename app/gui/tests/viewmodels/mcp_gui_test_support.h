@@ -240,6 +240,7 @@ protected:
                                    (void)registerMcp(application, options);
                                },
                            .crashDirectory = {},
+                           .commandTreeDirectory = root() / "command-trees",
                            .bluetooth = m_bluetooth,
                            .bleApiFactory = hwio::ble::createBleApi});
         }

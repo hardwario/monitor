@@ -30,6 +30,8 @@ TestCase {
     }
 
     function initTestCase() {
+        // Worker-thread log messages bypass Qt Test's per-row handler (TSan, review 0009).
+        testSupport.routeWorkerThreadMessages();
         window = Qt.createQmlObject(`
             import QtQuick
             import QtQuick.Controls

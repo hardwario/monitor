@@ -53,11 +53,12 @@ struct RelayEventQueue : BoundedQueue<RelayEvent> {
     using BoundedQueue::BoundedQueue;
 };
 
-// RelayClient -> worker: events to send (ADR-0357, same hand-off in the other direction). The
-// worker moves them into its byte-bounded outgoing queue (enqueue()) on every drain.
+// RelayClient -> worker: events to send (ADR-0357, same hand-off in the other direction), encoded
+// by the caller of emitEvent(): the payload's JSON container is implicitly shared with the caller,
+// so it never crosses threads (plan 0083); the text belongs to the queue alone. The worker moves it
+// into its byte-bounded outgoing queue (enqueue()) on every drain.
 struct RelaySend {
-    QString name;
-    QJsonValue payload;
+    QString text; // the Engine.IO message packet
     bool droppable = false;
 };
 struct RelaySendQueue : BoundedQueue<RelaySend> {
@@ -113,7 +114,7 @@ private:
     // when the queue is full; any other event ends the connection with remote.protocol_error
     // (the queue keeps one slot in reserve for that final RelayFailed).
     void post(RelayEvent event);
-    void send(const QString& name, const QJsonValue& payload, bool droppable);
+    void send(RelaySend item);
     void openSocket();
     void destroySocket();
     void onTextMessage(const QString& message);

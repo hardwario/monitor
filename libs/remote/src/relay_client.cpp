@@ -186,20 +186,19 @@ void RelayWorker::drainSends() {
         if (!item) {
             return;
         }
-        send(item->name, item->payload, item->droppable);
+        send(std::move(*item));
     }
     if (m_sends.size() > 0) {
         wakeForSends();
     }
 }
 
-void RelayWorker::send(const QString& name, const QJsonValue& payload, bool droppable) {
+void RelayWorker::send(RelaySend item) {
     if (m_phase == Phase::Ended) {
         return;
     }
-    QString text = socketio::encodeEvent(m_nsp, name, payload);
-    const auto bytes = static_cast<std::size_t>(text.toUtf8().size());
-    enqueue(Outgoing{.text = std::move(text), .bytes = bytes, .droppable = droppable});
+    const auto bytes = static_cast<std::size_t>(item.text.toUtf8().size());
+    enqueue(Outgoing{.text = std::move(item.text), .bytes = bytes, .droppable = item.droppable});
     flush();
 }
 
@@ -379,8 +378,12 @@ void RelayWorker::handleSocketIo(const QString& data) {
             protocolProblem(std::move(event).error(), false);
             return;
         }
-        post(RelayIncomingEvent{.name = std::move(event->name),
-                                .payload = std::move(event->payload)});
+        RelayIncomingEvent incoming{.name = std::move(event->name),
+                                    .payload = std::move(event->payload)};
+        // The packet shares the payload's JSON container. Released before the hand-over, so that
+        // the owner thread is the only one that still refers to it (plan 0083).
+        packet->data = QJsonValue();
+        post(std::move(incoming));
         return;
     }
     case socketio::PacketType::Ack:
@@ -454,7 +457,7 @@ void RelayWorker::shutdown() {
     // emitEvent() calls made before stop() go out first, as with the queued calls before
     // (e.g. the tunnel `end`, ADR-0354).
     while (auto item = m_sends.pop({}, std::chrono::milliseconds(0))) {
-        send(item->name, item->payload, item->droppable);
+        send(std::move(*item));
     }
     const bool connected = m_phase == Phase::Connected && m_socket;
     m_phase = Phase::Ended; // no more notifications, onSocketClosed() included
@@ -603,8 +606,11 @@ void RelayClient::emitEvent(const QString& name, const QJsonValue& payload, bool
     if (!m_started || m_stopped) {
         return;
     }
-    if (m_sends->push(
-            detail::RelaySend{.name = name, .payload = payload, .droppable = droppable})) {
+    // Encoded here: the caller may still hold `payload`, whose JSON container is implicitly shared
+    // (RelaySend).
+    if (m_sends->push(detail::RelaySend{
+            .text = socketio::encodeEvent(m_config.code.socketNamespace(), name, payload),
+            .droppable = droppable})) {
         m_worker->wakeForSends();
     }
 }
