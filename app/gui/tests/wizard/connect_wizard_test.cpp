@@ -54,6 +54,7 @@ using hwio::gui::AppViewModel;
 using hwio::gui::ConnectWizard;
 using hwio::gui::DeviceTabViewModel;
 using hwio::gui::StepKind;
+using hwio::gui::WizardViewModel;
 using hwio::gui::test::tabWizard;
 using hwio::gui::test::waitFor;
 using Outcome = ConnectWizard::Outcome;
@@ -150,6 +151,8 @@ TEST_F(ConnectWizardTest, FullFlowFromAnEmptyTab) {
     ASSERT_EQ(wizard->step(), ConnectWizard::Cable);
     EXPECT_EQ(wizard->current().kind, StepKind::Info);
     EXPECT_EQ(wizard->current().illustration, QStringLiteral("chester-app-cable"));
+    // Plan 0074 S4: the CHESTER-M slots show the 3D model (the picture when it cannot be drawn).
+    EXPECT_TRUE(WizardViewModel::hasModel(wizard->current().illustration));
     EXPECT_EQ(wizard->current().body,
               QStringLiteral("Connect the J-Link flat cable to the programming connector of the "
                              "application MCU. The red wire goes on the side of the white dot."));
@@ -158,6 +161,7 @@ TEST_F(ConnectWizardTest, FullFlowFromAnEmptyTab) {
     // Power: the profile's power hint.
     ASSERT_EQ(wizard->step(), ConnectWizard::Power);
     EXPECT_EQ(wizard->current().illustration, QStringLiteral("chester-power"));
+    EXPECT_TRUE(WizardViewModel::hasModel(wizard->current().illustration));
     EXPECT_EQ(wizard->current().body,
               QStringLiteral("Power CHESTER with batteries or the USB-C power input."));
     wizard->primary();

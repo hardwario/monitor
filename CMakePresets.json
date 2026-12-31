@@ -167,7 +167,7 @@
     {
       "name": "linux-fuzz",
       "configurePreset": "linux-fuzz",
-      "targets": ["http_parser_fuzz", "json_rpc_fuzz", "catalog_page_fuzz"]
+      "targets": ["http_parser_fuzz", "json_rpc_fuzz", "catalog_page_fuzz", "gltf_model_fuzz", "view_spec_fuzz"]
     },
     { "name": "macos-debug", "configurePreset": "macos-debug" },
     { "name": "macos-asan", "configurePreset": "macos-asan" },

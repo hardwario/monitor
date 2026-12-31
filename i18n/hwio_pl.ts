@@ -1358,6 +1358,21 @@
     </message>
 </context>
 <context>
+    <name>Illustration</name>
+    <message>
+        <location filename="../app/gui/qml/components/Illustration.qml" line="228"/>
+        <source>Drag to rotate</source>
+        <extracomment>Hint under the rotatable 3D model of the device in a wizard step.</extracomment>
+        <translation>Przeciągnij, aby obrócić</translation>
+    </message>
+    <message>
+        <location filename="../app/gui/qml/components/Illustration.qml" line="243"/>
+        <source>Reset view</source>
+        <extracomment>Button under the 3D model of the device: back to the step&apos;s view of the model.</extracomment>
+        <translation>Przywróć widok</translation>
+    </message>
+</context>
+<context>
     <name>JLinkSection</name>
     <message>
         <location filename="../app/gui/qml/settings/JLinkSection.qml" line="22"/>
@@ -3521,32 +3536,32 @@
     <name>WizardView</name>
     <message>
         <location filename="../app/gui/qml/components/WizardView.qml" line="29"/>
-        <location filename="../app/gui/qml/components/WizardView.qml" line="302"/>
+        <location filename="../app/gui/qml/components/WizardView.qml" line="305"/>
         <source>Cancel</source>
         <translation>Anuluj</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/components/WizardView.qml" line="269"/>
+        <location filename="../app/gui/qml/components/WizardView.qml" line="272"/>
         <source>Back</source>
         <translation>Wstecz</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/components/WizardView.qml" line="302"/>
+        <location filename="../app/gui/qml/components/WizardView.qml" line="305"/>
         <source>Close</source>
         <translation>Zamknij</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/components/WizardView.qml" line="315"/>
+        <location filename="../app/gui/qml/components/WizardView.qml" line="318"/>
         <source>Cancel the wizard?</source>
         <translation>Anulować kreatora?</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/components/WizardView.qml" line="317"/>
+        <location filename="../app/gui/qml/components/WizardView.qml" line="320"/>
         <source>Cancel and close</source>
         <translation>Anuluj i zamknij</translation>
     </message>
     <message>
-        <location filename="../app/gui/qml/components/WizardView.qml" line="318"/>
+        <location filename="../app/gui/qml/components/WizardView.qml" line="321"/>
         <source>Keep going</source>
         <translation>Kontynuuj</translation>
     </message>
@@ -8887,7 +8902,7 @@
         <translation>Kod źródłowy Qt</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/viewmodels/licenses_model.cpp" line="44"/>
+        <location filename="../app/gui/src/viewmodels/licenses_model.cpp" line="45"/>
         <source>Third-party notices</source>
         <translation>Licencje stron trzecich</translation>
     </message>
@@ -10160,43 +10175,43 @@ Udostępnianie kończy się po 30 minutach bezczynności lub po 8 godzinach.</tr
 <context>
     <name>hwio::gui::Wizard</name>
     <message>
-        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="368"/>
+        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="372"/>
         <source>CHESTER</source>
         <extracomment>Board name on the J-Link wizard drawing (a product name; usually kept as is).</extracomment>
         <translation>CHESTER</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="371"/>
+        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="375"/>
         <source>APP</source>
         <extracomment>Name of the application MCU&apos;s programming connector on the drawing (as printed on the board).</extracomment>
         <translation>APP</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="373"/>
+        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="377"/>
         <source>LTE</source>
         <extracomment>Name of the LTE modem&apos;s programming connector on the drawing (as printed on the board).</extracomment>
         <translation>LTE</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="375"/>
+        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="379"/>
         <source>LRW</source>
         <extracomment>Name of the LoRaWAN module&apos;s programming connector on the drawing (as printed on the board).</extracomment>
         <translation>LRW</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="377"/>
+        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="381"/>
         <source>pin 1</source>
         <extracomment>Marker of pin 1 of the connector (the red wire of the flat cable goes there).</extracomment>
         <translation>pin 1</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="379"/>
+        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="383"/>
         <source>Red wire</source>
         <extracomment>The red wire of the J-Link flat cable on the drawing; it marks pin 1 (ADR-0501).</extracomment>
         <translation>Czerwony przewód</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="382"/>
+        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="386"/>
         <source>Connect here</source>
         <extracomment>Next to the connector the J-Link cable goes to in this step.</extracomment>
         <translation>Podłącz tutaj</translation>
@@ -10218,12 +10233,12 @@ Udostępnianie kończy się po 30 minutach bezczynności lub po 8 godzinach.</tr
 <context>
     <name>hwio::gui::WizardViewModel</name>
     <message>
-        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="180"/>
+        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="184"/>
         <source>Step %1 of %2 · %3</source>
         <translation>Krok %1 z %2 · %3</translation>
     </message>
     <message>
-        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="194"/>
+        <location filename="../app/gui/src/wizard/wizard_view_model.cpp" line="198"/>
         <source>Step %1 of %2, %3</source>
         <translation>Krok %1 z %2, %3</translation>
     </message>

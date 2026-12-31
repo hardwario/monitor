@@ -28,6 +28,9 @@
 #include "mcp/gui_device_provider.h"
 #include "mcp/gui_remote_device.h"
 #include "mcp/mcp_controller.h"
+#include "model3d/gltf_model.h"
+#include "model3d/model_view.h"
+#include "model3d/orbit_camera.h"
 #include "pages/builtin_pages.h"
 #include "remote_test_support.h"
 #include "support/fake_jlink_scenario.h"
@@ -61,11 +64,18 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QLatin1Char>
+#include <QMouseEvent>
+#include <QNativeGestureEvent>
 #include <QObject>
+#include <QPointF>
 #include <QPointer>
+#include <QPointingDevice>
 #include <QQmlContext>
 #include <QQmlEngine>
+#include <QQuickItem>
 #include <QQuickStyle>
+#include <QQuickWindow>
+#include <QSizeF>
 #include <QStandardPaths>
 #include <QString>
 #include <QStringList>
@@ -76,6 +86,7 @@
 #include <QUrl>
 #include <QVariant>
 #include <QVariantMap>
+#include <QVector3D>
 #include <QtContainerFwd>
 #include <QtCore/qnamespace.h>
 #include <QtCore/qtmetamacros.h>
@@ -159,6 +170,9 @@ class QmlTestSupport : public QObject {
     Q_PROPERTY(QString textAntialiasing READ textAntialiasing CONSTANT)
     // The console performance test (plan 0005) runs only with HWIO_CONSOLE_PERF_SECONDS > 0.
     Q_PROPERTY(int perfSeconds READ perfSeconds CONSTANT)
+    // Plan 0074 S3: the 3D render test fails instead of skipping on a software backend when
+    // HWIO_TEST_REQUIRE_RHI=1 (the CI xvfb + llvmpipe job), so that job cannot pass untested.
+    Q_PROPERTY(bool requireHardwareRendering READ requireHardwareRendering CONSTANT)
 
 public:
     QmlTestSupport(hwio::gui::AppViewModel* app, QString directory)
@@ -167,6 +181,67 @@ public:
     Q_INVOKABLE static void routeWorkerThreadMessages() { installThreadAwareMessageHandler(); }
     [[nodiscard]] static int perfSeconds() {
         return qEnvironmentVariableIntValue("HWIO_CONSOLE_PERF_SECONDS");
+    }
+    [[nodiscard]] static bool requireHardwareRendering() {
+        return qEnvironmentVariableIntValue("HWIO_TEST_REQUIRE_RHI") != 0;
+    }
+
+    // ---- plan 0074 phase 2 (ModelView) ----
+    // Makes the renderers of the ModelViews created from now on fail ("base", "pipeline") or their
+    // next model ("mesh", "texture": over the driver's texture limit); "" = no failure. The Null
+    // graphics API (QSG_RHI_BACKEND=null) counts as a hardware one until resetRenderFault().
+    Q_INVOKABLE static void setRenderFault(const QString& fault) {
+        hwio::gui::model3d::setRenderTestHooks(
+            {.acceptNullApi = true,
+             .failBase = fault == QStringLiteral("base"),
+             .failPipeline = fault == QStringLiteral("pipeline"),
+             .failMesh = fault == QStringLiteral("mesh"),
+             .maxTextureSide = fault == QStringLiteral("texture") ? 64 : 0});
+    }
+    Q_INVOKABLE static void resetRenderFault() { hwio::gui::model3d::setRenderTestHooks({}); }
+
+    // The centre of the highlight frame of a ModelView, projected into the item (pixels).
+    Q_INVOKABLE [[nodiscard]] static QPointF highlightCentre(QObject* object) {
+        const auto* view = qobject_cast<hwio::gui::model3d::HWioModelView*>(object);
+        if (view == nullptr) {
+            return {};
+        }
+        const hwio::gui::model3d::RenderState state = view->renderState();
+        QVector3D sum;
+        for (const hwio::gui::model3d::Vertex& vertex : state.frame) {
+            sum += QVector3D(vertex.position[0], vertex.position[1], vertex.position[2]);
+        }
+        const QVector3D centre =
+            sum / static_cast<float>(std::max<std::size_t>(1, state.frame.size()));
+        return hwio::gui::model3d::projectAnchor(state.pose, view->size(), centre,
+                                                 QVector3D(0.0F, 1.0F, 0.0F))
+            .position;
+    }
+
+    // A touchpad pinch over (x, y) of `item`, delivered through its window: begin, one zoom step
+    // (the scale changes by `value`), end.
+    Q_INVOKABLE static void touchpadPinch(QQuickItem* item, double x, double y, double value) {
+        const QPointF scene = item->mapToScene(QPointF(x, y));
+        const QPointF global = item->mapToGlobal(QPointF(x, y));
+        for (const Qt::NativeGestureType type :
+             {Qt::BeginNativeGesture, Qt::ZoomNativeGesture, Qt::EndNativeGesture}) {
+            QNativeGestureEvent event(type, QPointingDevice::primaryPointingDevice(), 2, scene,
+                                      scene, global, type == Qt::ZoomNativeGesture ? value : 0.0,
+                                      QPointF());
+            QCoreApplication::sendEvent(item->window(), &event);
+        }
+    }
+
+    // Takes the mouse grab away from `item` during a drag, then sends it a mouse move.
+    Q_INVOKABLE static void ungrabAndMove(QQuickItem* item, double x, double y) {
+        item->ungrabMouse();
+        const QPointF local(x, y);
+        QMouseEvent move(QEvent::MouseMove, local, item->mapToScene(local),
+                         item->mapToGlobal(local), Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(item, &move);
+    }
+    Q_INVOKABLE [[nodiscard]] static bool keepsGrab(QQuickItem* item) {
+        return item->keepMouseGrab() || item->keepTouchGrab();
     }
 
     // Another fake J-Link scenario for the sessions opened from now on ("" = the default one).

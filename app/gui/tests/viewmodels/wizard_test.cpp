@@ -7,6 +7,10 @@
 #include "hwio/device/operation.h"
 #include "hwio/device/profile.h"
 #include "hwio/diag/check.h"
+#include "model3d/gltf_model.h"
+#include "model3d/orbit_camera.h"
+#include "model3d/view_scene.h"
+#include "model3d/view_spec.h"
 #include "pages/builtin_pages.h"
 #include "support/test_wizard.h"
 #include "viewmodels/app_view_model.h"
@@ -28,6 +32,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QSignalSpy>
+#include <QSizeF>
 #include <QString>
 #include <QStringList>
 #include <QStringLiteral>
@@ -35,17 +40,23 @@
 #include <QVariant>
 #include <QVariantList>
 #include <QVariantMap>
+#include <QVector3D>
 #include <QtEnvironmentVariables>
 #include <QtTypes>
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <span>
+#include <string>
 #include <vector>
 
 namespace {
@@ -732,6 +743,127 @@ TEST(WizardIllustrations, EveryLabelsFileParsesAndEveryLabelResolves) {
     EXPECT_TRUE(WizardViewModel::parseIllustrationLabels(
                     QByteArray(R"({"labels": [{"id": "red-wire", "x": 0.5, "y": 0.5}]})"))
                     .has_value());
+}
+
+// Plan 0074 S4 (ADR-0496, ADR-0498): the four CHESTER-M slots have a 3D model (a view file in the
+// app's resources whose labels all have a text, and the model file it names), the same labels as
+// their picture in the same order and at the same place, "Connect here" next to the highlight
+// frame, and a PNG picture to fall back to; every other slot has none.
+TEST(WizardIllustrations, ModelSlotsHaveAViewTheModelAndAPictureToFallBackTo) {
+    const QStringList modelSlots{
+        QStringLiteral("chester-app-cable"), QStringLiteral("chester-lte-cable"),
+        QStringLiteral("chester-lrw-cable"), QStringLiteral("chester-power")};
+    const QString assets = QStringLiteral(":/qt/qml/HardwarioMonitor/assets/");
+    QFile modelFile(assets + QStringLiteral("models/chester-m.glb"));
+    ASSERT_TRUE(modelFile.open(QIODevice::ReadOnly));
+    const QByteArray glb = modelFile.readAll();
+    const auto model = hwio::gui::model3d::loadGltfModel(
+        std::as_bytes(std::span(glb.constData(), static_cast<std::size_t>(glb.size()))));
+    ASSERT_TRUE(model.has_value()) << model.error().detail;
+    for (const QString& slot : WizardViewModel::illustrationSlots()) {
+        EXPECT_EQ(WizardViewModel::hasModel(slot), modelSlots.contains(slot)) << slot.toStdString();
+    }
+    for (const QString& slot : modelSlots) {
+        // The fallback: the slot's own picture, light and dark.
+        EXPECT_TRUE(WizardViewModel::illustrationUrl(slot, false)
+                        .toString()
+                        .endsWith(QLatin1Char('/') + slot + QStringLiteral(".png")))
+            << slot.toStdString();
+        EXPECT_TRUE(WizardViewModel::illustrationUrl(slot, true)
+                        .toString()
+                        .endsWith(QLatin1Char('/') + slot + QStringLiteral("-dark.png")))
+            << slot.toStdString();
+        QFile viewFile(assets + QStringLiteral("wizard/") + slot + QStringLiteral(".view.json"));
+        ASSERT_TRUE(viewFile.open(QIODevice::ReadOnly)) << slot.toStdString();
+        const QByteArray json = viewFile.readAll();
+        const auto view = hwio::gui::model3d::parseViewSpec(
+            std::as_bytes(std::span(json.constData(), static_cast<std::size_t>(json.size()))));
+        ASSERT_TRUE(view.has_value()) << slot.toStdString();
+        EXPECT_EQ(view->device, "chester-m") << slot.toStdString();
+        EXPECT_FALSE(view->highlight.empty()) << slot.toStdString();
+        for (const std::string& name : view->highlight) {
+            EXPECT_TRUE(model->findPart(name).has_value()) << slot.toStdString() << ": " << name;
+        }
+        // The model's labels are the picture's: same ids, order, texts and highlight.
+        const QVariantList modelLabels = WizardViewModel::modelLabels(slot);
+        const QVariantList pictureLabels = WizardViewModel::illustrationLabels(slot);
+        ASSERT_EQ(modelLabels.size(), pictureLabels.size()) << slot.toStdString();
+        ASSERT_EQ(static_cast<std::size_t>(modelLabels.size()), view->labels.size());
+        for (qsizetype i = 0; i < modelLabels.size(); ++i) {
+            const QVariantMap label = modelLabels.at(i).toMap();
+            const QVariantMap picture = pictureLabels.at(i).toMap();
+            EXPECT_EQ(label.value(QStringLiteral("id")), picture.value(QStringLiteral("id")));
+            EXPECT_EQ(label.value(QStringLiteral("text")), picture.value(QStringLiteral("text")));
+            EXPECT_FALSE(label.value(QStringLiteral("text")).toString().isEmpty());
+            EXPECT_EQ(label.value(QStringLiteral("highlight")),
+                      picture.value(QStringLiteral("highlight")));
+            // The same place: the anchor projected at the step's pose into the picture's 16:9
+            // rectangle (Illustration.qml sizes the model view to it) is the picture's label.
+            const hwio::gui::model3d::AnchorProjection projected =
+                hwio::gui::model3d::projectAnchor(
+                    view->camera, QSizeF(960.0, 540.0),
+                    view->labels.at(static_cast<std::size_t>(i)).point,
+                    view->labels.at(static_cast<std::size_t>(i)).normal);
+            EXPECT_TRUE(projected.visible()) << slot.toStdString();
+            EXPECT_NEAR(projected.position.x() / 960.0,
+                        picture.value(QStringLiteral("x")).toDouble(), 0.001)
+                << slot.toStdString() << ": "
+                << label.value(QStringLiteral("id")).toString().toStdString();
+            EXPECT_NEAR(projected.position.y() / 540.0,
+                        picture.value(QStringLiteral("y")).toDouble(), 0.001)
+                << slot.toStdString() << ": "
+                << label.value(QStringLiteral("id")).toString().toStdString();
+        }
+        // "Connect here" lies at board height next to the highlight frame around the step's
+        // connector (outside it, so that it does not cover the plug, and at most 10 mm away; LTE
+        // and LRW put it beside the board edge, under the cable).
+        const hwio::gui::model3d::ViewScene scene =
+            hwio::gui::model3d::viewScene(*model, view->highlight);
+        ASSERT_EQ(scene.frame.size(), hwio::gui::model3d::highlightFrameVertices)
+            << slot.toStdString();
+        float x0 = scene.frame.front().position[0];
+        float x1 = x0;
+        float z0 = scene.frame.front().position[2];
+        float z1 = z0;
+        for (const hwio::gui::model3d::Vertex& vertex : scene.frame) {
+            x0 = std::min(x0, vertex.position[0]);
+            x1 = std::max(x1, vertex.position[0]);
+            z0 = std::min(z0, vertex.position[2]);
+            z1 = std::max(z1, vertex.position[2]);
+        }
+        const float frameY = scene.frame.front().position[1];
+        for (const hwio::gui::model3d::LabelAnchor& anchor : view->labels) {
+            if (anchor.id != "connect-here") {
+                continue;
+            }
+            const QVector3D p = anchor.point;
+            EXPECT_NEAR(p.y(), frameY, 0.0005F) << slot.toStdString();
+            const bool inside = p.x() > x0 && p.x() < x1 && p.z() > z0 && p.z() < z1;
+            EXPECT_FALSE(inside) << slot.toStdString();
+            const float dx = std::max({x0 - p.x(), 0.0F, p.x() - x1});
+            const float dz = std::max({z0 - p.z(), 0.0F, p.z() - z1});
+            EXPECT_LE(std::hypot(dx, dz), 0.010F) << slot.toStdString();
+        }
+    }
+    EXPECT_EQ(WizardViewModel::modelLabels(QStringLiteral("chester-app-cable")).size(), 4);
+    EXPECT_TRUE(WizardViewModel::modelLabels(QStringLiteral("chester-power")).isEmpty());
+    for (const QString& slot : {QString(), QStringLiteral("nope"), QStringLiteral("test-png"),
+                                QStringLiteral("jlink-usb")}) {
+        EXPECT_FALSE(WizardViewModel::hasModel(slot)) << slot.toStdString();
+        EXPECT_TRUE(WizardViewModel::modelLabels(slot).isEmpty()) << slot.toStdString();
+    }
+}
+
+// Plan 0074 S4: "Drag to rotate" is shown until the first drag of the session.
+TEST_F(WizardTest, ModelHintHiddenAfterTheFirstDrag) {
+    const auto app = makeWizardApp();
+    WizardViewModel& global = *app->globalWizard();
+    EXPECT_TRUE(global.modelHintVisible());
+    QSignalSpy changed(&global, &WizardViewModel::modelHintVisibleChanged);
+    global.modelDragged();
+    EXPECT_FALSE(global.modelHintVisible());
+    global.modelDragged();
+    EXPECT_EQ(changed.count(), 1);
 }
 
 TEST(WizardIllustrations, LabelsParserRejectsBadFiles) {

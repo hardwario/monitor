@@ -63,6 +63,9 @@ class WizardViewModel : public QObject {
     Q_PROPERTY(QObject* embedded READ embedded NOTIFY changed)
     Q_PROPERTY(QUrl embeddedSource READ embeddedSource NOTIFY changed)
     Q_PROPERTY(bool closing READ closing NOTIFY changed) // waiting for a cancelled operation
+    // Plan 0074 S4: the "Drag to rotate" hint under a 3D model, shown until the first drag in this
+    // application session (Illustration.qml reads and resets it on AppViewModel.globalWizard).
+    Q_PROPERTY(bool modelHintVisible READ modelHintVisible NOTIFY modelHintVisibleChanged)
 
 public:
     // `copy` (plan 0028, ADR-0202): AppViewModel::copyToClipboard (clipboard + toast); empty =
@@ -159,6 +162,20 @@ public:
     // now; [] for a slot without labels (also the placeholder and an unknown slot).
     Q_INVOKABLE [[nodiscard]] static QVariantList illustrationLabels(const QString& slot);
 
+    // Plan 0074 S4 (ADR-0496, ADR-0498): a slot with a 3D model has a view file
+    // app/gui/assets/wizard/<slot>.view.json (model3d/view_spec.h) whose label ids all have a text;
+    // Illustration.qml then shows the model (ModelView) and falls back to the slot's picture
+    // (illustrationUrl) when the model view fails. The view files are parsed once at first use (a
+    // file that does not parse, or names a label without a text, is logged and has no model).
+    Q_INVOKABLE [[nodiscard]] static bool hasModel(const QString& slot);
+    // The labels of a slot's 3D model for Illustration.qml: [{id, text, highlight}] in the order of
+    // the view file (the order of ModelView.labelPositions), text translated now; [] for a slot
+    // without a model.
+    Q_INVOKABLE [[nodiscard]] static QVariantList modelLabels(const QString& slot);
+    [[nodiscard]] bool modelHintVisible() const noexcept { return m_modelHintVisible; }
+    // The user dragged a 3D model: the hint is hidden for the rest of the session.
+    Q_INVOKABLE void modelDragged();
+
 signals:
     void openChanged();
     void changed();
@@ -168,6 +185,7 @@ signals:
     void handOff(const QString& action, hwio::gui::DeviceTabViewModel* tab);
     // ADR-0297: Wizard::handOffError with the wizard's tab.
     void handOffError(const hwio::gui::ErrorInfo& error, hwio::gui::DeviceTabViewModel* tab);
+    void modelHintVisibleChanged();
 
 private:
     void close(bool completed);
@@ -185,6 +203,7 @@ private:
     // embeddedOptions.
     QPointer<QObject> m_optionsItem;
     QVariantMap m_optionsDefaults;
+    bool m_modelHintVisible = true;
 };
 
 } // namespace hwio::gui

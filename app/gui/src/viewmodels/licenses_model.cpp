@@ -27,7 +27,7 @@ struct Row {
 };
 
 // The order of the About page (plan 0016).
-constexpr std::array<Row, 10> rows{{
+constexpr std::array<Row, 11> rows{{
     {.name = "HARDWARIO Monitor (MIT)", .translate = false, .file = "LICENSE"},
     {.name = "Qt (LGPL-3.0)", .translate = false, .file = "Qt-LGPL-3.0.txt"},
     {.name = QT_TRANSLATE_NOOP("hwio::gui::LicensesModel", "Qt source code"),
@@ -41,6 +41,7 @@ constexpr std::array<Row, 10> rows{{
     {.name = "CLI11 (BSD-3-Clause)", .translate = false, .file = "CLI11-BSD-3-Clause.txt"},
     {.name = "replxx (BSD-3-Clause)", .translate = false, .file = "replxx-LICENSE.md"},
     {.name = "miniz (MIT)", .translate = false, .file = "miniz-MIT.txt"},
+    {.name = "cgltf (MIT)", .translate = false, .file = "cgltf-MIT.txt"},
     {.name = QT_TRANSLATE_NOOP("hwio::gui::LicensesModel", "Third-party notices"),
      .translate = true,
      .file = "THIRD-PARTY-NOTICES.txt"},

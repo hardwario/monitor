@@ -1,0 +1,35 @@
+{
+    "device": "chester-m",
+    "camera": {
+        "target": [0.0355, 0.004, -0.015],
+        "yaw": -18,
+        "pitch": 62,
+        "distance": 0.1,
+        "fovY": 18
+    },
+    "highlight": ["swd_lrw"],
+    "labels": [
+        {
+            "id": "board",
+            "point": [0.031, 0.0032, -0.031],
+            "normal": [0, 1, 0]
+        },
+        {
+            "id": "lrw",
+            "point": [0.0425, 0.0085, -0.0073],
+            "normal": [0, 1, 0],
+            "highlight": true
+        },
+        {
+            "id": "connect-here",
+            "point": [0.032, 0.0085, -0.0125],
+            "normal": [0, 1, 0],
+            "highlight": true
+        },
+        {
+            "id": "red-wire",
+            "point": [0.0505, 0.0085, -0.0184],
+            "normal": [0, 1, 0]
+        }
+    ]
+}

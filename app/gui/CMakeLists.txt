@@ -9,6 +9,14 @@
 # tests/         tst_gui (Qt Quick Test) and hwio_gui_tests (GoogleTest view model tests).
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Gui Network Qml Quick QuickControls2 QuickTest Test)
+# Plan 0074 S3: the wizard 3D model view uses QRhi (<rhi/qrhi.h>, a Qt private API with limited
+# compatibility guarantees; reviewed at every Qt upgrade). Qt 6.8 defines Qt6::GuiPrivate in the Gui
+# package, Qt 6.9+ in its own package.
+# The private API is used deliberately (plan 0074 risks): no CMake warning about it.
+set(QT_NO_PRIVATE_MODULE_WARNING ON)
+if(NOT TARGET Qt6::GuiPrivate)
+    find_package(Qt6 REQUIRED COMPONENTS GuiPrivate)
+endif()
 
 set(HWIO_GUI_QML_FILES
     qml/AlreadyRunningDialog.qml
@@ -104,11 +112,34 @@ set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 file(GLOB HWIO_GUI_ICONS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/*.svg")
 # Wizard illustration slots (ADR-0076, Git LFS): <slot>[-dark].svg / .png, and the translatable
-# label overlays <slot>.labels.json (ADR-0489, plain Git).
+# label overlays <slot>.labels.json (ADR-0489, plain Git). Plan 0074 S4: the 3D models
+# assets/models/<device>.glb (Git LFS, ADR-0498) and the slots' view files <slot>.view.json.
 file(GLOB HWIO_GUI_ILLUSTRATIONS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/assets/wizard/*.svg"
     "${CMAKE_CURRENT_SOURCE_DIR}/assets/wizard/*.png"
-    "${CMAKE_CURRENT_SOURCE_DIR}/assets/wizard/*.labels.json")
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/wizard/*.labels.json"
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/wizard/*.view.json"
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/models/*.glb")
+
+# Plan 0074 phase 2 (S2): the CPU side of the wizard 3D models - glTF loader (cgltf, the only
+# user), view files and orbit camera maths. QtCore and QtGui (QImage, QMatrix4x4) only, no Qt Quick:
+# the unit tests and the fuzz targets link it without the QML module.
+add_library(hwio_gui_model3d STATIC
+    src/model3d/gltf_model.cpp
+    src/model3d/gltf_model.h
+    src/model3d/model3d_log.cpp
+    src/model3d/model3d_log.h
+    src/model3d/orbit_camera.cpp
+    src/model3d/orbit_camera.h
+    src/model3d/view_scene.cpp
+    src/model3d/view_scene.h
+    src/model3d/view_spec.cpp
+    src/model3d/view_spec.h)
+hwio_apply_target_defaults(hwio_gui_model3d)
+target_include_directories(hwio_gui_model3d PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_link_libraries(hwio_gui_model3d
+    PUBLIC hwio::core Qt6::Core Qt6::Gui
+    PRIVATE hwio::cgltf)
 
 qt_add_library(hwio_gui STATIC)
 hwio_apply_target_defaults(hwio_gui)
@@ -128,6 +159,8 @@ qt_add_qml_module(hwio_gui
         src/install_paths.h
         src/language_manager.cpp
         src/language_manager.h
+        src/model3d/model_view.cpp
+        src/model3d/model_view.h
         src/mcp/activity_model.cpp
         src/mcp/activity_model.h
         src/mcp/client_name.cpp
@@ -272,11 +305,13 @@ target_include_directories(hwio_gui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 # The generated QML type registration includes the view model headers by file name.
 target_include_directories(hwio_gui PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src/mcp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/model3d"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/pages"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/viewmodels"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/wizard"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/workers")
 target_link_libraries(hwio_gui PUBLIC
+    hwio_gui_model3d
     hwio::core
     hwio::device
     hwio::diag
@@ -291,6 +326,11 @@ target_link_libraries(hwio_gui PUBLIC
     Qt6::Qml
     Qt6::Quick
     Qt6::QuickControls2)
+target_link_libraries(hwio_gui PRIVATE Qt6::GuiPrivate)
+# Plan 0074 S3 (ADR-0497): the model shaders, baked at build time into :/hwio/shaders/*.qsb.
+hwio_bake_shaders(hwio_gui
+    PREFIX "/hwio/shaders"
+    FILES shaders/model.vert shaders/model.frag)
 # Plan 0016 C2: development builds show the licence files of the source and build trees in
 # Settings > About when they are not installed (install_paths.cpp); packages use licenses/.
 if(HWIO_PACKAGE_KIND STREQUAL "dev")
@@ -372,4 +412,8 @@ set_target_properties(hwio-monitor PROPERTIES
 
 if(HWIO_BUILD_TESTS)
     add_subdirectory(tests)
+endif()
+# libFuzzer targets of the 3D model loaders (plan 0074 S2; only the linux-fuzz preset of ADR-0152).
+if(HWIO_BUILD_FUZZERS)
+    add_subdirectory(fuzz)
 endif()

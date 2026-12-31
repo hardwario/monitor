@@ -1,0 +1,35 @@
+{
+    "device": "chester-m",
+    "camera": {
+        "target": [0.0355, 0.004, -0.026],
+        "yaw": -18,
+        "pitch": 62,
+        "distance": 0.1,
+        "fovY": 18
+    },
+    "highlight": ["swd_lte"],
+    "labels": [
+        {
+            "id": "board",
+            "point": [0.031, 0.0035, -0.04],
+            "normal": [0, 1, 0]
+        },
+        {
+            "id": "lte",
+            "point": [0.0405, 0.0085, -0.0315],
+            "normal": [0, 1, 0],
+            "highlight": true
+        },
+        {
+            "id": "connect-here",
+            "point": [0.0315, 0.0085, -0.0235],
+            "normal": [0, 1, 0],
+            "highlight": true
+        },
+        {
+            "id": "red-wire",
+            "point": [0.0505, 0.0085, -0.0299],
+            "normal": [0, 1, 0]
+        }
+    ]
+}
