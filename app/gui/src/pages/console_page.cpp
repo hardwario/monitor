@@ -118,7 +118,10 @@ void registerConsolePage(AppViewModel& app) {
             // Qt parent ownership: the tab.
             // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
             return new ConsoleViewModel(
-                tab, ConsoleContext{.settings = settings, .history = history, .app = appModel});
+                tab, ConsoleContext{.settings = settings,
+                                    .history = history,
+                                    .app = appModel,
+                                    .commandTreeDirectory = appModel->commandTreeDirectory()});
         }});
     app.pageRegistry().addSettingsSection(SettingsSectionDescriptor{
         .id = consolePageId,

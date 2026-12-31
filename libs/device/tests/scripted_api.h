@@ -5,6 +5,7 @@
 // loader in the integration tests).
 
 #include "hwio/core/result.h"
+#include "hwio/hw/jlink/clock.h"
 #include "hwio/hw/jlink/jlink_api.h"
 #include "hwio/hw/jlink/types.h"
 
@@ -20,6 +21,7 @@
 #include <optional>
 #include <span>
 #include <stdexcept>
+#include <stop_token>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -121,6 +123,11 @@ public:
     int connectFailures = 0; // the next N connect() calls fail
     std::chrono::milliseconds connectDelay{0};
     std::chrono::milliseconds openDelay{0};
+    // Plan 0083 (ADR-0534): the simulated clock of the session (OpenHooks::clock), which
+    // openDelay and connectDelay advance; nullptr = they sleep in real time. Outlives the session.
+    jlink::Clock* clock = nullptr;
+    // Printed on the terminal at every read of it: a firmware that never stops printing.
+    std::string endlessOutput;
     int vtref = 3300;                 // the real target voltage (connect needs >= 1000 mV)
     std::optional<int> reportedVtref; // what the probe reports (default: vtref)
     bool hardwareStatusFails = false;
@@ -236,7 +243,7 @@ public:
     }
 
     std::optional<std::string> open() override {
-        std::this_thread::sleep_for(m_target->get([](ScriptedTarget& t) {
+        pause(m_target->get([](ScriptedTarget& t) {
             ++t.opensStarted;
             return t.openDelay;
         }));
@@ -288,7 +295,7 @@ public:
     }
 
     int connect() override {
-        std::this_thread::sleep_for(m_target->get([](ScriptedTarget& t) {
+        pause(m_target->get([](ScriptedTarget& t) {
             ++t.connectsStarted;
             return t.connectDelay;
         }));
@@ -726,6 +733,9 @@ public:
                 return -1;
             }
             std::string& data = t.pending[index];
+            if (index == 0) {
+                data += t.endlessOutput;
+            }
             const std::size_t count = std::min(buffer.size(), data.size());
             std::ranges::transform(data.substr(0, count), buffer.begin(),
                                    [](char c) { return static_cast<std::byte>(c); });
@@ -767,6 +777,16 @@ public:
     std::string takeErrorText() override { return {}; }
 
 private:
+    // openDelay, connectDelay: on ScriptedTarget::clock when it is set, else in real time.
+    void pause(std::chrono::milliseconds delay) {
+        jlink::Clock* clock = m_target->get([](ScriptedTarget& t) { return t.clock; });
+        if (clock != nullptr) {
+            (void)clock->sleepFor(delay, std::stop_token());
+        } else {
+            std::this_thread::sleep_for(delay);
+        }
+    }
+
     std::shared_ptr<ScriptedTarget> m_target;
 };
 

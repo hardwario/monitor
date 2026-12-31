@@ -208,7 +208,8 @@ int run(int& argc, char** argv) {
                               .registerExtensions = &hwio::gui::registerBuiltInPages,
                               // The self-test shows no crash notice (and acknowledges nothing).
                               .crashDirectory = selfTest ? std::filesystem::path()
-                                                         : hwio::crash::defaultDirectory()},
+                                                         : hwio::crash::defaultDirectory(),
+                              .commandTreeDirectory = {}}, // the default folder
         &app);
     hwio::gui::LanguageManager languageManager(appViewModel.settingsStore());
     appViewModel.setLanguageManager(&languageManager);
@@ -256,6 +257,7 @@ int run(int& argc, char** argv) {
 } // namespace
 
 int main(int argc, char** argv) {
+    hwio::gui::ignoreSigpipe(); // ADR-0533: a closed output pipe does not end the application
     try {
         if (const auto exitCode =
                 printInfoOption(std::span<char* const>(argv, static_cast<std::size_t>(argc)))) {

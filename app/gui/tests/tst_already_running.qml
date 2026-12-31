@@ -6,6 +6,11 @@ import HardwarioMonitor
 TestCase {
     id: testCase
 
+    function initTestCase() {
+        // Worker-thread log messages bypass Qt Test's per-row handler (TSan, review 0009).
+        testSupport.routeWorkerThreadMessages();
+    }
+
     function test_startAnyway() {
         const component = Qt.createComponent("HardwarioMonitor", "AlreadyRunningDialog");
         verify(component.status === Component.Ready, component.errorString());

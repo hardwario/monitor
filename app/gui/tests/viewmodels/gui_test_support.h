@@ -108,7 +108,8 @@ protected:
                                registerBuiltInPages(app);
                                registerTestPage(app, QUrl(QStringLiteral("qrc:/TestPage.qml")));
                            },
-                       .crashDirectory = {}});
+                       .crashDirectory = {},
+                       .commandTreeDirectory = root() / "command-trees"});
     }
 
 private:

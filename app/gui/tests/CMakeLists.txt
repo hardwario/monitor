@@ -54,12 +54,25 @@ set_target_properties(tst_gui PROPERTIES
     MACOSX_BUNDLE OFF
     AUTOMOC ON
     QT_QML_MODULE_NO_IMPORT_SCAN ON)
+set(_hwio_gui_qml_tsan_options
+    "suppressions=${PROJECT_SOURCE_DIR}/tools/sanitizers/tsan-qml.supp:halt_on_error=1:second_deadlock_stack=1")
 # One process per test file: every file creates its own main window and QML engine (several
 # engines in one process leave QML binding memory behind that LeakSanitizer reports).
 file(GLOB _hwio_gui_qml_tests RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/tst_*.qml")
 foreach(_test IN LISTS _hwio_gui_qml_tests)
     cmake_path(GET _test STEM _name)
+    # Plan 0083: without this call a log message of a worker thread reads Qt Test's data of the
+    # current row while the GUI thread deletes it (tst_gui.cpp, MessageRouting). Checked for every
+    # file, also those left out below; an edited file is checked again by the next build.
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/${_test}")
+    file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/${_test}" _routing
+        REGEX "^ *testSupport\\.routeWorkerThreadMessages\\(\\)")
+    if(NOT _routing)
+        message(FATAL_ERROR "app/gui/tests/${_test}: call testSupport.routeWorkerThreadMessages() "
+            "first in initTestCase() (plan 0083)")
+    endif()
     # tst_update (plan 0016) and tst_flash (the designated LTE firmware, 0021) download through
     # QNetworkAccessManager: left out under ThreadSanitizer like the unit tests below (Qt's HTTP
     # thread is uninstrumented; plan/features/0003, review R11). They were reported once plan 0020
@@ -84,7 +97,7 @@ foreach(_test IN LISTS _hwio_gui_qml_tests)
         # threads that TSan reports. Older Qt reads QT_IM_MODULE, newer Qt QT_IM_MODULES.
         # QT_FORCE_STDERR_LOGGING: on Windows Qt Test's plain logger otherwise writes only to the
         # debugger output (OutputDebugString), so a failing test showed no Qt Test log in ctest.
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;QT_IM_MODULE=none;QT_IM_MODULES=none;TSAN_OPTIONS=suppressions=${PROJECT_SOURCE_DIR}/tools/sanitizers/tsan-qml.supp:halt_on_error=1:second_deadlock_stack=1${_hwio_gui_test_ble}")
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;QT_IM_MODULE=none;QT_IM_MODULES=none;TSAN_OPTIONS=${_hwio_gui_qml_tsan_options}${_hwio_gui_test_ble}")
 endforeach()
 
 add_executable(hwio_gui_tests
@@ -122,6 +135,14 @@ add_executable(hwio_gui_tests
     wizard/troubleshooting_wizard_test.cpp
     wizard/wizard_coverage_test.cpp
     ${HWIO_GUI_TEST_SUPPORT})
+# Plan 0083 (ADR-0533): starts hwio-monitor with a closed stderr pipe; Windows has no SIGPIPE.
+if(NOT WIN32)
+    target_sources(hwio_gui_tests PRIVATE viewmodels/closed_stderr_test.cpp)
+    target_compile_definitions(hwio_gui_tests PRIVATE
+        "HWIO_GUI_PROGRAM=\"$<TARGET_FILE:hwio-monitor>\""
+        "HWIO_QML_TSAN_OPTIONS=\"${_hwio_gui_qml_tsan_options}\"")
+    add_dependencies(hwio_gui_tests hwio-monitor)
+endif()
 hwio_apply_target_defaults(hwio_gui_tests)
 qt_add_resources(hwio_gui_tests "hwio_gui_test_illustrations"
     PREFIX "/qt/qml/HardwarioMonitor"

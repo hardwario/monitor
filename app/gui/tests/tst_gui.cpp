@@ -29,6 +29,7 @@
 #include "mcp/gui_remote_device.h"
 #include "mcp/mcp_controller.h"
 #include "pages/builtin_pages.h"
+#include "quit_signals.h"
 #include "remote_test_support.h"
 #include "support/fake_jlink_scenario.h"
 #include "support/test_page_view_model.h"
@@ -111,9 +112,10 @@ namespace {
 // exactly then: a data race inside the handler. Only GUI-thread messages go through Qt Test's
 // handler; the others are written to stderr directly (same format), so no worker thread ever
 // touches Qt Test's per-row state. Qt Test installs its handler when a TestCase starts
-// (QuickTestResult::startLogging, after the engine and the window exist), so a test file installs
-// ours on top of it in initTestCase() (testSupport.routeWorkerThreadMessages()); Qt Test restores
-// its predecessor when the TestCase ends.
+// (QuickTestResult::startLogging, after the engine and the window exist), so every test file must
+// install ours on top of it, first in initTestCase() (testSupport.routeWorkerThreadMessages();
+// CMakeLists.txt stops the configure for a file without the call, plan 0083); Qt Test restores its
+// predecessor when the TestCase ends.
 struct MessageRouting {
     QtMessageHandler qtTestHandler = nullptr; // set and read on the GUI thread
     std::mutex stderrMutex;                   // serialises the worker threads' lines
@@ -1235,7 +1237,8 @@ public slots:
                                      QStringLiteral(QUICK_TEST_SOURCE_DIR "/qml/TestPage.qml")));
                     },
                 // Plan 0015 B3: the crash notice reads the marker here (testSupport.simulateCrash).
-                .crashDirectory = root / "crashes"},
+                .crashDirectory = root / "crashes",
+                .commandTreeDirectory = root / "command-trees"},
             QCoreApplication::instance());
         m_languageManager.emplace(m_app->settingsStore());
         m_app->setLanguageManager(&*m_languageManager);
@@ -1263,6 +1266,10 @@ public slots:
     }
 
     void qmlEngineAvailable(QQmlEngine* engine) {
+        // Plan 0083: Qt Test treats SIGPIPE as a crash and starts a debugger, which hangs. TSan
+        // writes to a pipe of its own (llvm-symbolizer), which may end. Here and not in
+        // applicationAvailable(): Qt Test installs its signal handlers between the two.
+        hwio::gui::ignoreSigpipe();
         destroyApp();
         createApp();
         // The test file has finished (TestCase calls Qt.quit()): stop the probe scanner before

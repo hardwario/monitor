@@ -43,6 +43,13 @@ extern "C" void onQuitSignal(int signal) {
 
 } // namespace
 
+void ignoreSigpipe() {
+    struct sigaction ignore{};
+    ignore.sa_handler = SIG_IGN; // NOLINT(cppcoreguidelines-pro-type-cstyle-cast): POSIX macro
+    sigemptyset(&ignore.sa_mask);
+    sigaction(SIGPIPE, &ignore, nullptr);
+}
+
 QuitSignals::QuitSignals() {
     PosixState& state = posixState();
     state.signal.store(0);
@@ -73,6 +80,8 @@ QuitSignals::~QuitSignals() {
 }
 
 #else
+
+void ignoreSigpipe() {}
 
 QuitSignals::QuitSignals() = default;
 QuitSignals::~QuitSignals() = default;

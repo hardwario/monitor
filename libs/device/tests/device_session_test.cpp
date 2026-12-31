@@ -1,6 +1,7 @@
 // DeviceSession with an in-process scripted J-Link (plan/features/0002, phase D1). Run under
 // ASan/UBSan and TSan by the sanitizer presets.
 
+#include "fake_clock.h"
 #include "fake_usb_probe_scanner.h"
 #include "hwio/core/error.h"
 #include "hwio/core/result.h"
@@ -15,6 +16,7 @@
 #include "hwio/device/profile.h"
 #include "hwio/device/session_events.h"
 #include "hwio/device/session_registry.h"
+#include "hwio/hw/jlink/clock.h"
 #include "hwio/hw/jlink/jlink_api.h"
 #include "hwio/hw/jlink/library_locator.h"
 #include "hwio/hw/jlink/types.h"
@@ -97,7 +99,11 @@ protected:
         hooks.apiFactory = [target,
                             this]() -> hwio::Result<std::unique_ptr<hwio::jlink::IJLinkApi>> {
             ++m_loads;
-            std::this_thread::sleep_for(m_loadDelay.load());
+            if (m_simulatedTime) {
+                m_clock.advance(m_loadDelay.load());
+            } else {
+                std::this_thread::sleep_for(m_loadDelay.load());
+            }
             if (m_loadError) {
                 return std::unexpected(hwio::makeError(ErrorCode::DependencyJLinkNotFound));
             }
@@ -117,6 +123,7 @@ protected:
         hooks.timing.bootSettleMax = m_bootSettleMax;
         hooks.cycles = m_cycles;
         hooks.usbScanner = m_usbScanner;
+        hooks.clock = m_simulatedTime ? &m_clock : nullptr;
         return hooks;
     }
 
@@ -147,6 +154,13 @@ protected:
     void destroyRegistry() { m_registry = nullptr; }
     [[nodiscard]] int loadCount() const { return m_loads.load(); }
     void setLoadDelay(std::chrono::milliseconds delay) { m_loadDelay = delay; }
+    // Plan 0083 (ADR-0534): the sessions opened from now on, and the load, open and connect delays,
+    // run on simulated time. Only the waits on the command queue stay in real time.
+    void useSimulatedTime() {
+        m_simulatedTime = true;
+        target().set([this](ScriptedTarget& t) { t.clock = &m_clock; });
+    }
+    [[nodiscard]] hwio::jlink::Clock::TimePoint simulatedNow() const { return m_clock.now(); }
     void setLoadError(bool fail) { m_loadError = fail; }
     void useShortAttachDeadline() { m_attachDeadline = std::chrono::milliseconds(400); }
     void setAttachDeadline(std::chrono::milliseconds deadline) { m_attachDeadline = deadline; }
@@ -198,6 +212,8 @@ protected:
 
 private:
     QTemporaryDir m_dir;
+    hwio::jlink::test::FakeClock m_clock; // useSimulatedTime(); outlives the sessions
+    bool m_simulatedTime = false;         // set before a session is opened
     std::shared_ptr<ScriptedTarget> m_target = std::make_shared<ScriptedTarget>();
     std::unique_ptr<SessionRegistry> m_registry;
     std::vector<std::unique_ptr<Recorder>> m_recorders;
@@ -1873,9 +1889,11 @@ TEST_F(Session, AlwaysZeroVoltProbeRecoversAfterAFailedStatusRead) {
 }
 
 // Review R43: each term of connectTimeoutFor() dominates one first connect below (the other terms
-// are small). The attempt ends with its own result (target.rtt_not_found, or Connected), not with
-// `timeout`, and it takes longer than the timeout would be without that term: dropping the term
+// are small). The attempt ends with its own result (target.rtt_not_found, or Connected); it takes
+// at most the timeout, and longer than the timeout would be without that term: dropping the term
 // from the formula makes the test fail.
+// Plan 0083 (ADR-0534): the attempt runs on simulated time, so a stall of the machine does not
+// change its duration.
 // The budgets below leave out the boot settle (ADR-0425; bootSettle 0) unless they test it: the
 // fixture's target is idle, so its settle (20 ms) stays within the margin.
 class ConnectTimeout : public Session {
@@ -1894,17 +1912,28 @@ protected:
         return timeout;
     }
 
-    Attempt connectWithin(std::chrono::milliseconds timeout) {
+    // The first connect and its simulated duration. The clock stands still once the attempt has
+    // ended (an idle session waits on the command queue, in real time).
+    Attempt connectOnce() {
+        // Real time: guards only against a hang, nothing below measures it.
+        constexpr std::chrono::minutes hangGuard{2};
+        const auto begin = simulatedNow(); // before the worker starts
         auto session = open(options());
         EXPECT_TRUE(session);
         if (!session) {
             return {.status = hwio::fail(ErrorCode::InternalUnexpected)};
         }
-        const auto begin = std::chrono::steady_clock::now();
-        Attempt attempt{.status = hwio::device::waitUntilConnected(**session, timeout)};
-        attempt.elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
-            std::chrono::steady_clock::now() - begin);
+        Attempt attempt{.status = hwio::device::waitUntilConnected(**session, hangGuard)};
+        attempt.elapsed =
+            std::chrono::duration_cast<std::chrono::milliseconds>(simulatedNow() - begin);
         return attempt;
+    }
+
+    // `timeout` covers the attempt, but would not without `term`.
+    static void expectCovered(const Attempt& attempt, std::chrono::milliseconds timeout,
+                              std::chrono::milliseconds term) {
+        EXPECT_LE(attempt.elapsed, timeout);
+        EXPECT_GT(attempt.elapsed, timeout - term);
     }
 
     static void expectNoRtt(const Attempt& attempt) {
@@ -1914,7 +1943,10 @@ protected:
     }
 
     // Small terms: 5 ms retry delay, 50 ms logger wait (the fixture's), 100 ms attach deadline.
-    void SetUp() override { setAttachDeadline(std::chrono::milliseconds(100)); }
+    void SetUp() override {
+        useSimulatedTime();
+        setAttachDeadline(std::chrono::milliseconds(100));
+    }
 };
 
 // Review R38 / R43: connectTimeoutFor() against hand-computed values. Production timings:
@@ -1964,9 +1996,9 @@ TEST_F(ConnectTimeout, LibraryLoadTermCoversASlowLoad) {
                                                     .bootSettle = milliseconds(0)};
     // 1000 + 3 x (50 + 5) + 100 + 50 + 300
     const auto timeout = timeoutFor(budget, milliseconds(1615));
-    const Attempt attempt = connectWithin(timeout);
+    const Attempt attempt = connectOnce();
     expectNoRtt(attempt);
-    EXPECT_GT(attempt.elapsed, timeout - budget.libraryLoad);
+    expectCovered(attempt, timeout, budget.libraryLoad);
 }
 
 TEST_F(ConnectTimeout, ConnectAttemptTermCoversThreeSlowConnects) {
@@ -1982,11 +2014,11 @@ TEST_F(ConnectTimeout, ConnectAttemptTermCoversThreeSlowConnects) {
                                                     .bootSettle = milliseconds(0)};
     // 100 + 3 x (500 + 5) + 100 + 50 + 300
     const auto timeout = timeoutFor(budget, milliseconds(2065));
-    const Attempt attempt = connectWithin(timeout);
+    const Attempt attempt = connectOnce();
     expectNoRtt(attempt);
     EXPECT_EQ(target().get([](ScriptedTarget& t) { return t.connects; }), 3);
     // Not covered by one connect attempt alone (the term must be multiplied by the attempts).
-    EXPECT_GT(attempt.elapsed, timeout - (2 * budget.connectAttempt));
+    expectCovered(attempt, timeout, 2 * budget.connectAttempt);
 }
 
 TEST_F(ConnectTimeout, RetryDelayTermCoversTheDelaysBetweenConnects) {
@@ -2002,10 +2034,10 @@ TEST_F(ConnectTimeout, RetryDelayTermCoversTheDelaysBetweenConnects) {
                                                     .bootSettle = milliseconds(0)};
     // 100 + 3 x (50 + 500) + 100 + 50 + 300
     const auto timeout = timeoutFor(budget, milliseconds(2200));
-    const Attempt attempt = connectWithin(timeout);
+    const Attempt attempt = connectOnce();
     expectNoRtt(attempt);
     EXPECT_EQ(target().get([](ScriptedTarget& t) { return t.connects; }), 3);
-    EXPECT_GT(attempt.elapsed, timeout - (3 * milliseconds(500)));
+    expectCovered(attempt, timeout, 3 * milliseconds(500));
 }
 
 TEST_F(ConnectTimeout, AttachDeadlineTermCoversFirmwareWithoutRtt) {
@@ -2018,9 +2050,9 @@ TEST_F(ConnectTimeout, AttachDeadlineTermCoversFirmwareWithoutRtt) {
                                                     .bootSettle = milliseconds(0)};
     // 100 + 3 x (50 + 5) + 1000 + 50 + 300
     const auto timeout = timeoutFor(budget, milliseconds(1615));
-    const Attempt attempt = connectWithin(timeout);
+    const Attempt attempt = connectOnce();
     expectNoRtt(attempt);
-    EXPECT_GT(attempt.elapsed, timeout - milliseconds(1000));
+    expectCovered(attempt, timeout, milliseconds(1000));
 }
 
 // The terminal is found at once, the logger buffer never: the session connects without logs after
@@ -2036,9 +2068,9 @@ TEST_F(ConnectTimeout, LoggerWaitTermCoversALateLogger) {
                                                     .bootSettle = milliseconds(0)};
     // 100 + 3 x (50 + 5) + 100 + 1000 + 300
     const auto timeout = timeoutFor(budget, milliseconds(1665));
-    const Attempt attempt = connectWithin(timeout);
+    const Attempt attempt = connectOnce();
     ASSERT_TRUE(attempt.status) << attempt.status.error().detail;
-    EXPECT_GT(attempt.elapsed, timeout - milliseconds(1000));
+    expectCovered(attempt, timeout, milliseconds(1000));
 }
 
 // The margin absorbs delays outside the modelled terms; here a probe open that takes longer than
@@ -2055,30 +2087,25 @@ TEST_F(ConnectTimeout, MarginCoversOtherDelays) {
                                                     .bootSettle = milliseconds(0)};
     // 100 + 3 x (50 + 5) + 100 + 50 + 1000
     const auto timeout = timeoutFor(budget, milliseconds(1415));
-    const Attempt attempt = connectWithin(timeout);
+    const Attempt attempt = connectOnce();
     expectNoRtt(attempt);
-    EXPECT_GT(attempt.elapsed, timeout - budget.margin);
+    expectCovered(attempt, timeout, budget.margin);
 }
 
 // ADR-0425: a firmware that keeps printing after the attach is Connected after bootSettleMax.
 TEST_F(ConnectTimeout, BootSettleTermCoversAStreamingBoot) {
     using std::chrono::milliseconds;
     setBootSettle(milliseconds(200), milliseconds(1000));
-    const std::jthread printer([this](const std::stop_token& stop) {
-        while (!stop.stop_requested()) {
-            target().output(0, "boot\n");
-            std::this_thread::sleep_for(milliseconds(10));
-        }
-    });
+    target().set([](ScriptedTarget& t) { t.endlessOutput = "boot\n"; });
     const hwio::device::ConnectTimeoutBudget budget{.libraryLoad = milliseconds(100),
                                                     .connectAttempt = milliseconds(50),
                                                     .margin = milliseconds(300),
                                                     .bootSettle = milliseconds(1000)};
     // 100 + 3 x (50 + 5) + 100 + 50 + 1000 + 300
     const auto timeout = timeoutFor(budget, milliseconds(1715));
-    const Attempt attempt = connectWithin(timeout);
+    const Attempt attempt = connectOnce();
     ASSERT_TRUE(attempt.status) << attempt.status.error().detail;
-    EXPECT_GT(attempt.elapsed, timeout - budget.bootSettle);
+    expectCovered(attempt, timeout, budget.bootSettle);
 }
 
 // ---- ADR-0091: the target voltage in connection events ---------------------------------------

@@ -11,6 +11,8 @@ TestCase {
     property var window: null
 
     function initTestCase() {
+        // Worker-thread log messages bypass Qt Test's per-row handler (TSan, review 0009).
+        testSupport.routeWorkerThreadMessages();
         if (testSupport.screenshotDir === "")
             skip("HWIO_SCREENSHOT_DIR is not set");
         window = Qt.createComponent("HardwarioMonitor", "Main").createObject(testCase);

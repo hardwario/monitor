@@ -11,12 +11,19 @@
 // Windows: nothing to do (Qt turns WM_CLOSE / WM_ENDSESSION into the normal close).
 // Ownership: a stack object in main(), GUI thread only; at most one at a time (process-wide
 // handlers).
+//
+// ignoreSigpipe() - a closed output pipe does not end the GUI (plan 0083, ADR-0533).
 
 #include <QTimer>
 
 #include <chrono>
 
 namespace hwio::gui {
+
+// ADR-0533: SIGPIPE is ignored for the rest of the process, so a closed output pipe
+// (`hwio-monitor 2>&1 | head`) makes the write fail with EPIPE instead of ending the application
+// without closing its sessions. Called first in main(). Windows has no SIGPIPE: nothing to do.
+void ignoreSigpipe();
 
 class QuitSignals {
 public:

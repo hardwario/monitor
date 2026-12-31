@@ -17,6 +17,7 @@
 #include "hwio/device/session_events.h"
 #include "hwio/firmware/firmware_image.h"
 #include "hwio/firmware/lte_input.h"
+#include "hwio/hw/jlink/clock.h"
 #include "hwio/hw/jlink/jlink_api.h"
 #include "hwio/hw/jlink/jlink_probe.h"
 #include "hwio/hw/jlink/library_locator.h"
@@ -212,6 +213,9 @@ struct WorkerConfig {
     // probe; called on the worker thread only. nullptr = detail::defaultUsbProbeScanner(
     // usbSysfsRoot) (Windows / macOS: the platform scanner).
     std::shared_ptr<diag::IUsbProbeScanner> usbScanner;
+    // Test hook (ADR-0534): the time of the worker and its J-Link objects. Not owned, must outlive
+    // the worker thread. nullptr = jlink::SystemClock.
+    jlink::Clock* clock = nullptr;
 };
 
 // Test hooks of openSession(); DeviceSession::open() uses the defaults (the real library copy).
@@ -225,6 +229,7 @@ struct OpenHooks {
     std::filesystem::path usbDevRoot = "/dev";
     // WorkerConfig::usbScanner; nullptr = RegistryOptions::usbScanner (nullptr there too: default).
     std::shared_ptr<diag::IUsbProbeScanner> usbScanner;
+    jlink::Clock* clock = nullptr; // WorkerConfig::clock; must outlive the session
 };
 
 // The facade's private state. Owner thread, except the two queues (thread-safe) and the worker.

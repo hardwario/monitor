@@ -10,7 +10,6 @@
 #include "hwio/core/json.h"
 #include "hwio/core/result.h"
 #include "hwio/device/command_tree.h"
-#include "hwio/device/command_tree_cache.h"
 #include "hwio/device/console_line.h"
 #include "hwio/device/console_log.h"
 #include "hwio/device/device_session.h"
@@ -58,7 +57,6 @@
 #include <memory>
 #include <optional>
 #include <string>
-#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -89,8 +87,7 @@ constexpr const char* consoleScenario = R"({
   ]})";
 
 // Plan 0021 phase 2: a Zephyr shell that answers `info show`, `help` (with the CONFIG_SHELL_HELP
-// marker, ADR-0178) and `lte -h` (the firmware name is unique to these tests: the command tree
-// cache is shared by the test processes).
+// marker, ADR-0178) and `lte -h`.
 constexpr const char* zephyrShellScenario = R"({
   "libraryVersion": 81000,
   "probes": [
@@ -140,18 +137,6 @@ protected:
     static bool connectAndWait(DeviceTabViewModel& tab) {
         tab.connectDevice();
         return waitFor([&] { return tab.state() == DeviceTabViewModel::Connected; });
-    }
-
-    // Removes the cached command tree of a Zephyr shell scenario's firmware.
-    static void forgetCachedTree(const std::string& fwName = "hio-test-console-learning") {
-        const hwio::device::CommandTreeCache cache(
-            hwio::device::CommandTreeCache::defaultDirectory());
-        std::error_code ignored;
-        std::filesystem::remove(cache.fileFor({.profileId = "chester",
-                                               .targetId = "app",
-                                               .fwName = fwName,
-                                               .fwVersion = "v1.2.3"}),
-                                ignored);
     }
 
     [[nodiscard]] static QStringList labels(const QVariantList& rows) {
@@ -349,7 +334,6 @@ TEST_F(ConsoleViewModelTest, SuggestionsAndCompletion) {
 // Plan 0021 phase 2 (A4, C4): `info show` after the attach, the command tree learned with `help`
 // on connect and `lte -h` on demand, all silent (not in the console log); cached per firmware.
 TEST_F(ConsoleViewModelTest, LearnsTheCommandTreeOnConnect) {
-    forgetCachedTree();
     useScenario(zephyrShellScenario);
     QSignalSpy treeChanges(&console(), &ConsoleViewModel::commandTreeChanged);
     ASSERT_TRUE(connectAndWait(tab()));
@@ -389,14 +373,11 @@ TEST_F(ConsoleViewModelTest, LearnsTheCommandTreeOnConnect) {
         return labels(console().suggestions(QStringLiteral("lte s"))) == QStringList{"state"};
     }));
     EXPECT_FALSE(console().readingCommands());
-    forgetCachedTree();
 }
 
 // Plan 0022 (ADR-0178): without the CONFIG_SHELL_HELP marker in `help` the top-level commands
 // are learned (bare names) but `lte -h` is never sent, also not from the cached tree.
 TEST_F(ConsoleViewModelTest, NoSubcommandQueryWithoutShellHelp) {
-    const std::string fwName = "hio-test-console-no-dash-h";
-    forgetCachedTree(fwName);
     useScenario(zephyrShellWithoutHelpScenario);
     ASSERT_TRUE(connectAndWait(tab()));
     ASSERT_TRUE(waitFor([&] {
@@ -417,13 +398,11 @@ TEST_F(ConsoleViewModelTest, NoSubcommandQueryWithoutShellHelp) {
             return labels(console().suggestions(QStringLiteral("l"))) == QStringList{"lte"};
         }));
     }
-    forgetCachedTree(fwName);
 }
 
 // Review P7: a refused `info show` (the tab is busy) keeps the known device info and does not
 // count as an answer (no deviceInfoQueried, learning is not restarted).
 TEST_F(ConsoleViewModelTest, ARefusedInfoQueryKeepsWhatIsKnown) {
-    forgetCachedTree();
     useScenario(zephyrShellScenario);
     QSignalSpy queried(&tab(), &DeviceTabViewModel::deviceInfoQueried);
     ASSERT_TRUE(connectAndWait(tab()));
@@ -436,13 +415,11 @@ TEST_F(ConsoleViewModelTest, ARefusedInfoQueryKeepsWhatIsKnown) {
     EXPECT_EQ(queried.count(), 1);
     EXPECT_FALSE(console().readingCommands());
     tab().clearBusy(QStringLiteral("test"));
-    forgetCachedTree();
 }
 
 // Review P3/P4: a disconnect while `info show` runs ends the query without an answer (no device
 // info, no learning) and sends nothing more to the released session; the next attach asks again.
 TEST_F(ConsoleViewModelTest, ADisconnectDuringTheInfoQueryIgnoresIt) {
-    forgetCachedTree();
     useScenario(R"({"libraryVersion": 81000, "probes": [{"serialNumber": 801000001,
         "product": "Test Probe", "rtt": {"responses": {}}}]})");
     QSignalSpy queried(&tab(), &DeviceTabViewModel::deviceInfoQueried);
@@ -458,11 +435,9 @@ TEST_F(ConsoleViewModelTest, ADisconnectDuringTheInfoQueryIgnoresIt) {
     ASSERT_TRUE(connectAndWait(tab()));
     ASSERT_TRUE(waitFor([&] { return queried.count() == 1; }));
     EXPECT_TRUE(tab().deviceInfo().value(QStringLiteral("valid")).toBool());
-    forgetCachedTree();
 }
 
 TEST_F(ConsoleViewModelTest, LearnsLazilyWhenReadingOnConnectIsOff) {
-    forgetCachedTree();
     useScenario(zephyrShellScenario);
     console().settings()->setReadCommandsOnConnect(false);
     QSignalSpy queried(&tab(), &DeviceTabViewModel::deviceInfoQueried);
@@ -475,7 +450,6 @@ TEST_F(ConsoleViewModelTest, LearnsLazilyWhenReadingOnConnectIsOff) {
     ASSERT_TRUE(waitFor(
         [&] { return labels(console().suggestions(QStringLiteral("l"))) == QStringList{"lte"}; }));
     console().settings()->setReadCommandsOnConnect(true);
-    forgetCachedTree();
 }
 
 // Down while not walking the history keeps the typed text; while walking it goes forward and
